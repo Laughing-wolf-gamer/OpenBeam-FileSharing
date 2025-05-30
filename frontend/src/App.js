@@ -1,3 +1,78 @@
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { HomePage } from './pages/HomePage';
+import { UploadPage } from './pages/UploadPage';
+import { SharePage } from './pages/SharePage';
+import { DownloadPage } from './pages/DownloadPage';
+import { LoginPage, SignUpPage } from './pages/AuthPage';
+import { useAuth } from './contexts/AuthContext';
+import { Layout } from './components/layouts/Layout';
+
+
+// Protected route component
+const ProtectedRoute = ({ children }) => {
+	const { user, isLoading } = useAuth();
+	
+	if (isLoading) {
+		return (
+			<div className="flex items-center justify-center min-h-screen">
+				<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
+			</div>
+		);
+	}
+	
+	if (!user) {
+		return <Navigate to="/login" replace />;
+	}
+	
+	return <>{children}</>;
+};
+
+function App() {
+	return (
+		<Layout>
+			<Routes>
+				<Route path="/" element={<HomePage />} />
+				<Route path="/upload" element={<UploadPage />} />
+				<Route path="/share/:id" element={<SharePage />} />
+				<Route path="/d/:id" element={<DownloadPage />} />
+				<Route path="/login" element={<LoginPage />} />
+				<Route path="/signup" element={<SignUpPage />} />
+
+				{/* Protected routes */}
+				<Route path="/history" element={
+					<ProtectedRoute>
+						<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+							<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white">My Files</h1>
+							<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
+								View your transfer history and manage your files.
+							</p>
+						</div>
+					</ProtectedRoute>
+				} />
+				
+				<Route path="/profile" element={
+					<ProtectedRoute>
+						<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+							<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white">Profile</h1>
+							<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
+								Manage your account settings and preferences.
+							</p>
+						</div>
+					</ProtectedRoute>
+				} />
+				
+				{/* Catch all route */}
+				<Route path="*" element={<Navigate to="/" replace />} />
+			</Routes>
+		</Layout>
+	);
+}
+
+export default App;
+
+
+
+/* 
 import React, { useState } from "react";
 import axios from "axios";
 
@@ -83,3 +158,5 @@ function App() {
 }
 
 export default App;
+
+*/
