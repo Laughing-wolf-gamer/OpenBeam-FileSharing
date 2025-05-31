@@ -32,19 +32,21 @@ export const registerUser = async(req,res)=>{
 export const logInUser = async(req,res)=>{
 	const {email,password} = req.body
 	const user = await User.findOne({email})
+	console.log("User Details: ",req.body);
 	if(!user){
 		return res.status(400).json({
 			success:false,
 			message:"User not found"
 		})
 	}
-	if(user.password !== password){
+	const isMatch = bcrypt.compare(password,user.password || '');
+	if(!isMatch){
 		return res.status(400).json({
 			success:false,
 			message:"Incorrect Password"
 		})
 	}
-	const token = generateToken();
+	const token = generateToken(user);
 	return res.status(200).json({
 		success:true,
 		message:"User logged in successfully",
