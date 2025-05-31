@@ -47,7 +47,7 @@ export const mergeChunks = async (req, res) => {
 				filePath,
 				size,
 				fileUrl: `${process.env.API_URL}/api/files/${path.basename(filePath)}`,
-				downloadCount: req.body.downloadCount ?? 0,
+				downloadCount: 0,
 				encrypted: req.body.encrypted ?? false,
 				password: req.body.password || '',
 				userId: userId || '',
