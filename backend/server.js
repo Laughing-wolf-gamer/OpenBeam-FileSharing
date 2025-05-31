@@ -6,7 +6,8 @@ import uploadRoute from './routes/uploading.route.js'
 import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
 import './lib/cleanupExpiredFiles.js';
-
+import dotenv from 'dotenv';
+dotenv.config();
 const PORT = process.env.PORT || 5000
 const app = express();
 app.use(express.json({ limit: '10gb' }));
