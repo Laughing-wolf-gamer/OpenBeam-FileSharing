@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
-import { CopyToClipboard } from 'react-copy-to-clipboard';
 import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
@@ -68,9 +67,9 @@ export const SharePage = () => {
 		fetchShareData();
 	}, []);
 
-	const handleCopy = () => {
-		setCopied(true);
-		setTimeout(() => setCopied(false), 2000);
+	const handleCopy = (url) => {
+		navigator.clipboard.writeText(url).then(() => console.log("Copied!"))
+  		.catch((err) => console.error("Copy failed", err));
 	};
 
 	const shareUrl = `${window.location.origin}/d/${id}`;
@@ -133,19 +132,20 @@ export const SharePage = () => {
 								<code className="text-sm text-gray-800 dark:text-gray-200 flex-grow overflow-hidden">
 									{shareUrl}
 								</code>
-								<CopyToClipboard text={shareUrl} onCopy={handleCopy}>
-									<Button
-										variant="ghost"
-										className="ml-2 flex-shrink-0"
-										aria-label="Copy link"
-									>
-										{copied ? (
-											<Check className="h-5 w-5 text-success-500" />
-										) : (
-											<Copy className="h-5 w-5" />
-										)}
-									</Button>
-								</CopyToClipboard>
+								<Button
+									onClick={()=> handleCopy(shareUrl)}
+									variant="ghost"
+									className="ml-2 flex-shrink-0"
+									aria-label="Copy link"
+								>
+									{copied ? (
+										<Check className="h-5 w-5 text-success-500" />
+									) : (
+										<Copy className="h-5 w-5" />
+									)}
+								</Button>
+								{/* <CopyToClipboard text={shareUrl} onCopy={handleCopy}>
+								</CopyToClipboard> */}
 							</div>
 
 							<div className="mt-6">
