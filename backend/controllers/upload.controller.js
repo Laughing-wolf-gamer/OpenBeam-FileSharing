@@ -94,6 +94,9 @@ export const deleteFile = async (req, res) => {
 }
 export const getDownloadUrl = async(req,res)=>{
 	const file = await File.findOne({ fileId: req.params.id });
+	if(!file){
+		return res.status(404).json({ error: 'File not found' });
+	}
 	file.downloadCount++;
 	await file.save();
 	res.json(file);
@@ -102,6 +105,9 @@ export const getDownloadUrl = async(req,res)=>{
 export const getShareFile = async (req, res) => {
 	const share = await File.findOne({ fileId: req.params.id });
 	console.log("share-file: ",share);
+	if(!share){
+		return res.status(404).json({ error: 'File not found' });
+	}
 	res.json(share);
 }
 
