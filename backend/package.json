@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
-    "test": "node --env-file .env --watch server.js"
+    "test": "node --env-file .env --watch server.js",
+	"start":"node server.js"
   },
   "keywords": [],
   "type": "module",
