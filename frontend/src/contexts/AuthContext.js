@@ -1,76 +1,27 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { getUser, loginUser, logOutUser, registerUser } from '../store-slice/auth-slice';
 
 const AuthContext = createContext(undefined);
 
 export const AuthProvider = ({ children }) => {
-	const [user, setUser] = useState(null);
-	const [isLoading, setIsLoading] = useState(true);
-
-	// Mock authentication for demonstration purposes
-	useEffect(() => {
-		const savedUser = localStorage.getItem('beamdrop_user');
-		if (savedUser) {
-			setUser(JSON.parse(savedUser));
-		}
-		setIsLoading(false);
-	}, []);
-
-	const login = async (email, password) => {
-		setIsLoading(true);
-		try {
-			// Mock login - in a real app, this would be an API call
-			const mockUser = {
-				id: 'user_' + Math.random().toString(36).substr(2, 9),
-				email,
-				displayName: email.split('@')[0],
-			};
-			
-			setUser(mockUser);
-			localStorage.setItem('beamdrop_user', JSON.stringify(mockUser));
-		} catch (error) {
-			console.error('Login error:', error);
-			throw error;
-		} finally {
-			setIsLoading(false);
-		}
-	};
-
-	const register = async (email, password, displayName) => {
-		setIsLoading(true);
-		try {
-			// Mock registration - in a real app, this would be an API call
-			const mockUser = {
-				id: 'user_' + Math.random().toString(36).substr(2, 9),
-				email,
-				displayName,
-			};
-			
-			setUser(mockUser);
-			localStorage.setItem('beamdrop_user', JSON.stringify(mockUser));
-		} catch (error) {
-			console.error('Registration error:', error);
-			throw error;
-		} finally {
-			setIsLoading(false);
-		}
-	};
-
-	const logout = async () => {
-		setIsLoading(true);
-		try {
-			// Mock logout
-			setUser(null);
-			localStorage.removeItem('beamdrop_user');
-		} catch (error) {
-			console.error('Logout error:', error);
-			throw error;
-		} finally {
-			setIsLoading(false);
-		}
-	};
+	const{ user, isLoading,error,message } = useSelector(state=> state.auth);
+	const dispatch = useDispatch();
+	const register = (data)=>{
+		dispatch(registerUser(data));
+	}
+	const login = (data)=>{
+		dispatch(loginUser(data));
+	}
+	const logout = ()=>{
+		dispatch(logOutUser());
+	}
+	useEffect(()=>{
+		dispatch(getUser());
+	},[dispatch])
 
 	return (
-		<AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
+		<AuthContext.Provider value={{ user, isLoading, error, message, login, register, logout }}>
 			{children}
 		</AuthContext.Provider>
 	);

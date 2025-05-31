@@ -1,0 +1,119 @@
+import path from 'path';
+import File from '../models/File.model.js';
+import fsExtra from 'fs-extra';
+import { UPLOAD_DIR } from '../lib/multer.utils.js';
+import User from '../models/user.model.js';
+import dotenv from 'dotenv';
+dotenv
+const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
+
+export const uploadChunk = async (req, res) => {
+	const fileId = req.headers['file-id'];
+	const chunkNumber = req.headers['chunk-number'];
+	console.log("Chunk Details: ",req.headers);
+	const chunkDir = path.join(UPLOAD_DIR, fileId);
+	await ensureDir(chunkDir);
+
+	const chunkPath = path.join(chunkDir, chunkNumber);
+	await writeFile(chunkPath, req.file.buffer);
+	res.sendStatus(200);
+}
+
+export const mergeChunks = async (req, res) => {
+	const { fileId, filename,size,userId,sendingEmail } = req.body;
+	console.log("Merge Details: ",req.body);
+	const chunkDir = path.join(UPLOAD_DIR, fileId);
+	const filePath = path.join(UPLOAD_DIR, `${Date.now()}-${filename}`);
+
+	const chunkFiles = await readdir(chunkDir);
+	const sortedChunks = chunkFiles.sort((a, b) => Number(a) - Number(b));
+
+	const writeStream = createWriteStream(filePath);
+
+	for (const chunk of sortedChunks) {
+		const chunkPath = path.join(chunkDir, chunk);
+		const buffer = await readFile(chunkPath);
+		writeStream.write(buffer);
+	}
+
+	writeStream.end();
+	writeStream.on('finish', async () => {
+		try {
+			await remove(chunkDir); // Clean up chunk directory
+			
+			const fileRecord = await File.create({
+				fileId,
+				filename,
+				filePath,
+				size,
+				fileUrl: `${process.env.API_URL}/api/files/${path.basename(filePath)}`,
+				downloadCount: req.body.downloadCount ?? 0,
+				encrypted: req.body.encrypted ?? false,
+				password: req.body.password || '',
+				userId: userId || '',
+				note: req.body.note || '',
+				sendingEmail: sendingEmail || '',
+				uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
+				expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
+			});
+			if(userId){
+				const user = await User.findById(userId);
+				if(user){
+					user.currentUploadedSize += size;
+					await user.save();
+				}
+			}
+
+			res.status(200).json({
+				fileUrl: fileRecord.fileUrl,
+				fileId: fileRecord.fileId,
+			});
+		} catch (err) {
+			console.error('Error saving file metadata:', err);
+			res.status(400).json({ error: 'Failed to save file metadata' });
+		}
+	});
+}
+export const deleteFile = async (req, res) => {
+	const fileId = req.params.id;
+	console.log("File Id: ",fileId);
+	if(!fileId) return res.status(400).json({ error: 'File not found' });
+	const file = await File.findByIdAndDelete(fileId);
+	if(file.userId){
+		const user = await User.findById(file.userId);
+		if(user){
+			user.currentUploadedSize -= file.size;
+			await user.save();
+		}
+	}
+	if (!file) {
+		return res.status(404).json({ error: 'File not found' });
+	}
+	await remove(file.filePath);
+	res.status(200).json({ message: 'File deleted successfully' });
+}
+export const getDownloadUrl = async(req,res)=>{
+	const file = await File.findOne({ fileId: req.params.id });
+	file.downloadCount++;
+	await file.save();
+	res.json(file);
+}
+
+export const getShareFile = async (req, res) => {
+	const share = await File.findOne({ fileId: req.params.id });
+	console.log("share-file: ",share);
+	res.json(share);
+}
+
+
+export const getUsersShareFiles = async(req,res)=>{
+	const files = await File.find({userId:req.user.id});
+	// console.log("files: ",files);
+	res.status(200).json({files});
+}
+export const getRecentUploads = async(req,res)=>{
+	const files = await File.find().sort({createdAt:-1}).limit(4);
+	console.log("recent: ",files);
+	res.status(200).json({files});
+}
+

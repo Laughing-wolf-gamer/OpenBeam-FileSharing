@@ -1,63 +1,60 @@
 // server.js
 import express from 'express';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import multer, { memoryStorage } from 'multer';
 import cors from 'cors';
-// import { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } from 'fs-extra';
-import fsExtra from 'fs-extra';
-const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
+import authRoute from './routes/auth.route.js';
+import uploadRoute from './routes/uploading.route.js'
+import { connectToDb } from './lib/connectDB.js';
+import { UPLOAD_DIR } from './lib/multer.utils.js';
+import './lib/cleanupExpiredFiles.js';
 
-// Get __filename and __dirname equivalents
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Now you can safely use __dirname
+const PORT = process.env.PORT || 5000
 const app = express();
-app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10gb' }));
+app.use(express.urlencoded({ limit: '10gb', extended: true }));
 
-const UPLOAD_DIR = path.join(__dirname, 'uploads');
+const allowedOrigins = [
+    process.env.API_URL,
+    process.env.CLIENT_URL,
+];
 
-const storage = memoryStorage();
-const upload = multer({ storage });
+app.use(
+    cors({
+        origin: (origin, callback) => {
+            if (!origin) return callback(null, true);
+            if (allowedOrigins.includes(origin)) {
+				// console.log("✅ Origin allowed:", origin);
+				return callback(null, true);
+			}
+			console.log("❌ Origin not allowed:", origin);
+			callback(new Error('Not allowed by CORS'));
+        },
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+        allowedHeaders: [
+			'Content-Type',
+			'Authorization',
+			'Cache-Control',
+			'Expires',
+			'Pragma',
+			'x-forwarded-for',
+			'total-chunks', // ✅ Add this
+			'chunk-number',
+			'file-id',
+		],
+        credentials: true, // Allow credentials like cookies
+    })
+);
+app.use('/api/auth',authRoute)
 
-app.post('/api/upload-chunk', upload.single('chunk'), async (req, res) => {
-    const fileId = req.headers['file-id'];
-    const chunkNumber = req.headers['chunk-number'];
+app.use('/api/upload',uploadRoute)
 
-    const chunkDir = path.join(UPLOAD_DIR, fileId);
-    await ensureDir(chunkDir);
-
-    const chunkPath = path.join(chunkDir, chunkNumber);
-    await writeFile(chunkPath, req.file.buffer);
-    res.sendStatus(200);
-});
-
-app.post('/api/merge', async (req, res) => {
-    const { fileId, filename } = req.body;
-    const chunkDir = path.join(UPLOAD_DIR, fileId);
-    const filePath = path.join(UPLOAD_DIR, `${Date.now()}-${filename}`);
-
-    const chunkFiles = await readdir(chunkDir);
-    const sortedChunks = chunkFiles.sort((a, b) => Number(a) - Number(b));
-
-    const writeStream = createWriteStream(filePath);
-
-    for (const chunk of sortedChunks) {
-        const chunkPath = path.join(chunkDir, chunk);
-        const buffer = await readFile(chunkPath);
-        writeStream.write(buffer);
-    }
-
-    writeStream.end();
-    writeStream.on('finish', async () => {
-        await remove(chunkDir); // Clean up
-        res.json({ fileUrl: `http://localhost:5000/files/${path.basename(filePath)}` });
-    });
-});
-
+// app.get('/api/share-data/:id',)
 // Serve uploaded files
-app.use('/files', express.static(UPLOAD_DIR));
+app.use('/api/files', express.static(UPLOAD_DIR));
 
-app.listen(5000, () => console.log('Server listening on port 5000'));
+app.use((error, req, res, next) => {
+	console.error("Server Error:", error);
+	res.status(500).json({ success: false, message: error.message || 'Internal Server Error' });
+});
+connectToDb().then(()=>{
+	app.listen(PORT, () => console.log('Server listening on port 5000'));
+})

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { LogIn, UserPlus, Mail, Lock, User, ArrowRight, Github, AtSign } from 'lucide-react';
@@ -12,7 +12,7 @@ export const LoginPage = () => {
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
 	const [error, setError] = useState('');
-	const { login, isLoading } = useAuth();
+	const { login,user, isLoading } = useAuth();
 	const navigate = useNavigate();
 
 	const handleSubmit = async (e) => {
@@ -24,13 +24,13 @@ export const LoginPage = () => {
 			return;
 		}
 		
-		try {
-			await login(email, password);
-			navigate('/upload');
-		} catch (error) {
-			setError('Failed to log in. Please check your credentials.');
-		}
+		login({email, password});
 	};
+	useEffect(()=>{
+		if(user){
+			navigate('/upload');
+		}
+	},[user])
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
@@ -160,26 +160,31 @@ export const SignUpPage = () => {
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
 	const [displayName, setDisplayName] = useState('');
-	const [error, setError] = useState('');
-	const { register, isLoading } = useAuth();
+	// const [error, setError] = useState('');
+	const { register,user, isLoading,error, message } = useAuth();
 	const navigate = useNavigate();
 
 	const handleSubmit = async (e) => {
 		e.preventDefault();
-		setError('');
+		// setError('');
 		
 		if (!email || !password || !displayName) {
-		setError('Please fill in all fields');
-		return;
+			// setError('Please fill in all fields');
+			return;
 		}
 		
 		try {
-		await register(email, password, displayName);
-		navigate('/upload');
+			register({email, password, name:displayName});
+			// navigate('/upload');
 		} catch (error) {
-		setError('Failed to create an account. Please try again.');
+			// setError('Failed to create an account. Please try again.');
 		}
 	};
+	useEffect(()=>{
+		if(user){
+			navigate('/upload');
+		}
+	},[user])
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>

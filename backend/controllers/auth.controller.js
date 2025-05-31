@@ -1,0 +1,63 @@
+import { generateToken } from "../lib/generateJwt.js"
+import User from "../models/user.model.js"
+import bcrypt from "bcryptjs"
+
+export const registerUser = async(req,res)=>{
+	const {name,email,password} = req.body
+	console.log("User Details: ",req.body);
+	let user = await User.findOne({email})
+	if(user){
+		return res.status(400).json({
+			success:false,
+			message:"User already exists"
+		})
+	}
+	const salt = bcrypt.genSaltSync(10);
+	const hash = bcrypt.hashSync("B4c0/\/", salt);
+	user = await User.create({
+		name,
+		email,
+		password:hash,
+		role:"user"
+	})
+	const token = generateToken(user);
+	return res.status(200).json({
+		success:true,
+		message:"User created successfully",
+		user,
+		token
+	})
+}
+
+export const logInUser = async(req,res)=>{
+	const {email,password} = req.body
+	const user = await User.findOne({email})
+	if(!user){
+		return res.status(400).json({
+			success:false,
+			message:"User not found"
+		})
+	}
+	if(user.password !== password){
+		return res.status(400).json({
+			success:false,
+			message:"Incorrect Password"
+		})
+	}
+	const token = generateToken();
+	return res.status(200).json({
+		success:true,
+		message:"User logged in successfully",
+		user,
+		token
+	})
+}
+
+export const getUser = async(req,res)=>{
+	const user = await User.findById(req.user.id).select("-password -__v");
+	return res.status(200).json({
+		success:true,
+		message:"User fetched successfully",
+		user
+	})
+}

@@ -2,11 +2,19 @@
 import mongoose from 'mongoose';
 
 const fileSchema = new mongoose.Schema({
-    filename: String,
-    path: String,
-    size: Number,
-    uuid: String,
-    expiresAt: Date
+    fileId: { type: String, required: true },
+	filename: { type: String, required: true },
+	sendingEmail:{type:String},
+	userId:{type:mongoose.Schema.Types.ObjectId,ref:"User"},
+	size:{type:Number},
+	filePath:{type:String,required:true},
+	fileUrl:{type:String,required:true},
+	note:{type:String,},
+	uploadedAt: { type: Date, default: Date.now },
+	expiresAt: { type: Date },
+	downloadCount: { type: Number, default: 0 },
+	encrypted: { type: Boolean, default: false },
+	password: { type: String },
 },{timestamps:true});
 const File = mongoose.model('File', fileSchema);
 

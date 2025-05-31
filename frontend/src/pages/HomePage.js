@@ -46,7 +46,7 @@ export const HomePage = () => {
 									</Button>
 								</Link>
 								<p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-									No registration required. Free for files up to 2GB.
+									No registration required. Free for files up to 7GB.
 								</p>
 							</motion.div>
 						</div>

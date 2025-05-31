@@ -6,6 +6,10 @@ import { DownloadPage } from './pages/DownloadPage';
 import { LoginPage, SignUpPage } from './pages/AuthPage';
 import { useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
+import { DashboardPage } from './pages/DashboardPage';
+import { MyFilesPage } from './pages/MyFilesPage';
+import { MyInboxPage } from './pages/MyInboxPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 
 // Protected route component
@@ -38,29 +42,29 @@ function App() {
 				<Route path="/login" element={<LoginPage />} />
 				<Route path="/signup" element={<SignUpPage />} />
 
-				{/* Protected routes */}
-				<Route path="/history" element={
-					<ProtectedRoute>
-						<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-							<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white">My Files</h1>
-							<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
-								View your transfer history and manage your files.
-							</p>
-						</div>
-					</ProtectedRoute>
-				} />
 				
+				{/* Protected routes */}
 				<Route path="/profile" element={
 					<ProtectedRoute>
-						<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-							<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white">Profile</h1>
-							<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
-								Manage your account settings and preferences.
-							</p>
-						</div>
+						<DashboardPage/>
 					</ProtectedRoute>
 				} />
-				
+				<Route path="/files" element={
+					<ProtectedRoute>
+						<MyFilesPage />
+					</ProtectedRoute>
+				} />
+				<Route path="/inbox" element={
+					<ProtectedRoute>
+						<MyInboxPage />
+					</ProtectedRoute>
+				} />
+
+				<Route path="/settings" element={
+					<ProtectedRoute>
+						<SettingsPage />
+					</ProtectedRoute>
+				} />
 				{/* Catch all route */}
 				<Route path="*" element={<Navigate to="/" replace />} />
 			</Routes>

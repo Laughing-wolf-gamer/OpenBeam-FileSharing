@@ -6,17 +6,23 @@ import reportWebVitals from './reportWebVitals';
 import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AuthProvider } from './contexts/AuthContext';
-
+import { Provider } from 'react-redux'
+import store from './store';
+import { ToastProvider } from './contexts/ToastingContext';
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <StrictMode>
-		<BrowserRouter>
-			<ThemeProvider>
-				<AuthProvider>
-					<App />
-				</AuthProvider>
-			</ThemeProvider>
-		</BrowserRouter>
+		<Provider store={store}>
+			<BrowserRouter>
+				<ThemeProvider>
+					<ToastProvider>
+						<AuthProvider>
+							<App />
+						</AuthProvider>
+					</ToastProvider>
+				</ThemeProvider>
+			</BrowserRouter>
+		</Provider>
   </StrictMode>
 );
 
