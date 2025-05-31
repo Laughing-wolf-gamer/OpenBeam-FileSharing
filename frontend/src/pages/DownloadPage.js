@@ -247,123 +247,125 @@ export const DownloadPage = () => {
 	}
 
 	return (
-		<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			<motion.div
-				initial={{ opacity: 0, y: 20 }}
-				animate={{ opacity: 1, y: 0 }}
-				transition={{ duration: 0.5 }}
-				className="text-center mb-12"
-			>
-				<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-					Download Files
-					</h1>
-					<p className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
-					{isUnlocked ? 'Files are ready to download' : 'Enter the password to access these files'}
-				</p>
-			</motion.div>
+		<div className='bg-gray-50 dark:bg-gray-900'>
+			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+				<motion.div
+					initial={{ opacity: 0, y: 20 }}
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ duration: 0.5 }}
+					className="text-center mb-12"
+				>
+					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+						Download Files
+						</h1>
+						<p className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
+						{isUnlocked ? 'Files are ready to download' : 'Enter the password to access these files'}
+					</p>
+				</motion.div>
 
-			<div className="max-w-3xl mx-auto">
-				{!isUnlocked && share.encrypted ? (
-					<Card>
-						<CardHeader>
-							<CardTitle className="flex items-center">
-								<Shield className="h-5 w-5 mr-2 text-primary-600 dark:text-primary-400" />
-								Password Protected Files
-							</CardTitle>
-						</CardHeader>
-						<CardContent>
-							<div className="space-y-4">
-								<p className="text-gray-700 dark:text-gray-300">
-									These files are protected with a password. Enter the password provided by the sender to access them.
-								</p>
-								<Input
-									type="password"
-									value={password}
-									onChange={(e) => setPassword(e.target.value)}
-									error={passwordError}
-									placeholder="Enter password"
-									onKeyDown={(e) => e.key === 'Enter' && unlockFiles()}
-								/>
-								<Button
-									fullWidth
-									onClick={unlockFiles}
-									leftIcon={<Shield className="h-5 w-5" />}
-								>
-									Unlock Files
-								</Button>
-							</div>
-						</CardContent>
-					</Card>
-				) : (
-					<Card>
-						<CardHeader>
-							<CardTitle className="flex items-center">
-								<Download className="h-5 w-5 mr-2 text-primary-600 dark:text-primary-400" />
-								File to Download
-							</CardTitle>
-						</CardHeader>
-						<CardContent>
-							{share.note && (
-								<div className="mb-6">
-									<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-										Message from sender
-									</h3>
-									<div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 mb-4">
-										<p className="text-gray-800 dark:text-gray-200">{share.note}</p>
+				<div className="max-w-3xl mx-auto">
+					{!isUnlocked && share.encrypted ? (
+						<Card>
+							<CardHeader>
+								<CardTitle className="flex items-center">
+									<Shield className="h-5 w-5 mr-2 text-primary-600 dark:text-primary-400" />
+									Password Protected Files
+								</CardTitle>
+							</CardHeader>
+							<CardContent>
+								<div className="space-y-4">
+									<p className="text-gray-700 dark:text-gray-300">
+										These files are protected with a password. Enter the password provided by the sender to access them.
+									</p>
+									<Input
+										type="password"
+										value={password}
+										onChange={(e) => setPassword(e.target.value)}
+										error={passwordError}
+										placeholder="Enter password"
+										onKeyDown={(e) => e.key === 'Enter' && unlockFiles()}
+									/>
+									<Button
+										fullWidth
+										onClick={unlockFiles}
+										leftIcon={<Shield className="h-5 w-5" />}
+									>
+										Unlock Files
+									</Button>
+								</div>
+							</CardContent>
+						</Card>
+					) : (
+						<Card>
+							<CardHeader>
+								<CardTitle className="flex items-center">
+									<Download className="h-5 w-5 mr-2 text-primary-600 dark:text-primary-400" />
+									File to Download
+								</CardTitle>
+							</CardHeader>
+							<CardContent>
+								{share.note && (
+									<div className="mb-6">
+										<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+											Message from sender
+										</h3>
+										<div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 mb-4">
+											<p className="text-gray-800 dark:text-gray-200">{share.note}</p>
+										</div>
+									</div>
+								)}
+
+								<div className="flex items-center justify-between">
+									<div className="flex items-center">
+										<span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+											<File className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+										</span>
+										<div className="ml-3">
+											<p className="text-sm font-medium text-gray-900 dark:text-white">
+												{share?.filename}
+											</p>
+											<p className="text-xs text-gray-500 dark:text-gray-400">
+												{formatBytes(share?.size)}
+											</p>
+										</div>
 									</div>
 								</div>
-							)}
 
-							<div className="flex items-center justify-between">
-								<div className="flex items-center">
-									<span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-										<File className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-									</span>
-									<div className="ml-3">
-										<p className="text-sm font-medium text-gray-900 dark:text-white">
-											{share?.filename}
-										</p>
-										<p className="text-xs text-gray-500 dark:text-gray-400">
-											{formatBytes(share?.size)}
-										</p>
-									</div>
+								<div className="mt-6 gap-3">
+									<Button
+										fullWidth
+										disabled={!isUnlocked || (downloadProgress > 0 && downloadProgress < 100)}
+										leftIcon={<Download className="h-5 w-5" />}
+										onClick={downloadFileInChunks}
+										className="relative overflow-hidden"
+									>
+										{downloadProgress > 0 && downloadProgress < 100
+											? `Downloading... ${downloadProgress}% Estimated time left: ${estimatedTime}`
+											: 'Download File'}
+
+										{downloadProgress > 0 && downloadProgress < 100 && (
+											<ProgressBar value={downloadProgress}/>
+										)}
+									</Button>
 								</div>
-							</div>
 
-							<div className="mt-6 gap-3">
-								<Button
-									fullWidth
-									disabled={!isUnlocked || (downloadProgress > 0 && downloadProgress < 100)}
-									leftIcon={<Download className="h-5 w-5" />}
-									onClick={downloadFileInChunks}
-									className="relative overflow-hidden"
-								>
-									{downloadProgress > 0 && downloadProgress < 100
-										? `Downloading... ${downloadProgress}% Estimated time left: ${estimatedTime}`
-										: 'Download File'}
+								<div className="mt-4 flex items-center justify-center text-sm text-gray-600 dark:text-gray-400">
+									<Clock className="h-4 w-4 mr-1" />
+									{expirationText}
+								</div>
+							</CardContent>
+						</Card>
 
-									{downloadProgress > 0 && downloadProgress < 100 && (
-										<ProgressBar value={downloadProgress}/>
-									)}
-								</Button>
-							</div>
-
-							<div className="mt-4 flex items-center justify-center text-sm text-gray-600 dark:text-gray-400">
-								<Clock className="h-4 w-4 mr-1" />
-								{expirationText}
-							</div>
-						</CardContent>
-					</Card>
-
-				)}
-			</div>
-			{/* {downloadProgress > 0 && downloadProgress < 100 && (
-				<div className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-					Downloading... {downloadProgress}%
+					)}
 				</div>
-			)} */}
+				{/* {downloadProgress > 0 && downloadProgress < 100 && (
+					<div className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+						Downloading... {downloadProgress}%
+					</div>
+				)} */}
 
 
+			</div>
 		</div>
 	);
 };
