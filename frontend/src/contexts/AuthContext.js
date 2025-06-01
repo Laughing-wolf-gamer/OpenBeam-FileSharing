@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { getUser, loginUser, logOutUser, registerUser } from '../store-slice/auth-slice';
+import { getUser, loginUser, logOutUser, registerUser, updatePassword, updateUser } from '../store-slice/auth-slice';
 
 const AuthContext = createContext(undefined);
 
@@ -16,12 +16,18 @@ export const AuthProvider = ({ children }) => {
 	const logout = ()=>{
 		dispatch(logOutUser());
 	}
+	const UpdatePassword = (data)=>{
+		dispatch(updatePassword(data));
+	}
+	const UpdateUser = (data)=>{
+		dispatch(updateUser(data));
+	}
 	useEffect(()=>{
 		dispatch(getUser());
 	},[dispatch])
 
 	return (
-		<AuthContext.Provider value={{ user, isLoading, error, message, login, register, logout }}>
+		<AuthContext.Provider value={{ user, isLoading, error, message, login, register, logout,UpdatePassword,UpdateUser }}>
 			{children}
 		</AuthContext.Provider>
 	);

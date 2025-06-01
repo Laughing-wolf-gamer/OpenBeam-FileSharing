@@ -272,7 +272,7 @@ export const UploadPage = () => {
 													Drag & drop files here, or click to select files
 												</p>
 												<p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-													(Up to 2GB per file for free users)
+													(Up to 7GB per file for free users)
 												</p>
 											</>
 										)}

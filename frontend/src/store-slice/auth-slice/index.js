@@ -45,31 +45,12 @@ const authSlice = createSlice({
 		.addCase(registerUser.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.error = null;
-			// console.log("Action Payload: ",action.payload);
 			state.isAuthenticated = true
 			state.message = action.payload?.message;
 			state.user = action.payload.user
 			state.token = action.payload.token
 			localStorage.setItem('token',action.payload.token)
-		})/* .addCase(verifyOtp.pending, (state, action) => {
-			state.isLoading = true;
-			state.isAuthenticated = false;
-			state.user = null;
-			state.token = null;
-			state.error = null;
-		}).addCase(verifyOtp.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		}).addCase(verifyOtp.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.isAuthenticated = true
-			state.error = null;
-			state.message = action.payload?.message;
-			state.user = action.payload.data
-			state.token = action.payload.token
-			localStorage.setItem('token',action.payload.token)
-		}) */.addCase(loginUser.pending, (state, action) => {
+		}).addCase(loginUser.pending, (state, action) => {
 			state.isLoading = true;
 			state.isAuthenticated = false;
 			state.user = null;
@@ -82,7 +63,6 @@ const authSlice = createSlice({
 		}).addCase(loginUser.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.error = null;
-			// console.log("Action Payload: ",action.payload);
 			state.isAuthenticated = true
 			state.message = action.payload?.message;
 			state.user = action.payload.user
@@ -104,6 +84,32 @@ const authSlice = createSlice({
 			state.error = null;
 			state.message = action.payload?.message;
 			state.user = action.payload.user
+		}).addCase(updateUser.pending, (state, action) => {
+			state.isLoading = true;
+			state.isAuthenticated = false;
+			state.user = null;
+			state.error = null;
+		}).addCase(updateUser.rejected, (state, action) => {
+			console.log("Error Occurred: ",action.payload);
+			state.error = action.payload?.message;
+			state.isLoading = false;
+		}).addCase(updateUser.fulfilled, (state,action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.isAuthenticated = true
+			state.message = action.payload?.message;
+			state.user = action.payload?.user
+			localStorage.setItem('token',action.payload.token)
+		}).addCase(updatePassword.pending, (state, action) => {
+			state.isLoading = true;
+			state.error = null;
+		}).addCase(updatePassword.rejected, (state, action) => {
+			state.isLoading = false;
+			state.error = action.payload?.message;
+		}).addCase(updatePassword.fulfilled, (state,action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
 		})
 	},
 });
@@ -139,5 +145,24 @@ export const getUser = createAsyncThunk('/authentication/get-user', async (_,{re
 })
 
 
-export const{clearError,clearMessage,logOutUser} = authSlice.actions
+export const updateUser = createAsyncThunk('/authentication/update-user', async (data,{rejectWithValue}) => {
+	try {
+		const response = await axios.put(`${BASE_URL}/auth/update-user`,data,headerConfig());
+		return response.data
+	} catch (error) {
+		return rejectWithValue(error.response.data || 'An error occurred');
+	}
+})
+
+export const updatePassword = createAsyncThunk('/authentication/update-password', async (data,{rejectWithValue}) => {
+	try {
+		const response = await axios.put(`${BASE_URL}/auth/update-password`,data,headerConfig());
+		return response.data
+	} catch (error) {
+		return rejectWithValue(error.response.data || 'An error occurred');
+	}
+})
+
+
+export const {clearError,clearMessage,logOutUser} = authSlice.actions
 export default authSlice.reducer

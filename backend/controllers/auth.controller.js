@@ -63,3 +63,37 @@ export const getUser = async(req,res)=>{
 		user
 	})
 }
+
+export const updateUser = async(req,res)=>{
+	console.log("User Details: ",req.body);
+	const user = await User.findByIdAndUpdate(req.user.id,req.body,{new:true}).select("-password -__v");
+	const token = generateToken(user);
+	res.status(200).json({
+		success:true,
+		message:"User updated successfully",
+		user,
+		token
+	})
+}
+export const updatePassword = async(req,res)=> {
+	const{currentPassword,newPassword} = req.body
+	console.log("Password Details: ",req.body);
+	const user = await User.findById(req.user.id);
+	const isMatch = bcrypt.compare(currentPassword,user.password || '');
+	if(!isMatch){
+		return res.status(400).json({
+			success:false,
+			message:"Incorrect Password"
+		})
+	}
+	const salt = bcrypt.genSaltSync(10);
+	const hash = bcrypt.hashSync(newPassword, salt);
+	const updatedUser = await User.findByIdAndUpdate(req.user.id,{password:hash},{new:true}).select("-password -__v");
+	const token = generateToken(updatedUser);
+	res.status(200).json({
+		success:true,
+		message:"User password updated successfully",
+		user:updatedUser,
+		token
+	})
+}
