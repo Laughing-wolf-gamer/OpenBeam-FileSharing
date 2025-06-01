@@ -17,6 +17,8 @@ const fileSchema = new mongoose.Schema({
 	downloadCount: { type: Number, default: 0 },
 	encrypted: { type: Boolean, default: false },
 	password: { type: String },
+	encryptedKey: { type: String },
+	iv: { type: String },
 },{timestamps:true});
 const File = mongoose.model('File', fileSchema);
 

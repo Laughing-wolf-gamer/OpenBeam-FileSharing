@@ -1,4 +1,5 @@
 import { generateToken } from "../lib/generateJwt.js"
+import { generateUserKeyPair } from "../lib/other.utils.js"
 import User from "../models/user.model.js"
 import bcrypt from "bcryptjs"
 
@@ -13,18 +14,26 @@ export const registerUser = async(req,res)=>{
 		})
 	}
 	const salt = bcrypt.genSaltSync(10);
-	const hash = bcrypt.hashSync("B4c0/\/", salt);
+	const hash = bcrypt.hashSync(password, salt);
+	const{publicKey,privateKey} = generateUserKeyPair();
 	user = await User.create({
 		name,
 		email,
 		password:hash,
-		role:"user"
+		role:"user",
+		publicKey,
+		privateKey
 	})
 	const token = generateToken(user);
 	return res.status(200).json({
 		success:true,
 		message:"User created successfully",
-		user,
+		user:{
+			name:user.name,
+			email:user.email,
+			role:user.role,
+			publicKey:user.publicKey
+		},
 		token
 	})
 }
@@ -50,28 +59,46 @@ export const logInUser = async(req,res)=>{
 	return res.status(200).json({
 		success:true,
 		message:"User logged in successfully",
-		user,
+		user:{
+			name:user.name,
+			email:user.email,
+			role:user.role
+		},
 		token
 	})
 }
 
 export const getUser = async(req,res)=>{
-	const user = await User.findById(req.user.id).select("-password -__v");
+	const user = await User.findById(req.user.id).select("-password -__v -privateKey");
 	return res.status(200).json({
 		success:true,
 		message:"User fetched successfully",
-		user
+		user:{
+			name:user.name,
+			email:user.email,
+			role:user.role,
+			publicKey:user.publicKey,
+			currentUploadedSize:user.currentUploadedSize,
+			maxUploadSize:user.maxUploadSize
+		}
 	})
 }
 
 export const updateUser = async(req,res)=>{
 	console.log("User Details: ",req.body);
-	const user = await User.findByIdAndUpdate(req.user.id,req.body,{new:true}).select("-password -__v");
+	const user = await User.findByIdAndUpdate(req.user.id,req.body,{new:true}).select("-password currentUploadedSize maxUploadSize -__v -privateKey");
 	const token = generateToken(user);
 	res.status(200).json({
 		success:true,
 		message:"User updated successfully",
-		user,
+		user:{
+			name:user.name,
+			email:user.email,
+			role:user.role,
+			currentUploadedSize:user.currentUploadedSize,
+			maxUploadSize:user.maxUploadSize
+
+		},
 		token
 	})
 }
@@ -88,12 +115,18 @@ export const updatePassword = async(req,res)=> {
 	}
 	const salt = bcrypt.genSaltSync(10);
 	const hash = bcrypt.hashSync(newPassword, salt);
-	const updatedUser = await User.findByIdAndUpdate(req.user.id,{password:hash},{new:true}).select("-password -__v");
+	const updatedUser = await User.findByIdAndUpdate(req.user.id,{password:hash},{new:true}).select("-password -__v -publicKey -privateKey");
 	const token = generateToken(updatedUser);
 	res.status(200).json({
 		success:true,
 		message:"User password updated successfully",
-		user:updatedUser,
+		user:{
+			name:updatedUser.name,
+			email:updatedUser.email,
+			role:updatedUser.role,
+			currentUploadedSize:user.currentUploadedSize,
+			maxUploadSize:user.maxUploadSize
+		},
 		token
 	})
 }

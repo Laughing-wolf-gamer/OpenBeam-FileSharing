@@ -9,7 +9,7 @@ import { formatBytes, generateRandomPassword, mergeFilesIntoOne } from '../utils
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
-import { BASE_URL, CHUNK_SIZE, MAX_RETRIES } from '../config';
+import { BASE_URL, CHUNK_SIZE, fileExpires, getExpiresTime, MAX_RETRIES } from '../config';
 import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useUploading } from '../contexts/UploadingContext';
@@ -19,12 +19,11 @@ import { useUploading } from '../contexts/UploadingContext';
 export const UploadPage = () => {
 	const{
 		uploadFile,
-		uploadChunks,
 		handleMerge,
 		uploadProgress,
 		mergeProgress,
-		uploading,
 	} = useUploading();
+	const{user} = useAuth();
 	const [files, setFiles] = useState([]);
 	const [note, setNote] = useState('');
 	const[sendingEmail,setSendingEmail] = useState('')
@@ -55,6 +54,11 @@ export const UploadPage = () => {
 	};
 
 	const toggleEncryption = () => {
+		if(!user){
+			createCheckToast("You must be logged in to encrypt files");
+			setIsEncrypted(false);
+			return;
+		}
 		setIsEncrypted(!isEncrypted);
 		if (!isEncrypted && !password) {
 			setPassword(generateRandomPassword());
@@ -79,20 +83,7 @@ export const UploadPage = () => {
 			const shareId = generateId();
 			
 			// Calculate expiration date
-			const expiresAt = new Date();
-			switch(expiration){
-				case "1m":
-					expiresAt.setMinutes(expiresAt.getMinutes() + 1);
-				break;
-				case "2m":
-					expiresAt.setMinutes(expiresAt.getMinutes() + 2);
-				case "10m":
-					expiresAt.setMinutes(expiresAt.getMinutes() + 10);
-				case "30m":
-					expiresAt.setMinutes(expiresAt.getMinutes() + 30);
-				default:
-					expiresAt.setDate(expiresAt.getDate() + parseInt(expiration));
-			}
+			const expiresAt = getExpiresTime(expiration);
 			
 			// Create share object
 			const shareDetails = {
@@ -108,10 +99,7 @@ export const UploadPage = () => {
 			};
 			
 			const fileUrl = await uploadFile(shareDetails);
-			// const fileUrl = await uploadMultipleFiles(files,shareDetails)
 			console.log("file Uploaded URL: ",fileUrl);
-			// Save to storage
-			// saveShare(shareDetails);
 			if(fileUrl){
 				// Redirect to share page
 				navigate(`/share/${shareId}`);
@@ -124,7 +112,6 @@ export const UploadPage = () => {
 			setIsLoading(false);
 		}
 	};
-	console.log("Merging: ",mergeProgress)
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
@@ -251,16 +238,11 @@ export const UploadPage = () => {
 												onChange={(e) => setExpiration(e.target.value)}
 												className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
 											>
-												<option value="1m">1 min</option>
-												<option value="2m">2 min</option>
-												<option value="10m">10 min</option>
-												<option value="30m">30 min</option>
-												<option value="1">1 day</option>
-												<option value="3">3 days</option>
-												<option value="7">7 days</option>
-												<option value="14">14 days</option>
-												<option value="30">30 days (Pro)</option>
-												<option value="90">90 days (Team)</option>
+												{
+													fileExpires.map((expire, index) => (
+														<option key={index} value={expire.value}>{expire.label}</option>
+													))
+												}
 											</select>
 										</div>
 
@@ -268,6 +250,7 @@ export const UploadPage = () => {
 											<div className="flex items-center mb-2">
 												<button
 													type="button"
+													disabled = {!user}
 													onClick={toggleEncryption}
 													className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
 													isEncrypted ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'

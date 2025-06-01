@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastingContext';
+import { fileExpires } from '../config';
 
 export const SettingsPage = () => {
 	const { user, UpdateUser,UpdatePassword,error,message } = useAuth();
@@ -40,7 +41,7 @@ export const SettingsPage = () => {
 		allowIndexing: false,
 	});
 	const [fileSettings, setFileSettings] = useState({
-		defaultExpiry: '7',
+		defaultExpiry: '1',
 		autoEncrypt: true,
 		compression: true,
 	});
@@ -58,9 +59,9 @@ export const SettingsPage = () => {
 		if(error){
 			createCheckToast('error',error)
 		}
-		if(message){
+		/* if(message){
 			createCheckToast('success',message)
-		}
+		} */
 	},[error,message])
 
 
@@ -260,10 +261,11 @@ export const SettingsPage = () => {
 												}
 												className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
 											>
-												<option value="1">1 day</option>
-												<option value="7">7 days</option>
-												<option value="30">30 days</option>
-												<option value="90">90 days</option>
+												{
+													fileExpires.map((expire, index) => (
+														<option key={index} value={expire.value}>{expire.label}</option>
+													))
+												}
 											</select>
 										</div>
 

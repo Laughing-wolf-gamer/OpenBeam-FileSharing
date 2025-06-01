@@ -11,7 +11,7 @@ import { formatBytes, generateRandomPassword, mergeFilesIntoOne } from '../utils
 import axios from 'axios';
 import { useToast } from '../contexts/ToastingContext';
 import { useNavigate } from 'react-router-dom';
-import { BASE_URL, CHUNK_SIZE, MAX_RETRIES } from '../config';
+import { BASE_URL, CHUNK_SIZE, fileExpires, getExpiresTime, MAX_RETRIES } from '../config';
 import { generateId } from '../lib/fireStore';
 import { useDropzone } from 'react-dropzone';
 import { ProgressBar } from '../components/ui/ProgressBar';
@@ -83,20 +83,7 @@ export const MyInboxPage = () => {
 			const shareId = generateId();
 			
 			// Calculate expiration date
-			const expiresAt = new Date();
-			switch(expiration){
-				case "1m":
-					expiresAt.setMinutes(expiresAt.getMinutes() + 1);
-				break;
-				case "2m":
-					expiresAt.setMinutes(expiresAt.getMinutes() + 2);
-				case "10m":
-					expiresAt.setMinutes(expiresAt.getMinutes() + 10);
-				case "30m":
-					expiresAt.setMinutes(expiresAt.getMinutes() + 30);
-				default:
-					expiresAt.setDate(expiresAt.getDate() + parseInt(expiration));
-			}
+			const expiresAt = getExpiresTime(expiration);
 			
 			// Create share object
 			const shareDetails = {
@@ -112,8 +99,6 @@ export const MyInboxPage = () => {
 			};
 			
 			const fileUrl = await uploadFile(shareDetails);
-			console.log("file Uploaded URL: ",fileUrl);
-			// Save to storage
 			// saveShare(shareDetails);
 			if(fileUrl){
 				// Redirect to share page
@@ -183,7 +168,7 @@ export const MyInboxPage = () => {
 														Drag & drop files here, or click to select files
 													</p>
 													<p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-														(Up to 2GB per file for free users)
+														(Up to 7GB per file for free users)
 													</p>
 												</>
 											)}
@@ -270,16 +255,11 @@ export const MyInboxPage = () => {
 													onChange={(e) => setExpiration(e.target.value)}
 													className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
 												>
-													<option value="1m">1 min</option>
-													<option value="2m">2 min</option>
-													<option value="10m">10 min</option>
-													<option value="30m">30 min</option>
-													<option value="1">1 day</option>
-													<option value="3">3 days</option>
-													<option value="7">7 days</option>
-													<option value="14">14 days</option>
-													<option value="30">30 days (Pro)</option>
-													<option value="90">90 days (Team)</option>
+													{
+														fileExpires.map((expire, index) => (
+															<option key={index} value={expire.value}>{expire.label}</option>
+														))
+													}
 												</select>
 											</div>
 

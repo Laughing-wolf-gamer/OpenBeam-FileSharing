@@ -9,13 +9,17 @@ import { Settings } from './pages/Settings';
 import LogInFrom from './components/auth/LogInFrom';
 import { Provider } from 'react-redux'
 import store from './store';
+import { Register } from './components/auth/RegisterForm';
 function AppContent() {
 	const [currentPage, setCurrentPage] = useState('dashboard');
-	const { user,isAuthenticated } = useAuth();
-	console.log("isAuthenticated: ",user);
-	if (!user) {
-		return <LogInFrom />;
+	const { isAuthenticated, isRegistering } = useAuth();
+
+	if (!isAuthenticated) {
+		return isRegistering ? <Register /> : <LogInFrom />;
 	}
+	/* if (!isAuthenticated) {
+		return <LogInFrom />;
+	} */
 
 	return (
 		<div className="flex h-screen bg-gray-50">

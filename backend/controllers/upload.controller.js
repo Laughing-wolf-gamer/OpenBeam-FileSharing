@@ -6,6 +6,9 @@ import User from '../models/user.model.js';
 import archiver from 'archiver';
 import { sendEmail } from '../lib/email.controller.js';
 import bcrypt from 'bcryptjs';
+import { pipeline, Readable } from 'stream';
+import { publicEncrypt } from 'crypto';
+import { createReadStream } from 'fs';
 
 const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
 
@@ -62,30 +65,33 @@ export const uploadChunk = async (req, res) => {
 }
 
 export const mergeChunks = async (req, res) => {
-	const { fileId, filename,size,userId,sendingEmail } = req.body;
+	const { fileId, filename,size,userId,encrypted,sendingEmail } = req.body;
 	console.log("Merge Details: ",req.body);
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
 	const filePath = path.join(UPLOAD_DIR, `${Date.now()}-${filename}`);
 
 	const chunkFiles = await readdir(chunkDir);
 	const sortedChunks = chunkFiles.sort((a, b) => Number(a) - Number(b));
-
 	const writeStream = createWriteStream(filePath);
-
 	for (const chunk of sortedChunks) {
 		const chunkPath = path.join(chunkDir, chunk);
-		const buffer = await readFile(chunkPath);
-		writeStream.write(buffer);
+		await new Promise((resolve, reject) => {
+			const readStream = createReadStream(chunkPath);
+			readStream.pipe(writeStream, { end: false });
+			readStream.on('end', resolve);
+			readStream.on('error', reject);
+		});
 	}
-
 	writeStream.end();
+
+
 	writeStream.on('finish', async () => {
 		try {
 			await remove(chunkDir); // Clean up chunk directory
 			let password = '';
 			if(req.body.password !== ''){
 				const salt = bcrypt.genSaltSync(10);
-				const hash = bcrypt.hashSync("B4c0/\/", salt);
+				const hash = bcrypt.hashSync(req.body.password || "B4c0/\/", salt);
 				password = hash;
 			}
 			const fileRecord = await File.create({
@@ -96,7 +102,7 @@ export const mergeChunks = async (req, res) => {
 				shareUrl:`${process.env.CLIENT_URL}/d/${fileId}`,
 				fileUrl: `${process.env.API_URL}/api/files/${path.basename(filePath)}`,
 				downloadCount: 0,
-				encrypted: req.body.encrypted ?? false,
+				encrypted: encrypted ?? false,
 				password: password || '',
 				userId: userId !== '' ? userId : null,
 				note: req.body.note || '',
@@ -144,7 +150,7 @@ export const mergeChunks = async (req, res) => {
 					`;
 					await sendEmail(fileRecord.sendingEmail, 'File uploaded successfully', `File ${fileRecord.filename} uploaded successfully`,html);
 				} catch (error) {
-					console.error('Error updating user:', error);
+					console.error('Error Sending Email to user:', error);
 				}
 			}
 
@@ -166,7 +172,7 @@ export const mergeChunks = async (req, res) => {
 export const deleteFile = async (req, res) => {
 	const fileId = req.params.id;
 	if(!fileId) return res.status(400).json({ message: 'File not found' });
-	const file = await File.findByIdAndDelete(fileId);
+	const file = await File.findOneAndDelete({fileId});
 	if(file.userId){
 		const user = await User.findById(file.userId);
 		if(user){

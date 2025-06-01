@@ -1,7 +1,7 @@
 import { createContext, useContext, useState } from "react";
 import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
-import { mergeFilesIntoOne, mergeFilesIntoOneStreamed, streamZipLargeFiles } from "../utils/fileUtils";
+import { encryptAESKeyWithRSA, mergeFilesIntoOne, mergeFilesIntoOneStreamed, streamZipLargeFiles } from "../utils/fileUtils";
 import { BASE_URL, CHUNK_SIZE, MAX_RETRIES } from "../config";
 
 
@@ -54,6 +54,18 @@ export const UploadingProvider = ({children})=>{
 			encrypted,
 			password
 		} = shareDetails
+		/* let encryptedKeyBase64 = '';
+		let ivBase64 = '';
+		if (encrypted && user) {
+			const aesKey = window.crypto.getRandomValues(new Uint8Array(32));
+			const iv = window.crypto.getRandomValues(new Uint8Array(16));
+
+			// Convert to base64
+			ivBase64 = btoa(String.fromCharCode(...iv));
+
+			const encryptedKey = await encryptAESKeyWithRSA(user?.publicKey, aesKey);
+			encryptedKeyBase64 = btoa(String.fromCharCode(...new Uint8Array(encryptedKey)));
+		} */
 		const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
 
 		try {
@@ -84,7 +96,7 @@ export const UploadingProvider = ({children})=>{
 					expiresAt,
 					downloadCount,
 					encrypted,
-					password
+					password,
 				}),
 			});
 
@@ -107,7 +119,7 @@ export const UploadingProvider = ({children})=>{
 		}
 	}
 	
-	async function uploadMultipleFiles(files, filesMeta) {
+	/* async function uploadMultipleFiles(files, filesMeta) {
 		const uploadedFiles = [];
 		setUploading(true);
 
@@ -161,7 +173,7 @@ export const UploadingProvider = ({children})=>{
 			setUploading(false);
 			setUploadProgress(0);
 		}
-	}
+	} */
 
 	const handleMerge = async (selectedFiles) => {
 		const mergedFile = await streamZipLargeFiles(selectedFiles, (progress) => {

@@ -1,17 +1,43 @@
 import mongoose from "mongoose";
 
+const notificationSchema = new mongoose.Schema({
+	message: { type: String, required: true },
+	type: { type: String, required: true },
+	seen: { type: Boolean, default: false },
+}, {timestamps: true, _id: false });
+
+const privacySchema = new mongoose.Schema({
+	isPublic: { type: Boolean, default: true },
+	isShared: { type: Boolean, default: true },
+	showActivity: { type: Boolean, default: false },
+}, { _id: false });
+
+const fileSettingsSchema = new mongoose.Schema({
+	defaultExpiresTime: { type: String, default: "60m" },
+	autoEncrypt: { type: Boolean, default: false },
+	enableCompression: { type: Boolean, default: false },
+}, { _id: false });
 
 const userSchema = new mongoose.Schema({
 	name: { type: String, required: true },
-	email: { type: String, required: true, unique: true },
+	email: { type: String, required: true, unique: true, lowercase: true, trim: true },
 	password: { type: String, required: true },
 	currentUploadedSize: { type: Number, default: 0 },
 	maxUploadSize: {
 		type: Number,
 		default: 53687091200, // 50 GB
 	},
-	role: { type: String, default: "user",enum:["user","admin"]},
-},{timestamps:true});
+	role: {
+		type: String,
+		default: "user",
+		enum: ["user", "admin"],
+	},
+	notifications: [notificationSchema], // ✅ Now supports multiple notifications
+	privacy: privacySchema,
+	fileSettings: fileSettingsSchema,
+	publicKey: { type: String },
+	privateKey: { type: String },
+}, { timestamps: true });
 
 const User = mongoose.model('User', userSchema);
 export default User;

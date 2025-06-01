@@ -23,7 +23,6 @@ const verifyLoginToken = (req, res, next)=>{
 }
 const protectAdminRoute = async(req, res, next)=>{
     const header = req.headers['authorization'];
-	// console.log("Header: ",header);
     // if(!header) return res.status(401).json({Success:false,message: 'No Headers Found!'});
     if(!header) {
         //next(new Error('No Headers Found',401))
@@ -45,11 +44,10 @@ const protectAdminRoute = async(req, res, next)=>{
 	if (!user) {
         return res.status(404).json({success:false,message: 'User not found'})
     }
-	/* if(user.role === 'user') {
+	if(user.role === 'user') {
         // return next(new ErrorHandler('Unauthorized to access this route', 401))
         return res.status(401).json({success:false,message: 'Unauthorized to access this route'})
-    } */
-    // console.log("Admin User: ",user);
+    }
 	req.user = user;
     next()
 }

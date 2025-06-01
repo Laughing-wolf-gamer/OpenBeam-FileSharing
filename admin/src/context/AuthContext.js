@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { getUser, loginUser, logOutUser } from '../store-slice/auth-slice';
+import { getUser, loginUser, logOutUser, registerUser } from '../store-slice/auth-slice';
 // Create the context
 const AuthContext = createContext(undefined);
 
@@ -16,6 +16,7 @@ export const useAuth = () => {
 // AuthProvider component
 export const AuthProvider = ({ children }) => {
 	const{user,isAuthenticated,isLoading,error} = useSelector(state=> state.auth);
+	const [isRegistering, setIsRegistering] = useState(false);
 	const dispatch = useDispatch();
 	const login = async (email, password) => {
 		// Simulate login
@@ -27,12 +28,17 @@ export const AuthProvider = ({ children }) => {
 	const logout = () => {
 		dispatch(logOutUser());
 	};
+	const register = (name, email, password) => {
+		if(name && email && password) dispatch(registerUser({name,email,password}));
+	};
 	useEffect(()=>{
 		dispatch(getUser());
 	},[dispatch])
+	const switchToLogin = () => setIsRegistering(false);
+  	const switchToRegister = () => setIsRegistering(true);
 
 	return (
-		<AuthContext.Provider value={{ user, isAuthenticated,isLoading, login, logout }}>
+		<AuthContext.Provider value={{ user, isAuthenticated,isLoading,isRegistering,error,register, login, logout,switchToLogin,switchToRegister }}>
 			{children}
 		</AuthContext.Provider>
 	);

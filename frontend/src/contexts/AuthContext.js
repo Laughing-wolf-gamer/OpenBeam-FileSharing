@@ -25,6 +25,7 @@ export const AuthProvider = ({ children }) => {
 	useEffect(()=>{
 		dispatch(getUser());
 	},[dispatch])
+	console.log("User: ",user);
 
 	return (
 		<AuthContext.Provider value={{ user, isLoading, error, message, login, register, logout,UpdatePassword,UpdateUser }}>

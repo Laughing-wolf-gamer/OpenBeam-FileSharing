@@ -91,7 +91,7 @@ export const SharePage = () => {
 	
 	if (isLoading) {
 		return (
-			<div className="flex items-center justify-center min-h-screen">
+			<div className="flex items-center justify-center bg-gray-50 dark:bg-gray-900 min-h-screen">
 				<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
 			</div>
 		);
@@ -99,13 +99,15 @@ export const SharePage = () => {
 
 	if (!share) {
 		return (
-			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-				<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white">Link Not Found</h1>
-				<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
-					This link may have expired or been removed.
-				</p>
-				<div className="mt-8">
-					<Button onClick={() => navigate('/upload')}>Upload New Files</Button>
+			<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
+				<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white">Link Not Found</h1>
+					<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
+						This link may have expired or been removed.
+					</p>
+					<div className="mt-8">
+						<Button onClick={() => navigate('/upload')}>Upload New Files</Button>
+					</div>
 				</div>
 			</div>
 		);

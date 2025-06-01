@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs"
 import User from "../../models/user.model.js";
 import { generateToken } from "../../lib/generateJwt.js";
+import { generateUserKeyPair } from "../../lib/other.utils.js";
 
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
@@ -13,12 +14,15 @@ export const registerUser = async(req,res)=>{
 		})
 	}
 	const salt = bcrypt.genSaltSync(10);
-	const hash = bcrypt.hashSync("B4c0/\/", salt);
+	const hash = bcrypt.hashSync(password, salt);
+	const{publicKey,privateKey} = generateUserKeyPair();
 	user = await User.create({
 		name,
 		email,
 		password:hash,
-		role:"admin"
+		role:"admin",
+		publicKey,
+		privateKey
 	})
 	const token = generateToken(user);
 	return res.status(200).json({
@@ -32,12 +36,12 @@ export const registerUser = async(req,res)=>{
 export const logInUser = async(req,res)=>{
 	const {email,password} = req.body
 	const user = await User.findOne({email})
-	/* if(user.role !== "admin"){
+	if(user.role !== "admin"){
 		return res.status(400).json({
 			success:false,
 			message:"User not found"
 		})
-	} */
+	}
 	if(!user){
 		return res.status(400).json({
 			success:false,
@@ -62,12 +66,12 @@ export const logInUser = async(req,res)=>{
 
 export const getUser = async(req,res)=>{
 	const user = await User.findById(req.user.id).select("-password -__v");
-	/* if(user.role !== "admin"){
+	if(user.role !== "admin"){
 		return res.status(400).json({
 			success:false,
 			message:"User not found"
 		})
-	} */
+	}
 	return res.status(200).json({
 		success:true,
 		message:"User fetched successfully",

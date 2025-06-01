@@ -183,7 +183,37 @@ export async function streamZipLargeFiles(files, onProgress) {
 	});
 
 	return zipFile;
+}
+export async function encryptAESKeyWithRSA(publicKeyPem, aesKeyBuffer) {
+	const encoder = new TextEncoder();
+	const key = await window.crypto.subtle.importKey(
+		'spki',
+		pemToArrayBuffer(publicKeyPem),
+		{
+			name: 'RSA-OAEP',
+			hash: 'SHA-256',
+		},
+		false,
+		['encrypt']
+	);
+
+	return await window.crypto.subtle.encrypt(
+		{ name: 'RSA-OAEP' },
+		key,
+		aesKeyBuffer
+	);
+}
+
+export function pemToArrayBuffer(pem) {
+	const b64Lines = pem.replace(/-----(BEGIN|END) PUBLIC KEY-----/g, '').trim();
+	const b64 = b64Lines.replace(/\s+/g, '');
+	const binary = atob(b64);
+	const bytes = new Uint8Array(binary.length);
+	for (let i = 0; i < binary.length; i++) {
+		bytes[i] = binary.charCodeAt(i);
 	}
+	return bytes.buffer;
+}
 export const formatElapsedTime = (seconds) => {
 	if (seconds < 60) return `${Math.ceil(seconds)}s`;
 	if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${Math.ceil(seconds % 60)}s`;
