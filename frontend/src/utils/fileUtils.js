@@ -1,5 +1,7 @@
 import CryptoJS from 'crypto-js';
-import JSZip from 'jszip';
+import JSZip, { file } from 'jszip';
+import { Zip, ZipPassThrough } from 'fflate';
+import { ZipWriter, BlobWriter, BlobReader } from '@zip.js/zip.js';
 export const formatBytes = (bytes, decimals = 2) => {
 	if (bytes === 0) return '0 Bytes';
 
@@ -92,12 +94,96 @@ export async function mergeFilesIntoOne(files, onProgress) {
 	const timestamp = Date.now();
 	const zippedFile = new File(
 		[zipBlob],
-		`merged-${timestamp}.zip`,
+		`beam-drop-${timestamp}.zip`,
 		{ type: 'application/zip' }
 	);
 
 	return zippedFile;
 }
+export async function mergeFilesIntoOneStreamed(files, onProgress) {
+	if (!files || files.length === 0) {
+		throw new Error("No files provided");
+	}
+
+	return new Promise((resolve, reject) => {
+		const zip = new Zip();
+		const chunks = [];
+		let processed = 0;
+
+		zip.ondata = (err, data, final) => {
+		if (err) {
+			reject(err);
+		} else {
+			chunks.push(data);
+			if (final) {
+			const zipBlob = new Blob(chunks, { type: 'application/zip' });
+			const timestamp = Date.now();
+			const finalFile = new File(
+				[zipBlob],
+				`beam-drop-${timestamp}.zip`,
+				{ type: 'application/zip' }
+			);
+			resolve(finalFile);
+			}
+		}
+		};
+
+		(async () => {
+		for (const file of files) {
+			if (!file || !file.name || typeof file.stream !== 'function') {
+				reject(new Error("Invalid file detected"));
+				return;
+			}
+
+			const passthrough = new ZipPassThrough(file.name);
+			zip.add(passthrough);
+
+			const reader = file.stream().getReader();
+
+			try {
+				while (true) {
+					const { done, value } = await reader.read();
+					if (done) break;
+					if (value) passthrough.push(value);
+				}
+				passthrough.push(null);
+			} catch (err) {
+				reject(err);
+			}
+
+			processed++;
+			if (onProgress) {
+			//   onProgress(Math.round((processed / files.length) * 100));
+			}
+		}
+
+		zip.end();
+		})();
+	});
+}
+export async function streamZipLargeFiles(files, onProgress) {
+	const zipWriter = new ZipWriter(new BlobWriter('application/zip'));
+
+	for (let i = 0; i < files.length; i++) {
+		const file = files[i];
+
+		await zipWriter.add(file.name, new BlobReader(file), {
+		onprogress: (index, total) => {
+			if (onProgress) {
+			const progress = Math.round((index / total) * 100);
+			onProgress(progress, file.name);
+			}
+		}
+		});
+	}
+
+	const zipBlob = await zipWriter.close();
+	const zipFile = new File([zipBlob], `combined-${Date.now()}.zip`, {
+		type: 'application/zip'
+	});
+
+	return zipFile;
+	}
 export const formatElapsedTime = (seconds) => {
 	if (seconds < 60) return `${Math.ceil(seconds)}s`;
 	if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${Math.ceil(seconds % 60)}s`;

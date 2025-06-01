@@ -15,97 +15,12 @@ import { BASE_URL, CHUNK_SIZE, MAX_RETRIES } from '../config';
 import { generateId } from '../lib/fireStore';
 import { useDropzone } from 'react-dropzone';
 import { ProgressBar } from '../components/ui/ProgressBar';
+import { useUploading } from '../contexts/UploadingContext';
 
 export const MyInboxPage = () => {
 	const { user } = useAuth();
-	const {RecentUploads} = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
-	const [uploadProgress, setUploadProgress] = useState(0);
-	const[mergeProgress,setMergeProgress] = useState(0)
-	const [uploading, setUploading] = useState(false);
-	const {createCheckToast} = useToast();
-
-	// Utility to upload a single chunk with retry logic
-	async function uploadChunk(chunk, fileId, chunkNumber, totalChunks, retries = 0) {
-		const formData = new FormData();
-		formData.append("chunk", chunk);
-
-		try {
-			await axios.post(`${BASE_URL}/upload/upload-chunk`, formData, {
-				headers: {
-					"file-id": fileId,
-					"chunk-number": chunkNumber,
-					"total-chunks": totalChunks,
-				},
-				onUploadProgress: (event) => {
-				// Optionally: handle per-chunk progress here if needed
-				},
-			});
-		} catch (err) {
-			if (retries < MAX_RETRIES) {
-				console.log(`Retrying chunk ${chunkNumber}, attempt ${retries + 1}`);
-				await uploadChunk(chunk, fileId, chunkNumber, totalChunks, retries + 1);
-			} else {
-				// throw err;
-				createCheckToast('error',err?.response?.data?.message || err.message)
-			}
-		}
-	}
-
-	// Main upload function
-	async function uploadFile(shareDetails) {
-		setUploading(true);
-		const{
-			id,
-			file,
-			note,
-			sendingEmail,
-			createdAt,
-			expiresAt,
-			downloadCount,
-			encrypted,
-			password
-		} = shareDetails
-		const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
-
-		try {
-			for (let chunkNumber = 0; chunkNumber < totalChunks; chunkNumber++) {
-				const start = chunkNumber * CHUNK_SIZE;
-				const end = Math.min(start + CHUNK_SIZE, file.size);
-				const chunk = file.slice(start, end);
-
-				await uploadChunk(chunk, id, chunkNumber, totalChunks);
-
-				// Update overall progress
-				setUploadProgress(Math.round(((chunkNumber + 1) / totalChunks) * 100));
-			}
-
-			// After all chunks uploaded, request server to merge chunks
-			const response = await axios.post(`${BASE_URL}/upload/merge`, {
-				fileId:id,
-				size: file.size,
-				filename: file.name,
-				note,
-				userId: user?._id ?? '',
-				sendingEmail,
-				createdAt,
-				expiresAt,
-				downloadCount,
-				encrypted,
-				password
-			});
-
-			// alert(`Upload complete! Download URL: ${response.data.fileUrl}`);
-			return response.data.fileUrl;
-		} catch (error) {
-			// alert("Upload failed: " + error.message);
-			createCheckToast('error',error?.response?.data?.message || error.message)
-			return '';
-		} finally {
-			setUploading(false);
-			setUploadProgress(0);
-		}
-	}
+	const {RecentUploads} = useSelector(state => state.uploads);
 	const [files, setFiles] = useState([]);
 	const [note, setNote] = useState('');
 	const[sendingEmail,setSendingEmail] = useState('')
@@ -114,6 +29,15 @@ export const MyInboxPage = () => {
 	const [expiration, setExpiration] = useState('1m'); // days
 	const [isLoading, setIsLoading] = useState(false);
 	const navigate = useNavigate();
+	const {
+		uploadFile,
+		uploadChunks,
+		handleMerge,
+		uploadProgress,
+		mergeProgress,
+		uploading
+	} = useUploading();
+	
 
 	const onDrop = useCallback((acceptedFiles) => {
 		const newFiles = acceptedFiles.map(file => 
@@ -139,13 +63,6 @@ export const MyInboxPage = () => {
 		if (!isEncrypted && !password) {
 			setPassword(generateRandomPassword());
 		}
-	};
-	const handleMerge = async (selectedFiles) => {
-		const mergedFile = await mergeFilesIntoOne(selectedFiles, (progress) => {
-			setMergeProgress(progress); // update your UI here
-		});
-		console.log('ZIP ready:', mergedFile);
-		return mergedFile
 	};
 	const handleSubmit = async (e) => {
 		e.preventDefault();
@@ -476,7 +393,8 @@ export const MyInboxPage = () => {
 											initial={{ opacity: 0, x: -20 }}
 											animate={{ opacity: 1, x: 0 }}
 											transition={{ duration: 0.3, delay: index * 0.1 }}
-											className="flex items-center justify-between"
+											className="flex items-center justify-between hover:bg-white"
+											onClick={()=> navigate(`/share/${file.fileId}`)}
 										>
 											<div className="flex items-center">
 												<Upload className="h-4 w-4 text-gray-400 mr-2" />

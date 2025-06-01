@@ -9,6 +9,8 @@ import { AuthProvider } from './contexts/AuthContext';
 import { Provider } from 'react-redux'
 import store from './store';
 import { ToastProvider } from './contexts/ToastingContext';
+import { UploadingProvider } from './contexts/UploadingContext';
+import { ToastContainer } from 'react-toastify';
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <StrictMode>
@@ -17,9 +19,12 @@ root.render(
 				<ThemeProvider>
 					<ToastProvider>
 						<AuthProvider>
-							<App />
+							<UploadingProvider>
+								<App />
+							</UploadingProvider>
 						</AuthProvider>
 					</ToastProvider>
+					<ToastContainer/>
 				</ThemeProvider>
 			</BrowserRouter>
 		</Provider>

@@ -20,11 +20,15 @@ import {
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
-import { formatBytes } from '../utils/fileUtils';
+import { formatBytes, formatElapsedTime } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { deleteUploads, fetchAllUploads } from '../store-slice/upload-slice';
+import axios from 'axios';
+import { BASE_URL, CHUNK_SIZE } from '../config';
+import { ProgressBar } from '../components/ui/ProgressBar';
+import { Popover } from '../components/ui/Popover';
 
 export const MyFilesPage = () => {
 	const{files} = useSelector(state => state.uploads);
@@ -35,27 +39,10 @@ export const MyFilesPage = () => {
 	const [selectedFiles, setSelectedFiles] = useState(null);
 	const[filteredFiles,setFilteredFiles] = useState([]);
 	const navigate = useNavigate();
+	const [downloadProgress, setDownloadProgress] = useState(0);
+	const [estimatedTime, setEstimatedTime] = useState(null);
+	const[downloadingId,setDownloadingId] = useState(null);
 
-	// Mock data - replace with actual data from your file store
-	/* const files = [
-		{
-			id: '1',
-			name: 'presentation.pdf',
-			type: 'application/pdf',
-			size: 2500000,
-			uploadedAt: '2024-02-20T10:30:00Z',
-			downloads: 5,
-		},
-		{
-			id: '2',
-			name: 'profile-picture.jpg',
-			type: 'image/jpeg',
-			size: 1200000,
-			uploadedAt: '2024-02-19T15:45:00Z',
-			downloads: 2,
-			thumbnail: 'https://images.pexels.com/photos/2486168/pexels-photo-2486168.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1',
-		},
-	]; */
 	useEffect(()=>{
 		if(!user){
 			navigate('/login');
@@ -105,6 +92,75 @@ export const MyFilesPage = () => {
 		console.log("fileId: ",fileId);
 		await dispatch(deleteUploads(fileId));
 		dispatch(fetchAllUploads());
+	};
+	const fetchDownloadingUrlData = async(id)=>{
+		try {
+			const response = await axios.get(`${BASE_URL}/upload/download-data/${id}`)
+
+			return response.data;
+		} catch (error) {
+			console.error("Error getting share data:", error);
+		}
+	}
+	const downloadFileInChunks = async (id) => {
+		if(id === null) return;
+		const share = await fetchDownloadingUrlData(id)
+		if (!share || !share.fileUrl) return;
+
+		// const CHUNK_SIZE = 1024 * 1024 * 2; // 2MB
+		const totalSize = share.size;
+		const fileName = share.filename;
+
+		let receivedLength = 0;
+		const chunks = [];
+		const startTime = performance.now();
+
+		while (receivedLength < totalSize) {
+			const end = Math.min(receivedLength + CHUNK_SIZE - 1, totalSize - 1);
+			const response = await fetch(share.fileUrl, {
+				headers: {
+					Range: `bytes=${receivedLength}-${end}`,
+				},
+			});
+
+			if (!response.ok) {
+				console.error('Failed chunk download:', response.statusText);
+				return;
+			}
+
+			const chunk = await response.arrayBuffer();
+			chunks.push(chunk);
+			receivedLength += chunk.byteLength;
+
+			// Calculate time & speed
+			const elapsedTime = (performance.now() - startTime) / 1000; // seconds
+			const speed = receivedLength / elapsedTime; // bytes/second
+			const remainingBytes = totalSize - receivedLength;
+			const estimatedSeconds = remainingBytes / speed;
+
+			setDownloadProgress(Math.round((receivedLength / totalSize) * 100));
+
+			setEstimatedTime(formatElapsedTime(estimatedSeconds));
+		}
+
+		// Wait briefly to allow final progress update to render
+		setTimeout(() => {
+			const blob = new Blob(chunks, { type: 'application/octet-stream' });
+			const link = document.createElement('a');
+			link.href = URL.createObjectURL(blob);
+			link.download = fileName;
+			document.body.appendChild(link);
+			link.click();
+			document.body.removeChild(link);
+
+			// incrementDownloadCount(share.id);
+
+			// Reset after delay
+			setTimeout(() => {
+				setDownloadProgress(0);
+				setEstimatedTime(null);
+			}, 1000);
+		}, 300);
 	};
 	console.log("selectedFiles: ",files);
 
@@ -164,32 +220,6 @@ export const MyFilesPage = () => {
 					</CardContent>
 				</Card>
 
-				{selectedFiles && (
-					<motion.div
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 flex items-center gap-4 z-50"
-					>
-						<div className="flex gap-2 relative">
-							<Button variant="outline" size="sm" leftIcon={<Download className="h-4 w-4" />}>
-								Download
-							</Button>
-							<Button variant="outline" size="sm" leftIcon={<Share2 className="h-4 w-4" />}>
-								Share
-							</Button>
-							<Button
-								onClick={() => removeFile(selectedFiles)}
-								variant="outline"
-								size="sm"
-								leftIcon={<Trash2 className="h-4 w-4" />}
-								className="text-error-600 hover:text-error-700"
-							>
-								Delete
-							</Button>
-						</div>
-					</motion.div>
-				)}
-
 				{viewMode === 'grid' ? (
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
 					{filteredFiles && filteredFiles.length > 0 && filteredFiles.map((file, index) => (
@@ -204,7 +234,7 @@ export const MyFilesPage = () => {
 							}`}>
 								<div
 									className="relative aspect-square"
-									onClick={() => toggleFileSelection(file._id)}
+									// onClick={() => toggleFileSelection(file._id)}
 								>
 								{file?.thumbnail ? (
 									<img
@@ -224,15 +254,37 @@ export const MyFilesPage = () => {
 									<div className="flex items-start justify-between">
 										<div className="flex-1 min-w-0">
 											<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-												{file?.filename}
+												{file.filename}
 											</p>
 											<p className="text-xs text-gray-500 dark:text-gray-400">
 												{formatBytes(file?.size)}
 											</p>
 										</div>
-										<Button variant="ghost" size="sm" className="ml-2">
-											<MoreVertical className="h-4 w-4" />
-										</Button>
+										<Popover>
+											<Button
+												disabled={downloadProgress > 0}
+												onClick = {()=> (setDownloadingId(file?.fileId),downloadFileInChunks(file?.fileId))}
+												variant="ghost" size="sm" leftIcon={<Download className="h-4 w-4" />}
+											>
+												{
+													downloadProgress > 0 && downloadingId === file?.fileId ? <ProgressBar value = {downloadProgress} /> : <span>Download</span>
+												}
+											</Button>
+											<Button 
+												onClick = {()=> navigate(`/share/${file?.fileId}`)}
+												variant="ghost" size="sm" leftIcon={<Share2 className="h-4 w-4" />}>
+												Share
+											</Button>
+											<Button
+												onClick={() => removeFile(file?._id)}
+												variant="outline"
+												size="sm"
+												leftIcon={<Trash2 className="h-4 w-4" />}
+												className="text-error-600 hover:text-error-700"
+											>
+												Delete
+											</Button>
+										</Popover>
 									</div>
 								</CardContent>
 							</Card>
@@ -251,7 +303,7 @@ export const MyFilesPage = () => {
 									className={`p-4 flex items-center hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer ${
 										selectedFiles === file?._id ? 'bg-primary-50 dark:bg-primary-900/20' : ''
 									}`}
-									onClick={() => toggleFileSelection(file._id)}
+									// onClick={() => toggleFileSelection(file._id)}
 								>
 									<div className="flex-shrink-0 h-10 w-10">
 										{file.thumbnail ? (
@@ -270,30 +322,35 @@ export const MyFilesPage = () => {
 									</div>
 									<div className="ml-4 flex-1 min-w-0">
 										<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-											{file.name}
+											{file?.filename}
 										</p>
 										<p className="text-xs text-gray-500 dark:text-gray-400">
 											{formatBytes(file.size)} • Uploaded {new Date(file.uploadedAt).toLocaleDateString()}
 										</p>
 									</div>
 									<div className="ml-4 flex items-center gap-2">
-										<Button variant="ghost" size="sm" leftIcon={<Download className="h-4 w-4" />}>
-											Download
+										<Button
+											disabled={downloadProgress > 0}
+											onClick = {()=> (setDownloadingId(file?.fileId),downloadFileInChunks(file?.fileId))}
+											variant="ghost" size="sm" leftIcon={<Download className="h-4 w-4" />}
+										>
+											{
+												downloadProgress > 0 ? <ProgressBar value = {downloadProgress} /> : <span>Download</span>
+											}
 										</Button>
-										<Button variant="ghost" size="sm" leftIcon={<Share2 className="h-4 w-4" />}>
+										<Button 
+											onClick = {()=> navigate(`/share/${file?.fileId}`)}
+											variant="ghost" size="sm" leftIcon={<Share2 className="h-4 w-4" />}>
 											Share
 										</Button>
 										<Button
-											onClick={() => removeFile(selectedFiles)}
+											onClick={() => removeFile(file?._id)}
 											variant="outline"
 											size="sm"
 											leftIcon={<Trash2 className="h-4 w-4" />}
 											className="text-error-600 hover:text-error-700"
 										>
 											Delete
-										</Button>
-										<Button variant="ghost" size="sm">
-											<MoreVertical className="h-4 w-4" />
 										</Button>
 									</div>
 								</motion.div>

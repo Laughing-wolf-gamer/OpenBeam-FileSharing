@@ -1,25 +1,28 @@
 import React, { useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { FileUp, Clock, Settings, Users, Inbox, FolderOpen } from 'lucide-react';
+import { FileUp, Clock, Settings, Users, Inbox, FolderOpen, Share2, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchAllUploads } from '../store-slice/upload-slice';
+import { deleteUploads, fetchAllUploads, fetchRecentUploads } from '../store-slice/upload-slice';
+import { useToast } from '../contexts/ToastingContext';
 
 export const DashboardPage = () => {
 	const navigate = useNavigate();
 	const { user } = useAuth();
 	const { files,RecentUploads } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
+	const{createCheckToast} = useToast();
 
 	useEffect(() => {
 		if (!user) {
 			navigate('/login');
 		} else {
 			dispatch(fetchAllUploads());
+			dispatch(fetchRecentUploads());
 		}
 	}, []);
 
@@ -39,6 +42,17 @@ export const DashboardPage = () => {
 		{ label: 'Settings', path: '/settings', icon: Settings },
 	];
 
+	console.log("Recent Uploads: ",RecentUploads);
+	const removeFile = async (fileId) => {
+		console.log("fileId: ",fileId);
+		await dispatch(deleteUploads(fileId));
+		dispatch(fetchRecentUploads());
+	};
+	const handleCopy = (fileId) => {
+		const shareUrl = `${window.location.origin}/d/${fileId}`;
+		navigator.clipboard.writeText(shareUrl).then(() => createCheckToast('success',"Link Copied!"))
+  		.catch((err) => createCheckToast("error","Copy failed"));
+	};
 	
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
@@ -132,29 +146,43 @@ export const DashboardPage = () => {
 						</CardHeader>
 						<CardContent>
 							<div className="space-y-4">
-								{[
-									{ action: 'Uploaded', file: 'project-presentation.pdf', time: '2 hours ago' },
-									{ action: 'Shared', file: 'design-assets.zip', time: '5 hours ago' },
-									{ action: 'Downloaded', file: 'meeting-notes.docx', time: 'Yesterday' },
-								].map((activity, index) => (
+								{RecentUploads && RecentUploads.length > 0 && RecentUploads.map((activity, index) => (
 									<motion.div
 										key={index}
 										initial={{ opacity: 0, x: -20 }}
 										animate={{ opacity: 1, x: 0 }}
 										transition={{ duration: 0.3, delay: index * 0.1 }}
-										className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg"
+										className="flex items-center justify-between p-3 hover:cursor-pointer bg-gray-50 dark:bg-gray-800 rounded-lg"
+										onClick={()=> navigate(`/share/${activity.fileId}`)}
 									>
-										<div className="flex items-center">
+										<div className="flex flex-1 items-center">
 											<FileUp className="h-5 w-5 text-gray-500 dark:text-gray-400 mr-3" />
 											<div>
 												<p className="text-sm font-medium text-gray-900 dark:text-white">
-													{activity.action} {activity.file}
+													{activity?.filename}
 												</p>
 												<p className="text-xs text-gray-500 dark:text-gray-400">
-													{activity.time}
+													{new Date(activity?.createdAt).toLocaleString()}
 												</p>
 											</div>
 										</div>
+										<div className='gap-3 flex'>
+											<Button 
+												onClick = {(e)=> (e.stopPropagation(),handleCopy(activity?.fileId))}
+												variant="outline" size="sm" leftIcon={<Share2 className="h-4 w-4" />}>
+												Share
+											</Button>
+											<Button
+												onClick={(e) => (e.stopPropagation(),removeFile(activity?.fileId))}
+												variant="outline"
+												size="sm"
+												leftIcon={<Trash2 className="h-4 w-4" />}
+												className="text-error-600 hover:text-error-700"
+											>
+												Delete
+											</Button>
+										</div>
+
 									</motion.div>
 								))}
 							</div>

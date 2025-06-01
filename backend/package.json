@@ -4,7 +4,7 @@
   "main": "server.js",
   "scripts": {
     "test": "node --env-file .env --watch server.js",
-	"start":"node server.js"
+    "start": "node server.js"
   },
   "keywords": [],
   "type": "module",
@@ -12,6 +12,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "archiver": "^7.0.1",
     "axios": "^1.9.0",
     "bcryptjs": "^3.0.2",
     "cors": "^2.8.5",

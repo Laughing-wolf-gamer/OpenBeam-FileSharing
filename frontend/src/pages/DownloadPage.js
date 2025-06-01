@@ -86,30 +86,6 @@ export const DownloadPage = () => {
 		}
 	};
 
-	const handleDownload = (fileIndex) => {
-		if (!share || !isUnlocked) return;
-
-		const file = share.files[fileIndex];
-		let fileData = file.data;
-
-		if (file.encrypted && file.password) {
-			try {
-				fileData = decryptFile(fileData, file.password);
-			} catch (error) {
-				console.error('Failed to decrypt file:', error);
-				return;
-			}
-		}
-
-		const link = document.createElement('a');
-		link.href = fileData;
-		link.download = file.name;
-		document.body.appendChild(link);
-		link.click();
-		document.body.removeChild(link);
-
-		incrementDownloadCount(share.id);
-	};
 	const downloadFileInChunks = async () => {
 		if (!share || !share.fileUrl) return;
 
@@ -173,15 +149,6 @@ export const DownloadPage = () => {
 
 
 
-	const handleDownloadAll = () => {
-		if (!share || !isUnlocked) return;
-
-		share.files.forEach((_, index) => {
-			setTimeout(() => {
-				handleDownload(index);
-			}, index * 500);
-		});
-	};
 
 	const handlePreview = (fileIndex) => {
 		if (!share || !isUnlocked) return;
