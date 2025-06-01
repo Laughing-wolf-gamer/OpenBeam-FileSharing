@@ -10,7 +10,5 @@ router.get('/average-user',getAverageUserIncrease);
 router.get('/average-file',getAverageTotalFilesChange);
 router.get('/dashboard-average-expireTime',getAverageExpireTime)
 router.get('/dashboard-chart',getUploadingChart)
-// router.get('/get-active-user',getActiveUser)
-// router.get('/get-average-expireTime',getAverageExpireTime)
 
 export default router

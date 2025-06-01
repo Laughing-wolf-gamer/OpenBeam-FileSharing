@@ -152,6 +152,19 @@ export const fetchShareFile = createAsyncThunk(
 	}
 )
 
+export const setShareFile = createAsyncThunk(
+	'/uploads/share', // Action type
+	async (id, { rejectWithValue }) => {
+		try {
+			const response = await axios.put(`${BASE_URL}/upload/share-file/${id}`,{}, headerConfig());
+			return response.data; // On success, return the response data (user details, token, etc.)
+		} catch (error) {
+			// If an error occurs, reject the action with error response data
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
+)
+
 
 
 export const{clearError,clearMessage,logOutUser} = uploadsSlice.actions

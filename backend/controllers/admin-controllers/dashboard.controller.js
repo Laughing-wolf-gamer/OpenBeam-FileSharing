@@ -247,3 +247,8 @@ export const getUploadingChart = async(req,res)=>{
 }
 
 
+
+export const fetchRecentFiles = async(req,res)=>{
+	const files = await File.find({}).sort({ createdAt: -1 }).populate('userId').limit(10);
+	res.status(200).json(files);
+}

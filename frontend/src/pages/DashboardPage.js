@@ -7,7 +7,7 @@ import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { deleteUploads, fetchAllUploads, fetchRecentUploads } from '../store-slice/upload-slice';
+import { deleteUploads, fetchAllUploads, fetchRecentUploads, setShareFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 
 export const DashboardPage = () => {
@@ -50,7 +50,8 @@ export const DashboardPage = () => {
 	};
 	const handleCopy = (fileId) => {
 		const shareUrl = `${window.location.origin}/d/${fileId}`;
-		navigator.clipboard.writeText(shareUrl).then(() => createCheckToast('success',"Link Copied!"))
+		
+		navigator.clipboard.writeText(shareUrl).then(() => (createCheckToast('success',"Link Copied!"),dispatch(setShareFile(fileId))))
   		.catch((err) => createCheckToast("error","Copy failed"));
 	};
 	

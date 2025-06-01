@@ -8,7 +8,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../compone
 import { formatBytes } from '../utils/fileUtils';
 import { useAuth } from '../contexts/AuthContext';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchShareFile, tryDownloadFile } from '../store-slice/upload-slice';
+import { fetchShareFile, setShareFile, tryDownloadFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 
 export const SharePage = () => {
@@ -78,6 +78,7 @@ export const SharePage = () => {
 	const handleCopy = async (url) => {
 		try {
 			const responseCopyFile = await navigator.clipboard.writeText(url);
+			dispatch(setShareFile(shareFile?.fileId))
 			createCheckToast('success',"Link Copied!");
 			setCopied(true);
 		} catch (error) {
@@ -169,7 +170,7 @@ export const SharePage = () => {
 										<Button
 											variant="outline"
 											fullWidth
-											onClick={() => window.open(`mailto:?subject=Files shared with you&body=I've shared some files with you. Access them here: ${shareUrl}`)}
+											onClick={() => (window.open(`mailto:?subject=Files shared with you&body=I've shared some files with you. Access them here: ${shareUrl}`),dispatch(setShareFile(shareFile?.fileId)))}
 										>
 											<Mail className="h-5 w-5 mr-2" />
 											Email
@@ -177,7 +178,7 @@ export const SharePage = () => {
 										<Button
 											variant="outline"
 											fullWidth
-											onClick={() => window.open(`https://wa.me/?text=I've shared some files with you. Access them here: ${shareUrl}`)}
+											onClick={() => (window.open(`https://wa.me/?text=I've shared some files with you. Access them here: ${shareUrl}`),dispatch(setShareFile(shareFile?.fileId)))}
 										>
 											<Phone className="h-5 w-5 mr-2" />
 											WhatsApp

@@ -215,18 +215,28 @@ export const tryDecryptFile = async(req,res)=>{
 }
 
 export const getShareFile = async (req, res) => {
-
 	const share = await File.findOne({ fileId: req.params.id });
 	if(!share){
-		return res.status(404).json({ error: 'File not found' });
+		return res.status(404).json({ message: 'File not found' });
 	}
 	res.json(share);
+}
+
+export const setShareFiles = async(req,res)=>{
+	const {id} = req.params;
+	console.log(id);
+	const file = await File.findOne({ fileId: id });
+	if(!file){
+		return res.status(404).json({ message: 'File not found' });
+	}
+	file.sharedWith++;
+	await file.save();
+	res.status(200).json({success:true,message:"File shared successfully"});
 }
 
 
 export const getUsersShareFiles = async(req,res)=>{
 	const files = await File.find({userId:req.user.id});
-	// console.log("files: ",files);
 	res.status(200).json({files});
 }
 export const getRecentUploads = async(req,res)=>{
