@@ -7,6 +7,8 @@ const initialState = {
 	isLoading:false,
 	files:[],
 	RecentUploads:[],
+	downloadingFile:null,
+	shareFile:null,
 }
 
 const uploadsSlice = createSlice({
@@ -45,6 +47,29 @@ const uploadsSlice = createSlice({
 			state.error = null;
 			state.message = action.payload?.message;
 			state.RecentUploads = action.payload.files
+		}).addCase(tryDownloadFile.pending, (state, action) => {
+			state.isLoading = true;
+		}).addCase(tryDownloadFile.rejected, (state, action) => {
+			console.log("Error Occurred: ",action.payload);
+			state.error = action.payload?.message;
+			state.isLoading = false;
+		}).addCase(tryDownloadFile.fulfilled, (state,action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
+			console.log("Downloading File: ",action.payload);
+			state.downloadingFile = action.payload;
+		}).addCase(fetchShareFile.pending,(state,action) => {
+			state.isLoading = true;
+		}).addCase(fetchShareFile.rejected, (state, action) => {
+			console.log("Error Occurred: ",action.payload);
+			state.error = action.payload?.message;
+			state.isLoading = false;
+		}).addCase(fetchShareFile.fulfilled, (state,action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
+			state.shareFile = action.payload
 		})
 	},
 });
@@ -86,6 +111,47 @@ export const deleteUploads = createAsyncThunk(
 		}
 	}
 )
+
+
+export const tryDownloadFile = createAsyncThunk(
+	'/uploads/download', // Action type
+	async (id, { rejectWithValue }) => {
+		try {
+			const response = await axios.get(`${BASE_URL}/upload/download-data/${id}`, headerConfig());
+			return response.data; // On success, return the response data (user details, token, etc.)
+		} catch (error) {
+			// If an error occurs, reject the action with error response data
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
+)
+
+export const tryDecryptFile = createAsyncThunk(
+	'/uploads/decrypt', // Action type
+	async ({id,password}, { rejectWithValue }) => {
+		try {
+			const response = await axios.get(`${BASE_URL}/upload/decrypt/${id}?password=${password}`, headerConfig());
+			return response.data; // On success, return the response data (user details, token, etc.)
+		} catch (error) {
+			// If an error occurs, reject the action with error response data
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
+)
+
+export const fetchShareFile = createAsyncThunk(
+	'/uploads/share', // Action type
+	async (id, { rejectWithValue }) => {
+		try {
+			const response = await axios.get(`${BASE_URL}/upload/share-data/${id}`, headerConfig());
+			return response.data; // On success, return the response data (user details, token, etc.)
+		} catch (error) {
+			// If an error occurs, reject the action with error response data
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
+)
+
 
 
 export const{clearError,clearMessage,logOutUser} = uploadsSlice.actions

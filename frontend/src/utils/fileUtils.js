@@ -178,7 +178,7 @@ export async function streamZipLargeFiles(files, onProgress) {
 	}
 
 	const zipBlob = await zipWriter.close();
-	const zipFile = new File([zipBlob], `combined-${Date.now()}.zip`, {
+	const zipFile = new File([zipBlob], `beam-${Date.now()}.zip`, {
 		type: 'application/zip'
 	});
 

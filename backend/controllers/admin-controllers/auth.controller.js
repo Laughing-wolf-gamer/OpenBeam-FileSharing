@@ -1,0 +1,110 @@
+import bcrypt from "bcryptjs"
+import User from "../../models/user.model.js";
+import { generateToken } from "../../lib/generateJwt.js";
+
+export const registerUser = async(req,res)=>{
+	const {name,email,password} = req.body
+	console.log("User Details: ",req.body);
+	let user = await User.findOne({email})
+	if(user){
+		return res.status(400).json({
+			success:false,
+			message:"User already exists"
+		})
+	}
+	const salt = bcrypt.genSaltSync(10);
+	const hash = bcrypt.hashSync("B4c0/\/", salt);
+	user = await User.create({
+		name,
+		email,
+		password:hash,
+		role:"admin"
+	})
+	const token = generateToken(user);
+	return res.status(200).json({
+		success:true,
+		message:"User created successfully",
+		user,
+		token
+	})
+}
+
+export const logInUser = async(req,res)=>{
+	const {email,password} = req.body
+	const user = await User.findOne({email})
+	/* if(user.role !== "admin"){
+		return res.status(400).json({
+			success:false,
+			message:"User not found"
+		})
+	} */
+	if(!user){
+		return res.status(400).json({
+			success:false,
+			message:"User not found"
+		})
+	}
+	const isMatch = await bcrypt.compare(password,user.password || '');
+	if(!isMatch){
+		return res.status(400).json({
+			success:false,
+			message:"Incorrect Password"
+		})
+	}
+	const token = generateToken(user);
+	return res.status(200).json({
+		success:true,
+		message:"User logged in successfully",
+		user,
+		token
+	})
+}
+
+export const getUser = async(req,res)=>{
+	const user = await User.findById(req.user.id).select("-password -__v");
+	/* if(user.role !== "admin"){
+		return res.status(400).json({
+			success:false,
+			message:"User not found"
+		})
+	} */
+	return res.status(200).json({
+		success:true,
+		message:"User fetched successfully",
+		user
+	})
+}
+
+export const updateUser = async(req,res)=>{
+	console.log("User Details: ",req.body);
+	const user = await User.findByIdAndUpdate(req.user.id,req.body,{new:true}).select("-password -__v");
+	const token = generateToken(user);
+	res.status(200).json({
+		success:true,
+		message:"User updated successfully",
+		user,
+		token
+	})
+}
+export const updatePassword = async(req,res)=> {
+	const{currentPassword,newPassword} = req.body
+	console.log("Password Details: ",req.body);
+	const user = await User.findById(req.user.id);
+	const isMatch = bcrypt.compare(currentPassword,user.password || '');
+	if(!isMatch){
+		return res.status(400).json({
+			success:false,
+			message:"Incorrect Password"
+		})
+	}
+	const salt = bcrypt.genSaltSync(10);
+	const hash = bcrypt.hashSync(newPassword, salt);
+	const updatedUser = await User.findByIdAndUpdate(req.user.id,{password:hash},{new:true}).select("-password -__v");
+	const token = generateToken(updatedUser);
+	res.status(200).json({
+		success:true,
+		message:"User password updated successfully",
+		user:updatedUser,
+		token
+	})
+}

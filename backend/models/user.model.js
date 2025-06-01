@@ -8,7 +8,7 @@ const userSchema = new mongoose.Schema({
 	currentUploadedSize: { type: Number, default: 0 },
 	maxUploadSize: {
 		type: Number,
-		default: 7516192768,
+		default: 53687091200, // 50 GB
 	},
 	role: { type: String, default: "user",enum:["user","admin"]},
 },{timestamps:true});

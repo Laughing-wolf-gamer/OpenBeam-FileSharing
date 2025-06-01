@@ -5,6 +5,7 @@ const fileSchema = new mongoose.Schema({
     fileId: { type: String, required: true },
 	filename: { type: String, required: true },
 	sendingEmail:{type:String},
+	shareUrl:{type:String},
 	userId:{type:mongoose.Schema.Types.ObjectId,ref:"User"},
 	size:{type:Number},
 	filePath:{type:String,required:true},

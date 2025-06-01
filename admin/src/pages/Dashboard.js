@@ -1,0 +1,262 @@
+import React, { useEffect, useState } from 'react';
+import { 
+	FileUp, 
+	Users, 
+	HardDrive, 
+	Clock, 
+	BarChart3, 
+	ArrowUpRight 
+} from 'lucide-react';
+import { Bar } from 'react-chartjs-2';
+import {
+	Chart as ChartJS,
+	BarElement,
+	CategoryScale,
+	LinearScale,
+	Tooltip,
+	Legend
+} from 'chart.js';
+import { useDispatch, useSelector } from 'react-redux';
+import { getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser } from '../store-slice/dashboard-slice';
+
+ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend);
+export const Dashboard = () => {
+	const{
+		isLoading,
+		AllUser,
+		AverageUser,
+		AverageFiles,
+		AverageExpiresTime,
+		DashboardChart
+	} = useSelector(state => state.dashboard)
+	const dispatch = useDispatch();
+	const [range, setRange] = useState('last7days');
+	const[stats,setStats] = useState([
+		{ name: 'Total Files', value: '1,284', icon: FileUp, change: '+12.5%', changeType: 'increase' },
+		{ name: 'Active Users', value: '342', icon: Users, change: '+5.2%', changeType: 'increase' },
+		{ name: 'Storage Used', value: '64.2 GB', icon: HardDrive, change: '+18.7%', changeType: 'increase' },
+		{ name: 'Avg. Expiry Time', value: '7 days', icon: Clock, change: '-2.3%', changeType: 'decrease' },
+	])
+	const [recentFiles,setRecentFiles] = useState([
+		{ id: 1, name: 'Q4 Financial Report.pdf', size: '4.2 MB', owner: 'finance@example.com', sharedWith: 3, status: 'Active' },
+		{ id: 2, name: 'Product Roadmap 2025.pptx', size: '8.7 MB', owner: 'product@example.com', sharedWith: 12, status: 'Active' },
+		{ id: 3, name: 'Marketing Campaign Assets.zip', size: '24.1 MB', owner: 'marketing@example.com', sharedWith: 8, status: 'Active' },
+		{ id: 4, name: 'User Research Results.xlsx', size: '1.8 MB', owner: 'research@example.com', sharedWith: 5, status: 'Expired' },
+		{ id: 5, name: 'Company Logo Redesign.ai', size: '12.3 MB', owner: 'design@example.com', sharedWith: 2, status: 'Active' },
+	]);
+	// Mock data for dashboard
+
+
+	useEffect(()=>{
+		dispatch(getDashboardData());
+		dispatch(getDashboardChart(`?chartType=${range}`));
+		dispatch(getDashboardUser());
+		dispatch(getAverageUser())
+		dispatch(getAverageFiles())
+	},[dispatch])
+	useEffect(()=>{
+		if(AverageUser){
+			const ActiveUser = {
+				name: 'Active Users',
+				value: AverageUser?.currentPeriodCount,
+				changeType:AverageUser?.changeType,
+				change:AverageUser?.percentageChange,
+				icon: Users
+			}
+			setStats(prev => prev.map(stat => stat.name === 'Active Users' ? ActiveUser : stat))
+		}
+		if(AverageExpiresTime){
+			const AverageExpires = {
+				name: 'Avg. Expiry Time',
+				value: `${AverageExpiresTime?.currentAvg} days`,
+				changeType:AverageExpiresTime?.changeType,
+				change:AverageExpiresTime?.percentageChange,
+				icon: FileUp
+			}
+			
+			setStats(prev => prev.map(stat => stat.name === 'Avg. Expiry Time' ? AverageExpires : stat))
+		}
+		if(AverageFiles){
+			const TotalFiles = {
+				name: 'Total Files',
+				value: AverageFiles?.currentPeriodCount,
+				changeType:AverageFiles?.changeType,
+				change:AverageFiles?.percentageChange,
+				icon: FileUp
+			}
+			setStats(prev => prev.map(stat => stat.name === 'Total Files' ? TotalFiles : stat))
+		}
+	},[AllUser,AverageExpiresTime,AverageUser,AverageFiles])
+	console.log("AverageFiles: ",AverageFiles);
+	useEffect(()=>{
+		dispatch(getDashboardChart(`?chartType=${range}`));
+	},[range])
+
+	const chartConfig = {
+		labels: DashboardChart?.labels,
+		datasets: [
+			{
+				label: 'Files Uploaded',
+				data: DashboardChart?.counts,
+				backgroundColor: '#4F46E5', // Indigo-600
+				borderRadius: 4,
+			},
+		],
+	};
+
+	return (
+		<div className="space-y-6">
+			<div className="flex items-center justify-between">
+				<h1 className="text-2xl font-semibold text-gray-900">Dashboard</h1>
+					<div className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-indigo-100 text-indigo-800">
+					<span className="mr-1">Last updated:</span> {new Date().toLocaleString()}
+				</div>
+			</div>
+
+			{/* Stats Grid */}
+			<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+				{stats.map((stat,index) => {
+					const Icon = stat.icon;
+					return (
+						<div key={index} className="bg-white overflow-hidden shadow rounded-lg">
+							<div className="p-5">
+								<div className="flex items-center">
+									<div className="flex-shrink-0">
+										<Icon className="h-6 w-6 text-gray-400" aria-hidden="true" />
+									</div>
+									<div className="ml-5 w-0 flex-1">
+										<dl>
+											<dt className="text-sm font-medium text-gray-500 truncate">{stat.name}</dt>
+											<dd>
+												<div className="text-lg font-medium text-gray-900">{stat.value}</div>
+											</dd>
+										</dl>
+									</div>
+								</div>
+							</div>
+							<div className={`bg-gray-50 px-5 py-3 flex items-center justify-between ${
+								stat.changeType === 'increase' ? 'text-green-600' : 'text-red-600'
+							}`}>
+								<div className="text-sm">
+									{stat.change}
+								</div>
+									<ArrowUpRight className={`h-4 w-4 ${
+									stat.changeType === 'increase' ? 'text-green-500' : 'text-red-500 transform rotate-180'
+								}`} />
+							</div>
+						</div>
+					);
+				})}
+			</div>
+
+			{/* Activity Chart */}
+			<div className="bg-white shadow rounded-lg p-6">
+				<div className="flex items-center justify-between mb-4">
+					<h2 className="text-lg font-medium text-gray-900">File Activity</h2>
+					<div className="flex space-x-3">
+						<select value={range} onChange={(e) => setRange(e.target.value)} className="block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+							<option value={"today"}>Today</option>
+							<option value={"yesterday"}>Yesterday</option>
+							<option value={"last7days"}>Last 7 days</option>
+							<option value={"last30days"}>Last 30 days</option>
+							<option value={"last365days"}>Last 365 days</option>
+						</select>
+					</div>
+				</div>
+				{/* <div className="relative h-80 flex items-center justify-center bg-gray-50 rounded">
+					<BarChart3 className="h-40 w-40 text-gray-300" />
+					<div className="absolute inset-0 flex items-center justify-center">
+						<p className="text-gray-500 text-sm">Activity chart will appear here</p>
+					</div>
+				</div> */}
+				<div className="relative h-80 flex items-center justify-center bg-gray-50 rounded p-4">
+					{isLoading ? (
+						<p className="text-gray-500 text-sm">Loading chart...</p>
+					) : DashboardChart?.labels.length === 0 ? (
+						<>
+							<BarChart3 className="h-40 w-40 text-gray-300" />
+							<div className="absolute inset-0 flex items-center justify-center">
+							<p className="text-gray-500 text-sm">No activity found for selected range</p>
+							</div>
+						</>
+					) : (
+						<Bar data={chartConfig} options={{ responsive: true, maintainAspectRatio: false }} />
+					)}
+				</div>
+			</div>
+
+			{/* Recent Files */}
+			<div className="bg-white shadow rounded-lg">
+				<div className="px-6 py-5 border-b border-gray-200">
+					<h3 className="text-lg leading-6 font-medium text-gray-900">Recent Files</h3>
+				</div>
+				<div className="overflow-x-auto">
+					<table className="min-w-full divide-y divide-gray-200">
+						<thead className="bg-gray-50">
+							<tr>
+								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+									Name
+								</th>
+								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+									Size
+								</th>
+								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+									Owner
+								</th>
+								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+									Shared With
+								</th>
+								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+									Status
+								</th>
+							</tr>
+						</thead>
+						<tbody className="bg-white divide-y divide-gray-200">
+						{recentFiles.map((file) => (
+							<tr key={file.id} className="hover:bg-gray-50">
+							<td className="px-6 py-4 whitespace-nowrap">
+								<div className="flex items-center">
+								<div className="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
+									<FileUp className="h-5 w-5" />
+								</div>
+								<div className="ml-4">
+									<div className="text-sm font-medium text-gray-900">{file.name}</div>
+								</div>
+								</div>
+							</td>
+							<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+								{file.size}
+							</td>
+							<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+								{file.owner}
+							</td>
+							<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+								<div className="flex items-center">
+								<span className="bg-indigo-100 text-indigo-800 px-2 py-1 rounded-full text-xs">
+									{file.sharedWith} recipients
+								</span>
+								</div>
+							</td>
+							<td className="px-6 py-4 whitespace-nowrap">
+								<span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+								file.status === 'Active' 
+									? 'bg-green-100 text-green-800' 
+									: 'bg-red-100 text-red-800'
+								}`}>
+								{file.status}
+								</span>
+							</td>
+							</tr>
+						))}
+						</tbody>
+					</table>
+				</div>
+				<div className="px-6 py-4 border-t border-gray-200">
+					<button className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
+						View all files →
+					</button>
+				</div>
+			</div>
+		</div>
+	);
+};

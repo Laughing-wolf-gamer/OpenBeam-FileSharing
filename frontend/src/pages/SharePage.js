@@ -6,38 +6,39 @@ import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File } from '
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
-import axios from 'axios';
-import { BASE_URL } from '../config';
 import { useAuth } from '../contexts/AuthContext';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchShareFile, tryDownloadFile } from '../store-slice/upload-slice';
+import { useToast } from '../contexts/ToastingContext';
 
 export const SharePage = () => {
 	const { id } = useParams();
-	const{user} = useAuth();
 	const navigate = useNavigate();
 	const [share, setShare] = useState(null);
 	const [copied, setCopied] = useState(false);
 	const [expirationText, setExpirationText] = useState('');
-	const [loading, setLoading] = useState(true);
-	const getShareData = async(id)=>{
+	const {isLoading, shareFile,error,message } = useSelector(state => state.uploads);
+	const dispatch = useDispatch();
+	const{createCheckToast} = useToast();
+	/* const getShareData = async(id)=>{
 		try {
 			const response = await axios.get(`${BASE_URL}/upload/share-data/${id}`)
 			return response.data;
 		} catch (error) {
 			console.error("Error getting share data:", error);
 		}
-	}
+	} */
+	
+	
 	const fetchShareData = async () => {
 		if (!id) {
 			navigate('/upload');
 			return;
 		}
 
-		const shareData = await getShareData(id);
-		console.log("Share Data: ",shareData);
-		setShare(shareData);
-		setLoading(false);
+		setShare(shareFile);
 
-		if (!shareData) {
+		if (!shareFile) {
 			// Share not found or expired
 			setTimeout(() => {
 				navigate('/upload');
@@ -47,7 +48,7 @@ export const SharePage = () => {
 
 		// Calculate expiration text
 		const now = new Date();
-		const expiry = new Date(shareData.expiresAt);
+		const expiry = new Date(shareFile.expiresAt);
 		const diffTime = Math.abs(expiry.getTime() - now.getTime());
 		const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 		
@@ -64,17 +65,30 @@ export const SharePage = () => {
 		}
 	}
 	useEffect(() => {
-		fetchShareData();
-	}, []);
+		if(shareFile){
+			fetchShareData();
+		}
+	}, [shareFile]);
+	useEffect(()=>{
+		if(id){
+			dispatch(fetchShareFile(id));
+		}
+	},[id])
 
-	const handleCopy = (url) => {
-		navigator.clipboard.writeText(url).then(() => console.log("Copied!"))
-  		.catch((err) => console.error("Copy failed", err));
+	const handleCopy = async (url) => {
+		try {
+			const responseCopyFile = await navigator.clipboard.writeText(url);
+			createCheckToast('success',"Link Copied!");
+			setCopied(true);
+		} catch (error) {
+			createCheckToast("error","Copy failed");
+			setCopied(false);
+		}
 	};
 
 	const shareUrl = `${window.location.origin}/d/${id}`;
 	
-	if (loading) {
+	if (isLoading) {
 		return (
 			<div className="flex items-center justify-center min-h-screen">
 				<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
@@ -145,8 +159,6 @@ export const SharePage = () => {
 											<Copy className="h-5 w-5" />
 										)}
 									</Button>
-									{/* <CopyToClipboard text={shareUrl} onCopy={handleCopy}>
-									</CopyToClipboard> */}
 								</div>
 
 								<div className="mt-6">

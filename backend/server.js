@@ -2,6 +2,10 @@
 import express from 'express';
 import cors from 'cors';
 import authRoute from './routes/auth.route.js';
+import adminAuthRoute from './routes/admin-routes/auth.route.js';
+
+import adminDashboardRoute from './routes/admin-routes/dashboard.route.js'
+
 import uploadRoute from './routes/uploading.route.js'
 import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
@@ -16,6 +20,7 @@ app.use(express.urlencoded({ limit: '10gb', extended: true }));
 const allowedOrigins = [
     process.env.API_URL,
     process.env.CLIENT_URL,
+    process.env.ADMIN_CLIENT_URL,
 ];
 
 app.use(
@@ -47,6 +52,9 @@ app.use(
 app.use('/api/auth',authRoute)
 
 app.use('/api/upload',uploadRoute)
+
+app.use('/api/admin/auth',adminAuthRoute)
+app.use('/api/admin/dashboard',adminDashboardRoute)
 
 // app.get('/api/share-data/:id',)
 // Serve uploaded files

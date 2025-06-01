@@ -4,8 +4,10 @@ import fsExtra from 'fs-extra';
 import { UPLOAD_DIR } from '../lib/multer.utils.js';
 import User from '../models/user.model.js';
 import archiver from 'archiver';
-const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
+import { sendEmail } from '../lib/email.controller.js';
+import bcrypt from 'bcryptjs';
 
+const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
 
 export const mergeFilesIntoZip = async (req, res) => {
 	try {
@@ -45,6 +47,8 @@ export const mergeFilesIntoZip = async (req, res) => {
 		res.status(500).json({ error: 'Internal server error' });
 	}
 };
+
+
 export const uploadChunk = async (req, res) => {
 	const fileId = req.headers['file-id'];
 	const chunkNumber = req.headers['chunk-number'];
@@ -58,7 +62,7 @@ export const uploadChunk = async (req, res) => {
 }
 
 export const mergeChunks = async (req, res) => {
-	const { fileId, filename,size,userId,sendingEmail,merge2 } = req.body;
+	const { fileId, filename,size,userId,sendingEmail } = req.body;
 	console.log("Merge Details: ",req.body);
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
 	const filePath = path.join(UPLOAD_DIR, `${Date.now()}-${filename}`);
@@ -78,15 +82,22 @@ export const mergeChunks = async (req, res) => {
 	writeStream.on('finish', async () => {
 		try {
 			await remove(chunkDir); // Clean up chunk directory
+			let password = '';
+			if(req.body.password !== ''){
+				const salt = bcrypt.genSaltSync(10);
+				const hash = bcrypt.hashSync("B4c0/\/", salt);
+				password = hash;
+			}
 			const fileRecord = await File.create({
 				fileId,
 				filename,
 				filePath,
 				size,
+				shareUrl:`${process.env.CLIENT_URL}/d/${fileId}`,
 				fileUrl: `${process.env.API_URL}/api/files/${path.basename(filePath)}`,
 				downloadCount: 0,
 				encrypted: req.body.encrypted ?? false,
-				password: req.body.password || '',
+				password: password || '',
 				userId: userId !== '' ? userId : null,
 				note: req.body.note || '',
 				sendingEmail: sendingEmail || '',
@@ -94,17 +105,47 @@ export const mergeChunks = async (req, res) => {
 				expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
 			});
 
-			try {
-				if(userId){
+			if(userId){
+				try {
 					const user = await User.findById(userId);
 					if(user){
 						user.currentUploadedSize += size;
 						await user.save();
 					}
+				} catch (error) {
+					console.error('Error updating user:', error);
 				}
-				
-			} catch (error) {
-				console.error('Error updating user:', error);
+			}
+			if(sendingEmail !== ''){
+				try {
+					const html = `
+						<div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: auto;">
+							<h2 style="color: #4f46e5;">File Uploaded Successfully</h2>
+							<p>Hello,</p>
+							<p>Your file <strong>${fileRecord.filename}</strong> has been successfully uploaded and is now ready to be downloaded.</p>
+							
+							<p>
+								You can access it using the link below:
+							</p>
+
+							<div style="margin: 20px 0;">
+								<a href="${process.env.CLIENT_URL}/d/${fileId}" 
+									style="background-color: #4f46e5; color: #fff; padding: 10px 20px; text-decoration: none; border-radius: 5px;">
+									Download File
+								</a>
+							</div>
+
+							<p>This link may expire or become unavailable after a certain time. Please download your file promptly.</p>
+								<hr style="margin: 30px 0;" />
+								<p style="font-size: 12px; color: #888;">
+								If you did not request this file or believe this was sent in error, please ignore this email.
+							</p>
+						</div>
+					`;
+					await sendEmail(fileRecord.sendingEmail, 'File uploaded successfully', `File ${fileRecord.filename} uploaded successfully`,html);
+				} catch (error) {
+					console.error('Error updating user:', error);
+				}
 			}
 
 
@@ -124,8 +165,7 @@ export const mergeChunks = async (req, res) => {
 
 export const deleteFile = async (req, res) => {
 	const fileId = req.params.id;
-	console.log("File Id: ",fileId);
-	if(!fileId) return res.status(400).json({ error: 'File not found' });
+	if(!fileId) return res.status(400).json({ message: 'File not found' });
 	const file = await File.findByIdAndDelete(fileId);
 	if(file.userId){
 		const user = await User.findById(file.userId);
@@ -135,24 +175,48 @@ export const deleteFile = async (req, res) => {
 		}
 	}
 	if (!file) {
-		return res.status(404).json({ error: 'File not found' });
+		return res.status(404).json({ message: 'File not found' });
 	}
 	await remove(file.filePath);
 	res.status(200).json({ message: 'File deleted successfully' });
 }
+
+
 export const getDownloadUrl = async(req,res)=>{
+	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
 	const file = await File.findOne({ fileId: req.params.id });
 	if(!file){
-		return res.status(404).json({ error: 'File not found' });
+		return res.status(404).json({ message: 'File not found' });
 	}
+	
 	file.downloadCount++;
 	await file.save();
 	res.json(file);
 }
+export const tryDecryptFile = async(req,res)=>{
+	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
+	const{password} = req.query;
+	if(!password) return res.status(400).json({ message: 'Password is required' });
+	const file = await File.findOne({ fileId: req.params.id });
+	if(!file){
+		return res.status(404).json({ message: 'File not found' });
+	}
+	if(file.encrypted){
+		if(!password) return res.status(400).json({ message: 'Password is required' });
+		const isMatch = bcrypt.compare(password,file.password || '');
+		if(!isMatch){
+			return res.status(401).json({ message: 'Incorrect password' });
+		}
+	}
+	file.encrypted = false;
+	file.password = null;
+	await file.save();
+	res.status(200).json({success:true,message:"File decrypted successfully"});
+}
 
 export const getShareFile = async (req, res) => {
+
 	const share = await File.findOne({ fileId: req.params.id });
-	console.log("share-file: ",share);
 	if(!share){
 		return res.status(404).json({ error: 'File not found' });
 	}

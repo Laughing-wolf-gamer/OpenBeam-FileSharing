@@ -1,0 +1,46 @@
+import React, { useState } from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { Sidebar } from './components/layout/Sidebar';
+import { Header } from './components/layout/Header';
+import { Dashboard } from './pages/Dashboard';
+import { Files } from './pages/Files';
+import { Users } from './pages/Users';
+import { Settings } from './pages/Settings';
+import LogInFrom from './components/auth/LogInFrom';
+import { Provider } from 'react-redux'
+import store from './store';
+function AppContent() {
+	const [currentPage, setCurrentPage] = useState('dashboard');
+	const { user,isAuthenticated } = useAuth();
+	console.log("isAuthenticated: ",user);
+	if (!user) {
+		return <LogInFrom />;
+	}
+
+	return (
+		<div className="flex h-screen bg-gray-50">
+			<Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} />
+			<div className="flex-1 flex flex-col overflow-hidden">
+				<Header />
+				<main className="flex-1 overflow-y-auto bg-gray-50 p-4">
+					{currentPage === 'dashboard' && <Dashboard />}
+					{currentPage === 'files' && <Files />}
+					{currentPage === 'users' && <Users />}
+					{currentPage === 'settings' && <Settings />}
+				</main>
+			</div>
+		</div>
+	);
+}
+
+function App() {
+	return (
+		<Provider store={store}>
+			<AuthProvider>
+				<AppContent />
+			</AuthProvider>
+		</Provider>
+	);
+}
+
+export default App;
