@@ -22,13 +22,20 @@ export const registerUser = async(req,res)=>{
 		password:hash,
 		role:"admin",
 		publicKey,
-		privateKey
+		privateKey,
+		lastLogIn:Date.now(),
 	})
 	const token = generateToken(user);
 	return res.status(200).json({
 		success:true,
 		message:"User created successfully",
-		user,
+		user:{
+			_id:user._id,
+			name:user.name,
+			email:user.email,
+			role:user.role,
+			lastLogIn:user.lastLogIn,
+		},
 		token
 	})
 }
@@ -59,7 +66,13 @@ export const logInUser = async(req,res)=>{
 	return res.status(200).json({
 		success:true,
 		message:"User logged in successfully",
-		user,
+		user:{
+			_id:user._id,
+			name:user.name,
+			email:user.email,
+			role:user.role,
+			lastLogIn:user.lastLogIn
+		},
 		token
 	})
 }
@@ -75,7 +88,13 @@ export const getUser = async(req,res)=>{
 	return res.status(200).json({
 		success:true,
 		message:"User fetched successfully",
-		user
+		user:{
+			_id:user._id,
+			name:user.name,
+			email:user.email,
+			role:user.role,
+			lastLogIn:user.lastLogIn,
+		}
 	})
 }
 

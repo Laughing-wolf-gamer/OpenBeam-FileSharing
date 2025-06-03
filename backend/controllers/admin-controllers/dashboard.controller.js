@@ -1,17 +1,56 @@
+import mongoose from "mongoose";
 import File from "../../models/File.model.js";
 import User from "../../models/user.model.js";
 
 
 export const getAllUser = async(req,res)=>{
-	const page = parseInt(req.query.page) || 1;     // default to page 1
-    const limit = parseInt(req.query.limit) || 10;  // default to 10 items per page
+	const{page = 1,limit = 10,keyWord,sortBy} = req.query
+	console.log("query: ",req.query);
+	const pageInt = parseInt(page) || 1;     // default to page 1
+    const limitInt = parseInt(limit) || 5;  // default to 10 items per page
+	const filter = {}
+	const sort = {}
+	if(sortBy){
+		switch(sortBy){
+			case "new":
+				sort.createdAt = -1
+				break;
+			case "old":
+				sort.createdAt = 1
+				break;
+			case "a-z":
+				sort.name = 1
+				break;
+			case "z-a":
+				sort.name = -1
+				break;
+			default:
+				sort.createdAt = -1
+		}
+	}
 
-    const skip = (page - 1) * limit;
+	if (keyWord?.trim()) {
+		const keyword = keyWord.trim();
+		console.log("Keyword:", keyword);
 
-    const users = await User.find()
-      .sort({ createdAt: -1 }) // optional: newest first
+		const orFilters = [
+			{ name: { $regex: keyword, $options: 'i' } },
+			{ email: { $regex: keyword, $options: 'i' } },
+		];
+
+		// Try matching exact ObjectId if keyword is a valid one
+		if (mongoose.Types.ObjectId.isValid(keyword)) {
+			orFilters.push({ _id: new mongoose.Types.ObjectId(keyword) });
+		}
+
+		filter.$or = orFilters;
+	}
+    const skip = (pageInt - 1) * limit;
+
+    const users = await User.find(filter)
+      .sort(sort) // optional: newest first
       .skip(skip)
-      .limit(limit);
+      .limit(limitInt);
 
     const total = await User.countDocuments(); // total for pagination UI
 
@@ -19,9 +58,9 @@ export const getAllUser = async(req,res)=>{
 		users,
 		pagination: {
 			total,
-			page,
-			limit,
-			totalPages: Math.ceil(total / limit),
+			page:pageInt,
+			limit:limitInt,
+			totalPages: Math.ceil(total / limitInt),
 		},
     });
 }

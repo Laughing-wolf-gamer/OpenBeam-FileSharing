@@ -6,29 +6,21 @@ import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File } from '
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
-import { useAuth } from '../contexts/AuthContext';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchShareFile, setShareFile, tryDownloadFile } from '../store-slice/upload-slice';
+import { fetchShareFile, setShareFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
+import { useAuth } from '../contexts/AuthContext';
 
 export const SharePage = () => {
 	const { id } = useParams();
+	const {user} = useAuth();
 	const navigate = useNavigate();
 	const [share, setShare] = useState(null);
 	const [copied, setCopied] = useState(false);
 	const [expirationText, setExpirationText] = useState('');
-	const[runningTime,setRunningTime] = useState(null);
 	const {isLoading, shareFile,error,message } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const{createCheckToast} = useToast();
-	/* const getShareData = async(id)=>{
-		try {
-			const response = await axios.get(`${BASE_URL}/upload/share-data/${id}`)
-			return response.data;
-		} catch (error) {
-			console.error("Error getting share data:", error);
-		}
-	} */
 	useEffect(() => {
 		if (!shareFile?.expiresAt) return;
 
@@ -112,8 +104,12 @@ export const SharePage = () => {
 
 	const handleCopy = async (url) => {
 		try {
-			const responseCopyFile = await navigator.clipboard.writeText(url);
-			dispatch(setShareFile(shareFile?.fileId))
+			await navigator.clipboard.writeText(url);
+			let userId = '';
+			if(user){
+				userId = user.id
+			}
+			dispatch(setShareFile({id:shareFile?.fileId,userId}))
 			createCheckToast('success',"Link Copied!");
 			setCopied(true);
 		} catch (error) {
@@ -207,7 +203,7 @@ export const SharePage = () => {
 										<Button
 											variant="outline"
 											fullWidth
-											onClick={() => (window.open(`mailto:?subject=Files shared with you&body=I've shared some files with you. Access them here: ${shareUrl}`),dispatch(setShareFile(shareFile?.fileId)))}
+											onClick={() => (window.open(`mailto:?subject=Files shared with you&body=I've shared some files with you. Access them here: ${shareUrl}`),dispatch(setShareFile({id:shareFile?.fileId,userId:user?.id || ''})))}
 										>
 											<Mail className="h-5 w-5 mr-2" />
 											Email
@@ -215,7 +211,7 @@ export const SharePage = () => {
 										<Button
 											variant="outline"
 											fullWidth
-											onClick={() => (window.open(`https://wa.me/?text=I've shared some files with you. Access them here: ${shareUrl}`),dispatch(setShareFile(shareFile?.fileId)))}
+											onClick={() => (window.open(`https://wa.me/?text=I've shared some files with you. Access them here: ${shareUrl}`),dispatch(setShareFile({id:shareFile?.fileId,userId:user?.id || ''})))}
 										>
 											<Phone className="h-5 w-5 mr-2" />
 											WhatsApp

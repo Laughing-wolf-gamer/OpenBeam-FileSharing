@@ -6,6 +6,7 @@ import adminAuthRoute from './routes/admin-routes/auth.route.js';
 
 import adminDashboardRoute from './routes/admin-routes/dashboard.route.js'
 import adminFilesRoute from './routes/admin-routes/files.route.js'
+import siteSettingsRoute from './routes/admin-routes/site.settings.route.js'
 
 import uploadRoute from './routes/uploading.route.js'
 import { connectToDb } from './lib/connectDB.js';
@@ -57,6 +58,8 @@ app.use('/api/upload',uploadRoute)
 app.use('/api/admin/auth',adminAuthRoute)
 app.use('/api/admin/dashboard',adminDashboardRoute)
 app.use('/api/admin/files',adminFilesRoute)
+
+app.use('/api/admin/settings',siteSettingsRoute)
 
 // app.get('/api/share-data/:id',)
 // Serve uploaded files

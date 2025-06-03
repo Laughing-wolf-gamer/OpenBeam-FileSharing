@@ -13,93 +13,6 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchAllFilesByQuery } from '../store-slice/files-slice';
 import { formatBytes } from '../config';
-// Mock data for files
-/* const files = [
-	{ 
-		id: 1, 
-		name: 'Q4 Financial Report.pdf', 
-		size: '4.2 MB', 
-		owner: 'finance@example.com', 
-		sharedTo: ['ceo@example.com', 'board@example.com'], 
-		status: 'Active', 
-		expiry: '2025-12-31', 
-		passwordProtected: true,
-		downloads: 8,
-		createdAt: '2025-06-15'
-	},
-	{ 
-		id: 2, 
-		name: 'Product Roadmap 2025.pptx', 
-		size: '8.7 MB', 
-		owner: 'product@example.com', 
-		sharedTo: ['team@example.com', 'stakeholders@example.com'], 
-		status: 'Active', 
-		expiry: '2025-09-15', 
-		passwordProtected: false,
-		downloads: 24,
-		createdAt: '2025-05-20'
-	},
-	{ 
-		id: 3, 
-		name: 'Marketing Campaign Assets.zip', 
-		size: '24.1 MB', 
-		owner: 'marketing@example.com', 
-		sharedTo: ['agency@example.com', 'design@example.com'], 
-		status: 'Active', 
-		expiry: '2025-08-01', 
-		passwordProtected: true,
-		downloads: 15,
-		createdAt: '2025-06-01'
-	},
-	{ 
-		id: 4, 
-		name: 'User Research Results.xlsx', 
-		size: '1.8 MB', 
-		owner: 'research@example.com', 
-		sharedTo: ['product@example.com'], 
-		status: 'Expired', 
-		expiry: '2025-05-30', 
-		passwordProtected: false,
-		downloads: 7,
-		createdAt: '2025-04-15'
-	},
-	{ 
-		id: 5, 
-		name: 'Company Logo Redesign.ai', 
-		size: '12.3 MB', 
-		owner: 'design@example.com', 
-		sharedTo: ['marketing@example.com', 'ceo@example.com'], 
-		status: 'Active', 
-		expiry: '2025-12-31', 
-		passwordProtected: false,
-		downloads: 12,
-		createdAt: '2025-05-10'
-	},
-	{ 
-		id: 6, 
-		name: 'Employee Handbook 2025.docx', 
-		size: '3.5 MB', 
-		owner: 'hr@example.com', 
-		sharedTo: ['all-staff@example.com'], 
-		status: 'Active', 
-		expiry: '2025-12-31', 
-		passwordProtected: false,
-		downloads: 156,
-		createdAt: '2025-01-15'
-	},
-	{ 
-		id: 7, 
-		name: 'Sales Presentation Q2.pptx', 
-		size: '6.8 MB', 
-		owner: 'sales@example.com', 
-		sharedTo: ['clients@example.com', 'partners@example.com'], 
-		status: 'Active', 
-		expiry: '2025-07-15', 
-		passwordProtected: true,
-		downloads: 34,
-		createdAt: '2025-04-01'
-	},
-]; */
 
 export const Files = () => {
 	const [searchTerm, setSearchTerm] = useState('');
@@ -131,7 +44,6 @@ export const Files = () => {
 			setPage(pagination.page);
 		}
 	},[pagination])
-	// console.log("page: ",page);
 	useEffect(() => {
 		if (files) {
 			setFilteredFiles(files);
@@ -205,9 +117,9 @@ export const Files = () => {
 						<tbody className="bg-white divide-y divide-gray-200">
 							{filteredFiles && filteredFiles.length > 0 && filteredFiles.map((file) => (
 								<tr 
-								key={file._id} 
-								className={`hover:bg-gray-50 ${selectedFile === file._id ? 'bg-indigo-50' : ''}`}
-								onClick={() => setSelectedFile(file.id === selectedFile ? null : file._id)}
+									key={file._id} 
+									className={`hover:bg-gray-50 ${selectedFile === file._id ? 'bg-indigo-50' : ''}`}
+									onClick={() => setSelectedFile(file.id === selectedFile ? null : file._id)}
 								>
 								<td className="px-6 py-4 whitespace-nowrap">
 									<div className="flex items-center">

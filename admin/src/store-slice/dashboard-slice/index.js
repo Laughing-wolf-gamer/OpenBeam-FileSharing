@@ -107,7 +107,7 @@ export const getDashboardData = createAsyncThunk(
 
 export const getDashboardChart = createAsyncThunk(
 	'/dashboard/get-dashboard-chart', // Action type
-	async (data, { rejectWithValue }) => {
+	async (_, { rejectWithValue }) => {
 		try {
 			const response = await axios.get(`${BASE_URL}/admin/dashboard/dashboard-chart`,headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
@@ -119,9 +119,9 @@ export const getDashboardChart = createAsyncThunk(
 );
 export const getDashboardUser = createAsyncThunk(
 	'/dashboard/get-dashboard-user', // Action type
-	async (data, { rejectWithValue }) => {
+	async ({page,limit,keyWord}, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/admin/dashboard/dashboard-user`,headerConfig());
+			const response = await axios.get(`${BASE_URL}/admin/dashboard/dashboard-user?page=${page}&limit=${limit}&keyWord=${keyWord}`,headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data

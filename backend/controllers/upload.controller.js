@@ -116,6 +116,7 @@ export const mergeChunks = async (req, res) => {
 					const user = await User.findById(userId);
 					if(user){
 						user.currentUploadedSize += size;
+						user.totalUploads ++;
 						await user.save();
 					}
 				} catch (error) {
@@ -230,13 +231,17 @@ export const getShareFile = async (req, res) => {
 
 export const setShareFiles = async(req,res)=>{
 	const {id} = req.params;
-	console.log(id);
 	const file = await File.findOne({ fileId: id });
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
 	file.sharedWith++;
 	await file.save();
+	if(req.body.userId){
+		const user = await User.findById(req.body.userId);
+		user.totalFileShares++;
+		await user.save();
+	}
 	res.status(200).json({success:true,message:"File shared successfully"});
 }
 

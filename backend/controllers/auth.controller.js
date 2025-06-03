@@ -22,7 +22,8 @@ export const registerUser = async(req,res)=>{
 		password:hash,
 		role:"user",
 		publicKey,
-		privateKey
+		privateKey,
+		lastLogIn:Date.now(),
 	})
 	const token = generateToken(user);
 	return res.status(200).json({
@@ -33,7 +34,7 @@ export const registerUser = async(req,res)=>{
 			name:user.name,
 			email:user.email,
 			role:user.role,
-			publicKey:user.publicKey
+			publicKey:user.publicKey,
 		},
 		token
 	})
@@ -56,6 +57,8 @@ export const logInUser = async(req,res)=>{
 			message:"Incorrect Password"
 		})
 	}
+	user.lastLogIn = Date.now();
+	await user.save();
 	const token = generateToken(user);
 	return res.status(200).json({
 		success:true,
@@ -63,7 +66,8 @@ export const logInUser = async(req,res)=>{
 		user:{
 			name:user.name,
 			email:user.email,
-			role:user.role
+			role:user.role,
+			lastLogIn:Date.now(),
 		},
 		token
 	})

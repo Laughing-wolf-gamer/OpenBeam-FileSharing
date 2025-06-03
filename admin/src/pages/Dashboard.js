@@ -18,17 +18,19 @@ import {
 } from 'chart.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser } from '../store-slice/dashboard-slice';
+import { fetchAllFilesByQuery } from '../store-slice/files-slice';
+import { formatBytes } from '../config';
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 export const Dashboard = () => {
 	const{
 		isLoading,
-		AllUser,
 		AverageUser,
 		AverageFiles,
 		AverageExpiresTime,
 		DashboardChart
 	} = useSelector(state => state.dashboard)
+	const{files} = useSelector(state => state.files);
 	const dispatch = useDispatch();
 	const [range, setRange] = useState('last7days');
 	const[stats,setStats] = useState([
@@ -53,6 +55,7 @@ export const Dashboard = () => {
 		dispatch(getDashboardUser());
 		dispatch(getAverageUser())
 		dispatch(getAverageFiles())
+		dispatch(fetchAllFilesByQuery({ page: 1, limit: 5,keyWord:'' }));
 	},[dispatch])
 	useEffect(()=>{
 		if(AverageUser){
@@ -86,7 +89,7 @@ export const Dashboard = () => {
 			}
 			setStats(prev => prev.map(stat => stat.name === 'Total Files' ? TotalFiles : stat))
 		}
-	},[AllUser,AverageExpiresTime,AverageUser,AverageFiles])
+	},[AverageExpiresTime,AverageUser,AverageFiles])
 	console.log("AverageFiles: ",AverageFiles);
 	useEffect(()=>{
 		dispatch(getDashboardChart(`?chartType=${range}`));
@@ -212,23 +215,23 @@ export const Dashboard = () => {
 							</tr>
 						</thead>
 						<tbody className="bg-white divide-y divide-gray-200">
-							{recentFiles.map((file) => (
-								<tr key={file.id} className="hover:bg-gray-50">
+							{files && files.length > 0 && files.map((file) => (
+								<tr key={file._id} className="hover:bg-gray-50">
 									<td className="px-6 py-4 whitespace-nowrap">
 										<div className="flex items-center">
-										<div className="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
-											<FileUp className="h-5 w-5" />
-										</div>
-										<div className="ml-4">
-											<div className="text-sm font-medium text-gray-900">{file.name}</div>
-										</div>
+											<div className="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
+												<FileUp className="h-5 w-5" />
+											</div>
+											<div className="ml-4">
+												<div className="text-sm font-medium text-gray-900">{file?.filename}</div>
+											</div>
 										</div>
 									</td>
 									<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-										{file.size}
+										{formatBytes(file.size)}
 									</td>
 									<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-										{file.owner}
+										{file?.userId?.email}
 									</td>
 									<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
 										<div className="flex items-center">
@@ -239,11 +242,11 @@ export const Dashboard = () => {
 									</td>
 									<td className="px-6 py-4 whitespace-nowrap">
 										<span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-										file.status === 'Active' 
+										!file.blocked 
 											? 'bg-green-100 text-green-800' 
 											: 'bg-red-100 text-red-800'
 										}`}>
-										{file.status}
+										{file.blocked ? 'Blocked' : 'Active'}
 										</span>
 									</td>
 								</tr>

@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { FileUp, Clock, Settings, Users, Inbox, FolderOpen, Share2, Trash2 } from 'lucide-react';
+import { FileUp, Clock, Settings, Users, Inbox, FolderOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
@@ -9,7 +9,6 @@ import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { deleteUploads, fetchAllUploads, fetchRecentUploads, setShareFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
-import RecentUploadsData from '../components/layouts/RecentUploadsData';
 import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
 
 export const DashboardPage = () => {

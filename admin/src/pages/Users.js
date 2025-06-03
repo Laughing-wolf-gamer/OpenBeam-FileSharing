@@ -1,11 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Search, UserPlus, MoreVertical, Edit, Trash2, Ban } from 'lucide-react';
+import { useDispatch, useSelector } from 'react-redux';
+import { getDashboardUser } from '../store-slice/dashboard-slice';
 
 export const Users = () => {
 	const [searchTerm, setSearchTerm] = useState('');
-	
+	const{AllUser} = useSelector(state => state.dashboard);
+	const dispatch = useDispatch();
+	const [page,setPage] = useState(1);
+	const[filteredUsers,setFilteredUsers] = useState([]);
 	// Mock data for users
-	const users = [
+	/* const users = [
 		{ 
 			id: 1, 
 			email: 'john.doe@example.com', 
@@ -66,13 +71,34 @@ export const Users = () => {
 		status: 'Blocked',
 		createdAt: '2024-04-05'
 		},
-	];
+	]; */
+	const nextPage = () => {
+		if (page < AllUser?.pagination?.totalPages) {
+			setPage(AllUser?.pagination?.page + 1);
+			console.log("page: ",AllUser?.pagination?.page + 1);
+		}
+	};
 
-	const filteredUsers = users.filter(user => 
-		user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-		user.email.toLowerCase().includes(searchTerm.toLowerCase())
-	);
+	const previousPage = () => {
+		if (page > 1) {
+			setPage(AllUser?.pagination?.page - 1);
+		}
+	};
 
+	useEffect(()=>{
+		if(AllUser){
+			setPage(AllUser?.pagination?.page);
+		}
+	},[AllUser])
+	useEffect(()=>{
+		dispatch(getDashboardUser({page,limit:2,keyWord:searchTerm}));
+	},[searchTerm,page])
+	useEffect(() => {
+		if (AllUser) {
+			setFilteredUsers(AllUser?.users);
+		}
+	}, [AllUser, searchTerm]);
+	console.log("All User: ",AllUser);
 	return (
 		<div className="space-y-6">
 			<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
@@ -104,80 +130,76 @@ export const Users = () => {
 				<div className="overflow-x-auto">
 					<table className="min-w-full divide-y divide-gray-200">
 						<thead className="bg-gray-50">
-						<tr>
-							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							User
-							</th>
-							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							Role
-							</th>
-							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							Files Shared
-							</th>
-							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							Last Login
-							</th>
-							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							Status
-							</th>
-							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							Actions
-							</th>
-						</tr>
+							<tr>
+								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+								User
+								</th>
+								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+								Role
+								</th>
+								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+								Files Shared
+								</th>
+								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+								Total Uploads
+								</th>
+								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+								Last Login
+								</th>
+								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+								Actions
+								</th>
+							</tr>
 						</thead>
 						<tbody className="bg-white divide-y divide-gray-200">
-						{filteredUsers.map((user) => (
-							<tr key={user.id} className="hover:bg-gray-50">
-							<td className="px-6 py-4 whitespace-nowrap">
-								<div className="flex items-center">
-								<div className="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-600 flex items-center justify-center text-white">
-									{user.name.charAt(0).toUpperCase()}
-								</div>
-								<div className="ml-4">
-									<div className="text-sm font-medium text-gray-900">{user.name}</div>
-									<div className="text-sm text-gray-500">{user.email}</div>
-								</div>
-								</div>
-							</td>
-							<td className="px-6 py-4 whitespace-nowrap">
-								<span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-								user.role === 'Admin' 
-									? 'bg-purple-100 text-purple-800' 
-									: 'bg-blue-100 text-blue-800'
-								}`}>
-								{user.role}
-								</span>
-							</td>
-							<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-								{user.filesShared}
-							</td>
-							<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-								{user.lastLogin}
-							</td>
-							<td className="px-6 py-4 whitespace-nowrap">
-								<span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-								user.status === 'Active' 
-									? 'bg-green-100 text-green-800' 
-									: 'bg-red-100 text-red-800'
-								}`}>
-								{user.status}
-								</span>
-							</td>
-							<td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-								<div className="flex space-x-2">
-								<button className="text-indigo-600 hover:text-indigo-900">
-									<Edit className="h-5 w-5" />
-								</button>
-								<button className="text-red-600 hover:text-red-900">
-									<Ban className="h-5 w-5" />
-								</button>
-								<button className="text-gray-600 hover:text-gray-900">
-									<MoreVertical className="h-5 w-5" />
-								</button>
-								</div>
-							</td>
-							</tr>
-						))}
+							{filteredUsers && filteredUsers.length > 0 && filteredUsers.map((user) => (
+								<tr key={user._id} className="hover:bg-gray-50">
+									<td className="px-6 py-4 whitespace-nowrap">
+										<div className="flex items-center">
+											<div className="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-600 flex items-center justify-center text-white">
+												{user.name.charAt(0).toUpperCase()}
+											</div>
+											<div className="ml-4">
+												<div className="text-sm font-medium text-gray-900">{user.name}</div>
+												<div className="text-sm text-gray-500">{user.email}</div>
+											</div>
+										</div>
+									</td>
+									<td className="px-6 py-4 whitespace-nowrap">
+										<span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+											user.role === 'Admin' 
+												? 'bg-purple-100 text-purple-800' 
+												: 'bg-blue-100 text-blue-800'
+											}`}>
+											{user?.role}
+										</span>
+									</td>
+									<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+										{user?.totalFileShares}
+									</td>
+									<td className="px-6 py-4 whitespace-nowrap">
+										<span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full`}>
+											{user?.totalUploads}
+										</span>
+									</td>
+									<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+										{user?.lastLogIn && new Date(user?.lastLogIn).toLocaleString()}
+									</td>
+									<td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+										<div className="flex space-x-2">
+											<button className="text-indigo-600 hover:text-indigo-900">
+												<Edit className="h-5 w-5" />
+											</button>
+											<button className="text-red-600 hover:text-red-900">
+												<Ban className="h-5 w-5" />
+											</button>
+											<button className="text-gray-600 hover:text-gray-900">
+												<MoreVertical className="h-5 w-5" />
+											</button>
+										</div>
+									</td>
+								</tr>
+							))}
 						</tbody>
 					</table>
 				</div>
@@ -195,26 +217,32 @@ export const Users = () => {
 					<div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
 						<div>
 							<p className="text-sm text-gray-700">
-								Showing <span className="font-medium">1</span> to <span className="font-medium">6</span> of{' '}
-								<span className="font-medium">6</span> users
+								Showing <span className="font-medium">{AllUser?.users?.length}</span> to <span className="font-medium">{AllUser?.pagination?.limit}</span> of{' '}
+								<span className="font-medium">{page}</span> users
 							</p>
 						</div>
 						<div>
 							<nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-								<button className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
-								<span className="sr-only">Previous</span>
-								<svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-									<path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
-								</svg>
+								<button
+									disabled={AllUser?.pagination?.page === 1 || page === 1}
+									onClick={previousPage}
+									className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+									<span className="sr-only">Previous</span>
+									<svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+										<path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
+									</svg>
 								</button>
 								<button className="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
-								1
+									{AllUser?.pagination?.page}
 								</button>
-								<button className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
-								<span className="sr-only">Next</span>
-								<svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-									<path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-								</svg>
+								<button 
+								disabled = {AllUser?.pagination?.total === AllUser?.pagination?.page}
+								onClick={nextPage}
+								className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+									<span className="sr-only">Next</span>
+									<svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+										<path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+									</svg>
 								</button>
 							</nav>
 						</div>

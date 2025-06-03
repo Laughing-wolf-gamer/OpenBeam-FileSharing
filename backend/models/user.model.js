@@ -35,8 +35,12 @@ const userSchema = new mongoose.Schema({
 	notifications: [notificationSchema], // ✅ Now supports multiple notifications
 	privacy: privacySchema,
 	fileSettings: fileSettingsSchema,
+	blocked:{type:Boolean,default:false},
 	publicKey: { type: String },
 	privateKey: { type: String },
+	lastLogIn:{type:Date},
+	totalFileShares:{type:Number,default:0},
+	totalUploads:{type:Number,default:0},
 }, { timestamps: true });
 
 const User = mongoose.model('User', userSchema);
