@@ -5,7 +5,7 @@ import { BASE_URL, headerConfig } from "../../config";
 
 const initialState = {
 	isAuthenticated: false,
-	isLoading:true,
+	isLoading:false,
 	user: null,
 	token: null,
 	error: null,
