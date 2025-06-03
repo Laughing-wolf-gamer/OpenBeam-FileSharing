@@ -64,17 +64,22 @@ export const getExpiresTime = (expiration) => {
 	switch(expiration){
 		case "1m":
 			expiresAt.setMinutes(expiresAt.getMinutes() + 1);
-		break;
+			break;
 		case "2m":
 			expiresAt.setMinutes(expiresAt.getMinutes() + 2);
+			break;
 		case "10m":
 			expiresAt.setMinutes(expiresAt.getMinutes() + 10);
+			break;
 		case "30m":
 			expiresAt.setMinutes(expiresAt.getMinutes() + 30);
+			break;
 		case '60m':
 			expiresAt.setMinutes(expiresAt.getMinutes() + 60);
+			break;
 		default:
 			expiresAt.setDate(expiresAt.getDate() + parseInt(expiration));
+			break
 	}
 	return expiresAt;
 }

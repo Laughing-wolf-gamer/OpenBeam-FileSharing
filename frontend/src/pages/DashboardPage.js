@@ -9,6 +9,8 @@ import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { deleteUploads, fetchAllUploads, fetchRecentUploads, setShareFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
+import RecentUploadsData from '../components/layouts/RecentUploadsData';
+import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
 
 export const DashboardPage = () => {
 	const navigate = useNavigate();
@@ -148,43 +150,7 @@ export const DashboardPage = () => {
 						<CardContent>
 							<div className="space-y-4">
 								{RecentUploads && RecentUploads.length > 0 && RecentUploads.map((activity, index) => (
-									<motion.div
-										key={index}
-										initial={{ opacity: 0, x: -20 }}
-										animate={{ opacity: 1, x: 0 }}
-										transition={{ duration: 0.3, delay: index * 0.1 }}
-										className="flex items-center justify-between p-3 hover:cursor-pointer bg-gray-50 dark:bg-gray-800 rounded-lg"
-										onClick={()=> navigate(`/share/${activity.fileId}`)}
-									>
-										<div className="flex flex-1 items-center">
-											<FileUp className="h-5 w-5 text-gray-500 dark:text-gray-400 mr-3" />
-											<div>
-												<p className="text-sm font-medium text-gray-900 dark:text-white">
-													{activity?.filename}
-												</p>
-												<p className="text-xs text-gray-500 dark:text-gray-400">
-													{new Date(activity?.createdAt).toLocaleString()}
-												</p>
-											</div>
-										</div>
-										<div className='gap-3 flex'>
-											<Button 
-												onClick = {(e)=> (e.stopPropagation(),handleCopy(activity?.fileId))}
-												variant="outline" size="sm" leftIcon={<Share2 className="h-4 w-4" />}>
-												Share
-											</Button>
-											<Button
-												onClick={(e) => (e.stopPropagation(),removeFile(activity?.fileId))}
-												variant="outline"
-												size="sm"
-												leftIcon={<Trash2 className="h-4 w-4" />}
-												className="text-error-600 hover:text-error-700"
-											>
-												Delete
-											</Button>
-										</div>
-
-									</motion.div>
+									<RecentUploadsWithActions key={index} file={activity} index={index} onDelete={removeFile} onCopy={handleCopy} />
 								))}
 							</div>
 						</CardContent>

@@ -16,6 +16,7 @@ import { generateId } from '../lib/fireStore';
 import { useDropzone } from 'react-dropzone';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { useUploading } from '../contexts/UploadingContext';
+import RecentUploadsData from '../components/layouts/RecentUploadsData';
 
 export const MyInboxPage = () => {
 	const { user } = useAuth();
@@ -354,7 +355,7 @@ export const MyInboxPage = () => {
 									<div className="pt-4 border-t border-gray-200 dark:border-gray-700">
 										<div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
 											<AlertCircle className="h-4 w-4 mr-2" />
-											Files are automatically deleted after 7 days
+											Files are automatically deleted after 365 days
 										</div>
 									</div>
 								</div>
@@ -367,25 +368,8 @@ export const MyInboxPage = () => {
 							</CardHeader>
 							<CardContent>
 								<div className="space-y-4 max-h-[200px] overflow-y-auto">
-									{RecentUploads && RecentUploads.length > 0 && RecentUploads.map((file, index) => (
-										<motion.div
-											key={file?._id}
-											initial={{ opacity: 0, x: -20 }}
-											animate={{ opacity: 1, x: 0 }}
-											transition={{ duration: 0.3, delay: index * 0.1 }}
-											className="flex items-center justify-between hover:bg-white"
-											onClick={()=> navigate(`/share/${file.fileId}`)}
-										>
-											<div className="flex items-center">
-												<Upload className="h-4 w-4 text-gray-400 mr-2" />
-												<span className="text-sm text-gray-900 dark:text-white">
-													{file.filename}
-												</span>
-											</div>
-											<span className="text-xs text-gray-500 dark:text-gray-400">
-												{new Date(file.createdAt).toLocaleString()}
-											</span>
-										</motion.div>
+									{RecentUploads && RecentUploads.length > 0 && RecentUploads.map((file,index) => (
+										<RecentUploadsData key={file._id} file={file} index={index} />
 									))}
 								</div>
 							</CardContent>

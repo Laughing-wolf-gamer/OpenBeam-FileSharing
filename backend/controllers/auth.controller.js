@@ -29,6 +29,7 @@ export const registerUser = async(req,res)=>{
 		success:true,
 		message:"User created successfully",
 		user:{
+			_id:user._id,
 			name:user.name,
 			email:user.email,
 			role:user.role,
@@ -74,6 +75,7 @@ export const getUser = async(req,res)=>{
 		success:true,
 		message:"User fetched successfully",
 		user:{
+			_id:user._id,
 			name:user.name,
 			email:user.email,
 			role:user.role,

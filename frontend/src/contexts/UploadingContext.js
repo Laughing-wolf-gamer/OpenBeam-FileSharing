@@ -79,7 +79,7 @@ export const UploadingProvider = ({children})=>{
 				// Update overall progress
 				setUploadProgress(Math.round(((chunkNumber + 1) / totalChunks) * 100));
 			}
-
+			console.log('All chunks uploaded',user);
 			const response = await fetch(`${BASE_URL}/upload/merge`, {
 				method: 'POST',
 				headers: {

@@ -26,29 +26,7 @@ export const getAllUser = async(req,res)=>{
     });
 }
 
-export const getAllFiles = async(req,res)=>{
-	const page = parseInt(req.query.page) || 1;     // default to page 1
-    const limit = parseInt(req.query.limit) || 10;  // default to 10 items per page
 
-    const skip = (page - 1) * limit;
-
-    const files = await File.find()
-      .sort({ createdAt: -1 }) // optional: newest first
-      .skip(skip)
-      .limit(limit);
-
-    const total = await File.countDocuments(); // total for pagination UI
-
-    res.status(200).json({
-		files,
-		pagination: {
-			total,
-			page,
-			limit,
-			totalPages: Math.ceil(total / limit),
-		},
-    });
-}
 export const getAverageUserIncrease = async (req, res) => {
 	const now = new Date();
 

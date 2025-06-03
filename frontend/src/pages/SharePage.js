@@ -17,6 +17,7 @@ export const SharePage = () => {
 	const [share, setShare] = useState(null);
 	const [copied, setCopied] = useState(false);
 	const [expirationText, setExpirationText] = useState('');
+	const[runningTime,setRunningTime] = useState(null);
 	const {isLoading, shareFile,error,message } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const{createCheckToast} = useToast();
@@ -28,7 +29,41 @@ export const SharePage = () => {
 			console.error("Error getting share data:", error);
 		}
 	} */
-	
+	useEffect(() => {
+		if (!shareFile?.expiresAt) return;
+
+		const updateCountdown = () => {
+			const now = new Date();
+			const expiry = new Date(shareFile.expiresAt);
+			const diffMs = expiry - now;
+
+			if (diffMs <= 0) {
+				setExpirationText("Expired");
+				return;
+			}
+
+			const totalSeconds = Math.floor(diffMs / 1000);
+			const days = Math.floor(totalSeconds / (60 * 60 * 24));
+			const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
+			const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
+			const seconds = totalSeconds % 60;
+
+			let text = "Expires in ";
+			if (days > 0) text += `${days} day${days > 1 ? 's' : ''} `;
+			if (hours > 0 || days > 0) text += `${hours} hour${hours !== 1 ? 's' : ''} `;
+			if (minutes > 0 || hours > 0 || days > 0) text += `${minutes} minute${minutes !== 1 ? 's' : ''} `;
+			text += `${seconds} second${seconds !== 1 ? 's' : ''}`;
+
+			setExpirationText(text.trim());
+		};
+
+		updateCountdown(); // Run immediately on mount
+		const interval = setInterval(updateCountdown, 1000);
+
+		return () => clearInterval(interval);
+	}, [shareFile?.expiresAt]);
+
+
 	
 	const fetchShareData = async () => {
 		if (!id) {

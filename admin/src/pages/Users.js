@@ -7,54 +7,54 @@ export const Users = () => {
 	// Mock data for users
 	const users = [
 		{ 
-		id: 1, 
-		email: 'john.doe@example.com', 
-		name: 'John Doe',
-		role: 'Admin',
-		filesShared: 24,
-		lastLogin: '2025-06-18 09:45 AM',
-		status: 'Active',
-		createdAt: '2024-01-15'
+			id: 1, 
+			email: 'john.doe@example.com', 
+			name: 'John Doe',
+			role: 'Admin',
+			filesShared: 24,
+			lastLogin: '2025-06-18 09:45 AM',
+			status: 'Active',
+			createdAt: '2024-01-15'
 		},
 		{ 
-		id: 2, 
-		email: 'jane.smith@example.com', 
-		name: 'Jane Smith',
-		role: 'User',
-		filesShared: 18,
-		lastLogin: '2025-06-17 03:22 PM',
-		status: 'Active',
-		createdAt: '2024-02-03'
+			id: 2, 
+			email: 'jane.smith@example.com', 
+			name: 'Jane Smith',
+			role: 'User',
+			filesShared: 18,
+			lastLogin: '2025-06-17 03:22 PM',
+			status: 'Active',
+			createdAt: '2024-02-03'
 		},
 		{ 
-		id: 3, 
-		email: 'michael.brown@example.com', 
-		name: 'Michael Brown',
-		role: 'User',
-		filesShared: 7,
-		lastLogin: '2025-06-15 11:30 AM',
-		status: 'Active',
-		createdAt: '2024-03-12'
+			id: 3, 
+			email: 'michael.brown@example.com', 
+			name: 'Michael Brown',
+			role: 'User',
+			filesShared: 7,
+			lastLogin: '2025-06-15 11:30 AM',
+			status: 'Active',
+			createdAt: '2024-03-12'
 		},
 		{ 
-		id: 4, 
-		email: 'sarah.wilson@example.com', 
-		name: 'Sarah Wilson',
-		role: 'User',
-		filesShared: 32,
-		lastLogin: '2025-06-18 08:15 AM',
-		status: 'Active',
-		createdAt: '2024-01-28'
+			id: 4, 
+			email: 'sarah.wilson@example.com', 
+			name: 'Sarah Wilson',
+			role: 'User',
+			filesShared: 32,
+			lastLogin: '2025-06-18 08:15 AM',
+			status: 'Active',
+			createdAt: '2024-01-28'
 		},
 		{ 
-		id: 5, 
-		email: 'david.johnson@example.com', 
-		name: 'David Johnson',
-		role: 'Admin',
-		filesShared: 15,
-		lastLogin: '2025-06-16 02:45 PM',
-		status: 'Active',
-		createdAt: '2024-01-10'
+			id: 5, 
+			email: 'david.johnson@example.com', 
+			name: 'David Johnson',
+			role: 'Admin',
+			filesShared: 15,
+			lastLogin: '2025-06-16 02:45 PM',
+			status: 'Active',
+			createdAt: '2024-01-10'
 		},
 		{ 
 		id: 6, 

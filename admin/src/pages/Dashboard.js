@@ -176,7 +176,7 @@ export const Dashboard = () => {
 						<>
 							<BarChart3 className="h-40 w-40 text-gray-300" />
 							<div className="absolute inset-0 flex items-center justify-center">
-							<p className="text-gray-500 text-sm">No activity found for selected range</p>
+								<p className="text-gray-500 text-sm">No activity found for selected range</p>
 							</div>
 						</>
 					) : (
@@ -212,42 +212,42 @@ export const Dashboard = () => {
 							</tr>
 						</thead>
 						<tbody className="bg-white divide-y divide-gray-200">
-						{recentFiles.map((file) => (
-							<tr key={file.id} className="hover:bg-gray-50">
-							<td className="px-6 py-4 whitespace-nowrap">
-								<div className="flex items-center">
-								<div className="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
-									<FileUp className="h-5 w-5" />
-								</div>
-								<div className="ml-4">
-									<div className="text-sm font-medium text-gray-900">{file.name}</div>
-								</div>
-								</div>
-							</td>
-							<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-								{file.size}
-							</td>
-							<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-								{file.owner}
-							</td>
-							<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-								<div className="flex items-center">
-								<span className="bg-indigo-100 text-indigo-800 px-2 py-1 rounded-full text-xs">
-									{file.sharedWith} recipients
-								</span>
-								</div>
-							</td>
-							<td className="px-6 py-4 whitespace-nowrap">
-								<span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-								file.status === 'Active' 
-									? 'bg-green-100 text-green-800' 
-									: 'bg-red-100 text-red-800'
-								}`}>
-								{file.status}
-								</span>
-							</td>
-							</tr>
-						))}
+							{recentFiles.map((file) => (
+								<tr key={file.id} className="hover:bg-gray-50">
+									<td className="px-6 py-4 whitespace-nowrap">
+										<div className="flex items-center">
+										<div className="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
+											<FileUp className="h-5 w-5" />
+										</div>
+										<div className="ml-4">
+											<div className="text-sm font-medium text-gray-900">{file.name}</div>
+										</div>
+										</div>
+									</td>
+									<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+										{file.size}
+									</td>
+									<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+										{file.owner}
+									</td>
+									<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+										<div className="flex items-center">
+										<span className="bg-indigo-100 text-indigo-800 px-2 py-1 rounded-full text-xs">
+											{file.sharedWith} recipients
+										</span>
+										</div>
+									</td>
+									<td className="px-6 py-4 whitespace-nowrap">
+										<span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+										file.status === 'Active' 
+											? 'bg-green-100 text-green-800' 
+											: 'bg-red-100 text-red-800'
+										}`}>
+										{file.status}
+										</span>
+									</td>
+								</tr>
+							))}
 						</tbody>
 					</table>
 				</div>
