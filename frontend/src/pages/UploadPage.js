@@ -27,6 +27,8 @@ export const UploadPage = () => {
 	const [files, setFiles] = useState([]);
 	const [note, setNote] = useState('');
 	const[sendingEmail,setSendingEmail] = useState('')
+    const[isLocked,setIsLocked] = useState(false);
+    const[unlockTime,setUnlockTime] = useState('');
 	const [isEncrypted, setIsEncrypted] = useState(false);
 	const [password, setPassword] = useState('');
 	const [expiration, setExpiration] = useState('1m'); // days
@@ -46,7 +48,7 @@ export const UploadPage = () => {
 	
 	const { getRootProps, getInputProps, isDragActive } = useDropzone({
 		onDrop,
-		maxSize: 7 * 1024 * 1024 * 1024, // 2GB
+		maxSize: 10 * 1024 * 1024 * 1024, // 10GB
 	});
 
 	const removeFile = (id) => {
@@ -71,6 +73,15 @@ export const UploadPage = () => {
 		setIsLoading(true);
 		
 		try {
+            if (isLocked && unlockTime) {
+                const unlockDate = new Date(unlockTime);
+                const expiresAt = getExpiresTime(expiration);
+
+                if (expiresAt.getTime() <= unlockDate.getTime()) {
+                    createCheckToast("error", "Expiration time must be later than the unlock time.");
+                    return;
+                }
+            }
 			let mergedFile;
 			if(files.length > 1){
 				mergedFile = await handleMerge(files);
@@ -96,6 +107,8 @@ export const UploadPage = () => {
 				downloadCount: 0,
 				encrypted: isEncrypted,
 				password: isEncrypted ? password : '',
+                isLocked: isLocked,
+                unlockTime: isLocked ? unlockTime : null,
 			};
 			
 			const fileUrl = await uploadFile(shareDetails);
@@ -245,6 +258,53 @@ export const UploadPage = () => {
 												}
 											</select>
 										</div>
+                                        <div>
+
+                                        </div>
+                                        <div>
+											<div className="flex items-center mb-2">
+                                                <button
+													type="button"
+													disabled = {!user}
+													onClick={() => setIsLocked(!isLocked)}
+													className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
+													    isLocked ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
+													}`}
+													role="switch"
+													aria-checked={isLocked}
+												>
+													<span
+														className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${
+															isLocked ? 'translate-x-5' : 'translate-x-0'
+														}`}
+													></span>
+												</button>
+												<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
+													<Clock className="h-4 w-4 inline-block mr-1" />
+													Set Unloack Time
+												</span>
+                                            </div>
+                                            {isLocked && (
+                                                <div className="space-y-1">
+                                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                        <Clock className="h-4 w-4 inline-block mr-1" />
+                                                        Unlock Time
+                                                    </label>
+                                                    <div className="relative">
+                                                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                            <Clock className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                                                        </span>
+                                                        <Input
+                                                            type="datetime-local"
+                                                            value={unlockTime}
+                                                            onChange={(e) => setUnlockTime(e.target.value)}
+                                                            className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                        </div>
 
 										<div>
 											<div className="flex items-center mb-2">
@@ -271,13 +331,22 @@ export const UploadPage = () => {
 											</div>
 											
 											{isEncrypted && (
-												<Input
-													type="text"
-													value={password}
-													onChange={(e) => setPassword(e.target.value)}
-													placeholder="Password for encryption"
-													leftIcon={<Lock className="h-4 w-4" />}
-												/>
+                                                <div className="space-y-1">
+                                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                        <Shield className="h-4 w-4 inline-block mr-1" />
+                                                        Encryption Password
+                                                    </label>
+                                                    <div className="relative">
+                                                        <Input
+                                                            type="text"
+                                                            value={password}
+                                                            onChange={(e) => setPassword(e.target.value)}
+                                                            placeholder="Password for encryption"
+                                                            leftIcon={<Lock className="h-4 w-4" />}
+                                                            className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                                                        />
+                                                    </div>
+                                                </div>
 											)}
 										</div>
 									</div>

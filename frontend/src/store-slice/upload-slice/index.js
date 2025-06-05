@@ -21,6 +21,9 @@ const uploadsSlice = createSlice({
 		clearMessage: (state, action) => {
 			state.message = null;
 		},
+        clearDownloadingFile: (state, action) => {
+            state.downloadingFile = null;
+        }
 	},
 	extraReducers: (builder) => {
 		builder.addCase(fetchAllUploads.pending, (state, action) => {
@@ -167,5 +170,5 @@ export const setShareFile = createAsyncThunk(
 
 
 
-export const{clearError,clearMessage,logOutUser} = uploadsSlice.actions
+export const{clearError,clearMessage,clearDownloadingFile} = uploadsSlice.actions
 export default uploadsSlice.reducer

@@ -52,8 +52,11 @@ export const UploadingProvider = ({children})=>{
 			expiresAt,
 			downloadCount,
 			encrypted,
-			password
+			password,
+            isLocked,
+            unlockTime,
 		} = shareDetails
+        console.log("Share Details: ",shareDetails);
 		/* let encryptedKeyBase64 = '';
 		let ivBase64 = '';
 		if (encrypted && user) {
@@ -97,6 +100,8 @@ export const UploadingProvider = ({children})=>{
 					downloadCount,
 					encrypted,
 					password,
+                    isLocked,
+                    unlockTime,
 				}),
 			});
 

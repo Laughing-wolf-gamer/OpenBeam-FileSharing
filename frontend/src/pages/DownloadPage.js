@@ -18,11 +18,11 @@ export const DownloadPage = () => {
 	const [password, setPassword] = useState('');
 	const [passwordError, setPasswordError] = useState('');
 	const [isUnlocked, setIsUnlocked] = useState(false);
-	const [expirationText, setExpirationText] = useState('');
-	const [selectedFileIndex, setSelectedFileIndex] = useState(null);
-	const [previewUrl, setPreviewUrl] = useState(null);
 	const [downloadProgress, setDownloadProgress] = useState(0);
+	const [expirationText, setExpirationText] = useState('');
 	const [estimatedTime, setEstimatedTime] = useState(null);
+    const [unlockTime, setUnlockTime] = useState(null);
+    const [unlockCountdown, setUnlockCountdown] = useState('');
 	const {isLoading, downloadingFile,error,message } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const fetchDownloadingUrl = async () => {
@@ -77,15 +77,81 @@ export const DownloadPage = () => {
 			setPasswordError(error);
 		}
 	},[error])
+    useEffect(() => {
+        if (downloadingFile?.isLocked && downloadingFile?.unlockTime) {
+            console.log("Unlock Time: ", downloadingFile.unlockTime);
+            const unlockDate = new Date(downloadingFile.unlockTime);
+            setUnlockTime(unlockDate);
+            let intervalId;
+            const updateCountdown = () => {
+                const now = new Date();
+                const diff = unlockDate.getTime() - now.getTime();
+
+                // If unlock time is in the future, file is locked
+                if (diff > 0) {
+                    const hours = Math.floor(diff / (1000 * 60 * 60));
+                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                    setUnlockCountdown(`${hours}h ${minutes}m ${seconds}s`);
+                    setIsUnlocked(false); // File is still locked
+                } else {
+                    setUnlockCountdown('Unlocked!');
+                    setIsUnlocked(true); // File is now unlocked
+                    clearInterval(intervalId);
+                }
+            };
+
+            updateCountdown(); // Initial call
+            intervalId = setInterval(updateCountdown, 1000);
+
+            return () => clearInterval(intervalId);
+        }
+    }, [downloadingFile]);
+
+    useEffect(() => {
+		if (!downloadingFile?.expiresAt) return;
+
+		const updateCountdown = () => {
+			const now = new Date();
+			const expiry = new Date(downloadingFile.expiresAt);
+			const diffMs = expiry - now;
+
+			if (diffMs <= 0) {
+				setExpirationText("Expired");
+				return;
+			}
+
+			const totalSeconds = Math.floor(diffMs / 1000);
+			const days = Math.floor(totalSeconds / (60 * 60 * 24));
+			const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
+			const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
+			const seconds = totalSeconds % 60;
+
+			let text = "Expires in ";
+			if (days > 0) text += `${days} day${days > 1 ? 's' : ''} `;
+			if (hours > 0 || days > 0) text += `${hours} hour${hours !== 1 ? 's' : ''} `;
+			if (minutes > 0 || hours > 0 || days > 0) text += `${minutes} minute${minutes !== 1 ? 's' : ''} `;
+			text += `${seconds} second${seconds !== 1 ? 's' : ''}`;
+
+			setExpirationText(text.trim());
+		};
+
+		updateCountdown(); // Run immediately on mount
+		const interval = setInterval(updateCountdown, 1000);
+
+		return () => clearInterval(interval);
+	}, [downloadingFile?.expiresAt]);
+
+
 
 	const unlockFiles = async () => {
 		if (!share || !share.encrypted) return;
 		await dispatch(tryDecryptFile({id,password}))
 		dispatch(tryDownloadFile(id));
 	};
-
 	const downloadFileInChunks = async () => {
-		if (!share || !share.fileUrl) return;
+		if (!share || !share.fileUrl || share?.isLocked) return;
 
 		const CHUNK_SIZE = 1024 * 1024 * 2; // 2MB
 		const totalSize = share.size;
@@ -142,7 +208,7 @@ export const DownloadPage = () => {
 			}, 1000);
 		}, 300);
 	};
-	const handlePreview = (fileIndex) => {
+	/* const handlePreview = (fileIndex) => {
 		if (!share || !isUnlocked) return;
 
 		const file = share.files[fileIndex];
@@ -157,16 +223,16 @@ export const DownloadPage = () => {
 			}
 		}
 
-		setSelectedFileIndex(fileIndex);
-		setPreviewUrl(fileData);
+		// setSelectedFileIndex(fileIndex);
+		// setPreviewUrl(fileData);
 	};
 
 	const closePreview = () => {
-		setSelectedFileIndex(null);
-		setPreviewUrl(null);
-	};
+		// setSelectedFileIndex(null);
+		// setPreviewUrl(null);
+	}; */
 
-	const getFileIcon = (type) => {
+	/* const getFileIcon = (type) => {
 		if (type.startsWith('image/')) return <Image className="h-5 w-5" />;
 		if (type.startsWith('video/')) return <Video className="h-5 w-5" />;
 		if (type.startsWith('audio/')) return <Music className="h-5 w-5" />;
@@ -181,7 +247,7 @@ export const DownloadPage = () => {
 			type.startsWith('audio/') ||
 			type === 'application/pdf'
 		);
-	};
+	}; */
 
 	// Updated design with cleaner components and spacing
 	return (
@@ -196,7 +262,7 @@ export const DownloadPage = () => {
 					<img src="/not-found-illustration.svg" alt="Not Found" className="w-48 mx-auto mb-6" />
 					<h2 className="text-2xl font-bold text-gray-900 dark:text-white">Files Not Found</h2>
 					<p className="mt-2 text-gray-600 dark:text-gray-400">
-					This link may have expired or been removed.
+					    This link may have expired or been removed.
 					</p>
 					<Button className="mt-6" onClick={() => navigate('/upload')}>Upload New Files</Button>
 				</div>
@@ -217,18 +283,26 @@ export const DownloadPage = () => {
 
 					{!isUnlocked && share.encrypted ? (
 						<div className="space-y-4">
-							<Input
-								type="password"
-								value={password}
-								onChange={(e) => setPassword(e.target.value)}
-								error={passwordError}
-								placeholder="Enter password"
-								onKeyDown={(e) => e.key === 'Enter' && unlockFiles()}
-							/>
-							<Button onClick={unlockFiles} fullWidth leftIcon={<Shield className="h-5 w-5" />}>
-								Unlock File
-							</Button>
-						</div>
+                            {unlockTime && unlockCountdown !== 'Unlocked!' ? (
+                                <div className="text-center text-sm text-gray-500 dark:text-gray-400">
+                                    File is locked. Available in {unlockCountdown}
+                                </div>
+                            ) : (
+                                <>
+                                    <Input
+                                        type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        error={passwordError}
+                                        placeholder="Enter password"
+                                        onKeyDown={(e) => e.key === 'Enter' && unlockFiles()}
+                                    />
+                                    <Button onClick={unlockFiles} fullWidth leftIcon={<Shield className="h-5 w-5" />}>
+                                        Unlock File
+                                    </Button>
+                                </>
+                            )}
+                        </div>
 					) : (
 						<div>
 							{share.note && (
@@ -251,13 +325,11 @@ export const DownloadPage = () => {
 
 							<Button
 								fullWidth
-								disabled={downloadProgress > 0 && downloadProgress < 100}
+								disabled={downloadingFile.isLocked && unlockTime || downloadProgress > 0 && downloadProgress < 100 }
 								onClick={downloadFileInChunks}
 								leftIcon={<Download className="h-5 w-5" />}
 							>
-								{downloadProgress > 0 && downloadProgress < 100
-								? `Downloading... ${downloadProgress}% (${estimatedTime})`
-								: 'Download File'}
+								{downloadProgress > 0 && downloadProgress < 100 ? `Downloading... ${downloadProgress}% (${estimatedTime})` : downloadingFile && downloadingFile.isLocked && unlockTime && unlockCountdown !== 'Unlocked!' ? `File is locked. Available in ${unlockCountdown}` : 'Download File'}
 							</Button>
 
 							{downloadProgress > 0 && downloadProgress < 100 && (

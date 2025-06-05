@@ -19,6 +19,8 @@ const fileSchema = new mongoose.Schema({
 	password: { type: String },
 	encryptedKey: { type: String },
 	iv: { type: String },
+    unlockTime: { type: Date, default: null},
+    isLocked: { type: Boolean, default: false },
 },{timestamps:true});
 const File = mongoose.model('File', fileSchema);
 

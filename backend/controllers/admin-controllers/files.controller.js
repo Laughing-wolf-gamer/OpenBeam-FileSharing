@@ -4,7 +4,7 @@ export const getAllFiles = async(req,res)=>{
 	const {page = 1,limit = 10,keyWord,sortBy = "new"} = req.query
 	const pageInt = parseInt(page);
 	const limitInt = parseInt(limit);
-	console.log("query: ",req.query);
+	// console.log("query: ",req.query);
 
 	// const page = parseInt(req.query.page) || 1;     // default to page 1
 	// const limit = parseInt(req.query.limit) || 10;  // default to 10 items per page

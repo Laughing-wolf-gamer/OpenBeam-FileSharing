@@ -6,9 +6,7 @@ import User from '../models/user.model.js';
 import archiver from 'archiver';
 import { sendEmail } from '../lib/email.controller.js';
 import bcrypt from 'bcryptjs';
-import { pipeline, Readable } from 'stream';
-import { publicEncrypt } from 'crypto';
-import { createReadStream } from 'fs';
+import fs, { createReadStream } from 'fs';
 
 const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
 
@@ -88,28 +86,71 @@ export const mergeChunks = async (req, res) => {
 	writeStream.on('finish', async () => {
 		try {
 			await remove(chunkDir); // Clean up chunk directory
+            let finalFilePath = filePath;
+		    let finalFilename = filename;
+            let finalSize = size;
+            if (req.body.autoCompress) {
+                // Create ZIP file path
+                const zipFileName = `${Date.now()}-${path.parse(filename).name}.zip`;
+                const zipFilePath = path.join(UPLOAD_DIR, zipFileName);
+
+                // Create a file to stream archive data to.
+                const output = fs.createWriteStream(zipFilePath);
+                const archive = archiver('zip', {
+                    zlib: { level: 9 } // Maximum compression
+                });
+
+                // Handle stream events
+                output.on('close', () => {
+                    console.log(`Compressed file size: ${archive.pointer()} bytes`);
+                });
+
+                archive.on('error', (err) => {
+                    throw err;
+                });
+
+                archive.pipe(output);
+
+                // Append the merged file to the archive
+                archive.file(finalFilePath, { name: filename });
+
+                await archive.finalize();
+
+                // After compression, delete the original merged file to save space
+                await fs.promises.unlink(finalFilePath);
+
+                // Update final file path and filename to the ZIP
+                finalFilePath = zipFilePath;
+                finalFilename = zipFileName;
+                finalSize = await fs.promises.stat(finalFilePath).then(stat => stat.size)
+            }
+
+
 			let password = '';
 			if(req.body.password !== ''){
 				const salt = bcrypt.genSaltSync(10);
 				const hash = bcrypt.hashSync(req.body.password || "B4c0/\/", salt);
 				password = hash;
 			}
+
 			const fileRecord = await File.create({
-				fileId,
-				filename,
-				filePath,
-				size,
-				shareUrl:`${process.env.CLIENT_URL}/d/${fileId}`,
-				fileUrl: `${process.env.API_URL}/api/files/${path.basename(filePath)}`,
-				downloadCount: 0,
-				encrypted: encrypted ?? false,
-				password: password || '',
-				userId: userId !== '' ? userId : null,
-				note: req.body.note || '',
-				sendingEmail: sendingEmail || '',
-				uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
-				expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
-			});
+                fileId,
+                filename: finalFilename,
+                filePath: finalFilePath,
+                size:finalSize, // Optionally, update size with new compressed file size: await fs.promises.stat(finalFilePath).then(stat => stat.size)
+                shareUrl:`${process.env.CLIENT_URL}/d/${fileId}`,
+                fileUrl: `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`,
+                downloadCount: 0,
+                encrypted: encrypted ?? false,
+                password: password || '',
+                userId: userId !== '' ? userId : null,
+                note: req.body.note || '',
+                sendingEmail: sendingEmail || '',
+                uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
+                expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
+                isLocked : req.body.isLocked || false,
+                unlockTime: req.body.unlockTime ? req.body.unlockTime : null,
+            });
 
 			if(userId){
 				try {
@@ -222,7 +263,8 @@ export const tryDecryptFile = async(req,res)=>{
 }
 
 export const getShareFile = async (req, res) => {
-	const share = await File.findOne({ fileId: req.params.id });
+    const{id} = req.params;
+	const share = await File.findOne({ fileId: id });
 	if(!share){
 		return res.status(404).json({ message: 'File not found' });
 	}
