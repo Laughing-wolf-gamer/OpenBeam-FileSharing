@@ -86,10 +86,11 @@ export const mergeChunks = async (req, res) => {
 	writeStream.on('finish', async () => {
 		try {
 			await remove(chunkDir); // Clean up chunk directory
+            let autoCompress = true;
             let finalFilePath = filePath;
 		    let finalFilename = filename;
             let finalSize = size;
-            if (req.body.autoCompress) {
+           /*  if (autoCompress) {
                 // Create ZIP file path
                 const zipFileName = `${Date.now()}-${path.parse(filename).name}.zip`;
                 const zipFilePath = path.join(UPLOAD_DIR, zipFileName);
@@ -123,7 +124,10 @@ export const mergeChunks = async (req, res) => {
                 finalFilePath = zipFilePath;
                 finalFilename = zipFileName;
                 finalSize = await fs.promises.stat(finalFilePath).then(stat => stat.size)
-            }
+            } */
+
+            console.log("Final File Path: ",finalFilePath, "Final Filename: ",finalFilename, "Final Size: ",finalSize);
+            console.log("Orignal File Path: ",filePath, "Orignal Filename: ",filename, "Orignal Size: ",size);
 
 
 			let password = '';
