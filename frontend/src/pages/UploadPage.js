@@ -125,6 +125,7 @@ export const UploadPage = () => {
 			setIsLoading(false);
 		}
 	};
+    console.log("Merge Progress: ",mergeProgress);
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>

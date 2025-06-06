@@ -161,19 +161,19 @@ export async function mergeFilesIntoOneStreamed(files, onProgress) {
 		})();
 	});
 }
-export async function streamZipLargeFiles(files, onProgress) {
+/* export async function streamZipLargeFiles(files, onProgress) {
 	const zipWriter = new ZipWriter(new BlobWriter('application/zip'));
 
 	for (let i = 0; i < files.length; i++) {
 		const file = files[i];
 
 		await zipWriter.add(file.name, new BlobReader(file), {
-		onprogress: (index, total) => {
-			if (onProgress) {
-			const progress = Math.round((index / total) * 100);
-			onProgress(progress, file.name);
-			}
-		}
+            onprogress: (index, total) => {
+                if (onProgress) {
+                const progress = Math.round((index / total) * 100);
+                onProgress(progress, file.name);
+                }
+            }
 		});
 	}
 
@@ -183,7 +183,49 @@ export async function streamZipLargeFiles(files, onProgress) {
 	});
 
 	return zipFile;
+} */
+export async function streamZipLargeFiles(files, onProgress) {
+	const zipWriter = new ZipWriter(new BlobWriter('application/zip'));
+
+	// Total size of all files
+	const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+	let totalWritten = 0;
+
+	for (let i = 0; i < files.length; i++) {
+		const file = files[i];
+
+		await zipWriter.add(file.name, new BlobReader(file), {
+			onprogress: (index, total) => {
+				const fileProgress = Math.round((index / total) * 100);
+
+				// Estimate how much of this file has been written so far
+				const currentWritten = index;
+
+				// Total written bytes so far
+				const estimatedTotalWritten = totalWritten + currentWritten;
+
+				// Calculate overall progress across all files
+				const totalProgress = Math.round((estimatedTotalWritten / totalSize) * 100);
+
+				if (onProgress) {
+					onProgress(totalProgress, file.name, fileProgress); 
+					// You can display total % and current file's progress
+				}
+			}
+		});
+
+		// Once file is done, add its full size to total written
+		totalWritten += file.size;
+	}
+
+	const zipBlob = await zipWriter.close();
+	const zipFile = new File([zipBlob], `beam-${Date.now()}.zip`, {
+		type: 'application/zip'
+	});
+
+	return zipFile;
 }
+
 export async function encryptAESKeyWithRSA(publicKeyPem, aesKeyBuffer) {
 	const encoder = new TextEncoder();
 	const key = await window.crypto.subtle.importKey(
