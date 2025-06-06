@@ -14,11 +14,11 @@ export const ThemeProvider = ({ children }) => {
 		const root = window.document.documentElement;
 		
 		if (isDarkMode) {
-		root.classList.add('dark');
-		localStorage.setItem('theme', 'dark');
+            root.classList.add('dark');
+            localStorage.setItem('theme', 'dark');
 		} else {
-		root.classList.remove('dark');
-		localStorage.setItem('theme', 'light');
+            root.classList.remove('dark');
+            localStorage.setItem('theme', 'light');
 		}
 	}, [isDarkMode]);
 
@@ -28,7 +28,7 @@ export const ThemeProvider = ({ children }) => {
 
 	return (
 		<ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
-		{children}
+		    {children}
 		</ThemeContext.Provider>
 	);
 };

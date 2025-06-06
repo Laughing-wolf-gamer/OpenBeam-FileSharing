@@ -16,10 +16,10 @@ export const UploadingProvider = ({children})=>{
 	const [uploadProgress, setUploadProgress] = useState(0);
 	const[mergeProgress,setMergeProgress] = useState(0)
 	const [uploading, setUploading] = useState(false);
+
 	const uploadChunks = async(chunk, fileId, chunkNumber, totalChunks, retries = 0)=>{
 		const formData = new FormData();
 		formData.append("chunk", chunk);
-
 		try {
 			await fetch(`${BASE_URL}/upload/upload-chunk`, {
 				method: 'POST',

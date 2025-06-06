@@ -26,11 +26,6 @@ export const DownloadPage = () => {
 	const {isLoading, downloadingFile,error,message } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const fetchDownloadingUrl = async () => {
-		if (!id) {
-			navigate('/upload');
-			return;
-		}
-
 		setShare(downloadingFile);
 
 		if (!downloadingFile) return;
@@ -65,7 +60,9 @@ export const DownloadPage = () => {
 	useEffect(() => {
 		if(id){
 			dispatch(tryDownloadFile(id));
-		}
+		}else{
+            navigate('/');
+        }
 	}, [id]);
 	useEffect(() => {
 		if(downloadingFile){

@@ -6,8 +6,8 @@ const ToastContext = createContext();
 
 // Provider component
 export const ToastProvider = ({ children }) => {
-   const createCheckToast = (type, message) => {
-
+    
+    const createCheckToast = (type, message) => {
 		switch (type) {
 			case "success":
 				toast.success(message);
