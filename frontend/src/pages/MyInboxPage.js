@@ -29,6 +29,9 @@ export const MyInboxPage = () => {
 	const [password, setPassword] = useState('');
 	const [expiration, setExpiration] = useState('1m'); // days
 	const [isLoading, setIsLoading] = useState(false);
+    const[isLocked,setIsLocked] = useState(false);
+    const[unlockTime,setUnlockTime] = useState('');
+	const{createCheckToast} = useToast();
 	const navigate = useNavigate();
 	const {
 		uploadFile,
@@ -52,7 +55,7 @@ export const MyInboxPage = () => {
 	
 	const { getRootProps, getInputProps, isDragActive } = useDropzone({
 		onDrop,
-		maxSize: 7 * 1024 * 1024 * 1024, // 2GB
+		maxSize: 7 * 1024 * 1024 * 1024, // 7GB
 	});
 
 	const removeFile = (id) => {
@@ -60,6 +63,11 @@ export const MyInboxPage = () => {
 	};
 
 	const toggleEncryption = () => {
+		if(!user){
+			createCheckToast("You must be logged in to encrypt files");
+			setIsEncrypted(false);
+			return;
+		}
 		setIsEncrypted(!isEncrypted);
 		if (!isEncrypted && !password) {
 			setPassword(generateRandomPassword());
@@ -97,6 +105,8 @@ export const MyInboxPage = () => {
 				downloadCount: 0,
 				encrypted: isEncrypted,
 				password: isEncrypted ? password : '',
+				isLocked: isLocked,
+                unlockTime: isLocked ? unlockTime : null,
 			};
 			
 			const fileUrl = await uploadFile(shareDetails);
@@ -107,6 +117,7 @@ export const MyInboxPage = () => {
 			}
 		} catch (error) {
 			console.error('Error processing files:', error);
+			createCheckToast('error',error.message)
 			// Handle error
 		} finally {
 			setIsLoading(false);
@@ -116,7 +127,7 @@ export const MyInboxPage = () => {
 	useEffect(()=>{
 		dispatch(fetchRecentUploads());
 	},[])
-	console.log("user: ",RecentUploads);
+	// console.log("user: ",RecentUploads);
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
@@ -150,172 +161,232 @@ export const MyInboxPage = () => {
 							</CardHeader>
 							<CardContent>
 								<form onSubmit={handleSubmit}>
-									<div 
-										{...getRootProps()} 
-										className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-										isDragActive 
-											? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' 
-											: 'border-gray-300 dark:border-gray-700 hover:border-primary-500 dark:hover:border-primary-500'
-										}`}
-									>
-										<input {...getInputProps()} />
-										<div className="flex flex-col items-center justify-center">
-											<Upload className="h-12 w-12 text-primary-500 mb-4" />
-											{isDragActive ? (
-												<p className="text-lg text-gray-900 dark:text-white font-medium">Drop the files here...</p>
-											) : (
-												<>
-													<p className="text-lg text-gray-900 dark:text-white font-medium">
-														Drag & drop files here, or click to select files
-													</p>
-													<p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-														(Up to 7GB per file for free users)
-													</p>
-												</>
+								<div 
+									{...getRootProps()} 
+									className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+									isDragActive 
+										? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' 
+										: 'border-gray-300 dark:border-gray-700 hover:border-primary-500 dark:hover:border-primary-500'
+									}`}
+								>
+									<input {...getInputProps()} />
+									<div className="flex flex-col items-center justify-center">
+										<Upload className="h-12 w-12 text-primary-500 mb-4" />
+										{isDragActive ? (
+											<p className="text-lg text-gray-900 dark:text-white font-medium">Drop the files here...</p>
+										) : (
+											<>
+												<p className="text-lg text-gray-900 dark:text-white font-medium">
+													Drag & drop files here, or click to select files
+												</p>
+												<p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+													(Up to 7GB per file for free users)
+												</p>
+											</>
+										)}
+									</div>
+								</div>
+
+								{files.length > 0 && (
+									<div className="mt-6">
+										<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-3">
+											Selected Files ({files.length})
+										</h3>
+										<ul className="divide-y divide-gray-200 dark:divide-gray-700">
+											<AnimatePresence>
+												{files.map((file) => (
+													<motion.li
+														key={file.id}
+														initial={{ opacity: 0, height: 0 }}
+														animate={{ opacity: 1, height: 'auto' }}
+														exit={{ opacity: 0, height: 0 }}
+														transition={{ duration: 0.2 }}
+														className="py-3 flex justify-between items-center"
+													>
+														<div className="flex items-center">
+															<span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+																<FileIcon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+															</span>
+															<div className="ml-3 flex-1 overflow-hidden">
+																<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+																	{file.name}
+																</p>
+																<p className="text-sm text-gray-500 dark:text-gray-400">
+																	{formatBytes(file.size)}
+																</p>
+															</div>
+														</div>
+														<button
+															type="button"
+															onClick={() => removeFile(file.id)}
+															className="ml-2 flex-shrink-0 p-1 rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+														>
+															<span className="sr-only">Remove file</span>
+															<X className="h-5 w-5" />
+														</button>
+													</motion.li>
+												))}
+											</AnimatePresence>
+										</ul>
+									</div>
+								)}
+
+								<div className="mt-6 space-y-4">
+									<div>
+										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+											Add a Message (Optional)
+										</label>
+										<textarea
+											rows={3}
+											value={note}
+											onChange={(e) => setNote(e.target.value)}
+											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+											placeholder="Add a message for the recipient..."
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+											Add Recipient Email (Optional)
+										</label>
+										<input
+											value={sendingEmail}
+											onChange={(e) => setSendingEmail(e.target.value)}
+											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+											placeholder="Add the recipient email..."
+										/>
+									</div>
+
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div>
+											<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+												<Clock className="h-4 w-4 mr-1" />
+												Set Expiration
+											</label>
+											<select
+												value={expiration}
+												onChange={(e) => setExpiration(e.target.value)}
+												className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+											>
+												{
+													fileExpires.map((expire, index) => (
+														<option key={index} value={expire.value}>{expire.label}</option>
+													))
+												}
+											</select>
+										</div>
+                                        <div>
+
+                                        </div>
+                                        <div>
+											<div className="flex items-center mb-2">
+                                                <button
+													type="button"
+													disabled = {!user}
+													onClick={() => setIsLocked(!isLocked)}
+													className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
+													    isLocked ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
+													}`}
+													role="switch"
+													aria-checked={isLocked}
+												>
+													<span
+														className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${
+															isLocked ? 'translate-x-5' : 'translate-x-0'
+														}`}
+													></span>
+												</button>
+												<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
+													<Clock className="h-4 w-4 inline-block mr-1" />
+													Set Unloack Time
+												</span>
+                                            </div>
+                                            {isLocked && (
+                                                <div className="space-y-1">
+                                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                        <Clock className="h-4 w-4 inline-block mr-1" />
+                                                        Unlock Time
+                                                    </label>
+                                                    <div className="relative">
+                                                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                            <Clock className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                                                        </span>
+                                                        <Input
+                                                            type="datetime-local"
+                                                            value={unlockTime}
+                                                            onChange={(e) => setUnlockTime(e.target.value)}
+                                                            className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                        </div>
+
+										<div>
+											<div className="flex items-center mb-2">
+												<button
+													type="button"
+													disabled = {!user}
+													onClick={toggleEncryption}
+													className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
+													isEncrypted ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
+													}`}
+													role="switch"
+													aria-checked={isEncrypted}
+												>
+													<span
+														className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${
+															isEncrypted ? 'translate-x-5' : 'translate-x-0'
+														}`}
+													></span>
+												</button>
+												<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
+													<Shield className="h-4 w-4 inline-block mr-1" />
+													Enable Encryption
+												</span>
+											</div>
+											
+											{isEncrypted && (
+                                                <div className="space-y-1">
+                                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                                        <Shield className="h-4 w-4 inline-block mr-1" />
+                                                        Encryption Password
+                                                    </label>
+                                                    <div className="relative">
+                                                        <Input
+                                                            type="text"
+                                                            value={password}
+                                                            onChange={(e) => setPassword(e.target.value)}
+                                                            placeholder="Password for encryption"
+                                                            leftIcon={<Lock className="h-4 w-4" />}
+                                                            className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                                                        />
+                                                    </div>
+                                                </div>
 											)}
 										</div>
 									</div>
+								</div>
 
-									{files.length > 0 && (
-										<div className="mt-6">
-											<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-3">
-												Selected Files ({files.length})
-											</h3>
-											<ul className="divide-y divide-gray-200 dark:divide-gray-700">
-												<AnimatePresence>
-													{files.map((file) => (
-														<motion.li
-															key={file.id}
-															initial={{ opacity: 0, height: 0 }}
-															animate={{ opacity: 1, height: 'auto' }}
-															exit={{ opacity: 0, height: 0 }}
-															transition={{ duration: 0.2 }}
-															className="py-3 flex justify-between items-center"
-														>
-															<div className="flex items-center">
-																<span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-																	<FileIcon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-																</span>
-																<div className="ml-3 flex-1 overflow-hidden">
-																	<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-																		{file.name}
-																	</p>
-																	<p className="text-sm text-gray-500 dark:text-gray-400">
-																		{formatBytes(file.size)}
-																	</p>
-																</div>
-															</div>
-															<button
-																type="button"
-																onClick={() => removeFile(file.id)}
-																className="ml-2 flex-shrink-0 p-1 rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
-															>
-																<span className="sr-only">Remove file</span>
-																<X className="h-5 w-5" />
-															</button>
-														</motion.li>
-													))}
-												</AnimatePresence>
-											</ul>
-										</div>
+								<div className="mt-6 relative gap-4">
+									<Button
+										type="submit"
+										fullWidth
+										size="lg"
+										isLoading={isLoading}
+										disabled={files.length === 0 || isLoading}
+										leftIcon={<Upload className="h-5 w-5" />}
+									>
+										Upload & Generate Link {mergeProgress > 0 && `(${mergeProgress}%)`}
+									</Button>
+									{mergeProgress > 0 && mergeProgress < 100 && (
+										<ProgressBar value={mergeProgress} />
 									)}
-
-									<div className="mt-6 space-y-4">
-										<div>
-											<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-												Add a Message (Optional)
-											</label>
-											<textarea
-												rows={3}
-												value={note}
-												onChange={(e) => setNote(e.target.value)}
-												className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-												placeholder="Add a message for the recipient..."
-											/>
-										</div>
-										<div>
-											<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-												Add Recipient Email (Optional)
-											</label>
-											<input
-												value={sendingEmail}
-												onChange={(e) => setSendingEmail(e.target.value)}
-												className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-												placeholder="Add the recipient email..."
-											/>
-										</div>
-
-										<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-											<div>
-												<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-													<Clock className="h-4 w-4 mr-1" />
-													Set Expiration
-												</label>
-												<select
-													value={expiration}
-													onChange={(e) => setExpiration(e.target.value)}
-													className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-												>
-													{
-														fileExpires.map((expire, index) => (
-															<option key={index} value={expire.value}>{expire.label}</option>
-														))
-													}
-												</select>
-											</div>
-
-											<div>
-												<div className="flex items-center mb-2">
-													<button
-														type="button"
-														onClick={toggleEncryption}
-														className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
-														isEncrypted ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
-														}`}
-														role="switch"
-														aria-checked={isEncrypted}
-													>
-														<span
-															className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${
-																isEncrypted ? 'translate-x-5' : 'translate-x-0'
-															}`}
-														></span>
-													</button>
-													<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-														<Shield className="h-4 w-4 inline-block mr-1" />
-														Enable Encryption
-													</span>
-												</div>
-												
-												{isEncrypted && (
-													<Input
-														type="text"
-														value={password}
-														onChange={(e) => setPassword(e.target.value)}
-														placeholder="Password for encryption"
-														leftIcon={<Lock className="h-4 w-4" />}
-													/>
-												)}
-											</div>
-										</div>
-									</div>
-
-									<div className="mt-6 relative gap-4">
-										<Button
-											type="submit"
-											fullWidth
-											size="lg"
-											isLoading={isLoading}
-											disabled={files.length === 0 || isLoading}
-											leftIcon={<Upload className="h-5 w-5" />}
-										>
-											Upload & Generate Link
-										</Button>
-										{uploadProgress > 0 && uploadProgress < 100 && (
-											<ProgressBar value={uploadProgress} />
-										)}
-									</div>
-								</form>
+									{uploadProgress > 0 && uploadProgress < 100 && (
+										<ProgressBar value={uploadProgress} />
+									)}
+								</div>
+							</form>
 
 							</CardContent>
 						</Card>

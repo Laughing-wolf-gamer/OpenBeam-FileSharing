@@ -10,6 +10,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { MyFilesPage } from './pages/MyFilesPage';
 import { MyInboxPage } from './pages/MyInboxPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { PricingPage } from './pages/PricingPage';
 
 
 // Protected route component
@@ -41,7 +42,7 @@ function App() {
 				<Route path="/d/:id" element={<DownloadPage />} />
 				<Route path="/login" element={<LoginPage />} />
 				<Route path="/signup" element={<SignUpPage />} />
-
+				<Route path="/pricing" element={<PricingPage />} />
 				
 				{/* Protected routes */}
 				<Route path="/profile" element={

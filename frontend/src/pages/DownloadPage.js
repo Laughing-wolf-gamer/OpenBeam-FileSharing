@@ -9,6 +9,7 @@ import { Input } from '../components/ui/Input';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { useDispatch, useSelector } from 'react-redux';
 import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
+import { useToast } from '../contexts/ToastingContext';
 
 
 export const DownloadPage = () => {
@@ -23,6 +24,7 @@ export const DownloadPage = () => {
 	const [estimatedTime, setEstimatedTime] = useState(null);
     const [unlockTime, setUnlockTime] = useState(null);
     const [unlockCountdown, setUnlockCountdown] = useState('');
+	const{createCheckToast} = useToast();
 	const {isLoading, downloadingFile,error,message } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const fetchDownloadingUrl = async () => {
@@ -148,7 +150,18 @@ export const DownloadPage = () => {
 		dispatch(tryDownloadFile(id));
 	};
 	const downloadFileInChunks = async () => {
-		if (!share || !share.fileUrl || share?.isLocked) return;
+		if (!share){
+			createCheckToast('error','File is not found!');
+			return;
+		}
+		if(!share.fileUrl){
+			createCheckToast('error','File is Url Not found!');
+			return;
+		}
+		if(unlockTime && unlockCountdown !== 'Unlocked!'){
+			createCheckToast('error','File is Locked!');
+			return;
+		}
 
 		const CHUNK_SIZE = 1024 * 1024 * 2; // 2MB
 		const totalSize = share.size;
@@ -322,7 +335,7 @@ export const DownloadPage = () => {
 
 							<Button
 								fullWidth
-								disabled={downloadingFile.isLocked && unlockTime || downloadProgress > 0 && downloadProgress < 100 }
+								disabled={(unlockTime && unlockCountdown !== 'Unlocked!') || downloadProgress > 0 && downloadProgress < 100 }
 								onClick={downloadFileInChunks}
 								leftIcon={<Download className="h-5 w-5" />}
 							>
