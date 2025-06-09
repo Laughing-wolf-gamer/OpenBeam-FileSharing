@@ -298,7 +298,6 @@ export const getUsersShareFiles = async(req,res)=>{
 }
 export const getRecentUploads = async(req,res)=>{
 	const files = await File.find().sort({createdAt:-1}).limit(4);
-	console.log("recent: ",files);
-	res.status(200).json({files});
+    res.status(200).json({files});
 }
 
