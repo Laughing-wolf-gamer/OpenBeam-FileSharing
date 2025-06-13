@@ -61,7 +61,6 @@ app.use('/api/admin/files',adminFilesRoute)
 
 app.use('/api/admin/settings',siteSettingsRoute)
 
-// app.get('/api/share-data/:id',)
 // Serve uploaded files
 app.use('/api/files', express.static(UPLOAD_DIR));
 
