@@ -11,6 +11,10 @@ import { MyFilesPage } from './pages/MyFilesPage';
 import { MyInboxPage } from './pages/MyInboxPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PricingPage } from './pages/PricingPage';
+import ContactUs from './pages/ContactUs';
+import TermsAndConditions from './pages/TermsAndConditions';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import AboutPage from './pages/AboutPage';
 
 
 // Protected route component
@@ -66,6 +70,10 @@ function App() {
 						<SettingsPage />
 					</ProtectedRoute>
 				} />
+				<Route path="/about" element={<AboutPage />} />
+				<Route path="/contact" element={<ContactUs />} />
+				<Route path="/terms" element={<TermsAndConditions />} />
+				<Route path="/privacy" element={<PrivacyPolicy />} />
 				{/* Catch all route */}
 				<Route path="*" element={<Navigate to="/" replace />} />
 			</Routes>
