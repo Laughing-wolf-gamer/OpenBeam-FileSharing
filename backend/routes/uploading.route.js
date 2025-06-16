@@ -1,19 +1,23 @@
 import express from 'express'
-import { deleteFile, getDownloadUrl, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, setShareFiles, tryDecryptFile, uploadChunk } from '../controllers/upload.controller.js';
+import { deleteFile, downloadChunkFiles, getDownloadUrl, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, setShareFiles, tryDecryptFile, uploadChunk } from '../controllers/upload.controller.js';
 import { upload } from '../lib/multer.utils.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
 const router = express.Router();
 
 router.post('/merge-zip', mergeFilesIntoZip);
+
 router.post('/upload-chunk',upload.single('chunk'),uploadChunk)
 router.post('/merge',mergeChunks)
 router.get('/share-data/:id',getShareFile)
 router.put('/share-file/:id',setShareFiles)
 router.get('/download-data/:id',getDownloadUrl)
 router.get('/decrypt/:id',tryDecryptFile)
+router.get('/download-chunk/:id/:chunkIndex',downloadChunkFiles)
+
 router.use(verifyLoginToken)
 router.get('/get-uploads-user',getUsersShareFiles)
 router.get('/get-recent-uploads',getRecentUploads)
 router.delete('/delete/:id',deleteFile)
+
 export default router;

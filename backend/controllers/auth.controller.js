@@ -103,7 +103,6 @@ export const updateUser = async(req,res)=>{
 			role:user.role,
 			currentUploadedSize:user.currentUploadedSize,
 			maxUploadSize:user.maxUploadSize
-
 		},
 		token
 	})

@@ -24,8 +24,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { clearDownloadingFile, deleteUploads, fetchAllUploads, tryDownloadFile } from '../store-slice/upload-slice';
-import axios from 'axios';
-import { BASE_URL, CHUNK_SIZE } from '../config';
+import { CHUNK_SIZE } from '../config';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Popover } from '../components/ui/Popover';
 
@@ -81,13 +80,6 @@ export const MyFilesPage = () => {
 	};
 
 
-	/* const toggleFileSelection = (fileId) => {
-		if(selectedFiles){
-			setSelectedFiles(null);
-		}else{
-			setSelectedFiles(fileId);
-		}
-	}; */
 	const removeFile = async (fileId) => {
 		await dispatch(deleteUploads(fileId));
 		dispatch(fetchAllUploads());

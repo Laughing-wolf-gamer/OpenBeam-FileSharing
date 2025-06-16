@@ -51,36 +51,41 @@ export const mergeFilesIntoZip = async (req, res) => {
 
 
 export const uploadChunk = async (req, res) => {
-	const fileId = req.headers['file-id'];
-	const chunkNumber = req.headers['chunk-number'];
-	// console.log("Chunk Details: ",req.headers);
-	const chunkDir = path.join(UPLOAD_DIR, fileId);
-	await ensureDir(chunkDir);
+    const fileId = req.headers['file-id'];
+    const chunkNumber = req.headers['chunk-number'];
+    // Ensure chunk directory exists
+    const chunkDir = path.join(UPLOAD_DIR, fileId);
+    await ensureDir(chunkDir);
 
-	const chunkPath = path.join(chunkDir, chunkNumber);
-	await writeFile(chunkPath, req.file.buffer);
-	res.sendStatus(200);
+    const chunkPath = path.join(chunkDir, chunkNumber);
+
+    // You use req.file.buffer — this implies you have middleware like multer for multipart parsing
+    await writeFile(chunkPath, req.file.buffer);
+
+    res.sendStatus(200);
 }
 
-export const mergeChunks = async (req, res) => {
-	const { fileId, filename,size,userId,encrypted,sendingEmail } = req.body;
-	console.log("Merge Details: ",req.body);
-	const chunkDir = path.join(UPLOAD_DIR, fileId);
-	const filePath = path.join(UPLOAD_DIR, `${Date.now()}-${filename}`);
 
-	const chunkFiles = await readdir(chunkDir);
-	const sortedChunks = chunkFiles.sort((a, b) => Number(a) - Number(b));
-	const writeStream = createWriteStream(filePath);
-	for (const chunk of sortedChunks) {
-		const chunkPath = path.join(chunkDir, chunk);
-		await new Promise((resolve, reject) => {
-			const readStream = createReadStream(chunkPath);
-			readStream.pipe(writeStream, { end: false });
-			readStream.on('end', resolve);
-			readStream.on('error', reject);
-		});
-	}
-	writeStream.end();
+export const mergeChunks = async (req, res) => {
+	const { fileId, filename, size, userId, encrypted, sendingEmail, file } = req.body;
+    console.log("Merge Details: ",req.body);
+    const chunkDir = path.join(UPLOAD_DIR, fileId);
+    const filePath = path.join(UPLOAD_DIR, `${Date.now()}-${filename}`);
+
+    const chunkFiles = await readdir(chunkDir);
+    const sortedChunks = chunkFiles.sort((a, b) => Number(a) - Number(b));
+    const writeStream = createWriteStream(filePath);
+
+    for (const chunk of sortedChunks) {
+        const chunkPath = path.join(chunkDir, chunk);
+        await new Promise((resolve, reject) => {
+            const readStream = createReadStream(chunkPath);
+            readStream.pipe(writeStream, { end: false });
+            readStream.on('end', resolve);
+            readStream.on('error', reject);
+        });
+    }
+    writeStream.end();
 
 
 	writeStream.on('finish', async () => {
@@ -199,8 +204,6 @@ export const mergeChunks = async (req, res) => {
 					console.error('Error Sending Email to user:', error);
 				}
 			}
-
-
 			res.status(200).json({
 				fileUrl: fileRecord.fileUrl,
 				fileId: fileRecord.fileId,
@@ -212,7 +215,6 @@ export const mergeChunks = async (req, res) => {
 		}
 	});
 }
-
 
 
 export const deleteFile = async (req, res) => {
@@ -240,6 +242,7 @@ export const getDownloadUrl = async(req,res)=>{
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
+    // console.log("share: ",file)
 	
 	file.downloadCount++;
 	await file.save();
@@ -272,6 +275,7 @@ export const getShareFile = async (req, res) => {
 	if(!share){
 		return res.status(404).json({ message: 'File not found' });
 	}
+    
 	res.json(share);
 }
 
@@ -293,11 +297,39 @@ export const setShareFiles = async(req,res)=>{
 
 
 export const getUsersShareFiles = async(req,res)=>{
+    console.log("fetch all shared files for user id : ",req.user.id)
 	const files = await File.find({userId:req.user.id});
+    // console.log("Files: ",files)
 	res.status(200).json({files});
 }
 export const getRecentUploads = async(req,res)=>{
 	const files = await File.find().sort({createdAt:-1}).limit(4);
     res.status(200).json({files});
+}
+
+export const downloadChunkFiles = async (req, res) => {
+    const { id, chunkIndex } = req.params;
+    console.log(`Downloading chunk ${chunkIndex} for file ${id}`);
+    const file = await File.findOne({fileId: id});
+    if(!file) return res.status(404).json({ message: 'File not found' });
+    const chunkSize = 1024 * 1024; // 1 MB per chunk
+
+    const filePath = file.filePath // resolve real file path
+    const start = chunkSize * parseInt(chunkIndex);
+    const end = start + chunkSize - 1;
+
+    const stat = fs.statSync(filePath);
+    if (start >= stat.size) {
+        return res.status(416).send('Requested range not satisfiable');
+    }
+
+    const stream = fs.createReadStream(filePath, { start, end });
+    res.set({
+        'Content-Range': `bytes ${start}-${Math.min(end, stat.size - 1)}/${stat.size}`,
+        'Content-Length': Math.min(chunkSize, stat.size - start),
+        'Content-Type': 'application/octet-stream',
+    });
+
+    stream.pipe(res);
 }
 

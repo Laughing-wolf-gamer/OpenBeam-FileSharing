@@ -140,13 +140,13 @@ export const LoginPage = () => {
 						</CardContent>
 						<CardFooter>
 							<p className="text-center text-sm text-gray-600 dark:text-gray-400">
-							Don't have an account?{' '}
-							<Link
-								to="/signup"
-								className="font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400"
-							>
-								Sign up
-							</Link>
+                                Don't have an account?{' '}
+                                <Link
+                                    to="/signup"
+                                    className="font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400"
+                                >
+                                    Sign up
+                                </Link>
 							</p>
 						</CardFooter>
 					</Card>
@@ -160,25 +160,16 @@ export const SignUpPage = () => {
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
 	const [displayName, setDisplayName] = useState('');
-	// const [error, setError] = useState('');
 	const { register,user, isLoading,error, message } = useAuth();
 	const navigate = useNavigate();
 
 	const handleSubmit = async (e) => {
 		e.preventDefault();
-		// setError('');
-		
 		if (!email || !password || !displayName) {
-			// setError('Please fill in all fields');
 			return;
 		}
 		
-		try {
-			register({email, password, name:displayName});
-			// navigate('/upload');
-		} catch (error) {
-			// setError('Failed to create an account. Please try again.');
-		}
+        register({email, password, name:displayName});
 	};
 	useEffect(()=>{
 		if(user){

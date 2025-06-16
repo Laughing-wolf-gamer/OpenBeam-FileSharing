@@ -30,7 +30,6 @@ app.use(
         origin: (origin, callback) => {
             if (!origin) return callback(null, true);
             if (allowedOrigins.includes(origin)) {
-				// console.log("✅ Origin allowed:", origin);
 				return callback(null, true);
 			}
 			console.log("❌ Origin not allowed:", origin);

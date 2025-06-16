@@ -5,22 +5,12 @@ import { FileText } from 'lucide-react';
 const LogInFrom = () => {
   const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
-	const [isLoading, setIsLoading] = useState(false);
 	
-	const { login,error,switchToRegister } = useAuth();
+	const { login,isLoading,error,switchToRegister } = useAuth();
 
 	const handleSubmit = async (e) => {
 		e.preventDefault();
-		setIsLoading(true);
-		// setError('');
-		
-		try {
-			login(email, password);
-		} catch (err) {
-			// setError('Invalid credentials. Please try again.');
-		} finally {
-			setIsLoading(false);
-		}
+        login(email, password);
 	};
 
 	return (

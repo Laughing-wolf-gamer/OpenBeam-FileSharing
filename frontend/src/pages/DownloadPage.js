@@ -24,8 +24,8 @@ export const DownloadPage = () => {
 	const [estimatedTime, setEstimatedTime] = useState(null);
     const [unlockTime, setUnlockTime] = useState(null);
     const [unlockCountdown, setUnlockCountdown] = useState('');
-	const{createCheckToast} = useToast();
 	const {isLoading, downloadingFile,error,message } = useSelector(state => state.uploads);
+	const{createCheckToast} = useToast();
 	const dispatch = useDispatch();
 	const fetchDownloadingUrl = async () => {
 		setShare(downloadingFile);

@@ -260,9 +260,6 @@ export const UploadPage = () => {
 											</select>
 										</div>
                                         <div>
-
-                                        </div>
-                                        <div>
 											<div className="flex items-center mb-2">
                                                 <button
 													type="button"
