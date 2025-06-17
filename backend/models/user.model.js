@@ -44,6 +44,7 @@ const userSchema = new mongoose.Schema({
 	lastLogIn:{type:Date},
 	totalFileShares:{type:Number,default:0},
 	totalUploads:{type:Number,default:0},
+    subscription: {type: mongoose.Schema.Types.ObjectId, ref:"Subscription"}
 }, { timestamps: true });
 
 const User = mongoose.model('User', userSchema);

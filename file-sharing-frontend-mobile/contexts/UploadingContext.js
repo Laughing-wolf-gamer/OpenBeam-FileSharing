@@ -146,6 +146,7 @@ export const UploadingProvider = ({children})=>{
                     'chunk-number': chunkNumber.toString(),
                     'total-chunks': totalChunks.toString(),
                     'x-cancel':cancelledFileIdsRef.current.includes(fileId).toString(),
+
                 },
                 body: formData,
             });
@@ -160,7 +161,6 @@ export const UploadingProvider = ({children})=>{
     };
     
     async function uploadMultipleFilesChunked(files, shareDetails = {}, onProgress = () => {}) {
-        
         try {
             for (let i = 0; i < files.length; i++) {
                 const file = files[i];

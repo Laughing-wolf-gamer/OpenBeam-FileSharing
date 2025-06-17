@@ -85,7 +85,9 @@ export const fetchAllUploads = createAsyncThunk(
 			const response = await axios.get(`${BASE_URL}/upload/get-uploads-user`, header);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
+			if (axios.isAxiosError(error)) {
+                return rejectWithValue(error.response?.data || error.message);
+            }
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 		}
 	}
@@ -97,7 +99,9 @@ export const fetchRecentUploads = createAsyncThunk(
 			const response = await axios.get(`${BASE_URL}/upload/get-recent-uploads`, headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
+			if (axios.isAxiosError(error)) {
+                return rejectWithValue(error.response?.data || error.message);
+            }
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 		}
 	}
@@ -110,7 +114,9 @@ export const deleteUploads = createAsyncThunk(
 			const response = await axios.delete(`${BASE_URL}/upload/delete/${id}`, headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
+			if (axios.isAxiosError(error)) {
+                return rejectWithValue(error.response?.data || error.message);
+            }
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 		}
 	}

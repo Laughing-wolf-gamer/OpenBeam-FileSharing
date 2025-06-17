@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as DocumentPicker from 'expo-document-picker';
 import Animated, { FadeInUp, SlideInDown } from 'react-native-reanimated';
 import { useToast } from '../../contexts/ToastContext';
-import { fileExpires, generateId, getExpiresTime } from '../../config';
+import { fileExpires, formatFileSize, generateId, getExpiresTime } from '../../config';
 import { useUploading } from '../../contexts/UploadingContext';
 import { router } from 'expo-router';
 import { useAuth } from '../../contexts/AuthContext';
@@ -32,6 +32,7 @@ export default function UploadScreen() {
     const[showPicker, setShowPicker] = useState(false);
     const [allCompleted, setAllCompleted] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
+    
     const {
         uploadMultipleFilesChunked,
         cancelFileUpload,
@@ -39,37 +40,37 @@ export default function UploadScreen() {
     } = useUploading();
     const pickFiles = async () => {
         try {
-        const result = await DocumentPicker.getDocumentAsync({
-            multiple: true,
-            copyToCacheDirectory: true,
-        });
-        if (!result.canceled) {
-            const newFiles = result.assets.map(asset => ({
-                id: generateId(),
-                name: asset.name,
-                size: asset.size || 0,
-                type: asset.mimeType || 'unknown',
-                uri: asset.uri,
-                progress: 0,          // New
-                status: 'pending',    // New
-                shareUrl:'',
-            }));
-            setFiles(prev => [...prev, ...newFiles]);
-        }
+            const result = await DocumentPicker.getDocumentAsync({
+                multiple: true,
+                copyToCacheDirectory: true,
+            });
+            if (!result.canceled) {
+                const newFiles = result.assets.map(asset => ({
+                    id: generateId(),
+                    name: asset.name,
+                    size: asset.size || 0,
+                    type: asset.mimeType || 'unknown',
+                    uri: asset.uri,
+                    progress: 0,          // New
+                    status: 'pending',    // New
+                    shareUrl:'',
+                }));
+                setFiles(prev => [...prev, ...newFiles]);
+            }
         } catch (error) {
-            Alert.alert('Error', 'Failed to pick files');
+            toast('error','Error', 'Failed to pick files');
         }
     };
 
     
 
-    const formatFileSize = (bytes) => {
+    /* const formatFileSize = (bytes) => {
         if (bytes === 0) return '0 Bytes';
         const k = 1024;
         const sizes = ['Bytes', 'KB', 'MB', 'GB'];
         const i = Math.floor(Math.log(bytes) / Math.log(k));
         return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    };
+    }; */
     const handleSubmit = async (e) => {
         e.preventDefault();
         resetAllCanceledFiles();
@@ -238,9 +239,9 @@ export default function UploadScreen() {
                 <Animated.View entering={FadeInUp.delay(200)}>
                     <TouchableOpacity style={styles.uploadArea} onPress={pickFiles}>
                         <LinearGradient colors={['#F3F4F6', '#FFFFFF']} style={styles.uploadGradient}>
-                        <Upload color="#8B5CF6" size={48} strokeWidth={1.5} />
-                        <Text style={styles.uploadTitle}>Tap to select files</Text>
-                        <Text style={styles.uploadSubtitle}>Or drag and drop files here</Text>
+                            <Upload color="#8B5CF6" size={48} strokeWidth={1.5} />
+                            <Text style={styles.uploadTitle}>Tap to select files</Text>
+                            <Text style={styles.uploadSubtitle}>Or drag and drop files here</Text>
                         </LinearGradient>
                     </TouchableOpacity>
                 </Animated.View>
@@ -309,7 +310,7 @@ export default function UploadScreen() {
                     <View style={{...styles.settingRow,flexDirection:'row',gap:10}}>
                         <View style={styles.settingInfo}>
                             <Shield color="#8B5CF6" size={20} />
-                            <Text style={styles.settingLabel}>Password Encryption</Text>
+                            <Text style={styles.settingLabel}>Password Protect</Text>
                         </View>
                         <TouchableOpacity
                             onPress={toggleEncryption}

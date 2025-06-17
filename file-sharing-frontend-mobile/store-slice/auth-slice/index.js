@@ -136,8 +136,6 @@ export const loginUser = createAsyncThunk(
             const response = await axios.post(`${BASE_URL}/auth/login`, data);
             return response.data;
         } catch (error) {
-            console.dir(error, { depth: null });
-
             if (axios.isAxiosError(error)) {
                 return rejectWithValue(error.response?.data || error.message);
             }
@@ -152,7 +150,9 @@ export const getUser = createAsyncThunk('/authentication/get-user', async (_,{re
         const response = await axios.get(`${BASE_URL}/auth/get-user`,headerData);
         return response.data
     } catch (error) {
-        console.dir(error,{depth:null});
+        if (axios.isAxiosError(error)) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
         return rejectWithValue(error.response ? error.response.data : 'An error occurred');
     }
 })
@@ -164,6 +164,9 @@ export const updateUser = createAsyncThunk('/authentication/update-user', async 
         const response = await axios.put(`${BASE_URL}/auth/update-user`,data,headerData);
         return response.data
     } catch (error) {
+        if (axios.isAxiosError(error)) {
+            return rejectWithValue(error.response?.data || error.message);
+        }
         return rejectWithValue(error.response ? error.response.data : 'An error occurred');
     }
 })

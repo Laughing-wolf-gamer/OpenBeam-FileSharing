@@ -40,7 +40,7 @@ export default function ProfileScreen() {
                     icon: <Crown color="#F59E0B" size={20} />,
                     title: 'Upgrade to Pro',
                     subtitle: 'Unlock premium features',
-                    onPress: () => {},
+                    onPress: () => router.push('/subscription'),
                     showBadge: true,
                 },
             ],
