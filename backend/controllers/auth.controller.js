@@ -91,21 +91,40 @@ export const getUser = async(req,res)=>{
 }
 
 export const updateUser = async(req,res)=>{
-	console.log("User Details: ",req.body);
-	const user = await User.findByIdAndUpdate(req.user.id,req.body,{new:true}).select("-password currentUploadedSize maxUploadSize -__v -privateKey");
-	const token = generateToken(user);
-	res.status(200).json({
-		success:true,
-		message:"User updated successfully",
-		user:{
-			name:user.name,
-			email:user.email,
-			role:user.role,
-			currentUploadedSize:user.currentUploadedSize,
-			maxUploadSize:user.maxUploadSize
-		},
-		token
-	})
+	console.log("User Details: ", req.body);
+
+    const user = await User.findById(req.user.id).select("-password -__v -privateKey");
+
+    if (!user) {
+        return res.status(404).json({
+            success: false,
+            message: "User not found",
+        });
+    }
+
+    const { name, email, description } = req.body;
+
+    if (name) user.name = name;
+    if (email) user.email = email;
+    if (description) user.description = description;
+
+    const updatedUser = await user.save();
+
+    const token = generateToken(updatedUser);
+
+    res.status(200).json({
+        success: true,
+        message: "User updated successfully",
+        user: {
+            name: updatedUser.name,
+            email: updatedUser.email,
+            role: updatedUser.role,
+            currentUploadedSize: updatedUser.currentUploadedSize,
+            maxUploadSize: updatedUser.maxUploadSize,
+            description: updatedUser.description,
+        },
+        token,
+    });
 }
 export const updatePassword = async(req,res)=> {
 	const{currentPassword,newPassword} = req.body

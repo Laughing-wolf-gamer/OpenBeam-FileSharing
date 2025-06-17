@@ -92,6 +92,7 @@ export const UploadingProvider = ({children})=>{
 					fileId: id,
 					size: file.size,
 					filename: file.name,
+                    fileType:file.type || 'application/octet-stream',
 					note,
 					userId: user?._id ?? '',
 					sendingEmail,

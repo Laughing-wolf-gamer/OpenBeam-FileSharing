@@ -209,7 +209,7 @@ export const DownloadPage = () => {
 			link.click();
 			document.body.removeChild(link);
 
-			incrementDownloadCount(share.id);
+			incrementDownloadCount(share._id);
 
 			// Reset after delay
 			setTimeout(() => {
@@ -324,8 +324,8 @@ export const DownloadPage = () => {
 							<div className="flex items-center mb-4">
 								<div className="h-10 w-10 bg-gray-100 dark:bg-gray-800 rounded flex items-center justify-center">
 									<File className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-									</div>
-									<div className="ml-3">
+                                </div>
+                                <div className="ml-3">
 									<p className="text-sm font-medium text-gray-900 dark:text-white">
 										{share.filename}
 									</p>

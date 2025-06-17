@@ -27,7 +27,16 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+        "icon": "./assets/adaptive-icon.png",
+        "color": "#ffffff",
+        "androidMode": "default",
+        "androidCollapsedTitle": "Download Progress"
+        }
+    ]
     ]
   }
 }

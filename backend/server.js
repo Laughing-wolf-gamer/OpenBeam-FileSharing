@@ -46,6 +46,7 @@ app.use(
 			'total-chunks', // ✅ Add this
 			'chunk-number',
 			'file-id',
+            'x-cancel'
 		],
         credentials: true, // Allow credentials like cookies
     })

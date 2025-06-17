@@ -2,13 +2,15 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Zap, Shield, QrCode, Globe, ArrowRight, Users } from 'lucide-react-native';
+import { Zap, Shield, QrCode, Globe, ArrowRight, Users, UploadIcon } from 'lucide-react-native';
 import { router } from 'expo-router';
 import Animated, { FadeInUp, FadeInDown } from 'react-native-reanimated';
+import { useAuth } from '../../contexts/AuthContext';
 
 const { width } = Dimensions.get('window');
 
 const HomeScreen = ()=> {
+    const{user} = useAuth();
     const features = [
         {
             icon: <Zap color="#8B5CF6" size={24} />,
@@ -34,100 +36,112 @@ const HomeScreen = ()=> {
 
     return (
         <SafeAreaView style={styles.container}>
-        <ScrollView showsVerticalScrollIndicator={false}>
-            {/* Hero Section */}
-            <Animated.View entering={FadeInUp.delay(200)} style={styles.heroSection}>
-            <LinearGradient
-                colors={['#8B5CF6', '#3B82F6']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.heroGradient}
-            >
-                <View style={styles.heroContent}>
-                <Text style={styles.heroTitle}>BeamDrop</Text>
-                <Text style={styles.heroSubtitle}>
-                    Share files instantly, securely, and seamlessly across any device
-                </Text>
-                
-                <TouchableOpacity 
-                    style={styles.ctaButton}
-                    onPress={() => router.push('/upload')}
-                    activeOpacity={0.8}
-                >
-                    <Text style={styles.ctaButtonText}>Send a File</Text>
-                    <ArrowRight color="#FFFFFF" size={20} strokeWidth={2} />
-                </TouchableOpacity>
-                </View>
-            </LinearGradient>
-            </Animated.View>
-
-            {/* Stats Section */}
-            <Animated.View entering={FadeInUp.delay(400)} style={styles.statsSection}>
-            <View style={styles.statsContainer}>
-                <View style={styles.statItem}>
-                <Text style={styles.statNumber}>1.2M+</Text>
-                <Text style={styles.statLabel}>Files Shared Today</Text>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.statItem}>
-                <Text style={styles.statNumber}>50TB+</Text>
-                <Text style={styles.statLabel}>Data Transferred</Text>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.statItem}>
-                <Text style={styles.statNumber}>99.9%</Text>
-                <Text style={styles.statLabel}>Uptime</Text>
-                </View>
-            </View>
-            </Animated.View>
-
-            {/* Features Section */}
-            <Animated.View entering={FadeInUp.delay(600)} style={styles.featuresSection}>
-            <Text style={styles.sectionTitle}>Why Choose BeamDrop?</Text>
-            <View style={styles.featuresGrid}>
-                {features.map((feature, index) => (
-                <Animated.View 
-                    key={index}
-                    entering={FadeInUp.delay(800 + index * 100)}
-                    style={styles.featureCard}
-                >
-                    <View style={styles.featureIcon}>
-                    {feature.icon}
-                    </View>
-                    <Text style={styles.featureTitle}>{feature.title}</Text>
-                    <Text style={styles.featureDescription}>{feature.description}</Text>
+            <ScrollView showsVerticalScrollIndicator={false}>
+                {/* Hero Section */}
+                <Animated.View entering={FadeInUp.delay(200)} style={styles.heroSection}>
+                    <LinearGradient
+                        colors={['#8B5CF6', '#3B82F6']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.heroGradient}
+                    >
+                        <View style={styles.heroContent}>
+                            <Text style={styles.heroTitle}>BeamDrop</Text>
+                            <Text style={styles.heroSubtitle}>
+                                Share files instantly, securely, and seamlessly across any device
+                            </Text>
+                            
+                            <TouchableOpacity 
+                                style={styles.ctaButton}
+                                onPress={() => router.push('/upload')}
+                                activeOpacity={0.8}
+                            >
+                                <Text style={styles.ctaButtonText}>Send a File</Text>
+                                <ArrowRight color="#FFFFFF" size={20} strokeWidth={2} />
+                            </TouchableOpacity>
+                        </View>
+                    </LinearGradient>
                 </Animated.View>
-                ))}
-            </View>
-            </Animated.View>
 
-            {/* Quick Actions */}
-            <Animated.View entering={FadeInDown.delay(1000)} style={styles.quickActions}>
-            <TouchableOpacity 
-                style={styles.quickActionButton}
-                onPress={() => router.push('/login')}
-                activeOpacity={0.7}
-            >
-                <Users color="#8B5CF6" size={20} />
-                <Text style={styles.quickActionText}>Sign In</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity 
-                style={[styles.quickActionButton, styles.quickActionSecondary]}
-                onPress={() => router.push('/history')}
-                activeOpacity={0.7}
-            >
-                <Text style={styles.quickActionTextSecondary}>View History</Text>
-            </TouchableOpacity>
-            </Animated.View>
+                {/* Stats Section */}
+                <Animated.View entering={FadeInUp.delay(400)} style={styles.statsSection}>
+                <View style={styles.statsContainer}>
+                    <View style={styles.statItem}>
+                        <Text style={styles.statNumber}>1.2M+</Text>
+                        <Text style={styles.statLabel}>Files Shared Today</Text>
+                    </View>
+                    <View style={styles.statDivider} />
+                        <View style={styles.statItem}>
+                        <Text style={styles.statNumber}>50TB+</Text>
+                        <Text style={styles.statLabel}>Data Transferred</Text>
+                    </View>
+                    <View style={styles.statDivider} />
+                        <View style={styles.statItem}>
+                        <Text style={styles.statNumber}>99.9%</Text>
+                        <Text style={styles.statLabel}>Uptime</Text>
+                    </View>
+                </View>
+                </Animated.View>
 
-            {/* Footer */}
-            <View style={styles.footer}>
-            <Text style={styles.footerText}>
-                Secure • Private • Fast
-            </Text>
-            </View>
-        </ScrollView>
+                {/* Features Section */}
+                <Animated.View entering={FadeInUp.delay(600)} style={styles.featuresSection}>
+                    <Text style={styles.sectionTitle}>Why Choose BeamDrop?</Text>
+                    <View style={styles.featuresGrid}>
+                        {features.map((feature, index) => (
+                            <Animated.View 
+                                key={index}
+                                entering={FadeInUp.delay(800 + index * 100)}
+                                style={styles.featureCard}
+                            >
+                                <View style={styles.featureIcon}>
+                                    {feature.icon}
+                                </View>
+                                <Text style={styles.featureTitle}>{feature.title}</Text>
+                                <Text style={styles.featureDescription}>{feature.description}</Text>
+                            </Animated.View>
+                        ))}
+                    </View>
+                </Animated.View>
+
+                {/* Quick Actions */}
+                <Animated.View entering={FadeInDown.delay(1000)} style={styles.quickActions}>
+                    {
+                        !user ? <TouchableOpacity 
+                            style={styles.quickActionButton}
+                            onPress={() => router.push('/login')}
+                            activeOpacity={0.7}
+                        >
+                            <Users color="#8B5CF6" size={20} />
+                            <Text style={styles.quickActionText}>Sign In</Text>
+                        </TouchableOpacity> :(
+                            <TouchableOpacity 
+                                style={styles.quickActionButton}
+                                onPress={() => router.push('/upload')}
+                                activeOpacity={0.7}
+                            >
+                                <UploadIcon color="#8B5CF6" size={20} />
+                                <Text style={styles.quickActionText}>Start Uploads</Text>
+                            </TouchableOpacity>
+                        )
+                    }
+                    
+                    
+                    <TouchableOpacity 
+                        style={[styles.quickActionButton, styles.quickActionSecondary]}
+                        onPress={() => router.push('/history')}
+                        activeOpacity={0.7}
+                    >
+                        <Text style={styles.quickActionTextSecondary}>View History</Text>
+                    </TouchableOpacity>
+                </Animated.View>
+
+                {/* Footer */}
+                <View style={styles.footer}>
+                    <Text style={styles.footerText}>
+                        Secure • Private • Fast
+                    </Text>
+                </View>
+            </ScrollView>
         </SafeAreaView>
     );
 }

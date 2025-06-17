@@ -24,7 +24,7 @@ export const AuthProvider = ({ children }) => {
 	}
 	useEffect(()=>{
 		dispatch(getUser());
-	},[dispatch])
+	},[])
 	console.log("User: ",user);
 
 	return (

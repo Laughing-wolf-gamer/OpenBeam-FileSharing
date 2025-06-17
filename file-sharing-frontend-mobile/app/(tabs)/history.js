@@ -1,23 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Settings } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Settings, Easing } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Search, Filter, File, Calendar, Download, Share2, Trash2, Eye, Settings2, RefreshCcw, DownloadIcon } from 'lucide-react-native';
-import Animated, { FadeInUp } from 'react-native-reanimated';
+import { Search, Filter, File, Calendar, Download, Share2, Trash2, Eye, Settings2, RefreshCcw, DownloadIcon, Lock, Check, LockIcon } from 'lucide-react-native';
+import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { formatDate, formatFileSize } from '../../config';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDispatch, useSelector } from 'react-redux';
 import { deleteUploads, fetchAllUploads, tryDownloadFile } from '../../store-slice/upload-slice';
 import { router } from 'expo-router';
+import ConfirmationMessage from '../components/ConfirmationMessage';
 
 
 export default function HistoryScreen() {
     const{isLoading,user} = useAuth();
-    const{files} = useSelector(state=> state.upload);
+    const{isLoading:filesLoading,files} = useSelector(state=> state.upload);
     const dispatch = useDispatch();
     const [searchQuery, setSearchQuery] = useState('');
-    const [filterType, setFilterType] = useState('all');
-    const[filteredTransfers,setFilterTransfers] = useState([]);
-
+    const [filterType, setFilterType] = useState('');
+    const[deletingFileId, setDeletingFileId] = useState(null);
+    const rotation = useSharedValue(0);
 
     const getStatusColor = (status) => {
         switch (status) {
@@ -44,27 +45,54 @@ export default function HistoryScreen() {
         dispatch(tryDownloadFile(id))
     }
 
-    /* const filteredTransfers = transfers.filter(transfer => {
-        const matchesSearch = transfer.name.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesFilter = filterType === 'all' || transfer.type === filterType;
-        return matchesSearch && matchesFilter;
-    }); */
     useEffect(()=>{
         if(!user && !isLoading){
 			router.push('/login');
 		}else{
-            dispatch(fetchAllUploads());
+            dispatch(fetchAllUploads(`?keyword=${searchQuery}&filter=${filterType}`));
         }
-    },[])
-    console.log("All My Files: ",files);
+    },[searchQuery,filterType])
+    
 
+    useEffect(() => {
+        if (isLoading) {
+            rotation.value = withRepeat(
+                withTiming(360, {
+                    duration: 1000,
+                    easing: Easing.linear,
+                }),
+                -1 // infinite
+            );
+        } else {
+            rotation.value = 0;
+        }
+    }, [isLoading]);
+
+    const animatedStyle = useAnimatedStyle(() => {
+        return {
+            transform: [
+                {
+                    rotate: `${rotation.value}deg`,
+                },
+            ],
+        };
+    });
+    
     return (
         <SafeAreaView style={styles.container}>
             {/* Header */}
             <View style={styles.header}>
                 <Text style={styles.headerTitle}>Upload History</Text>
                 <TouchableOpacity onPress={() => dispatch(fetchAllUploads())}>
-                    <RefreshCcw color="#6B7280" size={22} />
+                    {
+                        !filesLoading ? (
+                            <Animated.View style={animatedStyle}>
+                                <RefreshCcw color="#6B7280" size={22} />
+                            </Animated.View>
+                        ) : (
+                            <RefreshCcw color="#6B7280" size={22} />
+                        )
+                    }
                 </TouchableOpacity>
             </View>
 
@@ -72,33 +100,33 @@ export default function HistoryScreen() {
             {/* Search and Filter */}
             <View style={styles.searchSection}>
                 <View style={styles.searchBar}>
-                <Search color="#6B7280" size={20} />
-                <TextInput
-                    style={styles.searchInput}
-                    placeholder="Search transfers..."
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                />
+                    <Search color="#6B7280" size={20} />
+                    <TextInput
+                        style={styles.searchInput}
+                        placeholder="Search transfers..."
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
+                    />
                 </View>
 
                 <View style={styles.filterButtons}>
-                {['all', 'sent', 'received'].map((filter) => (
-                    <TouchableOpacity
-                    key={filter}
-                    onPress={() => setFilterType(filter)}
-                    style={[
-                        styles.filterButton,
-                        filterType === filter && styles.filterButtonActive
-                    ]}
-                    >
-                    <Text style={[
-                        styles.filterButtonText,
-                        filterType === filter && styles.filterButtonTextActive
-                    ]}>
-                        {filter.charAt(0).toUpperCase() + filter.slice(1)}
-                    </Text>
-                    </TouchableOpacity>
-                ))}
+                    {['all', 'sent', 'received'].map((filter) => (
+                        <TouchableOpacity
+                            key={filter}
+                            onPress={() => setFilterType(filter)}
+                            style={[
+                                styles.filterButton,
+                                filterType === filter && styles.filterButtonActive
+                            ]}
+                        >
+                            <Text style={[
+                                styles.filterButtonText,
+                                filterType === filter && styles.filterButtonTextActive
+                            ]}>
+                                {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                            </Text>
+                        </TouchableOpacity>
+                    ))}
                 </View>
             </View>
 
@@ -111,7 +139,7 @@ export default function HistoryScreen() {
                         getStatusColor={getStatusColor}
                         getStatusText={getStatusText}
                         transfer={transfer}
-                        OnDelete={removeFile}
+                        OnDelete={(id)=> setDeletingFileId(id)}
                         OnDownload = {()=> fetchDownloadingUrlData(transfer._id)}
 
                     />
@@ -127,6 +155,24 @@ export default function HistoryScreen() {
                     </Animated.View>
                 )}
             </ScrollView>
+            {
+                deletingFileId && (
+                    <ConfirmationMessage
+                        visible={deletingFileId !== null}
+                        message="Are you sure you want to delete this file?"
+                        type="error"
+                        onDismiss={() => setDeletingFileId(null)}
+                        onConfirm={() => {
+                            // your confirm logic
+                            removeFile(deletingFileId),setDeletingFileId(null)
+                        }}
+                        onReject={() => setDeletingFileId(null)}
+                        confirmText="Yes"
+                        rejectText="No"
+                    />
+                )
+            }
+            
         </SafeAreaView>
     );
 }
@@ -255,17 +301,18 @@ const FileCard = ({ transfer,index,getStatusText,getStatusColor,OnDelete,OnDownl
                 <View style={styles.transferStatus}>
                     <View style={[
                     styles.statusBadge,
-                        { backgroundColor: getStatusColor(transfer.status) + '20' }
+                        { backgroundColor: "#6B728020" }
                     ]}>
                         <Text style={[
                             styles.statusText,
-                            { color: getStatusColor(transfer.status) }
                         ]}>
-                            {getStatusText(transfer.status)}
+                            {
+                                !isUnlocked && transfer?.encrypted ? <LockIcon color="#8B5CF6" size={14} /> : <Check color="#8B5CF6" size={14} />
+                            }
                         </Text>
                     </View>
                     <Text style={styles.transferType}>
-                        {transfer.type === 'sent' ? 'Sent' : 'Received'}
+                        {!isUnlocked && transfer?.encrypted ? 'Locked' : 'Unlocked'}
                     </Text>
                 </View>
             </View>
@@ -277,7 +324,7 @@ const FileCard = ({ transfer,index,getStatusText,getStatusColor,OnDelete,OnDownl
                         <Download color="#6B7280" size={16} />
                         <Text style={styles.statText}>
                             {transfer.downloads}
-                            {transfer.maxDownloads && ` / ${transfer.maxDownloads}`} downloads
+                            {/* {transfer.maxDownloads && ` / ${transfer.maxDownloads}`} downloads */}
                         </Text>
                     </View>
                 </View>

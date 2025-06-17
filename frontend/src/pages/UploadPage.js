@@ -14,8 +14,6 @@ import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useUploading } from '../contexts/UploadingContext';
 
-// const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunk size
-// const MAX_RETRIES = 3;
 export const UploadPage = () => {
 	const{
 		uploadFile,
@@ -87,10 +85,7 @@ export const UploadPage = () => {
 				mergedFile = await handleMerge(files);
 			}else{
 				mergedFile = files[0];
-			}
-			
-			// console.log("Merged file: ",mergedFile);
-			// Create a random ID for the share
+			}			
 			const shareId = generateId();
 			
 			// Calculate expiration date
@@ -102,6 +97,7 @@ export const UploadPage = () => {
 				file:mergedFile,
 				sendingEmail,
 				note: note.trim() || '',
+                type: mergedFile.type,
 				createdAt: Date.now(),
 				expiresAt: expiresAt.getTime(),
 				downloadCount: 0,

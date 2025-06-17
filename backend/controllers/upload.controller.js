@@ -6,7 +6,8 @@ import User from '../models/user.model.js';
 import archiver from 'archiver';
 import { sendEmail } from '../lib/email.controller.js';
 import bcrypt from 'bcryptjs';
-import fs, { createReadStream } from 'fs';
+import fs from 'fs';
+import { createReadStream,promises as prm } from 'fs';
 
 const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
 
@@ -53,12 +54,21 @@ export const mergeFilesIntoZip = async (req, res) => {
 export const uploadChunk = async (req, res) => {
     const fileId = req.headers['file-id'];
     const chunkNumber = req.headers['chunk-number'];
+    const canceled = req.headers['x-cancel'] === 'true';
     // Ensure chunk directory exists
     const chunkDir = path.join(UPLOAD_DIR, fileId);
+    if(canceled) {
+        // Use fs.stat to check existence instead of fs.access with a callback
+        await prm.stat(chunkDir); // ✅ Checks if directory exists
+    
+        // Remove the chunk directory and its contents
+        await prm.rm(chunkDir, { recursive: true, force: true });
+        await File.findOneAndDelete({fileId:fileId});
+        return res.sendStatus(200);
+    }
     await ensureDir(chunkDir);
 
     const chunkPath = path.join(chunkDir, chunkNumber);
-
     // You use req.file.buffer — this implies you have middleware like multer for multipart parsing
     await writeFile(chunkPath, req.file.buffer);
 
@@ -67,9 +77,21 @@ export const uploadChunk = async (req, res) => {
 
 
 export const mergeChunks = async (req, res) => {
-	const { fileId, filename, size, userId, encrypted, sendingEmail, file } = req.body;
+	const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
     console.log("Merge Details: ",req.body);
     const chunkDir = path.join(UPLOAD_DIR, fileId);
+    if(canceled) {
+        // Use fs.stat to check existence instead of fs.access with a callback
+        await prm.stat(chunkDir); // ✅ Checks if directory exists
+    
+        // Remove the chunk directory and its contents
+        await prm.rm(chunkDir, { recursive: true, force: true });
+        await File.findOneAndDelete({fileId:fileId});
+        return res.status(200).json({
+            fileUrl: '',
+            fileId: '',
+        });
+    }
     const filePath = path.join(UPLOAD_DIR, `${Date.now()}-${filename}`);
 
     const chunkFiles = await readdir(chunkDir);
@@ -215,7 +237,29 @@ export const mergeChunks = async (req, res) => {
 		}
 	});
 }
+export const cancelUpload = async (req, res) => {
+    const { fileId } = req.body;
+    console.log("cancel upload for fileId: ", fileId);
 
+    if (!fileId) {
+        return res.status(400).json({ error: 'fileId is required' });
+    }
+    
+    const chunkDir = path.join(UPLOAD_DIR, fileId);
+
+    try {
+        // Use fs.stat to check existence instead of fs.access with a callback
+        await prm.stat(chunkDir); // ✅ Checks if directory exists
+
+        // Remove the chunk directory and its contents
+        await prm.rm(chunkDir, { recursive: true, force: true });
+        await File.findOneAndDelete({fileId:fileId});
+        return res.status(200).json({ message: 'Upload canceled and chunks deleted' });
+    } catch (err) {
+        console.error('Error cancelling upload:', err);
+        return res.status(500).json({ error: 'Failed to cancel upload or directory does not exist' });
+    }
+};
 
 export const deleteFile = async (req, res) => {
 	const fileId = req.params.id;
@@ -238,12 +282,10 @@ export const deleteFile = async (req, res) => {
 
 export const getDownloadUrl = async(req,res)=>{
 	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
-	const file = await File.findOne({ fileId: req.params.id });
+	const file = await File.findOne({ fileId: req.params.id }).populate('userId','_id name');
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
-    // console.log("share: ",file)
-	
 	file.downloadCount++;
 	await file.save();
 	res.json(file);
@@ -275,7 +317,8 @@ export const getShareFile = async (req, res) => {
 	if(!share){
 		return res.status(404).json({ message: 'File not found' });
 	}
-    
+    share.shareCount++;
+    await share.save();
 	res.json(share);
 }
 
@@ -298,8 +341,13 @@ export const setShareFiles = async(req,res)=>{
 
 export const getUsersShareFiles = async(req,res)=>{
     console.log("fetch all shared files for user id : ",req.user.id)
-	const files = await File.find({userId:req.user.id});
-    // console.log("Files: ",files)
+    const filter = {
+        userId:req.user.id
+    };
+    if(req.query.keyword){
+        filter.filename = new RegExp(req.query.keyword, 'i');
+    }
+	const files = await File.find(filter);
 	res.status(200).json({files});
 }
 export const getRecentUploads = async(req,res)=>{
@@ -308,28 +356,44 @@ export const getRecentUploads = async(req,res)=>{
 }
 
 export const downloadChunkFiles = async (req, res) => {
-    const { id, chunkIndex } = req.params;
-    console.log(`Downloading chunk ${chunkIndex} for file ${id}`);
-    const file = await File.findOne({fileId: id});
-    if(!file) return res.status(404).json({ message: 'File not found' });
-    const chunkSize = 1024 * 1024; // 1 MB per chunk
+    try {
+        const { id, chunkIndex } = req.params;
+        console.log(`Downloading chunk ${chunkIndex} for file ${id}`);
 
-    const filePath = file.filePath // resolve real file path
-    const start = chunkSize * parseInt(chunkIndex);
-    const end = start + chunkSize - 1;
+        const file = await File.findOne({ fileId: id });
+        if (!file) return res.status(404).json({ message: 'File not found' });
 
-    const stat = fs.statSync(filePath);
-    if (start >= stat.size) {
-        return res.status(416).send('Requested range not satisfiable');
+        const chunkSize = 1024 * 1024; // 1MB
+        const index = parseInt(chunkIndex);
+        if (isNaN(index) || index < 0) {
+            return res.status(400).json({ message: 'Invalid chunk index.' });
+        }
+
+        const filePath = file.filePath;
+        const stat = fs.statSync(filePath);
+        const start = chunkSize * index;
+        const end = Math.min(start + chunkSize - 1, stat.size - 1);
+
+        if (start >= stat.size) {
+            return res.status(416).send('Requested range not satisfiable');
+        }
+
+        const stream = fs.createReadStream(filePath, { start, end });
+        stream.on('error', (err) => {
+            console.error('Stream error:', err);
+            res.status(500).end('Error reading file');
+        });
+
+        res.set({
+            'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+            'Content-Length': end - start + 1,
+            'Content-Type': 'application/octet-stream',
+        });
+
+        stream.pipe(res);
+    } catch (error) {
+        console.error('Download chunk error:', error);
+        res.status(500).json({ message: 'Internal server error while processing chunk.' });
     }
-
-    const stream = fs.createReadStream(filePath, { start, end });
-    res.set({
-        'Content-Range': `bytes ${start}-${Math.min(end, stat.size - 1)}/${stat.size}`,
-        'Content-Length': Math.min(chunkSize, stat.size - start),
-        'Content-Type': 'application/octet-stream',
-    });
-
-    stream.pipe(res);
-}
+};
 

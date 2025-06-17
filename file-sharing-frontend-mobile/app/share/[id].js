@@ -21,9 +21,41 @@ export default function ShareLinkScreen() {
 	const [expirationText, setExpirationText] = useState('');
     const dispatch = useDispatch();
     const {isLoading, shareFile,error,message } = useSelector(state => state.upload);
-    
+    const [unlockTime, setUnlockTime] = useState(null);
+    const [unlockCountdown, setUnlockCountdown] = useState('');
     // Demo data
     const shareLink = `http://localhost:3000/d/${id}`;
+    useEffect(() => {
+        if (shareFile?.isLocked && shareFile?.unlockTime) {
+            const unlockDate = new Date(shareFile.unlockTime);
+            setUnlockTime(unlockDate);
+            let intervalId;
+            const updateCountdown = () => {
+                const now = new Date();
+                const diff = unlockDate.getTime() - now.getTime();
+
+                // If unlock time is in the future, file is locked
+                if (diff > 0) {
+                    const hours = Math.floor(diff / (1000 * 60 * 60));
+                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                    setUnlockCountdown(`${hours}h ${minutes}m ${seconds}s`);
+                    setIsUnlocked(false); // File is still locked
+                } else {
+                    setUnlockCountdown('Unlocked!');
+                    setIsUnlocked(true); // File is now unlocked
+                    clearInterval(intervalId);
+                }
+            };
+
+            updateCountdown(); // Initial call
+            intervalId = setInterval(updateCountdown, 1000);
+
+            return () => clearInterval(intervalId);
+        }
+    }, [shareFile]);
+
     useEffect(() => {
         if (!shareFile?.expiresAt) return;
 
@@ -33,7 +65,7 @@ export default function ShareLinkScreen() {
             const diffMs = expiry - now;
 
             if (diffMs <= 0) {
-                setExpirationText("Expired");
+                setExpirationText("");
                 return;
             }
 
@@ -43,11 +75,11 @@ export default function ShareLinkScreen() {
             const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
             const seconds = totalSeconds % 60;
 
-            let text = "Expires in ";
-            if (days > 0) text += `${days} day${days > 1 ? 's' : ''} `;
-            if (hours > 0 || days > 0) text += `${hours} hour${hours !== 1 ? 's' : ''} `;
-            if (minutes > 0 || hours > 0 || days > 0) text += `${minutes} minute${minutes !== 1 ? 's' : ''} `;
-            text += `${seconds} second${seconds !== 1 ? 's' : ''}`;
+            let text = "";
+            if (days > 0) text += `${days} d${days > 1 ? '' : ''} `;
+            if (hours > 0 || days > 0) text += `${hours} h${hours !== 1 ? '' : ''} `;
+            if (minutes > 0 || hours > 0 || days > 0) text += `${minutes} m${minutes !== 1 ? '' : ''} `;
+            text += `${seconds} s${seconds !== 1 ? '' : ''}`;
 
             setExpirationText(text.trim());
         };
@@ -79,8 +111,10 @@ export default function ShareLinkScreen() {
                 message: `Check out this file I shared with you: ${shareLink}`,
                 url: shareLink,
             });
+            dispatch(fetchShareFile(id));
         } catch (error) {
             Alert.alert('Error', 'Failed to share link');
+            dispatch(fetchShareFile(id));
         }
     };
     const goToDownloadPage = () => {
@@ -131,14 +165,20 @@ export default function ShareLinkScreen() {
             dispatch(fetchShareFile(id));
         }
     },[id])
-
+    const handleGoBack = () => {
+        try {
+            router.go(); // Try to go back
+        } catch {
+            router.replace('(tabs)'); // Fallback if nothing to go back to
+        }
+    };
     return (
         <SafeAreaView style={styles.container}>
             {/* Header */}
             <Animated.View entering={FadeInUp.delay(200)} style={styles.header}>
                 <TouchableOpacity 
                     style={styles.backButton}
-                    onPress={() => router.back()}
+                    onPress={handleGoBack}
                 >
                     <ArrowLeft color="#1F2937" size={24} />
                 </TouchableOpacity>
@@ -180,7 +220,7 @@ export default function ShareLinkScreen() {
                         />
                     </View>
                     <Text style={styles.qrDescription}>
-                    Scan this QR code to access the file
+                        Scan this QR code to access the file
                     </Text>
                 </Animated.View>
 
@@ -188,18 +228,18 @@ export default function ShareLinkScreen() {
                 <Animated.View entering={FadeInUp.delay(800)} style={styles.linkSection}>
                     <Text style={styles.sectionTitle}>Share Link</Text>
                     <View style={styles.linkContainer}>
-                    <Text style={styles.linkText} numberOfLines={1}>
-                        {shareLink}
-                    </Text>
-                    <TouchableOpacity 
-                        style={[styles.copyButton, copied && styles.copyButtonSuccess]}
-                        onPress={copyToClipboard}
-                    >
-                        <Copy color={copied ? "#10B981" : "#6B7280"} size={16} />
-                        <Text style={[styles.copyButtonText, copied && styles.copyButtonTextSuccess]}>
-                        {copied ? 'Copied!' : 'Copy'}
+                        <Text style={styles.linkText} numberOfLines={1}>
+                            {shareLink}
                         </Text>
-                    </TouchableOpacity>
+                        <TouchableOpacity 
+                            style={[styles.copyButton, copied && styles.copyButtonSuccess]}
+                            onPress={copyToClipboard}
+                        >
+                            <Copy color={copied ? "#10B981" : "#6B7280"} size={16} />
+                            <Text style={[styles.copyButtonText, copied && styles.copyButtonTextSuccess]}>
+                                {copied ? 'Copied!' : 'Copy'}
+                            </Text>
+                        </TouchableOpacity>
                     </View>
                 </Animated.View>
 
@@ -208,18 +248,13 @@ export default function ShareLinkScreen() {
                     <View style={styles.statsGrid}>
                         <View style={styles.statCard}>
                             <Download color="#8B5CF6" size={24} />
-                            <Text style={styles.statNumber}>{shareFile?.downloads}</Text>
+                            <Text style={styles.statNumber}>{shareFile?.downloadCount}</Text>
                             <Text style={styles.statLabel}>Downloads</Text>
                         </View>
                         <View style={styles.statCard}>
                             <Eye color="#8B5CF6" size={24} />
-                            <Text style={styles.statNumber}>{shareFile?.viewers}</Text>
-                            <Text style={styles.statLabel}>Viewers</Text>
-                        </View>
-                        <View style={styles.statCard}>
-                            <Users color="#8B5CF6" size={24} />
-                            <Text style={styles.statNumber}>{shareFile?.maxDownloads - shareFile?.downloads}</Text>
-                            <Text style={styles.statLabel}>Remaining</Text>
+                            <Text style={styles.statNumber}>{shareFile?.shareCount}</Text>
+                            <Text style={styles.statLabel}>Shared With</Text>
                         </View>
                     </View>
                 </Animated.View>
@@ -227,16 +262,12 @@ export default function ShareLinkScreen() {
                 {/* File Details */}
                 <Animated.View entering={FadeInUp.delay(1200)} style={styles.detailsSection}>
                     <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>Expires in</Text>
-                    <Text style={styles.detailValue}>{formatDate(shareFile?.expiresAt)}</Text>
+                        <Text style={styles.detailLabel}>Expires In</Text>
+                        <Text style={styles.detailValue}>{expirationText}</Text>
                     </View>
                     <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>Max downloads</Text>
-                    <Text style={styles.detailValue}>{shareFile?.maxDownloads}</Text>
-                    </View>
-                    <View style={styles.detailRow}>
-                    <Text style={styles.detailLabel}>Encryption</Text>
-                    <Text style={styles.detailValue}>✓ Enabled</Text>
+                        <Text style={styles.detailLabel}>Encryption</Text>
+                        <Text style={styles.detailValue}>✓ Enabled</Text>
                     </View>
                 </Animated.View>
 
@@ -253,7 +284,9 @@ export default function ShareLinkScreen() {
                             <Text style={styles.shareButtonText}>Share Link</Text>
                         </LinearGradient>
                     </TouchableOpacity>
-                    <TouchableOpacity style={styles.downloadButton} onPress={goToDownloadPage}>
+                    <TouchableOpacity style={styles.downloadButton}
+                        disabled={(unlockTime && unlockCountdown !== 'Unlocked!')} 
+                        onPress={goToDownloadPage}>
                         <LinearGradient
                             colors={['#10B981', '#059669']}
                             start={{ x: 0, y: 0 }}

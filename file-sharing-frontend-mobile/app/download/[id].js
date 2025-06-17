@@ -1,16 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, TextInput, ScrollView } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, TextInput, ScrollView, KeyboardAvoidingView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Download, Eye, Lock, Clock, Shield, File } from 'lucide-react-native';
+import { ArrowLeft, Download, Lock, Clock, Shield, File } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeInUp, FadeInDown } from 'react-native-reanimated';
 import { useDispatch, useSelector } from 'react-redux';
-import { tryDownloadFile } from '../../store-slice/upload-slice';
-import { BASE_URL, formatDate, headerConfig } from '../../config';
-import * as FileSystem from 'expo-file-system';
-import { Buffer } from 'buffer';
-
+import { tryDecryptFile, tryDownloadFile } from '../../store-slice/upload-slice';
+import { formatFileSize } from '../../config';
+import { useToast } from '../../contexts/ToastContext';
+import { startDownloadInChunks } from '../../config/fileUtils';
 export default function DownloadScreen() {
     const { id } = useLocalSearchParams();
     const [share, setShare] = useState(null);
@@ -19,84 +18,36 @@ export default function DownloadScreen() {
 	const [isUnlocked, setIsUnlocked] = useState(false);
 	const [downloadProgress, setDownloadProgress] = useState(0);
 	const [expirationText, setExpirationText] = useState('');
-	const [estimatedTime, setEstimatedTime] = useState(null);
     const [unlockTime, setUnlockTime] = useState(null);
     const [unlockCountdown, setUnlockCountdown] = useState('');
-	const {isLoading, downloadingFile,error,message } = useSelector(state => state.upload);
+	const {downloadingFile,error } = useSelector(state => state.upload);
+
     const dispatch = useDispatch();
+    const {toast} = useToast();
 
     const handlePasswordSubmit = async () => {
         if (password.trim() === '') {
-            Alert.alert('Error', 'Please enter the password');
+            toast('error','Error', 'Please enter the password');
             return;
         }
         if (!share || !share.encrypted) return;
-        await dispatch(tryDecryptFile({id,password}))
-        dispatch(tryDownloadFile(id));
-    };
-
-    const CHUNK_SIZE = 1024 * 1024; // 1MB
-
-    const fetchChunk = async (chunkIndex) => {
-        // const header = await headerConfig();
-        // console.log("header: ", header)
-        const chunkUrl = `${BASE_URL}/upload/download-chunk/${downloadingFile.fileId}/${chunkIndex}`;
-        
-        console.log(`Fetching chunk ${chunkIndex}...`, chunkUrl);
-
-        try {
-            const response = await fetch(chunkUrl);
-
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-            const arrayBuffer = await response.arrayBuffer();
-            return Buffer.from(arrayBuffer);
-        } catch (err) {
-            console.error(`❌ Failed to fetch chunk ${chunkIndex}:`, err);
-            return null;
+        if(password !== share.password){
+            setIsUnlocked(true);
+            setPasswordError('');
+        }else{
+            toast('error','Error', 'Incorrect password');
+            setPasswordError('Incorrect password');
+            setIsUnlocked(false);
         }
+        // await dispatch(tryDecryptFile({id,password}))
+        // dispatch(tryDownloadFile(id));
     };
-
+    
     const handleDownload = async () => {
-        try {
-            const fileSize = downloadingFile?.size;
-
-            if (!fileSize || isNaN(fileSize)) {
-                Alert.alert("Error", "Invalid file size.");
-                return;
-            }
-
-            const totalChunks = Math.ceil(fileSize / CHUNK_SIZE);
-            const fileUri = FileSystem.documentDirectory + downloadingFile.filename;
-
-            // Clean up if file already exists
-            await FileSystem.deleteAsync(fileUri, { idempotent: true });
-
-            let fileContent = [];
-
-            for (let i = 0; i < totalChunks; i++) {
-                const chunk = await fetchChunk(i);
-                if (!chunk) {
-                    Alert.alert("Error", `Download failed at chunk ${i + 1}`);
-                    return;
-                }
-                fileContent.push(chunk);
-                setDownloadProgress(((i + 1) / totalChunks) * 100);
-            }
-
-            const completeBuffer = Buffer.concat(fileContent);
-
-            // Write to file as base64
-            await FileSystem.writeAsStringAsync(fileUri, completeBuffer.toString('base64'), {
-                encoding: FileSystem.EncodingType.Base64,
-            });
-
-            // ✅ File written successfully
-            Alert.alert("Download Complete", "File has been downloaded and saved.");
-        } catch (error) {
-            console.error('❌ Download failed:', error);
-            Alert.alert("Download Failed", error.message || "An unexpected error occurred.");
-        }
+        await startDownloadInChunks(downloadingFile,setDownloadProgress,(type,title,message) => {
+            // Alert.alert(title, message);
+            toast(type, title, message);
+        });
     };
 
     const checkExpirationTime = async () => {
@@ -104,9 +55,7 @@ export default function DownloadScreen() {
 
         if (!downloadingFile) return;
 
-        if (!downloadingFile.encrypted) {
-            setIsUnlocked(true);
-        }
+        // setIsUnlocked(downloadingFile.encrypted);
 
         const now = new Date();
         const expiry = new Date(downloadingFile.expiresAt);
@@ -132,12 +81,47 @@ export default function DownloadScreen() {
         }
     },[downloadingFile])
     useEffect(() => {
+        if (!downloadingFile?.expiresAt) return;
+
+        const updateCountdown = () => {
+            const now = new Date();
+            const expiry = new Date(downloadingFile.expiresAt);
+            const diffMs = expiry - now;
+
+            if (diffMs <= 0) {
+                setExpirationText("");
+                return;
+            }
+
+            const totalSeconds = Math.floor(diffMs / 1000);
+            const days = Math.floor(totalSeconds / (60 * 60 * 24));
+            const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
+            const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
+            const seconds = totalSeconds % 60;
+
+            let text = "Expires in ";
+            if (days > 0) text += `${days} d${days > 1 ? 's' : ''} `;
+            if (hours > 0 || days > 0) text += `${hours} h${hours !== 1 ? 's' : ''} `;
+            if (minutes > 0 || hours > 0 || days > 0) text += `${minutes} m${minutes !== 1 ? 's' : ''} `;
+            text += `${seconds} s${seconds !== 1 ? 's' : ''}`;
+
+            setExpirationText(text.trim());
+        };
+
+        updateCountdown(); // Run immediately on mount
+        const interval = setInterval(updateCountdown, 1000);
+
+        return () => clearInterval(interval);
+    }, [downloadingFile?.expiresAt]);
+
+    useEffect(() => {
         if(id){
             dispatch(tryDownloadFile(id));
         }else{
             router.replace('(tabs)');
         }
     }, [id]);
+    
     useEffect(() => {
         if(downloadingFile){
             setIsUnlocked(!downloadingFile?.encrypted);
@@ -180,14 +164,21 @@ export default function DownloadScreen() {
         }
     }, [downloadingFile]);
 
-    if (!isUnlocked && downloadingFile?.encrypted) {
+    const handleGoBack = () => {
+        try {
+            router.go(); // Try to go back
+        } catch {
+            router.replace('(tabs)'); // Fallback if nothing to go back to
+        }
+    };
+    if (!isUnlocked) {
         return (
             <SafeAreaView style={styles.container}>
                 {/* Header */}
                 <Animated.View entering={FadeInUp.delay(200)} style={styles.header}>
                     <TouchableOpacity 
                         style={styles.backButton}
-                        onPress={() => router.back()}
+                        onPress={handleGoBack}
                     >
                         <ArrowLeft color="#1F2937" size={24} />
                     </TouchableOpacity>
@@ -200,7 +191,6 @@ export default function DownloadScreen() {
                     <Animated.View entering={FadeInUp.delay(400)} style={styles.lockIcon}>
                         <Lock color="#8B5CF6" size={64} />
                     </Animated.View>
-                    
                     <Animated.View entering={FadeInUp.delay(600)} style={styles.passwordForm}>
                         <Text style={styles.passwordTitle}>Password Required</Text>
                         <Text style={styles.passwordSubtitle}>
@@ -218,8 +208,14 @@ export default function DownloadScreen() {
                                 autoCapitalize="none"
                             />
                         </View>
+                        <Animated.View entering={FadeInUp.delay(700)} style={styles.expirationTimerContainer}>
+                            <Clock color="#F59E0B" size={16} />
+                            <Text style={styles.expirationText}>{expirationText}</Text>
+                        </Animated.View>
 
-                        <TouchableOpacity style={styles.unlockButton} onPress={handlePasswordSubmit}>
+                        <TouchableOpacity style={styles.unlockButton} 
+                            disabled={(unlockTime && unlockCountdown !== 'Unlocked!') || downloadProgress > 0 && downloadProgress < 100 }
+                            onPress={handlePasswordSubmit}>
                             <LinearGradient
                                 colors={['#8B5CF6', '#3B82F6']}
                                 start={{ x: 0, y: 0 }}
@@ -230,6 +226,9 @@ export default function DownloadScreen() {
                             </LinearGradient>
                         </TouchableOpacity>
                     </Animated.View>
+                    {/* {
+                        passwordError && <Text style={styles.errorText}>{passwordError}</Text>
+                    } */}
                 </View>
             </SafeAreaView>
         );
@@ -240,34 +239,37 @@ export default function DownloadScreen() {
             <ScrollView showsVerticalScrollIndicator={false}>
                 {/* Header */}
                 <Animated.View entering={FadeInUp.delay(200)} style={styles.header}>
-                    <TouchableOpacity 
-                        style={styles.backButton}
-                        onPress={() => router.replace('(tabs)')}
-                    >
+                    <TouchableOpacity style={styles.backButton} onPress={handleGoBack}>
                         <ArrowLeft color="#1F2937" size={24} />
                     </TouchableOpacity>
                     <Text style={styles.headerTitle}>Download File</Text>
                     <View style={styles.placeholder} />
                 </Animated.View>
 
-                {/* File Info */}
-                <Animated.View entering={FadeInUp.delay(400)} style={styles.fileInfoSection}>
-                    <LinearGradient
-                        colors={['#8B5CF6', '#3B82F6']}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.fileInfoGradient}
-                    >
-                        <View style={styles.fileIconLarge}>
-                            <File color="#FFFFFF" size={48} />
+                {/* File Card */}
+                <Animated.View entering={FadeInUp.delay(400)} style={styles.fileCard}>
+                    <LinearGradient colors={['#8B5CF6', '#3B82F6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fileGradient}>
+                        <View style={styles.fileTopRow}>
+                            <View style={styles.fileIconContainer}>
+                                <File color="#FFFFFF" size={36} />
+                            </View>
+                            <View style={styles.fileMeta}>
+                                <Text style={styles.fileName} numberOfLines={1}>{downloadingFile?.filename}</Text>
+                                <Text style={styles.fileSize}>{formatFileSize(downloadingFile?.size)} • {downloadingFile?.type}</Text>
+                                <Text style={styles.fileSender}>By {downloadingFile?.userId ? downloadingFile?.userId?.name : "UNKNOWN"}</Text>
+                            </View>
                         </View>
-                        <Text style={styles.fileName}>{downloadingFile?.filename}</Text>
-                        <Text style={styles.fileSize}>{downloadingFile?.size} • {downloadingFile?.type}</Text>
-                        <Text style={styles.fileSender}>Shared by {downloadingFile?.userId?.name}</Text>
+
+                        {downloadingFile?.isLocked && !isUnlocked && (
+                            <Text style={styles.lockedText}>🔒 Unlocks in {unlockCountdown}</Text>
+                        )}
+                        {isUnlocked && (
+                            <Text style={styles.unlockedText}>✅ File Unlocked</Text>
+                        )}
                     </LinearGradient>
                 </Animated.View>
 
-                    {/* Security Info */}
+                {/* Security Badges */}
                 <Animated.View entering={FadeInUp.delay(600)} style={styles.securitySection}>
                     <View style={styles.securityBadges}>
                         {downloadingFile?.encrypted && (
@@ -278,56 +280,55 @@ export default function DownloadScreen() {
                         )}
                         <View style={styles.securityBadge}>
                             <Clock color="#F59E0B" size={16} />
-                            <Text style={styles.securityText}>Expires in {formatDate(downloadingFile?.expiresAt)}</Text>
+                            <Text style={styles.securityText}>{expirationText}</Text>
                         </View>
                     </View>
                 </Animated.View>
+
                 {/* Download Stats */}
                 <Animated.View entering={FadeInUp.delay(1000)} style={styles.statsSection}>
-                    <View style={styles.statItem}>
-                        <Text style={styles.statLabel}>Downloads</Text>
-                        <Text style={styles.statValue}>
-                        {downloadingFile?.downloadCount} / {downloadingFile?.maxDownloads}
-                        </Text>
+                    <View style={styles.statRow}>
+                        <Text style={styles.statLabel}>Total Downloads</Text>
+                        <Text style={styles.statValue}>{downloadingFile?.downloadCount}</Text>
                     </View>
-                    <View style={styles.progressBar}>
-                        <View 
-                            style={[
-                                styles.progressFill, 
-                                { width: `${(downloadingFile?.downloadCount / downloadingFile?.maxDownloads) * 100}%` }
-                            ]} 
-                        />
+
+                    {downloadProgress > 0 && (
+                        <View style={styles.progressWrapper}>
+                        <View style={styles.progressTrack}>
+                            <View style={[styles.progressIndicator, { width: `${downloadProgress}%` }]} />
+                        </View>
+                        <Text style={styles.progressText}>{Math.round(downloadProgress)}%</Text>
+                        </View>
+                    )}
+
+                    <View style={styles.statRow}>
+                        <Text style={styles.statLabel}>Expires in</Text>
+                        <Text style={styles.statValue}>{expirationText}</Text>
                     </View>
                 </Animated.View>
 
-                {/* Download Button */}
+                {/* Action Button */}
                 <Animated.View entering={FadeInDown.delay(1200)} style={styles.actionSection}>
-                    <TouchableOpacity style={styles.downloadButton} onPress={handleDownload}>
+                    <TouchableOpacity
+                        disabled={(unlockTime && unlockCountdown !== 'Unlocked!') || (downloadProgress > 0 && downloadProgress < 100)}
+                        style={[
+                            styles.downloadButton,
+                            ((unlockTime && unlockCountdown !== 'Unlocked!') || (downloadProgress > 0 && downloadProgress < 100)) && styles.downloadButtonDisabled
+                        ]}
+                        onPress={handleDownload}
+                    >
                         <LinearGradient
                             colors={['#10B981', '#059669']}
                             start={{ x: 0, y: 0 }}
                             end={{ x: 1, y: 1 }}
                             style={styles.downloadGradient}
                         >
-                            <View style={{ alignItems: 'center', width: '100%' }}>
+                            <View style={styles.downloadContent}>
                                 <Download color="#FFFFFF" size={20} />
                                 <Text style={styles.downloadButtonText}>Download File</Text>
-
-                                {/* Progress bar shown only if download started */}
-                                {downloadProgress > 0 && (
-                                    <View style={styles.progressBarContainer}>
-                                        <View
-                                            style={[
-                                                styles.progressBarFill,
-                                                { width: `${downloadProgress}%` }
-                                            ]}
-                                        />
-                                    </View>
-                                )}
                             </View>
                         </LinearGradient>
                     </TouchableOpacity>
-
 
                     <Text style={styles.downloadNote}>
                         By downloading, you agree to use these files responsibly and in accordance with applicable laws.
@@ -335,6 +336,7 @@ export default function DownloadScreen() {
                 </Animated.View>
             </ScrollView>
         </SafeAreaView>
+
     );
 }
 
@@ -628,6 +630,171 @@ const styles = StyleSheet.create({
         backgroundColor: '#FFFFFF',
         borderRadius: 3,
     },
+    detailsSection: {
+        marginHorizontal: 20,
+        backgroundColor: '#F9FAFB',
+        borderRadius: 16,
+        padding: 20,
+        marginBottom: 32,
+    },
+    detailRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 16,
+    },
+    detailLabel: {
+        fontFamily: 'Inter-Regular',
+        fontSize: 16,
+        color: '#6B7280',
+    },
+    detailValue: {
+        fontFamily: 'Inter-SemiBold',
+        fontSize: 16,
+        color: '#1F2937',
+    },
+    lockedText: {
+        fontSize: 12,
+        color: '#DC2626', // red
+        fontWeight: '500',
+        marginTop: 4,
+    },
 
+    unlockedText: {
+        fontSize: 12,
+        color: '#16A34A', // green
+        fontWeight: '500',
+        marginTop: 4,
+    },
+
+    expirationText: {
+        fontSize: 12,
+        color: '#6B7280', // gray
+        fontWeight: '500',
+        marginTop: 4,
+    },
+    expirationTimerContainer:{
+        gap: 8,
+        flexDirection: 'row',
+        textAlign: 'center',
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#F9FAFB',
+        paddingHorizontal: 16,
+        marginTop: 8,
+    },
+    fileCard: {
+        marginHorizontal: 20,
+        borderRadius: 16,
+        overflow: 'hidden',
+        marginBottom: 20,
+    },
+
+    fileGradient: {
+        padding: 16,
+    },
+
+    fileTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+    },
+
+    fileIconContainer: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    padding: 10,
+    borderRadius: 8,
+    marginRight: 12,
+    },
+
+    fileMeta: {
+    flex: 1,
+    },
+
+    fileName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#fff',
+    },
+
+    fileSize: {
+    fontSize: 13,
+    color: '#E5E7EB',
+    },
+
+    fileSender: {
+        fontSize: 12,
+        color: '#D1D5DB',
+        marginTop: 4,
+    },
+
+    lockedText: {
+    marginTop: 8,
+    fontSize: 13,
+    color: '#FDE68A',
+    },
+
+    unlockedText: {
+    marginTop: 8,
+    fontSize: 13,
+    color: '#34D399',
+    },
+
+    progressWrapper: {
+    marginTop: 12,
+    width: '80%',
+    alignSelf: 'center',
+    alignItems: 'center',
+    },
+
+    progressTrack: {
+    height: 8,
+    width: '100%',
+    backgroundColor: '#E5E7EB',
+    borderRadius: 4,
+    overflow: 'hidden',
+    },
+
+    progressIndicator: {
+    height: 8,
+    backgroundColor: '#10B981',
+    borderRadius: 4,
+    },
+
+    progressText: {
+    marginTop: 4,
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#4B5563',
+    },
+
+    downloadContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    },
+
+    downloadButtonDisabled: {
+    opacity: 0.6,
+    },
+
+    statRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    marginVertical: 6,
+    },
+
+    statLabel: {
+    fontSize: 14,
+    color: '#6B7280',
+    },
+
+    statValue: {
+    fontSize: 14,
+    color: '#111827',
+    fontWeight: '600',
+    },
 
 });

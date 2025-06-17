@@ -1,5 +1,9 @@
 import { zip } from 'react-native-zip-archive';
 import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import * as MediaLibrary from 'expo-media-library';
+import { Buffer } from 'buffer';
+import { BASE_URL } from '.';
 export const formatBytes = (bytes, decimals = 2) => {
 	if (bytes === 0) return '0 Bytes';
 
@@ -118,5 +122,71 @@ export const formatElapsedTime = (seconds) => {
 	const hours = Math.floor(seconds / 3600);
 	const mins = Math.floor((seconds % 3600) / 60);
 	return `${hours}h ${mins}m`;
+};
+export const startDownloadInChunks = async (downloadingFile, setDownloadProgress, alerted) => {
+    try {
+        const { size: fileSize, filename, fileId } = downloadingFile;
+
+        if (!fileSize || isNaN(fileSize) || !filename || !fileId) {
+            alerted('error', 'Error', 'Invalid file info. Please try again.');
+            return;
+        }
+
+        const CHUNK_SIZE = 1024 * 1024; // 1MB
+        const totalChunks = Math.ceil(fileSize / CHUNK_SIZE);
+        const fileUri = FileSystem.documentDirectory + filename;
+
+        // Delete old file if exists
+        await FileSystem.deleteAsync(fileUri, { idempotent: true });
+
+        const downloadUri = `${BASE_URL}/upload/download-chunk`;
+
+        const allChunks = [];
+
+        for (let i = 0; i < totalChunks; i++) {
+        const chunkUrl = `${downloadUri}/${fileId}/${i}`;
+        const response = await fetch(chunkUrl);
+        if (!response.ok) {
+            alerted('error', 'Chunk Fetch Error', `Failed to download chunk ${i + 1}`);
+            return;
+        }
+
+        const arrayBuffer = await response.arrayBuffer();
+        const chunkData = Buffer.from(arrayBuffer);
+        allChunks.push(chunkData);
+
+        const progress = ((i + 1) / totalChunks) * 100;
+            setDownloadProgress(progress);
+        }
+
+        const finalBuffer = Buffer.concat(allChunks);
+
+        await FileSystem.writeAsStringAsync(
+            fileUri,
+            finalBuffer.toString('base64'),
+            { encoding: FileSystem.EncodingType.Base64 }
+        );
+
+        const savedFile = await FileSystem.getInfoAsync(fileUri);
+        console.log(`✅ File saved at: ${fileUri} (${savedFile.size} bytes)`);
+
+        // Optional: Ask for permission to move/share
+        const { status } = await MediaLibrary.requestPermissionsAsync();
+        if (status !== 'granted') {
+            alerted('warning', 'Permission Needed', 'Media library permission is required to save file.');
+            return;
+        }
+        // Save to media (optional)
+        const asset = await MediaLibrary.createAssetAsync(fileUri);
+        await MediaLibrary.createAlbumAsync("BeamDrop Downloads", asset, false);
+        if (await Sharing.isAvailableAsync()) {
+            await Sharing.shareAsync(fileUri);
+        }
+
+        alerted('success', 'Download Complete', 'File has been downloaded and saved!');
+    } catch (err) {
+        console.error('❌ Error:', err);
+        alerted('error', 'Download Failed', err.message || 'Unexpected error.');
+    }
 };
 

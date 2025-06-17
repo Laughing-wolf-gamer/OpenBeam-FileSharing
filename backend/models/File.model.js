@@ -15,6 +15,7 @@ const fileSchema = new mongoose.Schema({
 	uploadedAt: { type: Date, default: Date.now },
 	expiresAt: { type: Date },
 	downloadCount: { type: Number, default: 0 },
+    shareCount:{type: Number, default: 0 },
 	encrypted: { type: Boolean, default: false },
 	password: { type: String },
 	encryptedKey: { type: String },

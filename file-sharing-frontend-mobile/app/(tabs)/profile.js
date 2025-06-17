@@ -1,34 +1,40 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { User, Settings, Bell, Shield, Palette, HelpCircle, LogOut, ChevronRight, Crown, Zap } from 'lucide-react-native';
+import { User, Settings, Bell, Shield, Palette, HelpCircle, LogOut, ChevronRight, Crown, Zap, Users, FileUp, FolderOpen, Clock, Edit3, Cog } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useAuth } from '../../contexts/AuthContext';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchAllUploads, fetchRecentUploads } from '../../store-slice/upload-slice';
+import { formatBytes } from '../../config/fileUtils';
 
 export default function ProfileScreen() {
     const {user,logout} = useAuth();
     const [notifications, setNotifications] = useState(true);
     const [autoExpiry, setAutoExpiry] = useState(false);
     const [darkMode, setDarkMode] = useState(false);
-
-    const userStats = {
-        filesShared: 247,
-        totalDownloads: 1532,
-        storageUsed: '2.4 GB',
-        storageLimit: '5 GB',
-    };
+    const {files,RecentUploads} = useSelector(state => state.upload);
+    const dispatch = useDispatch();
+    const userStats = useMemo(() => {
+		return [
+			{ label: 'Files Shared', value: files?.length ?? 0, icon: FileUp },
+			{ label: 'Storage Used', value: formatBytes(user?.currentUploadedSize || 0), icon: FolderOpen },
+			{ label: 'Active Links', value: files?.length ?? 0, icon: Clock },
+			{ label: 'Recipients', value: '45', icon: Users }, // Replace with actual logic if available
+		];
+	}, [files, user]);
 
     const menuSections = [
         {
             title: 'Account',
             items: [
                 {
-                    icon: <User color="#8B5CF6" size={20} />,
+                    icon: <Edit3 color="#8B5CF6" size={20} />,
                     title: 'Edit Profile',
                     subtitle: 'Update your personal information',
-                    onPress: () => {},
+                    onPress: () => router.push('/profile/edit'),
                 },
                 {
                     icon: <Crown color="#F59E0B" size={20} />,
@@ -37,10 +43,10 @@ export default function ProfileScreen() {
                     onPress: () => {},
                     showBadge: true,
                 },
-        ],
+            ],
         },
-            {
-            title: 'Settings',
+        {
+        title: 'Settings',
             items: [
                 {
                     icon: <Bell color="#8B5CF6" size={20} />,
@@ -69,18 +75,18 @@ export default function ProfileScreen() {
             ],
         },
         {
-            title: 'Support',
+        title: 'Support',
             items: [
+                {
+                    icon: <Cog color="#8B5CF6" size={20} />,
+                    title: 'Advanced Settings',
+                    subtitle: 'Configure advanced options',
+                    onPress: () => router.push('/settings'),
+                },
                 {
                     icon: <HelpCircle color="#8B5CF6" size={20} />,
                     title: 'Help & Support',
                     subtitle: 'Get help and contact support',
-                    onPress: () => {},
-                },
-                {
-                    icon: <Settings color="#8B5CF6" size={20} />,
-                    title: 'Advanced Settings',
-                    subtitle: 'Configure advanced options',
                     onPress: () => {},
                 },
             ],
@@ -98,13 +104,28 @@ export default function ProfileScreen() {
             ]
         );
     };
+    useEffect(() => {
+        if (!user) {
+            router.replace('login');
+        } else {
+            dispatch(fetchAllUploads());
+            dispatch(fetchRecentUploads());
+        }
+    }, []);
+    const getInitials = (name = '') => {
+        const words = name.trim().split(' ');
+        if (words.length === 1) {
+            return words[0][0]?.toUpperCase() || '';
+        }
+        return (words[0][0] + words[1][0]).toUpperCase();
+    };
 
     return (
         <SafeAreaView style={styles.container}>
             <ScrollView showsVerticalScrollIndicator={false}>
                 {/* Header */}
                 <View style={styles.header}>
-                <Text style={styles.headerTitle}>Profile</Text>
+                    <Text style={styles.headerTitle}>Profile</Text>
                 </View>
 
                 {/* User Info */}
@@ -117,7 +138,7 @@ export default function ProfileScreen() {
                     >
                         <View style={styles.userInfo}>
                             <View style={styles.avatar}>
-                                <Text style={styles.avatarText}>JD</Text>
+                                <Text style={styles.avatarText}>{getInitials(user.name ||'')}</Text>
                             </View>
                             <View style={styles.userDetails}>
                                 <Text style={styles.userName}>{user.name}</Text>
@@ -134,7 +155,16 @@ export default function ProfileScreen() {
                 {/* Stats */}
                 <Animated.View entering={FadeInUp.delay(400)} style={styles.statsSection}>
                     <View style={styles.statsGrid}>
-                        <View style={styles.statCard}>
+                        {
+                            userStats.map((stat, index) => (
+                                <View key={index} style={styles.statCard}>
+                                    <stat.icon size={24} color="#FFFFFF" />
+                                    <Text style={styles.statNumber}>{stat.value}</Text>
+                                    <Text style={styles.statLabel}>{stat.label}</Text>
+                                </View>
+                            ))
+                        }
+                        {/* <View style={styles.statCard}>
                             <Text style={styles.statNumber}>{userStats.filesShared}</Text>
                             <Text style={styles.statLabel}>Files Shared</Text>
                         </View>
@@ -145,7 +175,7 @@ export default function ProfileScreen() {
                         <View style={styles.statCard}>
                             <Text style={styles.statNumber}>{userStats.storageUsed}</Text>
                             <Text style={styles.statLabel}>Storage Used</Text>
-                        </View>
+                        </View> */}
                     </View>
                 </Animated.View>
 
@@ -301,8 +331,8 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: '#F9FAFB',
         borderRadius: 16,
-        padding: 20,
         alignItems: 'center',
+        padding: 6,
     },
     statNumber: {
         fontFamily: 'Inter-Bold',
@@ -312,9 +342,10 @@ const styles = StyleSheet.create({
     },
     statLabel: {
         fontFamily: 'Inter-Regular',
-        fontSize: 12,
+        fontSize: 10,
         color: '#6B7280',
         textAlign: 'center',
+        
     },
     menuSection: {
         marginBottom: 32,
