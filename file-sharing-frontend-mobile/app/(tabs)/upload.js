@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Share, ActivityIndicator, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Upload, File, Settings, Lock, Clock, QrCode, Share2, X, UploadCloud, Shield, UploadIcon } from 'lucide-react-native';
+import { Upload, File, Settings, Lock, Clock, QrCode, Share2, X, UploadCloud, Shield, UploadIcon, Eye } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as DocumentPicker from 'expo-document-picker';
 import Animated, { FadeInUp, SlideInDown } from 'react-native-reanimated';
@@ -257,13 +257,12 @@ export default function UploadScreen() {
                             <Text style={styles.fileProgressText}>{file.progress || 0}%</Text>
                         </View>
                         <Text style={styles.fileStatusText}>
-                            {/* {file.status === 'complete' ? '✅ Complete' : file.status === 'uploading' ? '⬆️ Uploading...' : '🕓 Pending'} */}
-                            {file.status}
+                            {file?.status?.charAt(0).toUpperCase() + file?.status?.slice(1)}
                         </Text>
                             {file.status === 'complete' && (
                                 <TouchableOpacity onPress={moveToSharePage} style={styles.shareButton}>
-                                    <Share2 color="#8B5CF6" size={16} />
-                                    <Text style={styles.shareButtonText}>Share</Text>
+                                    <Eye color="#8B5CF6" size={16} />
+                                    <Text style={styles.shareButtonText}>View</Text>
                                 </TouchableOpacity>
                             )}
                         </View>
@@ -295,9 +294,19 @@ export default function UploadScreen() {
                         numberOfLines={3}
                     />
                 </View>
+                <View style={styles.messageSection}>
+                    <Text style={styles.messageLabel}>Add a Sending Email (optional)</Text>
+                    <TextInput
+                        style={styles.emailInput}
+                        keyboardType='email-address'
+                        placeholder="Add Email of the recipient..."
+                        value={sendingEmail}
+                        onChangeText={setSendingEmail}
+                    />
+                </View>
                 {/* Settings Panel Fixed at Bottom */}
                 <View style={styles.settingsPanel}>
-                    <View style={styles.settingRow}>
+                    <View style={{...styles.settingRow,flexDirection:'row',gap:10}}>
                         <View style={styles.settingInfo}>
                             <Shield color="#8B5CF6" size={20} />
                             <Text style={styles.settingLabel}>Password Encryption</Text>
@@ -318,7 +327,7 @@ export default function UploadScreen() {
                         }
                         
                     </View>
-                    <View style={styles.settingRow}>
+                    <View style={{...styles.settingRow,flexDirection:'row',gap:10}}>
                         <View style={styles.settingInfo}>
                             <Lock color="#8B5CF6" size={20} />
                             <Text style={styles.settingLabel}>Locked Time Encryption</Text>
@@ -670,6 +679,14 @@ const styles = StyleSheet.create({
         fontSize: 16,
         textAlignVertical: 'top',
         minHeight: 80,
+    },
+    emailInput: {
+        backgroundColor: '#F9FAFB',
+        borderRadius: 12,
+        padding: 16,
+        fontFamily: 'Inter-Regular',
+        fontSize: 16,
+        marginBottom: 12,
     },
     actionSection: {
         marginHorizontal: 13,
