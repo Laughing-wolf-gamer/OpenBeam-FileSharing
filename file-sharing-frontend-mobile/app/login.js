@@ -23,6 +23,13 @@ export default function LoginScreen() {
     useEffect(()=>{
         if(user) router.push('(tabs)');
     },[user])
+	const handleGoBack = () => {
+        try {
+            router.go(); // Try to go back
+        } catch {
+            router.replace('(tabs)'); // Fallback if nothing to go back to
+        }
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -30,7 +37,7 @@ export default function LoginScreen() {
         <Animated.View entering={FadeInUp.delay(200)} style={styles.header}>
             <TouchableOpacity 
             style={styles.backButton}
-            onPress={() => router.back()}
+            onPress={handleGoBack}
             >
             <ArrowLeft color="#1F2937" size={24} />
             </TouchableOpacity>

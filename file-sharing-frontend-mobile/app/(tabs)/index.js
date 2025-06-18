@@ -65,22 +65,22 @@ const HomeScreen = ()=> {
 
                 {/* Stats Section */}
                 <Animated.View entering={FadeInUp.delay(400)} style={styles.statsSection}>
-                <View style={styles.statsContainer}>
-                    <View style={styles.statItem}>
-                        <Text style={styles.statNumber}>1.2M+</Text>
-                        <Text style={styles.statLabel}>Files Shared Today</Text>
-                    </View>
-                    <View style={styles.statDivider} />
-                        <View style={styles.statItem}>
-                        <Text style={styles.statNumber}>50TB+</Text>
-                        <Text style={styles.statLabel}>Data Transferred</Text>
-                    </View>
-                    <View style={styles.statDivider} />
-                        <View style={styles.statItem}>
-                        <Text style={styles.statNumber}>99.9%</Text>
-                        <Text style={styles.statLabel}>Uptime</Text>
-                    </View>
-                </View>
+					<View style={styles.statsContainer}>
+						<View style={styles.statItem}>
+							<Text style={styles.statNumber}>1.2M+</Text>
+							<Text style={styles.statLabel}>Files Shared Today</Text>
+						</View>
+						<View style={styles.statDivider} />
+							<View style={styles.statItem}>
+							<Text style={styles.statNumber}>50TB+</Text>
+							<Text style={styles.statLabel}>Data Transferred</Text>
+						</View>
+						<View style={styles.statDivider} />
+							<View style={styles.statItem}>
+							<Text style={styles.statNumber}>99.9%</Text>
+							<Text style={styles.statLabel}>Uptime</Text>
+						</View>
+					</View>
                 </Animated.View>
 
                 {/* Features Section */}

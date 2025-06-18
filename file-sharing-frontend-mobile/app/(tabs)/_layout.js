@@ -1,7 +1,9 @@
 import { Stack, Tabs } from 'expo-router';
 import { View,StyleSheet } from 'react-native';
 import { Home, Upload, History, User, Zap } from 'lucide-react-native';
+import { useAuth } from '../../contexts/AuthContext';
 export default function TabLayout() {
+	const{user} = useAuth();
     return (
         <Tabs
             screenOptions={{
@@ -49,16 +51,15 @@ export default function TabLayout() {
                 }}
             
             />
-            <Tabs.Screen
-                name='profile'
-                options={{
-                    title: 'Profile',
-                    tabBarIcon: ({color, size})=>(
-                        <User color={color} size={size} strokeWidth={2} />
-                    )
-                }}
-            
-            />
+			<Tabs.Screen
+				name="profile"
+				options={{
+					title: 'Profile',
+					tabBarIcon: ({ color, size }) => (
+						<User color={color} size={size} strokeWidth={2} />
+					),
+				}}
+			/>
         </Tabs>
     );
 }

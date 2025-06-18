@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { User, Settings, Bell, Shield, Palette, HelpCircle, LogOut, ChevronRight, Crown, Zap, Users, FileUp, FolderOpen, Clock, Edit3, Cog } from 'lucide-react-native';
+import { Bell, Shield, Palette, HelpCircle, LogOut, ChevronRight, Crown, Zap, Users, FileUp, FolderOpen, Clock, Edit3, Cog } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import Animated, { FadeInUp } from 'react-native-reanimated';
@@ -15,7 +15,7 @@ export default function ProfileScreen() {
     const [notifications, setNotifications] = useState(true);
     const [autoExpiry, setAutoExpiry] = useState(false);
     const [darkMode, setDarkMode] = useState(false);
-    const {files,RecentUploads} = useSelector(state => state.upload);
+    const {files} = useSelector(state => state.upload);
     const dispatch = useDispatch();
     const userStats = useMemo(() => {
 		return [
@@ -100,7 +100,7 @@ export default function ProfileScreen() {
             'Are you sure you want to sign out?',
             [
                 { text: 'Cancel', style: 'cancel' },
-                { text: 'Sign Out', style: 'destructive', onPress: () => router.push('/login') },
+                { text: 'Sign Out', style: 'destructive', onPress: () => router.replace('/login') },
             ]
         );
     };
@@ -138,11 +138,11 @@ export default function ProfileScreen() {
                     >
                         <View style={styles.userInfo}>
                             <View style={styles.avatar}>
-                                <Text style={styles.avatarText}>{getInitials(user.name ||'')}</Text>
+                                <Text style={styles.avatarText}>{getInitials(user?.name ||'')}</Text>
                             </View>
                             <View style={styles.userDetails}>
-                                <Text style={styles.userName}>{user.name}</Text>
-                                <Text style={styles.userEmail}>{user.email}</Text>
+                                <Text style={styles.userName}>{user?.name}</Text>
+                                <Text style={styles.userEmail}>{user?.email}</Text>
                                 <View style={styles.planBadge}>
                                     <Zap color="#F59E0B" size={12} />
                                     <Text style={styles.planText}>Free Plan</Text>
@@ -164,18 +164,6 @@ export default function ProfileScreen() {
                                 </View>
                             ))
                         }
-                        {/* <View style={styles.statCard}>
-                            <Text style={styles.statNumber}>{userStats.filesShared}</Text>
-                            <Text style={styles.statLabel}>Files Shared</Text>
-                        </View>
-                        <View style={styles.statCard}>
-                            <Text style={styles.statNumber}>{userStats.totalDownloads}</Text>
-                            <Text style={styles.statLabel}>Downloads</Text>
-                        </View>
-                        <View style={styles.statCard}>
-                            <Text style={styles.statNumber}>{userStats.storageUsed}</Text>
-                            <Text style={styles.statLabel}>Storage Used</Text>
-                        </View> */}
                     </View>
                 </Animated.View>
 

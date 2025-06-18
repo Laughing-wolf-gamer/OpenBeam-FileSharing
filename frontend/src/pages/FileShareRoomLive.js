@@ -7,11 +7,8 @@ import { generateRandomRoomId, generateRoomRandId } from '../config';
 const FileShareRoomLive = () => {
     const { socket } = useSocket();
     const [roomId, setRoomId] = useState('');
-    const [joined, setJoined] = useState(false);
     const [users, setUsers] = useState([]);
-    const chunkSize = 64 * 1024;    
     const [receivedFiles, setReceivedFiles] = useState([]); // Track received files
-    const [uploadingFiles, setUploadingFiles] = useState([]);
     const incomingChunksMap = useRef(new Map());
     const incomingFilesMeta = useRef(new Map());
     const navigate = useNavigate();

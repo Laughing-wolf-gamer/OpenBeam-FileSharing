@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Settings, Easing } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Easing } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Search, Filter, File, Calendar, Download, Share2, Trash2, Eye, Settings2, RefreshCcw, DownloadIcon, Lock, Check, LockIcon } from 'lucide-react-native';
+import { Search, File, Download, Share2, Trash2, Eye, RefreshCcw, DownloadIcon, Check, LockIcon } from 'lucide-react-native';
 import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { formatDate, formatFileSize } from '../../config';
 import { useAuth } from '../../contexts/AuthContext';

@@ -17,6 +17,8 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import AboutPage from './pages/AboutPage';
 import FileShareRoomLive from './pages/FileShareRoomLive';
 import FileReceivingRoomLive from './pages/FileReceivingRoomLive';
+import { LiveSharePage } from './pages/LiveSharePage';
+import { LiveRoomPage } from './pages/LiveRoomPage';
 
 
 // Protected route component
@@ -72,16 +74,17 @@ function App() {
 						<SettingsPage />
 					</ProtectedRoute>
 				} />
-                <Route path="/file-share-room-live" element={
-                    <ProtectedRoute>
-                        <FileShareRoomLive />
-                    </ProtectedRoute>
-                } />
-                <Route path="/file-share-room-join/:id" element={
-                    <ProtectedRoute>
-                        <FileReceivingRoomLive />
-                    </ProtectedRoute>
-                } />
+                <Route path="/live-share" element={
+					<ProtectedRoute>
+						<LiveSharePage />
+					</ProtectedRoute>
+				} />
+				
+				<Route path="/live-room/:roomId" element={
+					<ProtectedRoute>
+						<LiveRoomPage />
+					</ProtectedRoute>
+				} />
                 
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactUs />} />

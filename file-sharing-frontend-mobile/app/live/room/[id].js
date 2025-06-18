@@ -6,17 +6,22 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
-import * as Sharing from 'expo-sharing'; // optional
+import * as Sharing from 'expo-sharing';
+import * as MediaLibrary from 'expo-media-library';
 import { Buffer } from 'buffer';
 import Animated, { FadeInUp, FadeInDown } from 'react-native-reanimated';
 import { useSocket } from '../../../contexts/SocketContext';
 import { useToast } from '../../../contexts/ToastContext';
 import { formatFileSize } from '../../../config';
-const { width } = Dimensions.get('window');
+import { useAuth } from '../../../contexts/AuthContext';
+
+
+// const { width } = Dimensions.get('window');
 
 const CHUNK_SIZE = 64 * 1024;
 
 export default function LiveRoomScreen() {
+	const {user} = useAuth();
     const { id, mode } = useLocalSearchParams();
     const { socket } = useSocket();
     const [message, setMessage] = useState('');
@@ -37,6 +42,7 @@ export default function LiveRoomScreen() {
                 console.log('Users in room:', data);
                 setUsers(data)
             });
+			
             socket.on('file-meta', ({ fileId, ...meta }) => {
                 if (!fileId || !meta?.name) return;
                 incomingFilesMeta.current.set(fileId, meta);
@@ -125,7 +131,6 @@ export default function LiveRoomScreen() {
         joinRoom();
     },[roomId,socket])
     const joinRoom = () => {
-        console.log("Joining room:", roomId);
         if (!roomId.trim()){
             toast('error', 'Failed', 'Invalid room ID');
             return;
@@ -134,7 +139,6 @@ export default function LiveRoomScreen() {
             toast('error', 'Failed', 'Socket not connected');
             return;
         }
-
         socket.emit('join-room', { roomId });
     };
     const handleLeaveRoom = () => {
@@ -153,8 +157,6 @@ export default function LiveRoomScreen() {
                 },
             ]
         );
-        // socket.emit('leave-room', { roomId });
-        
     };
 
     const handleShareFiles = async () => {
@@ -185,6 +187,7 @@ export default function LiveRoomScreen() {
                     socket.emit('file-meta', {
                         roomId,
                         fileId,
+						senderName:user?.name || 'Unknown',
                         name: file.name,
                         size: file.size,
                         uri: file.uri,
@@ -236,6 +239,14 @@ export default function LiveRoomScreen() {
 
     const handleDownloadFile = async (file) => {
         console.log("file To download:", file);
+		const { status } = await MediaLibrary.requestPermissionsAsync();
+		if (status !== 'granted') {
+			toast('warning', 'Permission Needed', 'Media library permission is required to save file.');
+			return;
+		}
+		// Save to media (optional)
+		const asset = await MediaLibrary.createAssetAsync(fileUri);
+		await MediaLibrary.createAlbumAsync("BeamDrop Downloads", asset, false);
         if (await Sharing.isAvailableAsync()) {
             await Sharing.shareAsync(file.uri);
         } else {

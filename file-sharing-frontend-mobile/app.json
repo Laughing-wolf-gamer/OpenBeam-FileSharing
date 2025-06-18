@@ -21,7 +21,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "package": "com.anonymous.filesharingfrontendmobile"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -31,12 +32,12 @@
       [
         "expo-notifications",
         {
-        "icon": "./assets/adaptive-icon.png",
-        "color": "#ffffff",
-        "androidMode": "default",
-        "androidCollapsedTitle": "Download Progress"
+          "icon": "./assets/adaptive-icon.png",
+          "color": "#ffffff",
+          "androidMode": "default",
+          "androidCollapsedTitle": "Download Progress"
         }
-    ]
+      ]
     ]
   }
 }

@@ -16,7 +16,13 @@ export default function SignupScreen() {
     const [showPassword, setShowPassword] = useState(false);
     const [displayName, setDisplayName] = useState('');
     const { register,user, isLoading:loading,error, message } = useAuth();
-
+	const handleGoBack = () => {
+        try {
+            router.go(); // Try to go back
+        } catch {
+            router.replace('(tabs)'); // Fallback if nothing to go back to
+        }
+    };
     const handleSignup = () => {
         if (!displayName || !email || !password || !confirmPassword) {
             Alert.alert('Error', 'Please fill in all fields');
@@ -54,7 +60,7 @@ export default function SignupScreen() {
             <Animated.View entering={FadeInUp.delay(200)} style={styles.header}>
                 <TouchableOpacity 
                     style={styles.backButton}
-                    onPress={() => router.back()}
+                    onPress={handleGoBack}
                 >
                     <ArrowLeft color="#1F2937" size={24} />
                 </TouchableOpacity>
