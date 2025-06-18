@@ -1,20 +1,20 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Dimensions, Platform } from 'react-native';
+import { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Dimensions, Platform, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Users, Send, Download, File, Copy, Share2, Wifi, WifiOff, Plus, X, Eye, Clock } from 'lucide-react-native';
+import { ArrowLeft, Users, Download, File, Copy, Share2, Wifi, WifiOff, Plus, Eye, Clock } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing'; // optional
 import { Buffer } from 'buffer';
-import Animated, { FadeInUp, FadeInDown, SlideInRight, SlideOutRight } from 'react-native-reanimated';
+import Animated, { FadeInUp, FadeInDown } from 'react-native-reanimated';
 import { useSocket } from '../../../contexts/SocketContext';
 import { useToast } from '../../../contexts/ToastContext';
 import { formatFileSize } from '../../../config';
 const { width } = Dimensions.get('window');
 
-const chunkSize = 64 * 1024;
+const CHUNK_SIZE = 64 * 1024;
 
 export default function LiveRoomScreen() {
     const { id, mode } = useLocalSearchParams();
@@ -196,7 +196,7 @@ export default function LiveRoomScreen() {
                     let offset = 0;
 
                     while (offset < file.size) {
-                        const length = Math.min(chunkSize, file.size - offset);
+                        const length = Math.min(CHUNK_SIZE, file.size - offset);
                         const chunk = await FileSystem.readAsStringAsync(fileUri, {
                             encoding: FileSystem.EncodingType.Base64,
                             position: offset,
@@ -210,7 +210,7 @@ export default function LiveRoomScreen() {
                             chunk: binaryChunk,
                         });
 
-                        offset += chunkSize;
+                        offset += CHUNK_SIZE;
 
                         // Update progress
                         const percent = Math.min((offset / file.size) * 100, 100);
@@ -285,101 +285,122 @@ export default function LiveRoomScreen() {
                     <Text style={styles.headerTitle}>Room {roomId}</Text>
                     <View style={styles.connectionStatus}>
                         {socket ? (
-                        <Wifi color="#10B981" size={16} />
+                            <Wifi color="#10B981" size={16} />
                         ) : (
-                        <WifiOff color="#EF4444" size={16} />
+                            <WifiOff color="#EF4444" size={16} />
                         )}
                         <Text style={[styles.connectionText, { color: socket ? '#10B981' : '#EF4444' }]}> 
-                        {socket ? 'Connected' : 'Disconnected'}
+                            {socket ? 'Connected' : 'Disconnected'}
                         </Text>
                     </View>
                 </View>
 
                 <TouchableOpacity style={styles.participantsButton} onPress={() => setShowParticipants(!showParticipants)}>
-                <Users color="#6B7280" size={24} />
-                <Text style={styles.participantCount}>{users?.length}</Text>
+                    <Users color="#6B7280" size={24} />
+                    <Text style={styles.participantCount}>{users?.length}</Text>
                 </TouchableOpacity>
             </Animated.View>
 
             {/* Room Info */}
             <Animated.View entering={FadeInUp.delay(400)} style={styles.roomInfo}>
                 <LinearGradient colors={['#F3F4F6', '#FFFFFF']} style={styles.roomInfoGradient}>
-                <View style={styles.roomInfoContent}>
-                    <Text style={styles.roomCodeLabel}>Room Code</Text>
-                    <View style={styles.roomCodeContainer}>
-                    <Text style={styles.roomCode}>{roomId}</Text>
-                    <TouchableOpacity onPress={handleCopyRoomCode} style={styles.copyButton}>
-                        <Copy color="#8B5CF6" size={16} />
-                    </TouchableOpacity>
+                    <View style={styles.roomInfoContent}>
+                        <Text style={styles.roomCodeLabel}>Room Code</Text>
+                        <View style={styles.roomCodeContainer}>
+                        <Text style={styles.roomCode}>{roomId}</Text>
+                        <TouchableOpacity onPress={handleCopyRoomCode} style={styles.copyButton}>
+                            <Copy color="#8B5CF6" size={16} />
+                        </TouchableOpacity>
+                        </View>
                     </View>
-                </View>
-                <TouchableOpacity style={styles.shareRoomButton}>
-                    <Share2 color="#8B5CF6" size={16} />
-                    <Text style={styles.shareRoomText}>Share Room</Text>
-                </TouchableOpacity>
+                    <TouchableOpacity style={styles.shareRoomButton}>
+                        <Share2 color="#8B5CF6" size={16} />
+                        <Text style={styles.shareRoomText}>Share Room</Text>
+                    </TouchableOpacity>
                 </LinearGradient>
             </Animated.View>
 
             {/* Files Section */}
             <View style={styles.filesSection}>
                 <Text style={styles.filesSectionTitle}>Uploading Files {uploadingFiles.length}</Text>
-                <ScrollView style={styles.filesList} showsVerticalScrollIndicator={false}>
-                {uploadingFiles.length === 0 ? (
-                    <Animated.View entering={FadeInUp.delay(600)} style={styles.emptyState}>
+                <FlatList
+                    data={uploadingFiles}
+                    keyExtractor={(item, index) => `${item.name}-${index}`}
+                    ListEmptyComponent={() => (
+                        <Animated.View entering={FadeInUp.delay(600)} style={styles.emptyState}>
                         <Text style={styles.emptyStateTitle}>No uploads in progress</Text>
                         <Text style={styles.emptyStateDescription}>Upload files to share with the room</Text>
-                    </Animated.View>
-                ) : (
-                    uploadingFiles.map((file, index) => (
-                        <Animated.View key={index} entering={FadeInUp.delay(600 + index * 100)} style={styles.fileItem}>
-                            <View style={styles.fileIcon}><File color="#8B5CF6" size={20} /></View>
+                        </Animated.View>
+                    )}
+                    renderItem={({ item, index }) => (
+                        <Animated.View
+                            entering={FadeInUp.delay(600 + index * 100)}
+                            style={styles.fileItem}
+                        >
+                            <View style={styles.fileIcon}>
+                                <File color="#8B5CF6" size={20} />
+                            </View>
                             <View style={styles.fileInfo}>
-                                <Text style={styles.fileName} numberOfLines={1}>{file.name}</Text>
+                                <Text style={styles.fileName} numberOfLines={1}>{item.name}</Text>
                                 <View style={styles.fileMetadata}>
-                                    <Text style={styles.fileSize}>{formatFileSize(file.size)}</Text>
+                                <Text style={styles.fileSize}>{formatFileSize(item.size)}</Text>
                                 </View>
                                 <View style={styles.progressBarContainer}>
-                                    <View style={[styles.progressBar, { width: `${file.progress}%` }]} />
+                                <View style={[styles.progressBar, { width: `${item.progress}%` }]} />
                                 </View>
                             </View>
                         </Animated.View>
-                    ))
-                )}
-                </ScrollView>
+                    )}
+                    showsVerticalScrollIndicator={false}
+                />
+
 
                 <Text style={[styles.filesSectionTitle, { marginTop: 16 }]}>Shared Files {receivedFiles.length}</Text>
-                <ScrollView style={styles.filesList} showsVerticalScrollIndicator={false}>
-                    {receivedFiles.length === 0 ? (
+                <FlatList
+                    data={receivedFiles}
+                    keyExtractor={(item, index) => `${item?.fileId || item?.name}-${index}`}
+                    contentContainerStyle={styles.filesList}
+                    ListEmptyComponent={() => (
                         <Animated.View entering={FadeInUp.delay(600)} style={styles.emptyState}>
                         <Text style={styles.emptyStateTitle}>No files shared yet</Text>
                         <Text style={styles.emptyStateDescription}>Share files to see them listed here</Text>
                         </Animated.View>
-                    ) : (
-                        receivedFiles.map((file, index) => (
-                        <Animated.View key={index} entering={FadeInUp.delay(600 + index * 100)} style={styles.fileItem}>
-                            <View style={styles.fileIcon}><File color="#8B5CF6" size={20} /></View>
+                    )}
+                    renderItem={({ item, index }) => (
+                        <Animated.View
+                            entering={FadeInUp.delay(600 + index * 100)}
+                            style={styles.fileItem}
+                        >
+                            <View style={styles.fileIcon}>
+                                <File color="#8B5CF6" size={20} />
+                            </View>
+
                             <View style={styles.fileInfo}>
-                            <Text style={styles.fileName} numberOfLines={1}>{file.name}</Text>
-                            <View style={styles.fileMetadata}>
-                                <Text style={styles.fileSender}>by {file?.senderName || 'unknown'}</Text>
+                                <Text style={styles.fileName} numberOfLines={1}>{item.name}</Text>
+                                <View style={styles.fileMetadata}>
+                                <Text style={styles.fileSender}>by {item?.senderName || 'unknown'}</Text>
                                 <Text style={styles.fileDot}>•</Text>
-                                <Text style={styles.fileSize}>{formatFileSize(file?.size)}</Text>
+                                <Text style={styles.fileSize}>{formatFileSize(item?.size)}</Text>
                                 <Text style={styles.fileDot}>•</Text>
-                                <Text style={styles.fileTime}>{file?.type}</Text>
+                                <Text style={styles.fileTime}>{item?.type}</Text>
+                                </View>
                             </View>
-                            </View>
+
                             <View style={styles.fileActions}>
-                            <TouchableOpacity style={styles.fileActionButton} onPress={() => handleDownloadFile(file)}>
+                                <TouchableOpacity
+                                style={styles.fileActionButton}
+                                onPress={() => handleDownloadFile(item)}
+                                >
                                 <Download color="#10B981" size={16} />
-                            </TouchableOpacity>
-                            <TouchableOpacity style={styles.fileActionButton}>
+                                </TouchableOpacity>
+                                <TouchableOpacity style={styles.fileActionButton}>
                                 <Eye color="#6B7280" size={16} />
-                            </TouchableOpacity>
+                                </TouchableOpacity>
                             </View>
                         </Animated.View>
-                        ))
                     )}
-                </ScrollView>
+                    showsVerticalScrollIndicator={false}
+                />
             </View>
 
             {/* Share Section */}
