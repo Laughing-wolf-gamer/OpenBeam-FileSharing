@@ -7,140 +7,140 @@ import { router } from 'expo-router';
 import Animated, { FadeInUp, FadeInDown, BounceIn } from 'react-native-reanimated';
 
 export default function SubscriptionFailedScreen() {
-  const handleRetry = () => {
-    router.back();
-  };
+    const handleRetry = () => {
+        router.back();
+    };
 
-  const handleGoBack = () => {
-    router.push('/(tabs)');
-  };
+    const handleGoBack = () => {
+        router.push('/(tabs)');
+    };
 
-  const handleContactSupport = () => {
-    // In a real app, this would open email client or support chat
-    console.log('Contact support');
-  };
+    const handleContactSupport = () => {
+        // In a real app, this would open email client or support chat
+        console.log('Contact support');
+    };
 
-  const commonIssues = [
-    {
-      icon: <CreditCard color="#EF4444" size={20} />,
-      title: 'Payment Method',
-      description: 'Check if your card details are correct and has sufficient funds',
-      action: 'Update Payment',
-    },
-    {
-      icon: <RefreshCw color="#F59E0B" size={20} />,
-      title: 'Network Issue',
-      description: 'Poor connection might have interrupted the payment process',
-      action: 'Try Again',
-    },
-    {
-      icon: <HelpCircle color="#8B5CF6" size={20} />,
-      title: 'Bank Declined',
-      description: 'Your bank might have declined the transaction for security',
-      action: 'Contact Bank',
-    },
-  ];
+    const commonIssues = [
+        {
+            icon: <CreditCard color="#EF4444" size={20} />,
+            title: 'Payment Method',
+            description: 'Check if your card details are correct and has sufficient funds',
+            action: 'Update Payment',
+        },
+        {
+            icon: <RefreshCw color="#F59E0B" size={20} />,
+            title: 'Network Issue',
+            description: 'Poor connection might have interrupted the payment process',
+            action: 'Try Again',
+        },
+        {
+            icon: <HelpCircle color="#8B5CF6" size={20} />,
+            title: 'Bank Declined',
+            description: 'Your bank might have declined the transaction for security',
+            action: 'Contact Bank',
+        },
+    ];
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        {/* Error Animation */}
-        <Animated.View entering={BounceIn.delay(300)} style={styles.errorIcon}>
-          <LinearGradient
-            colors={['#EF4444', '#DC2626']}
-            style={styles.errorGradient}
-          >
-            <XCircle color="#FFFFFF" size={64} />
-          </LinearGradient>
-        </Animated.View>
+    return (
+        <SafeAreaView style={styles.container}>
+            <View style={styles.content}>
+                {/* Error Animation */}
+                <Animated.View entering={BounceIn.delay(300)} style={styles.errorIcon}>
+                    <LinearGradient
+                        colors={['#EF4444', '#DC2626']}
+                        style={styles.errorGradient}
+                    >
+                        <XCircle color="#FFFFFF" size={64} />
+                    </LinearGradient>
+                </Animated.View>
 
-        {/* Error Message */}
-        <Animated.View entering={FadeInUp.delay(600)} style={styles.messageSection}>
-          <Text style={styles.errorTitle}>Payment Failed</Text>
-          <Text style={styles.errorSubtitle}>
-            We couldn't process your payment. Don't worry, no charges were made to your account.
-          </Text>
-        </Animated.View>
+                {/* Error Message */}
+                <Animated.View entering={FadeInUp.delay(600)} style={styles.messageSection}>
+                    <Text style={styles.errorTitle}>Payment Failed</Text>
+                    <Text style={styles.errorSubtitle}>
+                        We couldn't process your payment. Don't worry, no charges were made to your account.
+                    </Text>
+                </Animated.View>
 
-        {/* Common Issues */}
-        <Animated.View entering={FadeInUp.delay(800)} style={styles.issuesSection}>
-          <Text style={styles.issuesTitle}>Common Issues & Solutions</Text>
-          {commonIssues.map((issue, index) => (
-            <Animated.View 
-              key={index}
-              entering={FadeInUp.delay(1000 + index * 100)}
-              style={styles.issueItem}
-            >
-              <View style={styles.issueIcon}>
-                {issue.icon}
-              </View>
-              <View style={styles.issueContent}>
-                <Text style={styles.issueTitle}>{issue.title}</Text>
-                <Text style={styles.issueDescription}>{issue.description}</Text>
-              </View>
-              <TouchableOpacity style={styles.issueAction}>
-                <Text style={styles.issueActionText}>{issue.action}</Text>
-              </TouchableOpacity>
-            </Animated.View>
-          ))}
-        </Animated.View>
+                {/* Common Issues */}
+                <Animated.View entering={FadeInUp.delay(800)} style={styles.issuesSection}>
+                    <Text style={styles.issuesTitle}>Common Issues & Solutions</Text>
+                    {commonIssues.map((issue, index) => (
+                        <Animated.View 
+                        key={index}
+                        entering={FadeInUp.delay(1000 + index * 100)}
+                        style={styles.issueItem}
+                        >
+                        <View style={styles.issueIcon}>
+                            {issue.icon}
+                        </View>
+                        <View style={styles.issueContent}>
+                            <Text style={styles.issueTitle}>{issue.title}</Text>
+                            <Text style={styles.issueDescription}>{issue.description}</Text>
+                        </View>
+                        <TouchableOpacity style={styles.issueAction}>
+                            <Text style={styles.issueActionText}>{issue.action}</Text>
+                        </TouchableOpacity>
+                        </Animated.View>
+                    ))}
+                </Animated.View>
 
-        {/* Error Details */}
-        <Animated.View entering={FadeInUp.delay(1400)} style={styles.detailsSection}>
-          <View style={styles.detailsCard}>
-            <Text style={styles.detailsTitle}>Error Details</Text>
-            <View style={styles.detailsRow}>
-              <Text style={styles.detailsLabel}>Error Code:</Text>
-              <Text style={styles.detailsValue}>PAYMENT_DECLINED_001</Text>
+                {/* Error Details */}
+                <Animated.View entering={FadeInUp.delay(1400)} style={styles.detailsSection}>
+                    <View style={styles.detailsCard}>
+                        <Text style={styles.detailsTitle}>Error Details</Text>
+                        <View style={styles.detailsRow}>
+                            <Text style={styles.detailsLabel}>Error Code:</Text>
+                            <Text style={styles.detailsValue}>PAYMENT_DECLINED_001</Text>
+                        </View>
+                        <View style={styles.detailsRow}>
+                            <Text style={styles.detailsLabel}>Time:</Text>
+                            <Text style={styles.detailsValue}>
+                                {new Date().toLocaleString()}
+                            </Text>
+                        </View>
+                        <View style={styles.detailsRow}>
+                            <Text style={styles.detailsLabel}>Amount:</Text>
+                            <Text style={styles.detailsValue}>₹99.99</Text>
+                        </View>
+                    </View>
+                </Animated.View>
+
+                {/* Action Buttons */}
+                <Animated.View entering={FadeInDown.delay(1600)} style={styles.actionsSection}>
+                    <TouchableOpacity style={styles.primaryButton} onPress={handleRetry}>
+                        <LinearGradient
+                            colors={['#8B5CF6', '#7C3AED']}
+                            style={styles.primaryGradient}
+                        >
+                            <RefreshCw color="#FFFFFF" size={20} />
+                            <Text style={styles.primaryButtonText}>Try Again</Text>
+                        </LinearGradient>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity style={styles.secondaryButton} onPress={handleContactSupport}>
+                        <Mail color="#6B7280" size={20} />
+                        <Text style={styles.secondaryButtonText}>Contact Support</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity style={styles.tertiaryButton} onPress={handleGoBack}>
+                        <ArrowLeft color="#9CA3AF" size={16} />
+                        <Text style={styles.tertiaryButtonText}>Back to Home</Text>
+                    </TouchableOpacity>
+                </Animated.View>
+
+                {/* Footer */}
+                <Animated.View entering={FadeInUp.delay(1800)} style={styles.footer}>
+                    <Text style={styles.footerText}>
+                        Need help? Our support team is available 24/7
+                    </Text>
+                    <Text style={styles.footerSubtext}>
+                        support@beamdrop.com • +1 (555) 123-4567
+                    </Text>
+                </Animated.View>
             </View>
-            <View style={styles.detailsRow}>
-              <Text style={styles.detailsLabel}>Time:</Text>
-              <Text style={styles.detailsValue}>
-                {new Date().toLocaleString()}
-              </Text>
-            </View>
-            <View style={styles.detailsRow}>
-              <Text style={styles.detailsLabel}>Amount:</Text>
-              <Text style={styles.detailsValue}>$99.99</Text>
-            </View>
-          </View>
-        </Animated.View>
-
-        {/* Action Buttons */}
-        <Animated.View entering={FadeInDown.delay(1600)} style={styles.actionsSection}>
-          <TouchableOpacity style={styles.primaryButton} onPress={handleRetry}>
-            <LinearGradient
-              colors={['#8B5CF6', '#7C3AED']}
-              style={styles.primaryGradient}
-            >
-              <RefreshCw color="#FFFFFF" size={20} />
-              <Text style={styles.primaryButtonText}>Try Again</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.secondaryButton} onPress={handleContactSupport}>
-            <Mail color="#6B7280" size={20} />
-            <Text style={styles.secondaryButtonText}>Contact Support</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.tertiaryButton} onPress={handleGoBack}>
-            <ArrowLeft color="#9CA3AF" size={16} />
-            <Text style={styles.tertiaryButtonText}>Back to Home</Text>
-          </TouchableOpacity>
-        </Animated.View>
-
-        {/* Footer */}
-        <Animated.View entering={FadeInUp.delay(1800)} style={styles.footer}>
-          <Text style={styles.footerText}>
-            Need help? Our support team is available 24/7
-          </Text>
-          <Text style={styles.footerSubtext}>
-            support@beamdrop.com • +1 (555) 123-4567
-          </Text>
-        </Animated.View>
-      </View>
-    </SafeAreaView>
-  );
+        </SafeAreaView>
+    );
 }
 
 const styles = StyleSheet.create({

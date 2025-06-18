@@ -289,7 +289,7 @@ export const SharePage = () => {
                                     <Button 
                                         variant="outline" 
                                         fullWidth
-                                        onClick={() => navigate(`/d/${id}`)}
+                                        onClick={() => navigate(shareFile?.shareUrl)}
                                         leftIcon={<Download className="h-5 w-5" />}
                                     >
                                         View Download Page

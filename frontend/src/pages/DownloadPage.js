@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Download, Shield, Clock, File, Image, FileText, Video, Music } from 'lucide-react';
 import { incrementDownloadCount } from '../lib/fireStore';
@@ -27,15 +27,14 @@ export const DownloadPage = () => {
 	const {isLoading, downloadingFile,error,message } = useSelector(state => state.uploads);
 	const{createCheckToast} = useToast();
 	const dispatch = useDispatch();
-	const fetchDownloadingUrl = async () => {
+    const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
+    const encryptionKeyFromUrl = fragmentParams.get('key');
+	const fetchExpirationTime = async () => {
 		setShare(downloadingFile);
-
 		if (!downloadingFile) return;
-
 		if (!downloadingFile.encrypted) {
 			setIsUnlocked(true);
 		}
-
 		const now = new Date();
 		const expiry = new Date(downloadingFile.expiresAt);
 		const diffTime = Math.abs(expiry.getTime() - now.getTime());
@@ -56,14 +55,12 @@ export const DownloadPage = () => {
 	}
 	useEffect(()=>{
 		if(downloadingFile){
-			fetchDownloadingUrl();
+			fetchExpirationTime();
 		}
 	},[downloadingFile])
 	useEffect(() => {
-		if(id){
-			dispatch(tryDownloadFile(id));
-		}else{
-            navigate('/');
+        if(id){
+            dispatch(tryDownloadFile(id));
         }
 	}, [id]);
 	useEffect(() => {
@@ -142,123 +139,109 @@ export const DownloadPage = () => {
 		return () => clearInterval(interval);
 	}, [downloadingFile?.expiresAt]);
 
+    const decryptAES = async (encryptedData, base64Key) => {
+        const keyBuffer = Uint8Array.from(atob(base64Key), c => c.charCodeAt(0));
+        const cryptoKey = await crypto.subtle.importKey('raw', keyBuffer, { name: 'AES-GCM' }, false, ['decrypt']);
+
+        // Assume first 12 bytes are the IV
+        const iv = encryptedData.slice(0, 12);
+        const ciphertext = encryptedData.slice(12);
+
+        return await crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv: new Uint8Array(iv) },
+            cryptoKey,
+            ciphertext
+        );
+    };
+    const concatenateChunks = (chunks) => {
+        const totalLength = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
+        const combined = new Uint8Array(totalLength);
+        let offset = 0;
+        for (const chunk of chunks) {
+            combined.set(new Uint8Array(chunk), offset);
+            offset += chunk.byteLength;
+        }
+        return combined.buffer;
+    };
+
 
 
 	const unlockFiles = async () => {
-		if (!share || !share.encrypted) return;
-		await dispatch(tryDecryptFile({id,password}))
-		dispatch(tryDownloadFile(id));
+        if (!share || !share.encrypted) return;
+        await dispatch(tryDecryptFile({id,password}))
+        dispatch(tryDownloadFile(id));
+    };
+    const downloadFileInChunks = async () => {
+        if (!share || !share.fileUrl) {
+            createCheckToast('error', 'File or URL not found!');
+            return;
+        }
+        if (unlockTime && unlockCountdown !== 'Unlocked!') {
+            createCheckToast('error', 'File is Locked!');
+            return;
+        }
+
+        const CHUNK_SIZE = 2 * 1024 * 1024;
+        const totalSize = share.size;
+        const fileName = share.filename;
+
+        let receivedLength = 0;
+        const chunks = [];
+        const startTime = performance.now();
+
+        while (receivedLength < totalSize) {
+            const end = Math.min(receivedLength + CHUNK_SIZE - 1, totalSize - 1);
+            const response = await fetch(share.fileUrl, {
+                headers: { Range: `bytes=${receivedLength}-${end}` },
+            });
+
+            if (!response.ok) {
+                console.error('Chunk download failed:', response.statusText);
+                return;
+            }
+
+            const chunk = await response.arrayBuffer();
+            chunks.push(chunk);
+            receivedLength += chunk.byteLength;
+
+            const elapsedTime = (performance.now() - startTime) / 1000;
+            const speed = receivedLength / elapsedTime;
+            const remainingBytes = totalSize - receivedLength;
+            const estimatedSeconds = remainingBytes / speed;
+
+            setDownloadProgress(Math.round((receivedLength / totalSize) * 100));
+            setEstimatedTime(formatElapsedTime(estimatedSeconds));
+        }
+
+        const fullEncryptedBuffer = concatenateChunks(chunks);
+
+        let finalBlob;
+        if (share.encrypted && encryptionKeyFromUrl) {
+            try {
+                const decryptedBuffer = await decryptAES(fullEncryptedBuffer, encryptionKeyFromUrl);
+                finalBlob = new Blob([decryptedBuffer], { type: 'application/octet-stream' });
+            } catch (err) {
+                createCheckToast('error', 'Decryption failed: Invalid key or corrupted data');
+                return;
+            }
+        } else {
+            finalBlob = new Blob([fullEncryptedBuffer], { type: 'application/octet-stream' });
+        }
+
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(finalBlob);
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        incrementDownloadCount(share._id);
+        setTimeout(() => {
+            setDownloadProgress(0);
+            setEstimatedTime(null);
+        }, 1000);
 	};
-	const downloadFileInChunks = async () => {
-		if (!share){
-			createCheckToast('error','File is not found!');
-			return;
-		}
-		if(!share.fileUrl){
-			createCheckToast('error','File is Url Not found!');
-			return;
-		}
-		if(unlockTime && unlockCountdown !== 'Unlocked!'){
-			createCheckToast('error','File is Locked!');
-			return;
-		}
-
-		const CHUNK_SIZE = 1024 * 1024 * 2; // 2MB
-		const totalSize = share.size;
-		const fileName = share.filename;
-
-		let receivedLength = 0;
-		const chunks = [];
-		const startTime = performance.now();
-
-		while (receivedLength < totalSize) {
-			const end = Math.min(receivedLength + CHUNK_SIZE - 1, totalSize - 1);
-			const response = await fetch(share.fileUrl, {
-				headers: {
-					Range: `bytes=${receivedLength}-${end}`,
-				},
-			});
-
-			if (!response.ok) {
-				console.error('Failed chunk download:', response.statusText);
-				return;
-			}
-
-			const chunk = await response.arrayBuffer();
-			chunks.push(chunk);
-			receivedLength += chunk.byteLength;
-
-			// Calculate time & speed
-			const elapsedTime = (performance.now() - startTime) / 1000; // seconds
-			const speed = receivedLength / elapsedTime; // bytes/second
-			const remainingBytes = totalSize - receivedLength;
-			const estimatedSeconds = remainingBytes / speed;
-
-			setDownloadProgress(Math.round((receivedLength / totalSize) * 100));
-
-			setEstimatedTime(formatElapsedTime(estimatedSeconds));
-		}
-
-		// Wait briefly to allow final progress update to render
-		setTimeout(() => {
-			const blob = new Blob(chunks, { type: 'application/octet-stream' });
-			const link = document.createElement('a');
-			link.href = URL.createObjectURL(blob);
-			link.download = fileName;
-			document.body.appendChild(link);
-			link.click();
-			document.body.removeChild(link);
-
-			incrementDownloadCount(share._id);
-
-			// Reset after delay
-			setTimeout(() => {
-				setDownloadProgress(0);
-				setEstimatedTime(null);
-			}, 1000);
-		}, 300);
-	};
-	/* const handlePreview = (fileIndex) => {
-		if (!share || !isUnlocked) return;
-
-		const file = share.files[fileIndex];
-		let fileData = file.data;
-
-		if (file.encrypted && file.password) {
-			try {
-				fileData = decryptFile(fileData, file.password);
-			} catch (error) {
-				console.error('Failed to decrypt file for preview:', error);
-				return;
-			}
-		}
-
-		// setSelectedFileIndex(fileIndex);
-		// setPreviewUrl(fileData);
-	};
-
-	const closePreview = () => {
-		// setSelectedFileIndex(null);
-		// setPreviewUrl(null);
-	}; */
-
-	/* const getFileIcon = (type) => {
-		if (type.startsWith('image/')) return <Image className="h-5 w-5" />;
-		if (type.startsWith('video/')) return <Video className="h-5 w-5" />;
-		if (type.startsWith('audio/')) return <Music className="h-5 w-5" />;
-		if (type === 'application/pdf') return <FileText className="h-5 w-5" />;
-		return <File className="h-5 w-5" />;
-	};
-
-	const canPreview = (type) => {
-		return (
-			type.startsWith('image/') ||
-			type.startsWith('video/') ||
-			type.startsWith('audio/') ||
-			type === 'application/pdf'
-		);
-	}; */
-
+	
 	// Updated design with cleaner components and spacing
 	return (
 		<div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 min-h-screen flex items-center justify-center px-4">

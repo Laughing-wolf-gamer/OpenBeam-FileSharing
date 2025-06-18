@@ -79,7 +79,6 @@ export const MyFilesPage = () => {
 		return FileIcon;
 	};
 
-
 	const removeFile = async (fileId) => {
 		await dispatch(deleteUploads(fileId));
 		dispatch(fetchAllUploads());
@@ -88,13 +87,13 @@ export const MyFilesPage = () => {
         dispatch(tryDownloadFile(id))
 	}
     console.log("Downloading File: ",downloadingFile);
-    useEffect(()=>{
+    /* useEffect(()=>{
         if(downloadingFile){
             downloadFileInChunks(downloadingFile);
         }
-    },[downloadingFile])
+    },[downloadingFile]) */
 
-	const downloadFileInChunks = async (share) => {
+	/* const downloadFileInChunks = async (share) => {
 		if(share === null) return;
 		// const share = await fetchDownloadingUrlData(id)
 		if (!share || !share.fileUrl) return;
@@ -154,7 +153,7 @@ export const MyFilesPage = () => {
                 dispatch(clearDownloadingFile())
 			}, 1000);
 		}, 300);
-	};
+	}; */
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
@@ -222,8 +221,8 @@ export const MyFilesPage = () => {
                                 OnDelete={removeFile}
                                 getFileIcon={getFileIcon}
                                 selectedFiles={selectedFiles}
-                                setDownloadingId={setDownloadingId}
-                                downloadFileInChunks={()=> fetchDownloadingUrlData(file?.fileId)}
+                                // setDownloadingId={setDownloadingId}
+                                // downloadFileInChunks={()=> fetchDownloadingUrlData(file?.fileId)}
                             
                             />
                         ))}
@@ -239,9 +238,8 @@ export const MyFilesPage = () => {
                                     onShare={(url) => navigate(url)}
                                     OnDelete={removeFile}
                                     getFileIcon={getFileIcon}
-                                    setDownloadingId={setDownloadingId}
+                                    // setDownloadingId={setDownloadingId}
                                     selectedFiles={selectedFiles}
-                                    downloadFileInChunks={downloadFileInChunks}
                                 />
 							))}
 						</div>
@@ -255,7 +253,7 @@ export const MyFilesPage = () => {
 const GridFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,downloadProgress,downloadingId,setDownloadingId,downloadFileInChunks})=>{
     const [isUnlocked, setIsUnlocked] = useState(false);
     const [expirationText, setExpirationText] = useState('');
-	const [estimatedTime, setEstimatedTime] = useState(null);
+	// const [estimatedTime, setEstimatedTime] = useState(null);
     const [unlockTime, setUnlockTime] = useState(null);
     const [unlockCountdown, setUnlockCountdown] = useState('');
     useEffect(() => {
@@ -378,9 +376,8 @@ const GridFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,dow
                         <Popover>
                             <Button
                                 disabled={downloadProgress > 0}
-                                onClick={() => {
-                                    setDownloadingId(file?.fileId);
-                                    downloadFileInChunks(file?.fileId);
+                                onClick={()=> {
+                                    window.location.href = file?.shareUrl
                                 }}
                                 variant="ghost"
                                 size="sm"
@@ -543,13 +540,13 @@ const RowFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,down
             {/* Actions */}
             <div className="flex flex-wrap sm:flex-nowrap gap-2 mt-2 sm:mt-0">
                 <Button
-                    disabled={downloadProgress > 0}
-                    onClick={() => (setDownloadingId(file?.fileId), downloadFileInChunks(file?.fileId))}
+                    // disabled={downloadProgress > 0}
+                    onClick={() => window.location.href = file?.shareUrl}
                     variant="ghost"
                     size="sm"
                     leftIcon={<Download className="h-4 w-4" />}
                 >
-                    {downloadProgress > 0 ? <ProgressBar value={downloadProgress} /> : <span>Download</span>}
+                    Download
                 </Button>
                 <Button
                     onClick={() => onShare(`/share/${file?.fileId}`)}

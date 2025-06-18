@@ -107,7 +107,7 @@ export const UploadPage = () => {
                 unlockTime: isLocked ? unlockTime : null,
 			};
 			
-			const fileUrl = await uploadFile(shareDetails);
+			const {fileUrl,downloadUrl} = await uploadFile(shareDetails);
 			console.log("file Uploaded URL: ",fileUrl);
 			if(fileUrl){
 				// Redirect to share page

@@ -345,7 +345,6 @@ const styles = StyleSheet.create({
         fontSize: 10,
         color: '#6B7280',
         textAlign: 'center',
-        
     },
     menuSection: {
         marginBottom: 32,
