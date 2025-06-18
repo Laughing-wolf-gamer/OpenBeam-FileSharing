@@ -56,7 +56,8 @@ export const headerConfig = async ()=>{
     }
     return headers;
 }
-
+export const generateRoomRandId = () => Math.random().toString(36).substring(2, 8).toUpperCase();
+export const generateRandomRoomId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 export const fileExpires = [
 	{
 		label: "1 min",
@@ -134,4 +135,5 @@ export const generateId = () => {
 export const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunk size
 export const MAX_RETRIES = 3;
 export const BASE_URL = 'http://192.168.0.113:5000/api'
+export const SOCKET_URL = 'http://192.168.0.113:4000'
 export const inProduction = false;

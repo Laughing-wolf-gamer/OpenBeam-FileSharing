@@ -1,6 +1,7 @@
 // context/SocketContext.jsx
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
+import { SOCKET_URL } from '../config';
 
 const SocketContext = createContext(null);
 
@@ -8,7 +9,7 @@ export const SocketProvider = ({ children }) => {
     const [socket, setSocket] = useState(null);
 
     useEffect(() => {
-        const newSocket = io('http://localhost:4000', {
+        const newSocket = io(SOCKET_URL, {
             transports: ['websocket'],
             withCredentials: true,
         });

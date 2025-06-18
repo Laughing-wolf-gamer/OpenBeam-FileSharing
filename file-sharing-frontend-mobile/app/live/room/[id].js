@@ -1,208 +1,256 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Dimensions, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Users, Send, Download, File, Copy, Share2, Wifi, WifiOff, Plus, X, Eye, Clock } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing'; // optional
+import { Buffer } from 'buffer';
 import Animated, { FadeInUp, FadeInDown, SlideInRight, SlideOutRight } from 'react-native-reanimated';
-// import { io, Socket } from 'socket.io-client';
-
+import { useSocket } from '../../../contexts/SocketContext';
+import { useToast } from '../../../contexts/ToastContext';
+import { formatFileSize } from '../../../config';
 const { width } = Dimensions.get('window');
 
+const chunkSize = 64 * 1024;
 
 export default function LiveRoomScreen() {
-    const { id, mode, name } = useLocalSearchParams();
-    const [socket, setSocket] = useState(null);
-    const [isConnected, setIsConnected] = useState(false);
-    const [roomData, setRoomData] = useState(null);
-    const [currentUser, setCurrentUser] = useState(null);
+    const { id, mode } = useLocalSearchParams();
+    const { socket } = useSocket();
     const [message, setMessage] = useState('');
     const [isUploading, setIsUploading] = useState(false);
-    const [showParticipants, setShowParticipants] = useState(false);
-    const socketRef = useRef(null);
-
-    const roomId = Array.isArray(id) ? id[0] : id;
+    const [showParticipants, setShowParticipants] = useState(false)
+    const [roomId,setRoomId] = useState('');
+    const {toast} = useToast();
     const isHost = mode === 'host';
-    const userName = Array.isArray(name) ? name[0] : name || 'Anonymous';
 
+    const [users, setUsers] = useState([]);
+    const [receivedFiles, setReceivedFiles] = useState([]); // Track received files
+    const [uploadingFiles, setUploadingFiles] = useState([]);
+    const incomingChunksMap = useRef(new Map());
+    const incomingFilesMeta = useRef(new Map());
     useEffect(() => {
-        // Initialize Socket.IO connection
-        const newSocket = io('ws://localhost:3001', {
-            transports: ['websocket'],
-            timeout: 5000,
-        });
+        if (socket && roomId) {
+            socket.on('room-users', (data)=>{
+                console.log('Users in room:', data);
+                setUsers(data)
+            });
+            socket.on('file-meta', ({ fileId, ...meta }) => {
+                if (!fileId || !meta?.name) return;
+                incomingFilesMeta.current.set(fileId, meta);
+                incomingChunksMap.current.set(fileId, []);
+            });
 
-        socketRef.current = newSocket;
-        setSocket(newSocket);
+            socket.on('file-chunk', ({ fileId, chunk }) => {
+                const chunks = incomingChunksMap.current.get(fileId);
+                if (chunks) {
+                    chunks.push(new Uint8Array(chunk));
+                }
+            });
 
-        // Connection events
-        newSocket.on('connect', () => {
-        setIsConnected(true);
-        
-        // Join room
-        if (isHost) {
-            newSocket.emit('create-room', { roomId, userName });
-        } else {
-            newSocket.emit('join-room', { roomId, userName });
+            socket.on('file-end', async ({ fileId }) => {
+                const meta = incomingFilesMeta.current.get(fileId);
+                const chunks = incomingChunksMap.current.get(fileId);
+
+                if (!meta || !chunks) return;
+
+                const totalBytes = chunks.reduce((sum, c) => sum + c.byteLength, 0);
+                if (totalBytes !== meta.size) {
+                    console.warn(`Mismatch: Expected ${meta.size}, received ${totalBytes}`);
+                }
+
+                // Merge chunks
+                const blobData = new Uint8Array(totalBytes);
+                let offset = 0;
+                for (const chunk of chunks) {
+                    blobData.set(chunk, offset);
+                    offset += chunk.byteLength;
+                }
+
+                // Save to local filesystem (only on mobile)
+                let fileUri = '';
+                if (Platform.OS !== 'web') {
+                    const filePath = FileSystem.documentDirectory + meta.name;
+                    await FileSystem.writeAsStringAsync(filePath, Buffer.from(blobData).toString('base64'), {
+                        encoding: FileSystem.EncodingType.Base64,
+                    });
+                    fileUri = filePath;
+                }
+
+                setReceivedFiles(prev => [
+                    ...prev,
+                    {
+                        name: meta.name,
+                        type: meta.type,
+                        size: meta.size,
+                        uri: fileUri || '', // used in download
+                        senderName: meta.senderName || 'Unknown',
+                    }
+                ]);
+
+                incomingFilesMeta.current.delete(fileId);
+                incomingChunksMap.current.delete(fileId);
+            });
+
+            socket.on('leave-room', () => {
+                setUsers([]);
+                setReceivedFiles([]);
+                handleGoBack();
+            });
+
+            return () => {
+                socket.off('room-users');
+                socket.off('file-meta');
+                socket.off('file-chunk');
+                socket.off('file-end');
+            };
         }
-        });
+    }, [socket,roomId,id]);
+    const handleGoBack = () => {
+        try {
+            router.go(); // Try to go back
+        } catch {
+            router.replace('(tabs)'); // Fallback if nothing to go back to
+        }
+    };
+    useEffect(()=>{
+        if(id && socket){
+            const ro = Array.isArray(id) ? id[0] : id;
+            setRoomId(ro)
+        }
+    },[id,socket])
+    useEffect(()=>{
+        joinRoom();
+    },[roomId,socket])
+    const joinRoom = () => {
+        console.log("Joining room:", roomId);
+        if (!roomId.trim()){
+            toast('error', 'Failed', 'Invalid room ID');
+            return;
+        }
+        if(!socket) {
+            toast('error', 'Failed', 'Socket not connected');
+            return;
+        }
 
-        newSocket.on('disconnect', () => {
-        setIsConnected(false);
-        });
-
-        newSocket.on('connect_error', (error) => {
-            console.error('Connection error:', error);
-            setIsConnected(false);
-            Alert.alert('Connection Error', 'Unable to connect to the server. Please try again.');
-        });
-
-        // Room events
-        newSocket.on('room-created', (data) => {
-        setRoomData(data);
-        const user = data.participants.find(p => p.name === userName);
-        setCurrentUser(user || null);
-        });
-
-        newSocket.on('room-joined', (data) => {
-        setRoomData(data);
-        const user = data.participants.find(p => p.name === userName);
-        setCurrentUser(user || null);
-        });
-
-        newSocket.on('room-updated', (data) => {
-        setRoomData(data);
-        });
-
-        newSocket.on('participant-joined', (participant) => {
-        setRoomData(prev => prev ? {
-            ...prev,
-            participants: [...prev.participants, participant]
-        } : null);
-        });
-
-        newSocket.on('participant-left', (participantId) => {
-        setRoomData(prev => prev ? {
-            ...prev,
-            participants: prev.participants.filter(p => p.id !== participantId)
-        } : null);
-        });
-
-        newSocket.on('file-shared', (file) => {
-        setRoomData(prev => prev ? {
-            ...prev,
-            files: [...prev.files, file]
-        } : null);
-        });
-
-        newSocket.on('room-not-found', () => {
-        Alert.alert('Room Not Found', 'The room you\'re trying to join doesn\'t exist.');
-        router.back();
-        });
-
-        newSocket.on('room-full', () => {
-        Alert.alert('Room Full', 'This room has reached its maximum capacity.');
-        router.back();
-        });
-
-        return () => {
-            newSocket.disconnect();
-        };
-    }, [roomId, isHost, userName]);
-
+        socket.emit('join-room', { roomId });
+    };
     const handleLeaveRoom = () => {
+        if(!socket) return;
         Alert.alert(
             'Leave Room',
             'Are you sure you want to leave this room?',
             [
                 { text: 'Cancel', style: 'cancel' },
                 { 
-                text: 'Leave', 
-                style: 'destructive',
-                onPress: () => {
-                    socket?.emit('leave-room', { roomId });
-                    router.back();
-                }
+                    text: 'Leave', 
+                    style: 'destructive',
+                    onPress: () => {
+                        socket?.emit('leave-room', { roomId });
+                    }
                 },
             ]
         );
+        // socket.emit('leave-room', { roomId });
+        
     };
 
     const handleShareFiles = async () => {
         try {
-        setIsUploading(true);
-        const result = await DocumentPicker.getDocumentAsync({
-            multiple: true,
-            copyToCacheDirectory: true,
-        });
-
-        if (!result.canceled && currentUser) {
-            for (const asset of result.assets) {
-            const fileData = {
-                id: Math.random().toString(36).substring(2, 15),
-                name: asset.name,
-                size: asset.size || 0,
-                type: asset.mimeType || 'unknown',
-                senderId: currentUser.id,
-                senderName: currentUser.name,
-                timestamp: new Date().toISOString(),
-                isUploading: true,
-            };
-
-            // Emit file to room
-            socket?.emit('share-file', {
-                roomId,
-                file: fileData,
-                message: message.trim() || undefined,
-            });
+            if(!socket){
+                toast('error', 'Failed', 'Socket not connected');
+                return;
             }
-            
-            setMessage('');
-        }
-        } catch (error) {
-        Alert.alert('Error', 'Failed to share files');
+            setIsUploading(true);
+
+            const result = await DocumentPicker.getDocumentAsync({
+                multiple: true,
+                copyToCacheDirectory: true,
+            });
+
+            if (!result.canceled) {
+                for (const asset of result.assets) {
+                    const file = asset;
+                    const fileId = `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+                    // Track progress
+                    setUploadingFiles(prev => [
+                        ...prev,
+                        { name: file.name, size: file.size, progress: 0 }
+                    ]);
+
+                    // Send file meta
+                    socket.emit('file-meta', {
+                        roomId,
+                        fileId,
+                        name: file.name,
+                        size: file.size,
+                        uri: file.uri,
+                        type: file.mimeType || 'application/octet-stream',
+                    });
+
+                    // Read file in chunks from file.uri
+                    const fileUri = file.uri;
+                    let offset = 0;
+
+                    while (offset < file.size) {
+                        const length = Math.min(chunkSize, file.size - offset);
+                        const chunk = await FileSystem.readAsStringAsync(fileUri, {
+                            encoding: FileSystem.EncodingType.Base64,
+                            position: offset,
+                            length,
+                        });
+
+                        const binaryChunk = Buffer.from(chunk, 'base64'); // Convert base64 to Uint8Array
+                        socket.emit('file-chunk', {
+                            roomId,
+                            fileId,
+                            chunk: binaryChunk,
+                        });
+
+                        offset += chunkSize;
+
+                        // Update progress
+                        const percent = Math.min((offset / file.size) * 100, 100);
+                        setUploadingFiles(prev =>
+                            prev.map(f => f.name === file.name ? { ...f, progress: percent } : f)
+                        );
+                    }
+
+                    socket.emit('file-end', { roomId, fileId });
+
+                    setUploadingFiles(prev => prev.filter(f => f.name !== file.name));
+                }
+
+                setMessage('');
+            }
+        } catch (err) {
+            console.error('File upload error:', err);
+            Alert.alert('Error', 'Failed to share files');
         } finally {
-        setIsUploading(false);
+            setIsUploading(false);
         }
     };
 
-    const handleDownloadFile = (file) => {
-        Alert.alert(
-        'Download File',
-        `Download ${file.name}?`,
-        [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Download', onPress: () => {
-            // In a real app, this would trigger the actual download
-            Alert.alert('Download Started', `${file.name} is being downloaded.`);
-            }},
-        ]
-        );
+    const handleDownloadFile = async (file) => {
+        console.log("file To download:", file);
+        if (await Sharing.isAvailableAsync()) {
+            await Sharing.shareAsync(file.uri);
+        } else {
+            Alert.alert('Download Complete', `File saved to: ${file.uri}`);
+        }
     };
+
 
     const handleCopyRoomCode = () => {
         // In a real app, this would copy to clipboard
         Alert.alert('Room Code Copied', `Room code ${roomId} copied to clipboard`);
     };
 
-    const formatFileSize = (bytes) => {
-        if (bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    };
-
-    const formatTime = (timestamp) => {
-        const date = new Date(timestamp);
-        return date.toLocaleTimeString('en-US', { 
-            hour: '2-digit', 
-            minute: '2-digit' 
-        });
-    };
-
-    if (!roomData) {
+    console.log('receivedFiles: ', receivedFiles,'uploadingFiles: ',uploadingFiles);
+    if (!roomId) {
         return (
             <SafeAreaView style={styles.container}>
                 <View style={styles.loadingContainer}>
@@ -217,7 +265,7 @@ export default function LiveRoomScreen() {
                             {isHost ? 'Creating Room...' : 'Joining Room...'}
                         </Text>
                         <Text style={styles.loadingSubtitle}>
-                            {isConnected ? 'Setting up your live sharing session' : 'Connecting to server...'}
+                            {socket ? 'Setting up your live sharing session' : 'Connecting to server...'}
                         </Text>
                     </Animated.View>
                 </View>
@@ -230,41 +278,32 @@ export default function LiveRoomScreen() {
             {/* Header */}
             <Animated.View entering={FadeInUp.delay(200)} style={styles.header}>
                 <TouchableOpacity style={styles.backButton} onPress={handleLeaveRoom}>
-                <ArrowLeft color="#1F2937" size={24} />
+                    <ArrowLeft color="#1F2937" size={24} />
                 </TouchableOpacity>
-                
+
                 <View style={styles.headerCenter}>
-                <Text style={styles.headerTitle}>Room {roomId}</Text>
-                <View style={styles.connectionStatus}>
-                    {isConnected ? (
-                    <Wifi color="#10B981" size={16} />
-                    ) : (
-                    <WifiOff color="#EF4444" size={16} />
-                    )}
-                    <Text style={[
-                    styles.connectionText,
-                    { color: isConnected ? '#10B981' : '#EF4444' }
-                    ]}>
-                    {isConnected ? 'Connected' : 'Disconnected'}
-                    </Text>
-                </View>
+                    <Text style={styles.headerTitle}>Room {roomId}</Text>
+                    <View style={styles.connectionStatus}>
+                        {socket ? (
+                        <Wifi color="#10B981" size={16} />
+                        ) : (
+                        <WifiOff color="#EF4444" size={16} />
+                        )}
+                        <Text style={[styles.connectionText, { color: socket ? '#10B981' : '#EF4444' }]}> 
+                        {socket ? 'Connected' : 'Disconnected'}
+                        </Text>
+                    </View>
                 </View>
 
-                <TouchableOpacity 
-                style={styles.participantsButton}
-                onPress={() => setShowParticipants(!showParticipants)}
-                >
+                <TouchableOpacity style={styles.participantsButton} onPress={() => setShowParticipants(!showParticipants)}>
                 <Users color="#6B7280" size={24} />
-                <Text style={styles.participantCount}>{roomData.participants.length}</Text>
+                <Text style={styles.participantCount}>{users?.length}</Text>
                 </TouchableOpacity>
             </Animated.View>
 
             {/* Room Info */}
             <Animated.View entering={FadeInUp.delay(400)} style={styles.roomInfo}>
-                <LinearGradient
-                colors={['#F3F4F6', '#FFFFFF']}
-                style={styles.roomInfoGradient}
-                >
+                <LinearGradient colors={['#F3F4F6', '#FFFFFF']} style={styles.roomInfoGradient}>
                 <View style={styles.roomInfoContent}>
                     <Text style={styles.roomCodeLabel}>Room Code</Text>
                     <View style={styles.roomCodeContainer}>
@@ -281,82 +320,65 @@ export default function LiveRoomScreen() {
                 </LinearGradient>
             </Animated.View>
 
-            {/* Participants Panel */}
-            {showParticipants && (
-                <Animated.View 
-                entering={SlideInRight} 
-                exiting={SlideOutRight}
-                style={styles.participantsPanel}
-                >
-                <Text style={styles.participantsPanelTitle}>Participants</Text>
-                {roomData.participants.map((participant, index) => (
-                    <View key={participant.id} style={styles.participantItem}>
-                    <View style={[
-                        styles.participantStatus,
-                        { backgroundColor: participant.isOnline ? '#10B981' : '#EF4444' }
-                    ]} />
-                    <Text style={styles.participantName}>{participant.name}</Text>
-                    {participant.isHost && (
-                        <View style={styles.hostBadge}>
-                        <Text style={styles.hostBadgeText}>Host</Text>
-                        </View>
-                    )}
-                    </View>
-                ))}
-                </Animated.View>
-            )}
-
             {/* Files Section */}
             <View style={styles.filesSection}>
-                <Text style={styles.filesSectionTitle}>
-                Shared Files ({roomData.files.length})
-                </Text>
-                
+                <Text style={styles.filesSectionTitle}>Uploading Files {uploadingFiles.length}</Text>
                 <ScrollView style={styles.filesList} showsVerticalScrollIndicator={false}>
-                {roomData.files.length === 0 ? (
+                {uploadingFiles.length === 0 ? (
                     <Animated.View entering={FadeInUp.delay(600)} style={styles.emptyState}>
-                    <File color="#D1D5DB" size={48} />
-                    <Text style={styles.emptyStateTitle}>No files shared yet</Text>
-                    <Text style={styles.emptyStateDescription}>
-                        Share files with the room to get started
-                    </Text>
+                        <Text style={styles.emptyStateTitle}>No uploads in progress</Text>
+                        <Text style={styles.emptyStateDescription}>Upload files to share with the room</Text>
                     </Animated.View>
                 ) : (
-                    roomData.files.map((file, index) => (
-                    <Animated.View 
-                        key={file.id}
-                        entering={FadeInUp.delay(600 + index * 100)}
-                        style={styles.fileItem}
-                    >
-                        <View style={styles.fileIcon}>
-                        <File color="#8B5CF6" size={20} />
-                        </View>
-                        
-                        <View style={styles.fileInfo}>
-                        <Text style={styles.fileName} numberOfLines={1}>{file.name}</Text>
-                        <View style={styles.fileMetadata}>
-                            <Text style={styles.fileSender}>by {file.senderName}</Text>
-                            <Text style={styles.fileDot}>•</Text>
-                            <Text style={styles.fileSize}>{formatFileSize(file.size)}</Text>
-                            <Text style={styles.fileDot}>•</Text>
-                            <Text style={styles.fileTime}>{formatTime(file.timestamp)}</Text>
-                        </View>
-                        </View>
-
-                        <View style={styles.fileActions}>
-                        <TouchableOpacity 
-                            style={styles.fileActionButton}
-                            onPress={() => handleDownloadFile(file)}
-                        >
-                            <Download color="#10B981" size={16} />
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.fileActionButton}>
-                            <Eye color="#6B7280" size={16} />
-                        </TouchableOpacity>
-                        </View>
-                    </Animated.View>
+                    uploadingFiles.map((file, index) => (
+                        <Animated.View key={index} entering={FadeInUp.delay(600 + index * 100)} style={styles.fileItem}>
+                            <View style={styles.fileIcon}><File color="#8B5CF6" size={20} /></View>
+                            <View style={styles.fileInfo}>
+                                <Text style={styles.fileName} numberOfLines={1}>{file.name}</Text>
+                                <View style={styles.fileMetadata}>
+                                    <Text style={styles.fileSize}>{formatFileSize(file.size)}</Text>
+                                </View>
+                                <View style={styles.progressBarContainer}>
+                                    <View style={[styles.progressBar, { width: `${file.progress}%` }]} />
+                                </View>
+                            </View>
+                        </Animated.View>
                     ))
                 )}
+                </ScrollView>
+
+                <Text style={[styles.filesSectionTitle, { marginTop: 16 }]}>Shared Files {receivedFiles.length}</Text>
+                <ScrollView style={styles.filesList} showsVerticalScrollIndicator={false}>
+                    {receivedFiles.length === 0 ? (
+                        <Animated.View entering={FadeInUp.delay(600)} style={styles.emptyState}>
+                        <Text style={styles.emptyStateTitle}>No files shared yet</Text>
+                        <Text style={styles.emptyStateDescription}>Share files to see them listed here</Text>
+                        </Animated.View>
+                    ) : (
+                        receivedFiles.map((file, index) => (
+                        <Animated.View key={index} entering={FadeInUp.delay(600 + index * 100)} style={styles.fileItem}>
+                            <View style={styles.fileIcon}><File color="#8B5CF6" size={20} /></View>
+                            <View style={styles.fileInfo}>
+                            <Text style={styles.fileName} numberOfLines={1}>{file.name}</Text>
+                            <View style={styles.fileMetadata}>
+                                <Text style={styles.fileSender}>by {file?.senderName || 'unknown'}</Text>
+                                <Text style={styles.fileDot}>•</Text>
+                                <Text style={styles.fileSize}>{formatFileSize(file?.size)}</Text>
+                                <Text style={styles.fileDot}>•</Text>
+                                <Text style={styles.fileTime}>{file?.type}</Text>
+                            </View>
+                            </View>
+                            <View style={styles.fileActions}>
+                            <TouchableOpacity style={styles.fileActionButton} onPress={() => handleDownloadFile(file)}>
+                                <Download color="#10B981" size={16} />
+                            </TouchableOpacity>
+                            <TouchableOpacity style={styles.fileActionButton}>
+                                <Eye color="#6B7280" size={16} />
+                            </TouchableOpacity>
+                            </View>
+                        </Animated.View>
+                        ))
+                    )}
                 </ScrollView>
             </View>
 
@@ -387,10 +409,7 @@ export default function LiveRoomScreen() {
                     ) : (
                     <Plus color="#FFFFFF" size={20} />
                     )}
-                    <Text style={[
-                    styles.shareButtonText,
-                    isUploading && styles.shareButtonTextDisabled
-                    ]}>
+                    <Text style={[styles.shareButtonText, isUploading && styles.shareButtonTextDisabled]}>
                     {isUploading ? 'Sharing...' : 'Share Files'}
                     </Text>
                 </LinearGradient>

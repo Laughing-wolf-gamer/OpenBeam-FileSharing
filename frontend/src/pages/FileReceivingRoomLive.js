@@ -22,7 +22,6 @@ const FileReceivingRoomLive = () => {
                 console.log('Users in room:', data);
                 setUsers(data)
             });
-
             socket.on('file-meta', ({ fileId, ...meta }) => {
                 if (!fileId || !meta?.name) return;
                 incomingFilesMeta.current.set(fileId, meta);
@@ -156,6 +155,7 @@ const FileReceivingRoomLive = () => {
             readNextChunk();
         });
     };
+    console.log("recivedFiles: ",receivedFiles,uploadingFiles);
     return (
         <div className="bg-white rounded-xl shadow-xl p-6 space-y-6">
             <h2 className="text-xl font-bold text-center">Room: {roomId}</h2>
@@ -210,7 +210,7 @@ const FileReceivingRoomLive = () => {
                 </div>
             )}
 
-            {receivedFiles.length > 0 && (
+            {receivedFiles && receivedFiles.length > 0 && (
                 <div className="mt-6">
                     <h3 className="text-lg font-semibold mb-2">Received Files:</h3>
                     <ul className="space-y-2">

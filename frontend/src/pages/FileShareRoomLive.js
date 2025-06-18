@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSocket } from '../contexts/SocketContext';
 import { DoorOpen } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { generateRandomRoomId } from '../config';
+import { generateRandomRoomId, generateRoomRandId } from '../config';
 
 const FileShareRoomLive = () => {
     const { socket } = useSocket();
@@ -97,7 +97,7 @@ const FileShareRoomLive = () => {
                         onChange={(e) => setRoomId(e.target.value)}
                     />
                     <button
-                        onClick={() => setRoomId(generateRandomRoomId())}
+                        onClick={() => setRoomId(generateRoomRandId())}
                         className='w-full bg-yellow-600 text-white py-2 rounded-lg hover:bg-yellow-700 transition"'
                     >
                         Create Room

@@ -5,6 +5,7 @@ import { Zap, Send, Users, QrCode, Copy, Wifi, Globe, Shield, ArrowRight, X } fr
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import Animated, { FadeInUp, FadeInDown, SlideInRight } from 'react-native-reanimated';
+import { generateRoomRandId } from '../../config';
 
 export default function LiveShareScreen() {
     const [showJoinModal, setShowJoinModal] = useState(false);
@@ -13,7 +14,7 @@ export default function LiveShareScreen() {
 
     const handleCreateRoom = () => {
         // Generate a random room code
-        const newRoomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+        const newRoomCode = generateRoomRandId()
         router.push(`/live/room/${newRoomCode}?mode=host`);
     };
 
@@ -21,12 +22,7 @@ export default function LiveShareScreen() {
         if (!roomCode.trim()) {
             Alert.alert('Error', 'Please enter a room code');
             return;
-        }
-        if (!userName.trim()) {
-            Alert.alert('Error', 'Please enter your name');
-            return;
-        }
-        
+        }        
         setShowJoinModal(false);
         router.push(`/live/room/${roomCode.toUpperCase()}?mode=guest&name=${encodeURIComponent(userName)}`);
     };
@@ -161,53 +157,53 @@ export default function LiveShareScreen() {
                 onRequestClose={() => setShowJoinModal(false)}
             >
                 <View style={styles.modalOverlay}>
-                <Animated.View entering={FadeInUp} style={styles.modalContent}>
-                    <View style={styles.modalHeader}>
-                    <Text style={styles.modalTitle}>Join Room</Text>
-                    <TouchableOpacity 
-                        onPress={() => setShowJoinModal(false)}
-                        style={styles.closeButton}
-                    >
-                        <X color="#6B7280" size={24} />
-                    </TouchableOpacity>
-                    </View>
+                    <Animated.View entering={FadeInUp} style={styles.modalContent}>
+                        <View style={styles.modalHeader}>
+                            <Text style={styles.modalTitle}>Join Room</Text>
+                            <TouchableOpacity 
+                                onPress={() => setShowJoinModal(false)}
+                                style={styles.closeButton}
+                            >
+                                <X color="#6B7280" size={24} />
+                            </TouchableOpacity>
+                        </View>
 
-                    <Text style={styles.modalSubtitle}>
-                    Enter the room code and your name to join the live sharing session
-                    </Text>
+                        <Text style={styles.modalSubtitle}>
+                            Enter the room code and your name to join the live sharing session
+                        </Text>
 
-                    <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>Room Code</Text>
-                    <TextInput
-                        style={styles.textInput}
-                        placeholder="Enter 6-digit room code"
-                        value={roomCode}
-                        onChangeText={setRoomCode}
-                        autoCapitalize="characters"
-                        maxLength={6}
-                    />
-                    </View>
+                        <View style={styles.inputGroup}>
+                            <Text style={styles.inputLabel}>Room Code</Text>
+                            <TextInput
+                                style={styles.textInput}
+                                placeholder="Enter 6-digit room code"
+                                value={roomCode}
+                                onChangeText={setRoomCode}
+                                autoCapitalize="characters"
+                                maxLength={6}
+                            />
+                        </View>
 
-                    <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>Your Name</Text>
-                    <TextInput
-                        style={styles.textInput}
-                        placeholder="Enter your display name"
-                        value={userName}
-                        onChangeText={setUserName}
-                        autoCapitalize="words"
-                    />
-                    </View>
+                        <View style={styles.inputGroup}>
+                            <Text style={styles.inputLabel}>Your Name</Text>
+                            <TextInput
+                                style={styles.textInput}
+                                placeholder="Enter your display name"
+                                value={userName}
+                                onChangeText={setUserName}
+                                autoCapitalize="words"
+                            />
+                        </View>
 
-                    <TouchableOpacity style={styles.joinButton} onPress={handleJoinRoom}>
-                    <LinearGradient
-                        colors={['#8B5CF6', '#7C3AED']}
-                        style={styles.joinGradient}
-                    >
-                        <Text style={styles.joinButtonText}>Join Room</Text>
-                    </LinearGradient>
-                    </TouchableOpacity>
-                </Animated.View>
+                        <TouchableOpacity style={styles.joinButton} onPress={handleJoinRoom}>
+                            <LinearGradient
+                                colors={['#8B5CF6', '#7C3AED']}
+                                style={styles.joinGradient}
+                            >
+                                <Text style={styles.joinButtonText}>Join Room</Text>
+                            </LinearGradient>
+                        </TouchableOpacity>
+                    </Animated.View>
                 </View>
             </Modal>
         </SafeAreaView>

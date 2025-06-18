@@ -42,12 +42,19 @@ export default function EditProfileScreen() {
 
     const handleCancel = () => {
         if (hasChanges) {
-        Alert.alert('Discard Changes', 'You have unsaved changes. Discard them?', [
-            { text: 'Keep Editing', style: 'cancel' },
-            { text: 'Discard', style: 'destructive', onPress: () => router.back() },
-        ]);
+            Alert.alert('Discard Changes', 'You have unsaved changes. Discard them?', [
+                { text: 'Keep Editing', style: 'cancel' },
+                { text: 'Discard', style: 'destructive', onPress: () => router.back() },
+            ]);
         } else {
-            router.back();
+            handleGoBack();
+        }
+    };
+    const handleGoBack = () => {
+        try {
+            router.go(); // Try to go back
+        } catch {
+            router.replace('(tabs)'); // Fallback if nothing to go back to
         }
     };
 
