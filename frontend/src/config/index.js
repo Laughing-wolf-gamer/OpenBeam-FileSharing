@@ -83,5 +83,7 @@ export const getExpiresTime = (expiration) => {
 	}
 	return expiresAt;
 }
+
+export const generateRandomRoomId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 export const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunk size
 export const MAX_RETRIES = 3;

@@ -11,21 +11,24 @@ import store from './store';
 import { ToastProvider } from './contexts/ToastingContext';
 import { UploadingProvider } from './contexts/UploadingContext';
 import { ToastContainer } from 'react-toastify';
+import { SocketProvider } from './contexts/SocketContext';
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <StrictMode>
 		<Provider store={store}>
 			<BrowserRouter>
-				<ThemeProvider>
-					<ToastProvider>
-						<AuthProvider>
-							<UploadingProvider>
-								<App />
-							</UploadingProvider>
-						</AuthProvider>
-					</ToastProvider>
-					<ToastContainer/>
-				</ThemeProvider>
+                <ThemeProvider>
+                    <ToastProvider>
+                        <AuthProvider>
+                            <UploadingProvider>
+                                <SocketProvider>
+                                    <App />
+                                </SocketProvider>
+                            </UploadingProvider>
+                        </AuthProvider>
+                    </ToastProvider>
+                    <ToastContainer/>
+                </ThemeProvider>
 			</BrowserRouter>
 		</Provider>
   </StrictMode>

@@ -19,7 +19,7 @@ export const Header = () => {
 	const navLinks = [
 		{ path: '/', label: 'Home' },
 		{ path: '/upload', label: 'Upload' },
-		...(user ? [{ path: '/files', label: 'My Files' }] : []),
+		...(user ? [{ path: '/files', label: 'My Files' },{path:'/file-share-room-live',label:'Live Share'}] : []),
 		{ path: '/about', label: 'About' },
 	];
 

@@ -15,6 +15,8 @@ import ContactUs from './pages/ContactUs';
 import TermsAndConditions from './pages/TermsAndConditions';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import AboutPage from './pages/AboutPage';
+import FileShareRoomLive from './pages/FileShareRoomLive';
+import FileReceivingRoomLive from './pages/FileReceivingRoomLive';
 
 
 // Protected route component
@@ -70,6 +72,19 @@ function App() {
 						<SettingsPage />
 					</ProtectedRoute>
 				} />
+                <Route path="/file-share-room-live" element={
+                    <ProtectedRoute>
+                        <FileShareRoomLive />
+                    </ProtectedRoute>
+                } />
+                <Route path="/file-share-room-join/:id" element={
+                    <ProtectedRoute>
+                        <FileReceivingRoomLive />
+                    </ProtectedRoute>
+                } />
+                
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/contact" element={<ContactUs />} />
 				<Route path="/about" element={<AboutPage />} />
 				<Route path="/contact" element={<ContactUs />} />
 				<Route path="/terms" element={<TermsAndConditions />} />

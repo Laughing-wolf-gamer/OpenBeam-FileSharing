@@ -1,6 +1,6 @@
 import { Stack, Tabs } from 'expo-router';
 import { View,StyleSheet } from 'react-native';
-import { Home, Upload, History, User } from 'lucide-react-native';
+import { Home, Upload, History, User, Zap } from 'lucide-react-native';
 export default function TabLayout() {
     return (
         <Tabs
@@ -30,6 +30,15 @@ export default function TabLayout() {
                     )
                 }}
             />
+            <Tabs.Screen
+                name="live"
+                options={{
+                title: 'Live Share',
+                tabBarIcon: ({ color, size }) => (
+                    <Zap color={color} size={size} strokeWidth={2} />
+                ),
+            }}
+        />
             <Tabs.Screen
                 name='history'
                 options={{

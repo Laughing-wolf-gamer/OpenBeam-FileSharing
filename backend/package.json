@@ -27,6 +27,7 @@
     "node-cron": "^4.1.0",
     "nodemailer": "^7.0.3",
     "promisify": "^0.0.3",
+    "socket.io": "^4.8.1",
     "unzipper": "^0.12.3"
   }
 }
