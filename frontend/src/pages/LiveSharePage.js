@@ -35,6 +35,13 @@ export const LiveSharePage = () => {
 	const [myRooms, setMyRooms] = useState([]);
 	const [recentRooms, setRecentRooms] = useState([]);
 	const [copied, setCopied] = useState(null);
+
+
+    const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
+
+    const [selectedRoom, setSelectedRoom] = useState(null);
+    const [inputPassword, setInputPassword] = useState('');
+    const [passwordError, setPasswordError] = useState('');
     useEffect(() => {
         if (socket) {
             // socket.on('room-users', setUsers);
@@ -45,8 +52,15 @@ export const LiveSharePage = () => {
             socket.on('room-meta',(data)=>{
                 console.log('Room meta:', data);
             })
+            return ()=>{
+                socket.off('room-list');
+                socket.off('room-meta');
+            }
         }
     }, [socket]);
+    useEffect(()=>{
+        if(socket) socket.emit('room-list');
+    },[socket])
 
 	if (!user) {
 		return (
@@ -94,6 +108,7 @@ export const LiveSharePage = () => {
 			name: roomName,
 			roomId: generateRoomCode(),
 			isPasswordProtected,
+            password:isPasswordProtected  ?roomPassword : null,
 			maxUsers: maxUsers,
 			currentUsers: 1,
 			createdAt: new Date().toISOString(),
@@ -108,9 +123,6 @@ export const LiveSharePage = () => {
 
 	const handleJoinRoom = () => {
 		if (!joinCode.trim()) return;
-		
-		// Mock room lookup
-		// const room = [...myRooms, ...recentRooms].find(r => r.code === joinCode.toUpperCase());
 		const room = recentRooms.find(r => r.roomId === joinCode.toUpperCase());
         navigate(`/live-room/${room.roomId}`, { 
             state: { 
@@ -119,6 +131,7 @@ export const LiveSharePage = () => {
             } 
         });
 	};
+    
 
 	const copyRoomLink = (room) => {
 		const link = `${window.location.origin}/live-room/${room.roomId}`;
@@ -126,6 +139,27 @@ export const LiveSharePage = () => {
 		setCopied(room.roomId);
 		setTimeout(() => setCopied(null), 2000);
 	};
+    const handleJoinCreatedRoom = (room) => {
+        console.log("Joining created room: ", room);
+        if (room.isPasswordProtected) {
+            setSelectedRoom(room);
+            setShowPasswordPrompt(true);
+        } else {
+            navigate(`/live-room/${room.roomId}`, { state: { room } });
+        }
+    };
+    const handleConfirmPassword = () => {
+        if (inputPassword !== selectedRoom.password) {
+            setPasswordError('Incorrect password. Please try again.');
+            return;
+        }
+
+        setPasswordError('');
+        setShowPasswordPrompt(false);
+        navigate(`/live-room/${selectedRoom.roomId}`, {
+            state: { room: selectedRoom, password: inputPassword }
+        });
+    };
 
 	const formatTimeRemaining = (expiresAt) => {
 		const now = new Date();
@@ -422,7 +456,7 @@ export const LiveSharePage = () => {
                                                     variant="outline"
                                                     size="sm"
                                                     fullWidth
-                                                    onClick={() => navigate(`/live-room/${room.id}`, { state: { room } })}
+                                                    onClick={() => handleJoinCreatedRoom(room)}
                                                 >
                                                     Enter
                                                 </Button>
@@ -432,9 +466,9 @@ export const LiveSharePage = () => {
                                                     onClick={() => copyRoomLink(room)}
                                                 >
                                                     {copied === room.id ? (
-                                                    <Check className="h-4 w-4" />
+                                                        <Check className="h-4 w-4" />
                                                     ) : (
-                                                    <Copy className="h-4 w-4" />
+                                                        <Copy className="h-4 w-4" />
                                                     )}
                                                 </Button>
                                                 </div>
@@ -492,7 +526,7 @@ export const LiveSharePage = () => {
                                                     variant="outline"
                                                     size="sm"
                                                     fullWidth
-                                                    onClick={() => navigate(`/live-room/${room.id}`, { state: { room } })}
+                                                    onClick={() => handleJoinCreatedRoom(room)}
                                                 >
                                                     Join Room
                                                 </Button>
@@ -504,6 +538,38 @@ export const LiveSharePage = () => {
                         </div>
                     </div>
 				)}
+                {showPasswordPrompt && selectedRoom && (
+                    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg w-full max-w-sm shadow-lg">
+                            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                                Enter Password for "{selectedRoom.name}"
+                            </h2>
+                            <Input
+                                label="Room Password"
+                                type="password"
+                                value={inputPassword}
+                                onChange={(e) => {
+                                    setInputPassword(e.target.value);
+                                    setPasswordError('');
+                                }}
+                                placeholder="Enter password"
+                                fullWidth
+                            />
+                            {passwordError && (
+                                <p className="text-red-500 text-sm mt-2">{passwordError}</p>
+                            )}
+                            <div className="flex justify-end space-x-2 mt-4">
+                                <Button variant="ghost" onClick={() => setShowPasswordPrompt(false)}>
+                                    Cancel
+                                </Button>
+                                <Button onClick={handleConfirmPassword}>
+                                    Join Room
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
 			</div>
 		</div>
 	);

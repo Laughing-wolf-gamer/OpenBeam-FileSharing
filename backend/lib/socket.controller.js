@@ -63,7 +63,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
         
         socket.on('join-room', (data) => {
             console.log('User joined room:', data);
-            const { roomId, name, isPasswordProtected, maxUsers, createdAt, expiresAt, isActive,createdBy } = data;
+            const { roomId, name, isPasswordProtected,password, maxUsers, createdAt, expiresAt, isActive,createdBy } = data;
 
             // If the room does not exist, create it with metadata and user list
             if (!rooms[roomId]) {
@@ -71,6 +71,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
                     meta: {
                         name,
                         isPasswordProtected,
+                        password:isPasswordProtected ? password : null,
                         maxUsers,
                         createdAt,
                         expiresAt,
@@ -221,6 +222,9 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
                 usersCount: roomData.users.length,
             }));
         };
+        socket.on('room-list',()=>{
+            io.emit('room-list', getRoomList());
+        })
 		console.log('Socket connected:', socket.id, getRoomList());
         io.emit('room-list', getRoomList());
 	});

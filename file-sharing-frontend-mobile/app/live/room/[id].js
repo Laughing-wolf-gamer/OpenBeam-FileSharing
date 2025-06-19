@@ -44,6 +44,7 @@ export default function LiveRoomScreen() {
     const [uploadingFiles, setUploadingFiles] = useState([]);
     const incomingChunksMap = useRef(new Map());
     const incomingFilesMeta = useRef(new Map());
+
     useEffect(() => {
         if (socket && roomId) {
             socket.on('room-users', (data)=>{
@@ -247,7 +248,6 @@ export default function LiveRoomScreen() {
             setIsUploading(false);
         }
     };
-
     const handleDownloadFile = async (file) => {
         console.log("file To download:", file);
 		const { status } = await MediaLibrary.requestPermissionsAsync();

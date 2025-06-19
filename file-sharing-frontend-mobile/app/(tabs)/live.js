@@ -20,16 +20,19 @@ export default function LiveShareScreen() {
     const [roomPassword, setRoomPassword] = useState('');
     const [maxUsers, setMaxUsers] = useState('5');
     const[recentRooms, setRecentRooms] = useState([])
+
+    const [showPasswordModal, setShowPasswordModal] = useState(false);
+    const [joiningRoom, setJoiningRoom] = useState(null);
+    const [enteredPassword, setEnteredPassword] = useState('');
     useEffect(() => {
         if (socket) {
-            // socket.on('room-users', setUsers);
             socket.on('room-list',(data)=>{
                 console.log('Room list:', data);
                 setRecentRooms(data);
             })
-            /* socket.on('room-meta',(data)=>{
-                console.log('Room meta:', data);
-            }) */
+            return ()=>{
+                socket.off('room-list');
+            }
         }
     }, [socket]);
     const handleCreateRoom = () => {
@@ -46,6 +49,7 @@ export default function LiveShareScreen() {
                 name: roomName,
                 roomId: generateRoomRandId(),
                 isPasswordProtected: roomPassword? true : false,
+                password:roomPassword || null,
                 maxUsers:parseInt(maxUsers),
                 currentUsers: 1,
                 createdAt: new Date().toISOString(),
@@ -70,13 +74,33 @@ export default function LiveShareScreen() {
     const handleJoinRecentRoom = async (room) => {
         console.log("handleJoinRecentRoom:", room);
         if (!room.roomId.trim()) {
-            Alert.alert('Error', 'Please enter a room code');
+            Alert.alert('Error', 'Invalid room code');
             return;
         }
-        await AsyncStorage.setItem('liveShareRoom', JSON.stringify(room));        
-        setShowJoinModal(false);
-        router.push(`/live/room/${room.roomId.toUpperCase()}?mode=guest&name=${encodeURIComponent(userName)}`);
-    }
+
+        if (room.isPasswordProtected) {
+            setJoiningRoom(room);
+            setShowPasswordModal(true);
+        } else {
+            await AsyncStorage.setItem('liveShareRoom', JSON.stringify(room));
+            router.push(`/live/room/${room.roomId.toUpperCase()}?mode=guest&name=${encodeURIComponent(userName)}`);
+        }
+    };
+    const handleConfirmPassword = async () => {
+        if (!joiningRoom) return;
+        console.log("handleConfirmPassword:", joiningRoom);
+        if (joiningRoom.password === enteredPassword) {
+            await AsyncStorage.setItem('liveShareRoom', JSON.stringify(joiningRoom));
+            setShowPasswordModal(false);
+            router.push(`/live/room/${joiningRoom.roomId.toUpperCase()}?mode=guest&name=${encodeURIComponent(userName)}`);
+        } else {
+            Alert.alert('Incorrect Password', 'The password you entered is incorrect.');
+        }
+    };
+    useEffect(()=>{
+        if(socket) socket.emit('room-list');
+    },[socket])
+
 
     const handleJoinRoom = () => {
         if (!roomCode.trim()) {
@@ -86,7 +110,6 @@ export default function LiveShareScreen() {
         setShowJoinModal(false);
         router.push(`/live/room/${roomCode.toUpperCase()}?mode=guest&name=${encodeURIComponent(userName)}`);
     };
-    console.log('recentRooms',recentRooms);
 
     const features = [
         {
@@ -125,35 +148,35 @@ export default function LiveShareScreen() {
                 {/* Hero Section */}
                 <Animated.View entering={FadeInUp.delay(400)} style={styles.heroSection}>
                     <LinearGradient
-                    colors={['#8B5CF6', '#3B82F6']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.heroGradient}
+                        colors={['#8B5CF6', '#3B82F6']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.heroGradient}
                     >
-                    <Zap color="#FFFFFF" size={48} strokeWidth={1.5} />
-                    <Text style={styles.heroTitle}>Real-time Collaboration</Text>
-                    <Text style={styles.heroSubtitle}>
-                        Create or join a room to start sharing files instantly
-                    </Text>
+                        <Zap color="#FFFFFF" size={48} strokeWidth={1.5} />
+                        <Text style={styles.heroTitle}>Real-time Collaboration</Text>
+                        <Text style={styles.heroSubtitle}>
+                            Create or join a room to start sharing files instantly
+                        </Text>
                     </LinearGradient>
                 </Animated.View>
 
                 {/* Action Buttons */}
                 <Animated.View entering={FadeInUp.delay(600)} style={styles.actionsSection}>
                     <TouchableOpacity style={styles.primaryAction} onPress={handleCreateRoom}>
-                    <LinearGradient
-                        colors={['#10B981', '#059669']}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.primaryGradient}
-                    >
-                        <Send color="#FFFFFF" size={24} />
-                        <View style={styles.actionTextContainer}>
-                        <Text style={styles.primaryActionTitle}>Create Room</Text>
-                        <Text style={styles.primaryActionSubtitle}>Start sharing files with others</Text>
-                        </View>
-                        <ArrowRight color="#FFFFFF" size={20} />
-                    </LinearGradient>
+                        <LinearGradient
+                            colors={['#10B981', '#059669']}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={styles.primaryGradient}
+                        >
+                            <Send color="#FFFFFF" size={24} />
+                            <View style={styles.actionTextContainer}>
+                                <Text style={styles.primaryActionTitle}>Create Room</Text>
+                                <Text style={styles.primaryActionSubtitle}>Start sharing files with others</Text>
+                            </View>
+                            <ArrowRight color="#FFFFFF" size={20} />
+                        </LinearGradient>
                     </TouchableOpacity>
 
                     <TouchableOpacity 
@@ -355,6 +378,51 @@ export default function LiveShareScreen() {
                         </Animated.View>
                     </View>
                 </Modal>
+                <Modal
+                    visible={showPasswordModal}
+                    transparent
+                    animationType="fade"
+                    onRequestClose={() => setShowPasswordModal(false)}
+                >
+                    <View style={styles.modalOverlay}>
+                        <Animated.View entering={FadeInUp} style={styles.modalContent}>
+                            <View style={styles.modalHeader}>
+                                <Text style={styles.modalTitle}>Enter Room Password</Text>
+                                <TouchableOpacity 
+                                    onPress={() => setShowPasswordModal(false)}
+                                    style={styles.closeButton}
+                                >
+                                    <X color="#6B7280" size={24} />
+                                </TouchableOpacity>
+                            </View>
+
+                            <Text style={styles.modalSubtitle}>
+                                This room is password protected. Please enter the password to join.
+                            </Text>
+
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.inputLabel}>Password</Text>
+                                <TextInput
+                                    style={styles.textInput}
+                                    placeholder="Enter room password"
+                                    secureTextEntry
+                                    value={enteredPassword}
+                                    onChangeText={setEnteredPassword}
+                                />
+                            </View>
+
+                            <TouchableOpacity style={styles.joinButton} onPress={handleConfirmPassword}>
+                                <LinearGradient
+                                    colors={['#8B5CF6', '#7C3AED']}
+                                    style={styles.joinGradient}
+                                >
+                                    <Text style={styles.joinButtonText}>Join Room</Text>
+                                </LinearGradient>
+                            </TouchableOpacity>
+                        </Animated.View>
+                    </View>
+                </Modal>
+
             </ScrollView>
 
         </SafeAreaView>
@@ -644,4 +712,10 @@ const styles = StyleSheet.create({
         fontSize: 13,
         color: '#6B7280', // gray-500
     },
+    recentRoomCode:{
+        fontFamily: 'Inter-Regular',
+        fontSize: 14,
+        color: '#1F2937', // gray-800
+        marginTop: 4,
+    }
 });

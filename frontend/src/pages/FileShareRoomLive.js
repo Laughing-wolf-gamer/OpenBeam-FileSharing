@@ -12,6 +12,7 @@ const FileShareRoomLive = () => {
     const incomingChunksMap = useRef(new Map());
     const incomingFilesMeta = useRef(new Map());
     const navigate = useNavigate();
+
     useEffect(() => {
         if (socket) {
             socket.on('room-users', setUsers);
@@ -72,7 +73,9 @@ const FileShareRoomLive = () => {
             };
         }
     }, [socket]);
-
+    useEffect(()=>{
+        if(socket) socket.emit('room-list');
+    },[socket])
     const joinRoom = () => {
         if (!roomId.trim()) return;
         if(!socket) return;
