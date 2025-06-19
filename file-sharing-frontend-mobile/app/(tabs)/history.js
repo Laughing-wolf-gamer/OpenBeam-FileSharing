@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Easing, FlatList } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search, File, Download, Share2, Trash2, Eye, RefreshCcw, DownloadIcon, Check, LockIcon } from 'lucide-react-native';
-import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { formatDate, formatFileSize } from '../../config';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDispatch, useSelector } from 'react-redux';
 import { deleteUploads, fetchAllUploads, tryDownloadFile } from '../../store-slice/upload-slice';
 import { router } from 'expo-router';
 import ConfirmationMessage from '../components/ConfirmationMessage';
+import { useToast } from '../../contexts/ToastContext';
 
 
 export default function HistoryScreen() {
@@ -19,7 +20,7 @@ export default function HistoryScreen() {
     const [filterType, setFilterType] = useState('');
     const[deletingFileId, setDeletingFileId] = useState(null);
     const rotation = useSharedValue(0);
-
+    const{toast} = useToast();
     const getStatusColor = (status) => {
         switch (status) {
             case 'active': return '#10B981';
@@ -55,7 +56,7 @@ export default function HistoryScreen() {
     
 
     useEffect(() => {
-        if (isLoading) {
+        if (filesLoading) {
             rotation.value = withRepeat(
                 withTiming(360, {
                     duration: 1000,
@@ -66,8 +67,14 @@ export default function HistoryScreen() {
         } else {
             rotation.value = 0;
         }
-    }, [isLoading]);
-
+    }, [filesLoading]);
+    useEffect(()=>{
+        if(!filesLoading){
+            if(files.length===0){
+                toast('info','No files found','No files available in your history.');
+            }
+        }
+    },[files])
     const animatedStyle = useAnimatedStyle(() => {
         return {
             transform: [
@@ -85,7 +92,7 @@ export default function HistoryScreen() {
                 <Text style={styles.headerTitle}>Upload History</Text>
                 <TouchableOpacity onPress={() => dispatch(fetchAllUploads())}>
                     {
-                        !filesLoading ? (
+                        filesLoading ? (
                             <Animated.View style={animatedStyle}>
                                 <RefreshCcw color="#6B7280" size={22} />
                             </Animated.View>
@@ -183,7 +190,6 @@ export default function HistoryScreen() {
                     />
                 )}
             />
-
             {
                 deletingFileId && (
                     <ConfirmationMessage
@@ -282,7 +288,8 @@ const FileCard = ({ transfer,index,getStatusText,getStatusColor,OnDelete,OnDownl
         router.replace(`/share/${transfer.fileId}`);
     }
     const moveToDownloadPage = () => {
-        router.replace(`/download/${transfer.fileId}`);
+        const fileId = transfer.fileId;
+        router.replace(`/download/${fileId}`);
     }
     return (
         <Animated.View 
@@ -458,8 +465,8 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
     },
     transferList: {
-        flex: 1,
-        paddingHorizontal: 20,
+        paddingBottom: 20,
+        paddingHorizontal: 16,
     },
     transferItem: {
         backgroundColor: '#FFFFFF',

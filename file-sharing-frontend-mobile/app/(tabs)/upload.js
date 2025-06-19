@@ -307,7 +307,7 @@ export default function UploadScreen() {
                 </View>
                 {/* Settings Panel Fixed at Bottom */}
                 <View style={styles.settingsPanel}>
-                    <View style={{...styles.settingRow,flexDirection:'row',gap:10}}>
+                    <View style={{...styles.settingRow,gap:10}}>
                         <View style={styles.settingInfo}>
                             <Shield color="#8B5CF6" size={20} />
                             <Text style={styles.settingLabel}>Password Protect</Text>
@@ -328,7 +328,7 @@ export default function UploadScreen() {
                         }
                         
                     </View>
-                    <View style={{...styles.settingRow,flexDirection:'row',gap:10}}>
+                    <View style={{...styles.settingRow,gap:10}}>
                         <View style={styles.settingInfo}>
                             <Lock color="#8B5CF6" size={20} />
                             <Text style={styles.settingLabel}>Locked Time Encryption</Text>

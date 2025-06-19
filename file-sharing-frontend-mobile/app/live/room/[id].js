@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Dimensions, Platform, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Users, Download, File, Copy, Share2, Wifi, WifiOff, Plus, Eye, Clock } from 'lucide-react-native';
@@ -51,6 +51,47 @@ export default function LiveRoomScreen() {
                 console.log('Users in room:', data);
                 setUsers(data)
             });
+            /* socket.on('file-all',async ({filesArray})=>{
+                console.log('recivedFiles:', filesArray?.length)
+                const settingFiles = await Promise.all(
+                    filesArray.map(async (file) => {
+                        const { size, chunks } = file;
+
+                        const totalBytes = chunks.reduce((sum, c) => sum + c.byteLength, 0);
+                        if (totalBytes !== size) {
+                            console.warn(`Mismatch: Expected ${size}, received ${totalBytes}`);
+                        }
+
+                        // Merge chunks
+                        const blobData = new Uint8Array(totalBytes);
+                        let offset = 0;
+                        for (const chunk of chunks) {
+                            blobData.set(chunk, offset);
+                            offset += chunk.byteLength;
+                        }
+
+                        let fileUri = '';
+                        if (Platform.OS !== 'web') {
+                            const filePath = FileSystem.documentDirectory + file.name;
+                            const base64Data = encode(blobData.buffer); // safer cross-platform
+                            await FileSystem.writeAsStringAsync(filePath, base64Data, {
+                                encoding: FileSystem.EncodingType.Base64,
+                            });
+                            fileUri = filePath;
+                        }
+
+                        return {
+                            name: file.name,
+                            type: file.type,
+                            size: file.size,
+                            uri: fileUri,
+                            senderName: file.senderName || 'Unknown',
+                        };
+                    })
+                );
+                // console.log('filesArray:', settingFiles)
+                setReceivedFiles(settingFiles);
+            }) */
 			
             socket.on('file-meta', ({ fileId, ...meta }) => {
                 if (!fileId || !meta?.name) return;
@@ -122,6 +163,8 @@ export default function LiveRoomScreen() {
                 socket.off('file-meta');
                 socket.off('file-chunk');
                 socket.off('file-end');
+                socket.off('leave-room');
+                socket.off('file-all');
             };
         }
     }, [socket,roomId,id]);
@@ -263,7 +306,6 @@ export default function LiveRoomScreen() {
             await Sharing.shareAsync(file.uri);
         } else {
             toast('success', 'Download Complete', `File saved to: ${file.uri}`);
-            // Alert.alert('Download Complete', `File saved to: ${file.uri}`);
         }
     };
 
@@ -272,10 +314,36 @@ export default function LiveRoomScreen() {
         // In a real app, this would copy to clipboard
         Clipboard.setString(roomId);
         toast('success', 'Room Code Copied', `Room code ${roomId} copied to clipboard`);
-        // Alert.alert('Room Code Copied', `Room code ${roomId} copied to clipboard`);
     };
+    const RenderFileItem = memo(({ item, index }) => (
+        <Animated.View
+            entering={FadeInUp.delay(600 + index * 100)}
+            style={styles.fileItem}
+        >
+            <View style={styles.fileIcon}>
+                <File color="#8B5CF6" size={20} />
+            </View>
+            <View style={styles.fileInfo}>
+                <Text style={styles.fileName} numberOfLines={1}>{item.name}</Text>
+                <View style={styles.fileMetadata}>
+                    <Text style={styles.fileSender}>by {item?.senderName || 'unknown'}</Text>
+                    <Text style={styles.fileDot}>•</Text>
+                    <Text style={styles.fileSize}>{formatFileSize(item?.size)}</Text>
+                    <Text style={styles.fileDot}>•</Text>
+                    <Text style={styles.fileTime}>{item?.type}</Text>
+                </View>
+            </View>
+            <View style={styles.fileActions}>
+                <TouchableOpacity
+                    style={styles.fileActionButton}
+                    onPress={() => handleDownloadFile(item)}
+                >
+                    <Download color="#10B981" size={16} />
+                </TouchableOpacity>
+            </View>
+        </Animated.View>
+    ));
 
-    // console.log('receivedFiles: ', receivedFiles,'uploadingFiles: ',uploadingFiles);
     if (!roomId) {
         return (
             <SafeAreaView style={styles.container}>
@@ -333,10 +401,10 @@ export default function LiveRoomScreen() {
                     <View style={styles.roomInfoContent}>
                         <Text style={styles.roomCodeLabel}>Room Code</Text>
                         <View style={styles.roomCodeContainer}>
-                        <Text style={styles.roomCode}>{roomId}</Text>
-                        <TouchableOpacity onPress={handleCopyRoomCode} style={styles.copyButton}>
-                            <Copy color="#8B5CF6" size={16} />
-                        </TouchableOpacity>
+                            <Text style={styles.roomCode}>{roomId}</Text>
+                            <TouchableOpacity onPress={handleCopyRoomCode} style={styles.copyButton}>
+                                <Copy color="#8B5CF6" size={16} />
+                            </TouchableOpacity>
                         </View>
                     </View>
                     <TouchableOpacity style={styles.shareRoomButton}>
@@ -351,32 +419,17 @@ export default function LiveRoomScreen() {
                 <Text style={styles.filesSectionTitle}>Uploading Files {uploadingFiles.length}</Text>
                 <FlatList
                     data={uploadingFiles}
+                    extraData={receivedFiles} // tells FlatList to update
                     keyExtractor={(item, index) => `${item.name}-${index}`}
+                    contentContainerStyle={styles.filesList}
                     ListEmptyComponent={() => (
                         <Animated.View entering={FadeInUp.delay(600)} style={styles.emptyState}>
-                        <Text style={styles.emptyStateTitle}>No uploads in progress</Text>
-                        <Text style={styles.emptyStateDescription}>Upload files to share with the room</Text>
+                            <Text style={styles.emptyStateTitle}>No uploads in progress</Text>
+                            <Text style={styles.emptyStateDescription}>Upload files to share with the room</Text>
                         </Animated.View>
                     )}
                     renderItem={({ item, index }) => (
-                        <Animated.View
-                            entering={FadeInUp.delay(600 + index * 100)}
-                            style={styles.fileItem}
-                        >
-                            <View style={styles.fileIcon}>
-                                <File color="#8B5CF6" size={20} />
-                            </View>
-                            <View style={styles.fileInfo}>
-                                <Text style={styles.fileName} numberOfLines={1}>{item.name}</Text>
-                                <View style={styles.fileMetadata}>
-                                <Text style={styles.fileSize}>{formatFileSize(item.size)}</Text>
-                                </View>
-                                <View style={styles.progressBarContainer}>
-                                    <View style={[styles.progressBar, { width: `${item.progress}%` }]} />
-                                    <Text style={styles.fileProgressText}>{item.progress}%</Text>
-                                </View>
-                            </View>
-                        </Animated.View>
+                        <RenderFileItem item={item} index={index} />
                     )}
                     showsVerticalScrollIndicator={false}
                 />
@@ -385,7 +438,8 @@ export default function LiveRoomScreen() {
                 <Text style={[styles.filesSectionTitle, { marginTop: 16 }]}>Shared Files {receivedFiles.length}</Text>
                 <FlatList
                     data={receivedFiles}
-                    keyExtractor={(item, index) => `${item?.fileId || item?.name}-${index}`}
+                    extraData={receivedFiles} // tells FlatList to update
+                    keyExtractor={(item, index) => `${item.name}-${index}`}
                     contentContainerStyle={styles.filesList}
                     ListEmptyComponent={() => (
                         <Animated.View entering={FadeInUp.delay(600)} style={styles.emptyState}>
@@ -394,39 +448,9 @@ export default function LiveRoomScreen() {
                         </Animated.View>
                     )}
                     renderItem={({ item, index }) => (
-                        <Animated.View
-                            entering={FadeInUp.delay(600 + index * 100)}
-                            style={styles.fileItem}
-                        >
-                            <View style={styles.fileIcon}>
-                                <File color="#8B5CF6" size={20} />
-                            </View>
-
-                            <View style={styles.fileInfo}>
-                                <Text style={styles.fileName} numberOfLines={1}>{item.name}</Text>
-                                <View style={styles.fileMetadata}>
-                                    <Text style={styles.fileSender}>by {item?.senderName || 'unknown'}</Text>
-                                    <Text style={styles.fileDot}>•</Text>
-                                    <Text style={styles.fileSize}>{formatFileSize(item?.size)}</Text>
-                                    <Text style={styles.fileDot}>•</Text>
-                                    <Text style={styles.fileTime}>{item?.type}</Text>
-                                </View>
-                            </View>
-
-                            <View style={styles.fileActions}>
-                                <TouchableOpacity
-                                    style={styles.fileActionButton}
-                                    onPress={() => handleDownloadFile(item)}
-                                >
-                                    <Download color="#10B981" size={16} />
-                                </TouchableOpacity>
-                                <TouchableOpacity style={styles.fileActionButton}>
-                                    <Eye color="#6B7280" size={16} />
-                                </TouchableOpacity>
-                            </View>
-                        </Animated.View>
+                        <RenderFileItem item={item} index={index} />
                     )}
-                    showsVerticalScrollIndicator={true}
+                    showsVerticalScrollIndicator={false}
                 />
             </View>
 
@@ -477,11 +501,6 @@ const styles = StyleSheet.create({
         backgroundColor: '#F3F4F6',
         borderRadius: 12,
         marginTop: 20,
-    },
-    filesSectionTitle: {
-        fontSize: 16,
-        fontWeight: '600',
-        color: '#374151',
     },
     container: {
         flex: 1,
@@ -662,7 +681,8 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
     filesList: {
-        flex: 1,
+        paddingBottom: 20,
+        paddingHorizontal: 16,
     },
     emptyState: {
         alignItems: 'center',

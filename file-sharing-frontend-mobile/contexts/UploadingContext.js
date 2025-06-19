@@ -3,9 +3,6 @@ import { useAuth } from "./AuthContext";
 import { BASE_URL, CHUNK_SIZE, MAX_RETRIES } from "../config";
 import { useToast } from "./ToastContext";
 import * as FileSystem from 'expo-file-system';
-import { zipFilesInReactNative } from "../config/fileUtils";
-
-
 const UploadingContext = createContext();
 
 
@@ -21,6 +18,7 @@ export const UploadingProvider = ({children})=>{
     useEffect(() => {
         cancelledFileIdsRef.current = cancelledFileIds;
     }, [cancelledFileIds]);
+    
     const uploadChunks = async (chunkUri, fileId, chunkNumber, totalChunks, retries = 0) => {
         const formData = new FormData();
 
@@ -132,6 +130,7 @@ export const UploadingProvider = ({children})=>{
     }
     const uploadMultipleFilesChunk = async (chunkUri, fileId, chunkNumber, totalChunks, retries = 0) => {
         const formData = new FormData();
+        
         formData.append('chunk', {
             uri: chunkUri,
             type: 'application/octet-stream', // generic binary
@@ -159,9 +158,10 @@ export const UploadingProvider = ({children})=>{
             }
         }
     };
-    
+
+
     async function uploadMultipleFilesChunked(files, shareDetails = {}, onProgress = () => {}) {
-        try {
+        try {            
             for (let i = 0; i < files.length; i++) {
                 const file = files[i];
                 // ✅ Check if this file has been canceled
@@ -217,6 +217,7 @@ export const UploadingProvider = ({children})=>{
                         filename: file.name,
                         userId: user?._id ?? '',
                         canceled:cancelledFileIdsRef.current.includes(file.id),
+                        // linkWithKey,
                         ...shareDetails,
                     }),
                 });
@@ -226,13 +227,15 @@ export const UploadingProvider = ({children})=>{
                     throw new Error(errorData.message || `Failed to merge chunks for file ${file.name}`);
                 }
     
-                const data = await response.json();
-                console.log(`File merged successfully: ${data.fileUrl}`);
+                const { fileUrl,downloadUrl } = await response.json();
+                console.log(`File merged successfully: ${fileUrl} download Url ${downloadUrl}`);
             }
         } catch (error) {
             console.error('Error uploading multiple files:', error);
         }
     }
+    
+    
     async function cancelFileUpload(file) {
         try {
             console.log("Canceling file: ", file.id);

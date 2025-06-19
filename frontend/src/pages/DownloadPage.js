@@ -10,6 +10,7 @@ import { ProgressBar } from '../components/ui/ProgressBar';
 import { useDispatch, useSelector } from 'react-redux';
 import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
+import { BASE_URL } from '../config';
 
 
 export const DownloadPage = () => {
@@ -29,6 +30,7 @@ export const DownloadPage = () => {
 	const dispatch = useDispatch();
     const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
     const encryptionKeyFromUrl = fragmentParams.get('key');
+    
 	const fetchExpirationTime = async () => {
 		setShare(downloadingFile);
 		if (!downloadingFile) return;
@@ -65,6 +67,7 @@ export const DownloadPage = () => {
 	}, [id]);
 	useEffect(() => {
 		if(downloadingFile){
+            console.log("Downloading File: ", downloadingFile?.encrypted);
 			setIsUnlocked(!downloadingFile?.encrypted);
 		}
 	},[downloadingFile])
@@ -171,7 +174,7 @@ export const DownloadPage = () => {
         await dispatch(tryDecryptFile({id,password}))
         dispatch(tryDownloadFile(id));
     };
-    const downloadFileInChunks = async () => {
+    /* const downloadFileInChunks = async () => {
         if (!share || !share.fileUrl) {
             createCheckToast('error', 'File or URL not found!');
             return;
@@ -216,7 +219,7 @@ export const DownloadPage = () => {
         const fullEncryptedBuffer = concatenateChunks(chunks);
 
         let finalBlob;
-        if (share.encrypted && encryptionKeyFromUrl) {
+        if (share.encrypted) {
             try {
                 const decryptedBuffer = await decryptAES(fullEncryptedBuffer, encryptionKeyFromUrl);
                 finalBlob = new Blob([decryptedBuffer], { type: 'application/octet-stream' });
@@ -240,8 +243,131 @@ export const DownloadPage = () => {
             setDownloadProgress(0);
             setEstimatedTime(null);
         }, 1000);
+	}; */
+	const downloadFileInChunks = async () => {
+		if (!share){
+			createCheckToast('error','File is not found!');
+			return;
+		}
+		if(!share.fileUrl){
+			createCheckToast('error','File is Url Not found!');
+			return;
+		}
+		if(unlockTime && unlockCountdown !== 'Unlocked!'){
+			createCheckToast('error','File is Locked!');
+			return;
+		}
+
+		const CHUNK_SIZE = 1024 * 1024 * 2; // 2MB
+		const totalSize = share.size;
+		const fileName = share.filename;
+
+		let receivedLength = 0;
+		const chunks = [];
+		const startTime = performance.now();
+
+		while (receivedLength < totalSize) {
+			const end = Math.min(receivedLength + CHUNK_SIZE - 1, totalSize - 1);
+			const response = await fetch(downloadingFile.fileUrl, {
+				headers: {
+					Range: `bytes=${receivedLength}-${end}`,
+				},
+			});
+
+			if (!response.ok) {
+				console.error('Failed chunk download:', response.statusText);
+				return;
+			}
+
+			const chunk = await response.arrayBuffer();
+			chunks.push(chunk);
+			receivedLength += chunk.byteLength;
+
+			// Calculate time & speed
+			const elapsedTime = (performance.now() - startTime) / 1000; // seconds
+			const speed = receivedLength / elapsedTime; // bytes/second
+			const remainingBytes = totalSize - receivedLength;
+			const estimatedSeconds = remainingBytes / speed;
+
+			setDownloadProgress(Math.round((receivedLength / totalSize) * 100));
+
+			setEstimatedTime(formatElapsedTime(estimatedSeconds));
+		}
+
+		// Wait briefly to allow final progress update to render
+		setTimeout(() => {
+			const blob = new Blob(chunks, { type: 'application/octet-stream' });
+			const link = document.createElement('a');
+			link.href = URL.createObjectURL(blob);
+			link.download = fileName;
+			document.body.appendChild(link);
+			link.click();
+			document.body.removeChild(link);
+
+			incrementDownloadCount(share.id);
+
+			// Reset after delay
+			setTimeout(() => {
+				setDownloadProgress(0);
+				setEstimatedTime(null);
+			}, 1000);
+		}, 300);
 	};
-	
+    const downloadInChunk = async()=>{
+        if (!share) {
+            createCheckToast('error', 'File is not found!');
+            return;
+        }
+        if (!share.fileUrl) {
+            createCheckToast('error', 'File URL not found!');
+            return;
+        }
+        if (unlockTime && unlockCountdown !== 'Unlocked!') {
+            createCheckToast('error', 'File is Locked!');
+            return;
+        }
+
+        const CHUNK_SIZE = 1024 * 1024; // 1MB
+        const totalSize = share.size; // Ensure this is the full file size in bytes
+        const totalChunks = Math.ceil(totalSize / CHUNK_SIZE);
+        const chunks = [];
+        const fileId = downloadingFile.fileId;
+        const fileName = share.filename;
+
+        let receivedBytes = 0;
+
+        for (let index = 0; index < totalChunks; index++) {
+            const response = await fetch(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`);
+            if (!response.ok) {
+                console.error(`Failed to fetch chunk ${index}`);
+                createCheckToast('error', `Failed to download chunk ${index + 1}`);
+                return;
+            }
+
+            const chunk = await response.arrayBuffer();
+            chunks.push(chunk);
+            receivedBytes += chunk.byteLength;
+
+            // ✅ Update download progress
+            const progress = Math.round((receivedBytes / totalSize) * 100);
+            setDownloadProgress(progress); // You must have this in your component state
+        }
+
+        const blob = new Blob(chunks, { type: 'application/octet-stream' });
+
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+
+        // Optional reset
+        setTimeout(() => {
+            setDownloadProgress(0);
+        }, 1000);
+    }
 	// Updated design with cleaner components and spacing
 	return (
 		<div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 min-h-screen flex items-center justify-center px-4">
@@ -319,7 +445,7 @@ export const DownloadPage = () => {
 							<Button
 								fullWidth
 								disabled={(unlockTime && unlockCountdown !== 'Unlocked!') || downloadProgress > 0 && downloadProgress < 100 }
-								onClick={downloadFileInChunks}
+								onClick={downloadInChunk}
 								leftIcon={<Download className="h-5 w-5" />}
 							>
 								{downloadProgress > 0 && downloadProgress < 100 ? `Downloading... ${downloadProgress}% (${estimatedTime})` : downloadingFile && downloadingFile.isLocked && unlockTime && unlockCountdown !== 'Unlocked!' ? `File is locked. Available in ${unlockCountdown}` : 'Download File'}

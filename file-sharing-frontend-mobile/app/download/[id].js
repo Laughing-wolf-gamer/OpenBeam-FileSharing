@@ -14,7 +14,7 @@ export default function DownloadScreen() {
     const { id } = useLocalSearchParams();
     const [share, setShare] = useState(null);
 	const [password, setPassword] = useState('');
-	const [passwordError, setPasswordError] = useState('');
+	// const [passwordError, setPasswordError] = useState('');
 	const [isUnlocked, setIsUnlocked] = useState(false);
 	const [downloadProgress, setDownloadProgress] = useState(0);
 	const [expirationText, setExpirationText] = useState('');
@@ -33,10 +33,10 @@ export default function DownloadScreen() {
         if (!share || !share.encrypted) return;
         if(password !== share.password){
             setIsUnlocked(true);
-            setPasswordError('');
+            // setPasswordError('');
         }else{
             toast('error','Error', 'Incorrect password');
-            setPasswordError('Incorrect password');
+            // setPasswordError('Incorrect password');
             setIsUnlocked(false);
         }
         // await dispatch(tryDecryptFile({id,password}))
@@ -45,7 +45,6 @@ export default function DownloadScreen() {
     
     const handleDownload = async () => {
         await startDownloadInChunks(downloadingFile,setDownloadProgress,(type,title,message) => {
-            // Alert.alert(title, message);
             toast(type, title, message);
         });
     };
@@ -127,11 +126,11 @@ export default function DownloadScreen() {
             setIsUnlocked(!downloadingFile?.encrypted);
         }
     },[downloadingFile])
-    useEffect(()=>{
+    /* useEffect(()=>{
         if(error){
             setPasswordError(error);
         }
-    },[error])
+    },[error]) */
     useEffect(() => {
         if (downloadingFile?.isLocked && downloadingFile?.unlockTime) {
             console.log("Unlock Time: ", downloadingFile.unlockTime);
@@ -226,9 +225,6 @@ export default function DownloadScreen() {
                             </LinearGradient>
                         </TouchableOpacity>
                     </Animated.View>
-                    {/* {
-                        passwordError && <Text style={styles.errorText}>{passwordError}</Text>
-                    } */}
                 </View>
             </SafeAreaView>
         );

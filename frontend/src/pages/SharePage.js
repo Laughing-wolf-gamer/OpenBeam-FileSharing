@@ -154,10 +154,10 @@ export const SharePage = () => {
 					className="text-center mb-12"
 				>
 					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-					Your Files Are Ready To Share
+					    Your Files Are Ready To Share
 					</h1>
 					<p className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
-					Share this secure link with anyone you want to access these files.
+					    Share this secure link with anyone you want to access these files.
 					</p>
 				</motion.div>
 
@@ -289,7 +289,7 @@ export const SharePage = () => {
                                     <Button 
                                         variant="outline" 
                                         fullWidth
-                                        onClick={() => navigate(shareFile?.shareUrl)}
+                                        onClick={()=> window.location.href = shareFile?.shareUrl}
                                         leftIcon={<Download className="h-5 w-5" />}
                                     >
                                         View Download Page

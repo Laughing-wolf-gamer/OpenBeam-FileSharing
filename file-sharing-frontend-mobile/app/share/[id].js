@@ -96,7 +96,7 @@ export default function ShareLinkScreen() {
             setCopied(true);
             let userId = '';
 			if(user){
-				userId = user.id
+				userId = user._id
 			}
             dispatch(setShareFile({id:shareFile?.fileId,userId}))
             setTimeout(() => setCopied(false), 2000);
@@ -118,6 +118,7 @@ export default function ShareLinkScreen() {
         }
     };
     const goToDownloadPage = () => {
+        // router.replace(`/download/${shareFile.fileId}`);
         // Example using React Navigation
         router.navigate(`/download/${shareFile?.fileId}`); 
     };

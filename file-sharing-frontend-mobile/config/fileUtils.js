@@ -171,14 +171,14 @@ export const startDownloadInChunks = async (downloadingFile, setDownloadProgress
         console.log(`✅ File saved at: ${fileUri} (${savedFile.size} bytes)`);
 
         // Optional: Ask for permission to move/share
-        const { status } = await MediaLibrary.requestPermissionsAsync();
+        /* const { status } = await MediaLibrary.requestPermissionsAsync();
         if (status !== 'granted') {
             alerted('warning', 'Permission Needed', 'Media library permission is required to save file.');
             return;
         }
         // Save to media (optional)
         const asset = await MediaLibrary.createAssetAsync(fileUri);
-        await MediaLibrary.createAlbumAsync("BeamDrop Downloads", asset, false);
+        await MediaLibrary.createAlbumAsync("BeamDrop Downloads", asset, false); */
 		
         if (await Sharing.isAvailableAsync()) {
             await Sharing.shareAsync(fileUri);

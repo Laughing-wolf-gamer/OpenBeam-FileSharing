@@ -89,7 +89,7 @@ export const UploadingProvider = ({ children }) => {
         const base64IV = btoa(String.fromCharCode(...iv)); // `iv` is already a Uint8Arr
         const linkWithKey = `#key=${encodeURIComponent(base64Key)}&iv=${encodeURIComponent(base64IV)}`;
         try {
-            /* const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+            const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
             for (let chunkNumber = 0; chunkNumber < totalChunks; chunkNumber++) {
                 const start = chunkNumber * CHUNK_SIZE;
                 const end = Math.min(file.size, start + CHUNK_SIZE);
@@ -98,9 +98,8 @@ export const UploadingProvider = ({ children }) => {
 
                 await uploadChunkWithRetry(chunk, id, chunkNumber, totalChunks);
                 setUploadProgress(Math.round(((chunkNumber + 1) / totalChunks) * 100));
-            } */
-            
-            const totalChunks = Math.ceil(e2e.size / CHUNK_SIZE);
+            }
+            /* const totalChunks = Math.ceil(e2e.size / CHUNK_SIZE);
 
             for (let chunkNumber = 0; chunkNumber < totalChunks; chunkNumber++) {
                 const start = chunkNumber * CHUNK_SIZE;
@@ -109,7 +108,7 @@ export const UploadingProvider = ({ children }) => {
                 
                 await uploadChunkWithRetry(chunk, id, chunkNumber, totalChunks);
                 setUploadProgress(Math.round(((chunkNumber + 1) / totalChunks) * 100));
-            }
+            } */
 
             const response = await fetch(`${BASE_URL}/upload/merge`, {
                 method: 'POST',
@@ -129,7 +128,7 @@ export const UploadingProvider = ({ children }) => {
                     password,
                     isLocked,
                     unlockTime,
-                    linkWithKey,
+                    // linkWithKey,
                 }),
             });
 
@@ -139,7 +138,7 @@ export const UploadingProvider = ({ children }) => {
             }
 
             const { fileUrl,downloadUrl } = await response.json();
-            
+            console.log("File merged successfully: ",fileUrl);            
             console.log(`Upload complete! Share URL: ${downloadUrl}`);
             return {fileUrl};
 

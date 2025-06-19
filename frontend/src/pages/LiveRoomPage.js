@@ -115,6 +115,8 @@ export const LiveRoomPage =() => {
                 socket.off('file-meta');
                 socket.off('file-chunk');
                 socket.off('file-end');
+                socket.off('file-all');
+                socket.off('leave-room');
             };
         }
     }, [socket,room]);
