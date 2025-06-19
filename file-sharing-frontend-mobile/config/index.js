@@ -137,3 +137,15 @@ export const MAX_RETRIES = 3;
 export const BASE_URL = 'http://192.168.0.113:5000/api'
 export const SOCKET_URL = 'http://192.168.0.113:4000'
 export const inProduction = false;
+// themes.js
+export const lightTheme = {
+    background: '#FFFFFF',
+    text: '#000000',
+    card: '#F3F4F6',
+};
+
+export const darkTheme = {
+    background: '#1F2937',
+    text: '#FFFFFF',
+    card: '#374151',
+};

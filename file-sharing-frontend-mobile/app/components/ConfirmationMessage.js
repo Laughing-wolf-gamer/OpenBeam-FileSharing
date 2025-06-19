@@ -12,6 +12,7 @@ const SCREEN_WIDTH = Dimensions.get('window').width;
 export default function ConfirmationMessage({
     visible,
     message,
+    title = 'Confirmation',
     type = 'success',
     onDismiss,
     onConfirm,
@@ -62,16 +63,18 @@ export default function ConfirmationMessage({
             <Animated.View style={[styles.container, animatedStyle]}>
                 <View style={styles.icon}>{getIcon()}</View>
                 <View style={styles.content}>
+                    <Text style={styles.title}>{title}</Text>
                     <Text style={styles.message}>{message}</Text>
                     <View style={styles.buttonsRow}>
-                    <TouchableOpacity style={[styles.button, styles.rejectButton]} onPress={onReject}>
-                        <Text style={styles.rejectText}>{rejectText}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.button, styles.confirmButton]} onPress={onConfirm}>
-                        <Text style={styles.confirmText}>{confirmText}</Text>
-                    </TouchableOpacity>
+                        <TouchableOpacity style={[styles.button, styles.rejectButton]} onPress={onReject}>
+                            <Text style={styles.rejectText}>{rejectText}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={[styles.button, styles.confirmButton]} onPress={onConfirm}>
+                            <Text style={styles.confirmText}>{confirmText}</Text>
+                        </TouchableOpacity>
                     </View>
                 </View>
+
 
                 <TouchableOpacity onPress={onDismiss} style={styles.closeButton}>
                     <Text style={styles.dismiss}>×</Text>
@@ -82,6 +85,12 @@ export default function ConfirmationMessage({
 }
 
 const styles = StyleSheet.create({
+    title: {
+        color: '#111827',
+        fontSize: 16,
+        fontWeight: '700',
+        marginBottom: 4,
+    },
     overlay: {
         position: 'absolute',
         top: 0,

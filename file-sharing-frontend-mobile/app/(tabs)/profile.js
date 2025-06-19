@@ -9,6 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchAllUploads, fetchRecentUploads } from '../../store-slice/upload-slice';
 import { formatBytes } from '../../config/fileUtils';
+import ConfirmationMessage from '../components/ConfirmationMessage';
 
 export default function ProfileScreen() {
     const {user,logout} = useAuth();
@@ -17,6 +18,7 @@ export default function ProfileScreen() {
     const [darkMode, setDarkMode] = useState(false);
     const {files} = useSelector(state => state.upload);
     const dispatch = useDispatch();
+    const[signOut, setSignOut] = useState(false);
     const userStats = useMemo(() => {
 		return [
 			{ label: 'Files Shared', value: files?.length ?? 0, icon: FileUp },
@@ -94,15 +96,9 @@ export default function ProfileScreen() {
     ];
 
     const handleLogout = () => {
-        logout()
-        Alert.alert(
-            'Sign Out',
-            'Are you sure you want to sign out?',
-            [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Sign Out', style: 'destructive', onPress: () => router.replace('/login') },
-            ]
-        );
+        setSignOut(false)
+        logout();
+        router.replace('/login');
     };
     useEffect(() => {
         if (!user) {
@@ -222,7 +218,7 @@ export default function ProfileScreen() {
 
                 {/* Logout Button */}
                 <Animated.View entering={FadeInUp.delay(1000)} style={styles.logoutSection}>
-                    <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+                    <TouchableOpacity style={styles.logoutButton} onPress={()=> setSignOut(!signOut)}>
                         <LogOut color="#EF4444" size={20} />
                         <Text style={styles.logoutButtonText}>Sign Out</Text>
                     </TouchableOpacity>
@@ -233,6 +229,17 @@ export default function ProfileScreen() {
                     <Text style={styles.versionText}>BeamDrop v1.0.0</Text>
                 </View>
             </ScrollView>
+            <ConfirmationMessage
+                visible={signOut}
+                title="Sign Out"
+                message={'Are you sure you want to sign out?'}
+                type="info"
+                confirmText='SignOut'
+                rejectText='Cancel'
+                onReject={()=> setSignOut(false)}
+                onDismiss={()=> setSignOut(false)}
+                onConfirm={handleLogout}
+            />
         </SafeAreaView>
     );
 }

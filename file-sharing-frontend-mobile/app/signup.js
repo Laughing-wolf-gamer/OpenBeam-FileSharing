@@ -25,17 +25,17 @@ export default function SignupScreen() {
     };
     const handleSignup = () => {
         if (!displayName || !email || !password || !confirmPassword) {
-            Alert.alert('Error', 'Please fill in all fields');
+            toast('warning','Fields Empty!', 'Please fill in all fields');
             return;
         }
 
         if (password !== confirmPassword) {
-            Alert.alert('Error', 'Passwords do not match');
+            toast('error','Invalid Password', 'Passwords do not match');
             return;
         }
 
         if (password.length < 6) {
-            Alert.alert('Error', 'Password must be at least 6 characters');
+            error('warning','Password To Short', 'Password must be at least 6 characters');
             return;
         }		
         register({email, password, name:displayName});

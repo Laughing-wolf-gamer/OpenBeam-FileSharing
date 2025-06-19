@@ -9,8 +9,10 @@ import { generateRoomRandId } from '../../config';
 import { useAuth } from '../../contexts/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSocket } from '../../contexts/SocketContext';
+import { useToast } from '../../contexts/ToastContext';
 export default function LiveShareScreen() {
     const {user} = useAuth();
+    const{toast} = useToast();
     const{socket} = useSocket();
     const [showJoinModal, setShowJoinModal] = useState(false);
     const [roomCode, setRoomCode] = useState('');
@@ -40,7 +42,7 @@ export default function LiveShareScreen() {
     };
     const handleConfirmCreateRoom = async () => {
         if (!roomName.trim()) {
-            Alert.alert('Error', 'Please enter a room name');
+            toast('warning','No Room Name!', 'Please enter a room name');
             return;
         }
         
@@ -74,7 +76,7 @@ export default function LiveShareScreen() {
     const handleJoinRecentRoom = async (room) => {
         console.log("handleJoinRecentRoom:", room);
         if (!room.roomId.trim()) {
-            Alert.alert('Error', 'Invalid room code');
+            toast('error',"Failed", "Invalid room code");
             return;
         }
 
@@ -94,7 +96,7 @@ export default function LiveShareScreen() {
             setShowPasswordModal(false);
             router.push(`/live/room/${joiningRoom.roomId.toUpperCase()}?mode=guest&name=${encodeURIComponent(userName)}`);
         } else {
-            Alert.alert('Incorrect Password', 'The password you entered is incorrect.');
+            toast('error',"Incorrect Password", "The password you entered is incorrect.");
         }
     };
     useEffect(()=>{
@@ -104,7 +106,8 @@ export default function LiveShareScreen() {
 
     const handleJoinRoom = () => {
         if (!roomCode.trim()) {
-            Alert.alert('Error', 'Please enter a room code');
+            // Alert.alert('Error', 'Please enter a room code');
+            toast('warning',"No Code Entered", "Please enter a room code");
             return;
         }
         setShowJoinModal(false);
@@ -141,7 +144,7 @@ export default function LiveShareScreen() {
                 <Animated.View entering={FadeInUp.delay(200)} style={styles.header}>
                     <Text style={styles.headerTitle}>Live Share</Text>
                     <Text style={styles.headerSubtitle}>
-                    Share files instantly with anyone, anywhere
+                        Share files instantly with anyone, anywhere
                     </Text>
                 </Animated.View>
 
@@ -193,8 +196,7 @@ export default function LiveShareScreen() {
                     </View>
                     </TouchableOpacity>
                 </Animated.View>
-                {
-                    recentRooms && recentRooms.length > 0 && (
+                {recentRooms && recentRooms.length > 0 && (
                         <Animated.View entering={FadeInUp.delay(1400)} style={styles.recentRooms}>
                             <Text style={styles.recentRoomsTitle}>Recent Rooms</Text>
                             <View style={styles.recentRoomsGrid}>

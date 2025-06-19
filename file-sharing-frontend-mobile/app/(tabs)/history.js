@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Easing } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Easing, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search, File, Download, Share2, Trash2, Eye, RefreshCcw, DownloadIcon, Check, LockIcon } from 'lucide-react-native';
 import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -131,7 +131,7 @@ export default function HistoryScreen() {
             </View>
 
             {/* Transfer List */}
-            <ScrollView style={styles.transferList} showsVerticalScrollIndicator={false}>
+            {/* <ScrollView style={styles.transferList} showsVerticalScrollIndicator={false}>
                 {files && files.length > 0 && files.map((transfer, index) => (
                     <FileCard
                         key={transfer._id}
@@ -154,7 +154,36 @@ export default function HistoryScreen() {
                         </Text>
                     </Animated.View>
                 )}
-            </ScrollView>
+            </ScrollView> */}
+            <FlatList
+                data={files}
+                keyExtractor={(item) => item._id}
+                contentContainerStyle={styles.transferList}
+                showsVerticalScrollIndicator={false}
+                ListEmptyComponent={
+                    <Animated.View entering={FadeInUp} style={styles.emptyState}>
+                        <File color="#D1D5DB" size={48} />
+                        <Text style={styles.emptyStateTitle}>No transfers found</Text>
+                        <Text style={styles.emptyStateDescription}>
+                            {searchQuery
+                            ? 'Try adjusting your search terms'
+                            : 'Start sharing files to see your history here'}
+                        </Text>
+                    </Animated.View>
+                }
+                renderItem={({ item, index }) => (
+                    <FileCard
+                        key={item._id}
+                        index={index}
+                        getStatusColor={getStatusColor}
+                        getStatusText={getStatusText}
+                        transfer={item}
+                        OnDelete={() => setDeletingFileId(item._id)}
+                        OnDownload={() => fetchDownloadingUrlData(item._id)}
+                    />
+                )}
+            />
+
             {
                 deletingFileId && (
                     <ConfirmationMessage
@@ -248,6 +277,7 @@ const FileCard = ({ transfer,index,getStatusText,getStatusColor,OnDelete,OnDownl
 
         return () => clearInterval(interval);
     }, [transfer?.expiresAt]);
+    
     const moveToFileSharePage = () => {
         router.replace(`/share/${transfer.fileId}`);
     }

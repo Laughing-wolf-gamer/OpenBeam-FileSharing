@@ -12,7 +12,7 @@ export const ToastProvider = ({ children }) => {
             type: type,
             text1: title,
             text2: message,
-            duration: 3000,
+            duration: 1000,
             position: 'top',
         });
 	}

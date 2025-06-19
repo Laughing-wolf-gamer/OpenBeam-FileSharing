@@ -31,12 +31,12 @@ export default function LiveRoomScreen() {
     const [roomId,setRoomId] = useState('');
     const [showUploading, setShowUploading] = useState(true);
     const [showShared, setShowShared] = useState(true);
+    const {toast} = useToast();
     useEffect(() => {
         AsyncStorage.getItem('liveShareRoom').then(data => {
             setRoom(JSON.parse(data)); 
         });
     }, []);
-    const {toast} = useToast();
     const isHost = mode === 'host';
 
     const [users, setUsers] = useState([]);
@@ -243,7 +243,8 @@ export default function LiveRoomScreen() {
             }
         } catch (err) {
             console.error('File upload error:', err);
-            Alert.alert('Error', 'Failed to share files');
+            // Alert.alert('Error', 'Failed to share files');
+            toast('error', 'Failed', `Failed to share files: ${err.message}`);
         } finally {
             setIsUploading(false);
         }
@@ -261,17 +262,20 @@ export default function LiveRoomScreen() {
         if (await Sharing.isAvailableAsync()) {
             await Sharing.shareAsync(file.uri);
         } else {
-            Alert.alert('Download Complete', `File saved to: ${file.uri}`);
+            toast('success', 'Download Complete', `File saved to: ${file.uri}`);
+            // Alert.alert('Download Complete', `File saved to: ${file.uri}`);
         }
     };
 
 
     const handleCopyRoomCode = () => {
         // In a real app, this would copy to clipboard
-        Alert.alert('Room Code Copied', `Room code ${roomId} copied to clipboard`);
+        Clipboard.setString(roomId);
+        toast('success', 'Room Code Copied', `Room code ${roomId} copied to clipboard`);
+        // Alert.alert('Room Code Copied', `Room code ${roomId} copied to clipboard`);
     };
 
-    console.log('receivedFiles: ', receivedFiles,'uploadingFiles: ',uploadingFiles);
+    // console.log('receivedFiles: ', receivedFiles,'uploadingFiles: ',uploadingFiles);
     if (!roomId) {
         return (
             <SafeAreaView style={styles.container}>
@@ -414,9 +418,9 @@ export default function LiveRoomScreen() {
                                     style={styles.fileActionButton}
                                     onPress={() => handleDownloadFile(item)}
                                 >
-                                <Download color="#10B981" size={16} />
+                                    <Download color="#10B981" size={16} />
                                 </TouchableOpacity>
-                                    <TouchableOpacity style={styles.fileActionButton}>
+                                <TouchableOpacity style={styles.fileActionButton}>
                                     <Eye color="#6B7280" size={16} />
                                 </TouchableOpacity>
                             </View>
@@ -449,12 +453,12 @@ export default function LiveRoomScreen() {
                         style={styles.shareGradient}
                     >
                         {isUploading ? (
-                        <Clock color="#9CA3AF" size={20} />
+                            <Clock color="#9CA3AF" size={20} />
                         ) : (
-                        <Plus color="#FFFFFF" size={20} />
+                            <Plus color="#FFFFFF" size={20} />
                         )}
                         <Text style={[styles.shareButtonText, isUploading && styles.shareButtonTextDisabled]}>
-                        {isUploading ? 'Sharing...' : 'Share Files'}
+                            {isUploading ? 'Sharing...' : 'Share Files'}
                         </Text>
                     </LinearGradient>
                 </TouchableOpacity>

@@ -6,16 +6,18 @@ import { Mail, Lock, Eye, EyeOff, ArrowLeft } from 'lucide-react-native';
 import { router } from 'expo-router';
 import Animated, { FadeInUp, FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
 
 export default function LoginScreen() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const { login,user, isLoading } = useAuth();
+    const{toast} = useToast();
     const handleLogin = async () => {
         console.log('Logging in', email, password);
         if (!email || !password) {
-            Alert.alert('Error', 'Please fill in all fields');
+            toast('error','Field Empty!', 'Please fill in all fields');
             return;
         }
         login({email, password});

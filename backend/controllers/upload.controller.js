@@ -11,7 +11,19 @@ import { createReadStream,promises as prm } from 'fs';
 import { pipeline } from 'stream/promises';
 const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
 
-
+const cleanupChunks = async (fileId) => {
+    const chunkDir = path.join(UPLOAD_DIR, fileId);
+    try {
+        const exists = await fsExtra.pathExists(chunkDir);
+        if (exists) {
+            await fsExtra.remove(chunkDir); // Removes the directory and all files inside
+            console.log(`Cleaned up chunks for fileId: ${fileId}`);
+        }
+    } catch (err) {
+        console.error(`Failed to cleanup chunks for fileId: ${fileId}`, err);
+        throw new Error('Cleanup failed');
+    }
+};
 
 export const uploadChunk = async (req, res) => {
     try {
@@ -198,6 +210,7 @@ export const cancelUpload = async (req, res) => {
         return res.status(500).json({ error: 'Failed to cancel upload or directory does not exist' });
     }
 };
+
 
 export const deleteFile = async (req, res) => {
 	const fileId = req.params.id;
