@@ -14,7 +14,7 @@ import { useSocket } from '../../../contexts/SocketContext';
 import { useToast } from '../../../contexts/ToastContext';
 import { formatFileSize } from '../../../config';
 import { useAuth } from '../../../contexts/AuthContext';
-
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // const { width } = Dimensions.get('window');
 
@@ -23,11 +23,19 @@ const CHUNK_SIZE = 64 * 1024;
 export default function LiveRoomScreen() {
 	const {user} = useAuth();
     const { id, mode } = useLocalSearchParams();
+    const[room, setRoom] = useState(null);
     const { socket } = useSocket();
     const [message, setMessage] = useState('');
     const [isUploading, setIsUploading] = useState(false);
     const [showParticipants, setShowParticipants] = useState(false)
     const [roomId,setRoomId] = useState('');
+    const [showUploading, setShowUploading] = useState(true);
+    const [showShared, setShowShared] = useState(true);
+    useEffect(() => {
+        AsyncStorage.getItem('liveShareRoom').then(data => {
+            setRoom(JSON.parse(data)); 
+        });
+    }, []);
     const {toast} = useToast();
     const isHost = mode === 'host';
 
@@ -101,9 +109,11 @@ export default function LiveRoomScreen() {
             });
 
             socket.on('leave-room', () => {
-                setUsers([]);
-                setReceivedFiles([]);
-                handleGoBack();
+                AsyncStorage.removeItem('liveShareRoom').then(()=>{
+                    setUsers([]);
+                    setReceivedFiles([]);
+                    handleGoBack();
+                })
             });
 
             return () => {
@@ -122,16 +132,17 @@ export default function LiveRoomScreen() {
         }
     };
     useEffect(()=>{
-        if(id && socket){
+        if(id && socket && room){
             const ro = Array.isArray(id) ? id[0] : id;
             setRoomId(ro)
         }
-    },[id,socket])
+    },[id,socket,room])
     useEffect(()=>{
         joinRoom();
-    },[roomId,socket])
+    },[roomId,socket,room])
     const joinRoom = () => {
-        if (!roomId.trim()){
+        if(!room) return;
+        if (!room.roomId.trim()){
             toast('error', 'Failed', 'Invalid room ID');
             return;
         }
@@ -139,7 +150,7 @@ export default function LiveRoomScreen() {
             toast('error', 'Failed', 'Socket not connected');
             return;
         }
-        socket.emit('join-room', { roomId });
+        socket.emit('join-room', room);
     };
     const handleLeaveRoom = () => {
         if(!socket) return;
@@ -357,7 +368,8 @@ export default function LiveRoomScreen() {
                                 <Text style={styles.fileSize}>{formatFileSize(item.size)}</Text>
                                 </View>
                                 <View style={styles.progressBarContainer}>
-                                <View style={[styles.progressBar, { width: `${item.progress}%` }]} />
+                                    <View style={[styles.progressBar, { width: `${item.progress}%` }]} />
+                                    <Text style={styles.fileProgressText}>{item.progress}%</Text>
                                 </View>
                             </View>
                         </Animated.View>
@@ -373,8 +385,8 @@ export default function LiveRoomScreen() {
                     contentContainerStyle={styles.filesList}
                     ListEmptyComponent={() => (
                         <Animated.View entering={FadeInUp.delay(600)} style={styles.emptyState}>
-                        <Text style={styles.emptyStateTitle}>No files shared yet</Text>
-                        <Text style={styles.emptyStateDescription}>Share files to see them listed here</Text>
+                            <Text style={styles.emptyStateTitle}>No files shared yet</Text>
+                            <Text style={styles.emptyStateDescription}>Share files to see them listed here</Text>
                         </Animated.View>
                     )}
                     renderItem={({ item, index }) => (
@@ -389,62 +401,62 @@ export default function LiveRoomScreen() {
                             <View style={styles.fileInfo}>
                                 <Text style={styles.fileName} numberOfLines={1}>{item.name}</Text>
                                 <View style={styles.fileMetadata}>
-                                <Text style={styles.fileSender}>by {item?.senderName || 'unknown'}</Text>
-                                <Text style={styles.fileDot}>•</Text>
-                                <Text style={styles.fileSize}>{formatFileSize(item?.size)}</Text>
-                                <Text style={styles.fileDot}>•</Text>
-                                <Text style={styles.fileTime}>{item?.type}</Text>
+                                    <Text style={styles.fileSender}>by {item?.senderName || 'unknown'}</Text>
+                                    <Text style={styles.fileDot}>•</Text>
+                                    <Text style={styles.fileSize}>{formatFileSize(item?.size)}</Text>
+                                    <Text style={styles.fileDot}>•</Text>
+                                    <Text style={styles.fileTime}>{item?.type}</Text>
                                 </View>
                             </View>
 
                             <View style={styles.fileActions}>
                                 <TouchableOpacity
-                                style={styles.fileActionButton}
-                                onPress={() => handleDownloadFile(item)}
+                                    style={styles.fileActionButton}
+                                    onPress={() => handleDownloadFile(item)}
                                 >
                                 <Download color="#10B981" size={16} />
                                 </TouchableOpacity>
-                                <TouchableOpacity style={styles.fileActionButton}>
-                                <Eye color="#6B7280" size={16} />
+                                    <TouchableOpacity style={styles.fileActionButton}>
+                                    <Eye color="#6B7280" size={16} />
                                 </TouchableOpacity>
                             </View>
                         </Animated.View>
                     )}
-                    showsVerticalScrollIndicator={false}
+                    showsVerticalScrollIndicator={true}
                 />
             </View>
 
             {/* Share Section */}
             <Animated.View entering={FadeInDown.delay(800)} style={styles.shareSection}>
                 <View style={styles.messageInputContainer}>
-                <TextInput
-                    style={styles.messageInput}
-                    placeholder="Add a message (optional)..."
-                    value={message}
-                    onChangeText={setMessage}
-                    multiline
-                    numberOfLines={2}
-                />
+                    <TextInput
+                        style={styles.messageInput}
+                        placeholder="Add a message (optional)..."
+                        value={message}
+                        onChangeText={setMessage}
+                        multiline
+                        numberOfLines={2}
+                    />
                 </View>
 
                 <TouchableOpacity 
-                style={[styles.shareButton, isUploading && styles.shareButtonDisabled]}
-                onPress={handleShareFiles}
-                disabled={isUploading}
+                    style={[styles.shareButton, isUploading && styles.shareButtonDisabled]}
+                    onPress={handleShareFiles}
+                    disabled={isUploading}
                 >
-                <LinearGradient
-                    colors={isUploading ? ['#E5E7EB', '#E5E7EB'] : ['#8B5CF6', '#7C3AED']}
-                    style={styles.shareGradient}
-                >
-                    {isUploading ? (
-                    <Clock color="#9CA3AF" size={20} />
-                    ) : (
-                    <Plus color="#FFFFFF" size={20} />
-                    )}
-                    <Text style={[styles.shareButtonText, isUploading && styles.shareButtonTextDisabled]}>
-                    {isUploading ? 'Sharing...' : 'Share Files'}
-                    </Text>
-                </LinearGradient>
+                    <LinearGradient
+                        colors={isUploading ? ['#E5E7EB', '#E5E7EB'] : ['#8B5CF6', '#7C3AED']}
+                        style={styles.shareGradient}
+                    >
+                        {isUploading ? (
+                        <Clock color="#9CA3AF" size={20} />
+                        ) : (
+                        <Plus color="#FFFFFF" size={20} />
+                        )}
+                        <Text style={[styles.shareButtonText, isUploading && styles.shareButtonTextDisabled]}>
+                        {isUploading ? 'Sharing...' : 'Share Files'}
+                        </Text>
+                    </LinearGradient>
                 </TouchableOpacity>
             </Animated.View>
         </SafeAreaView>
@@ -452,6 +464,21 @@ export default function LiveRoomScreen() {
 }
 
 const styles = StyleSheet.create({
+    sectionHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingVertical: 10,
+        paddingHorizontal: 16,
+        backgroundColor: '#F3F4F6',
+        borderRadius: 12,
+        marginTop: 20,
+    },
+    filesSectionTitle: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#374151',
+    },
     container: {
         flex: 1,
         backgroundColor: '#FFFFFF',
@@ -756,5 +783,22 @@ const styles = StyleSheet.create({
     },
     shareButtonTextDisabled: {
         color: '#9CA3AF',
+    },
+    progressBarContainer: {
+        height: 6,
+        backgroundColor: '#E5E7EB',
+        borderRadius: 4,
+        overflow: 'hidden',
+    },
+    progressBar: {
+        height: 6,
+        backgroundColor: '#8B5CF6',
+        borderRadius: 4,
+    },
+    fileProgressText: {
+        fontSize: 12,
+        color: '#6B7280', // Tailwind's gray-500
+        marginTop: 4,
+        textAlign: 'right',
     },
 });

@@ -17,7 +17,9 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 	io.on('connection', (socket) => {
 		console.log('🟢 User connected:', socket.id);
 
-		socket.on('join-room', ({ roomId }) => {
+		/* socket.on('join-room', (data) => {
+            console.log('User joined room:', data);
+            const{roomId} = data;
             socket.join(roomId);
             if (!rooms[roomId]) rooms[roomId] = [];
             if (!rooms[roomId].includes(socket.id)) {
@@ -57,21 +59,101 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
             }));
             console.log("filesArray",filesArray.length);
             socket.to(roomId).emit('file-all', { files:filesArray });
+        }); */
+        
+        socket.on('join-room', (data) => {
+            console.log('User joined room:', data);
+            const { roomId, name, isPasswordProtected, maxUsers, createdAt, expiresAt, isActive,createdBy } = data;
+
+            // If the room does not exist, create it with metadata and user list
+            if (!rooms[roomId]) {
+                rooms[roomId] = {
+                    meta: {
+                        name,
+                        isPasswordProtected,
+                        maxUsers,
+                        createdAt,
+                        expiresAt,
+                        isActive,
+                        createdBy,
+                    },
+                    users: [],
+                };
+            }
+
+            // Add the user if not already in the list
+            if (!rooms[roomId].users.includes(socket.id)) {
+                rooms[roomId].users.push(socket.id);
+            }
+
+            socket.join(roomId);
+
+            console.log('User joined room:', rooms[roomId].users);
+            io.to(roomId).emit('room-users', rooms[roomId].users);
+            io.to(roomId).emit('room-meta', rooms[roomId].meta); // Optional: send room metadata to clients
+
+            // Send previously shared files
+            const files = roomFiles[roomId];
+            if (files) {
+                for (const fileId in files) {
+                    const file = files[fileId];
+
+                    socket.emit('file-meta', {
+                        roomId,
+                        fileId,
+                        name: file.name,
+                        size: file.size,
+                        type: file.type,
+                        senderName: file.senderName,
+                    });
+
+                    for (const chunk of file.chunks) {
+                        socket.emit('file-chunk', { roomId, fileId, chunk });
+                    }
+
+                    socket.emit('file-end', { roomId, fileId });
+                }
+            }
+        
+
+            const filesArray = Object.entries(roomFiles[roomId] || {}).map(([id, fileData]) => ({
+                id,
+                ...fileData,
+            }));
+            console.log("filesArray", filesArray.length);
+            socket.to(roomId).emit('file-all', { files: filesArray });
+            io.emit('room-list', getRoomList());
+        });
+        socket.on('get-room-data',({roomId})=>{
+            const data = rooms[roomId];
+            if(data){
+                socket.emit('room-data', {
+                    ...data.meta,
+                    usersCount: data.users.length
+                });
+            }
+        })
+		socket.on('leave-room', ({ roomId }) => {
+            socket.leave(roomId);
+
+            if (rooms[roomId]) {
+                rooms[roomId].users = rooms[roomId].users.filter(id => id !== socket.id);
+                io.to(roomId).emit('room-users', rooms[roomId].users);
+
+                if (rooms[roomId].users.length <= 0) {
+                    delete rooms[roomId];
+                    delete roomFiles[roomId];
+                    console.log(`🗑️ Room ${roomId} removed (empty after leave-room).`);
+                }
+            }
+
+            socket.emit('leave-room', { roomId });
+            io.emit('room-list', getRoomList());
+            console.log('Total Room List:',getRoomList());
         });
 
 
-		socket.on('leave-room', ({ roomId }) => {
-			socket.leaveAll();
-			for (const rId in rooms) {
-				rooms[rId] = rooms[rId].filter(id => id !== socket.id);
-				io.to(rId).emit('room-users', rooms[rId]);
-			}
-			socket.emit('leave-room', { roomId });
-			console.log('User left room:', roomId, socket.id);
-		});
-
 		socket.on('file-meta', (meta) => {
-            console.log('📄 File metadata received:', meta);
             const { roomId, fileId, name, size, type, senderName = 'Anonymous' } = meta;
 
             if (!roomFiles[roomId]) roomFiles[roomId] = {};
@@ -84,39 +166,38 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
                 chunks: [],
             };
 
-            socket.to(roomId).emit('file-meta', meta);
+            io.to(roomId).emit('file-meta', meta);
             const filesArray = Object.entries(roomFiles[roomId] || {}).map(([id, fileData]) => ({
                 id,
                 ...fileData,
             }));
             console.log("filesArray",filesArray.length)
-            socket.to(roomId).emit('file-all', { files:filesArray });
+            io.to(roomId).emit('file-all', { files:filesArray });
         });
 
         socket.on('file-chunk', ({ roomId, fileId, chunk }) => {
             if (roomFiles[roomId] && roomFiles[roomId][fileId]) {
                 roomFiles[roomId][fileId].chunks.push(chunk);
             }
-            socket.to(roomId).emit('file-chunk', { roomId, fileId, chunk });
+            io.to(roomId).emit('file-chunk', { roomId, fileId, chunk });
         });
 
         socket.on('file-end', ({ roomId, fileId }) => {
-            socket.to(roomId).emit('file-end', { fileId });
+            io.to(roomId).emit('file-end', { fileId });
             const filesArray = Object.entries(roomFiles[roomId] || {}).map(([id, fileData]) => ({
                 id,
                 ...fileData,
             }));
             console.log("filesArray",filesArray.length)
-            socket.to(roomId).emit('file-all', { files:filesArray });
+            io.to(roomId).emit('file-all', { files:filesArray });
         });
 
 		socket.on('disconnect', () => {
             for (const roomId in rooms) {
-                rooms[roomId] = rooms[roomId].filter(id => id !== socket.id);
-                io.to(roomId).emit('room-users', rooms[roomId]);
+                rooms[roomId].users = rooms[roomId].users.filter(id => id !== socket.id);
+                io.to(roomId).emit('room-users', rooms[roomId].users);
 
-                // Clean up if no one is left
-                if (rooms[roomId].length === 0) {
+                if (rooms[roomId].users.length === 0) {
                     delete rooms[roomId];
                     delete roomFiles[roomId];
                     console.log(`Room ${roomId} is now empty. Cleaned up.`);
@@ -126,16 +207,23 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
                     ...fileData,
                 }));
                 console.log("filesArray",filesArray.length)
-                socket.to(roomId).emit('file-all', {filesArray});
+                io.to(roomId).emit('file-all', {filesArray});
+                io.emit('room-list', getRoomList());
             }
             console.log("roomFiles",roomFiles)
             console.log('🔴 User disconnected:', socket.id);
+            
         });
-
-
-		console.log('Socket connected:', socket.id, rooms);
+        const getRoomList = () => {
+            return Object.entries(rooms).map(([roomId, roomData]) => ({
+                roomId,
+                ...roomData.meta,
+                usersCount: roomData.users.length,
+            }));
+        };
+		console.log('Socket connected:', socket.id, getRoomList());
+        io.emit('room-list', getRoomList());
 	});
-
 	httpServer.listen(SOCKET_PORT, () => {
 		console.log(`📡 Socket.IO server running on port ${SOCKET_PORT}`);
 	});

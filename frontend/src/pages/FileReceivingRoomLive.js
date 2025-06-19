@@ -5,12 +5,12 @@ import { formatBytes } from '../utils/fileUtils';
 import { Upload, Users } from 'lucide-react';
 import { generateRandomRoomId } from '../config';
 
+const chunkSize = 64 * 1024;    
 const FileReceivingRoomLive = () => {
     const { socket } = useSocket();
     const{id} = useParams();
     const [roomId, setRoomId] = useState('');
     const [users, setUsers] = useState([]);
-    const chunkSize = 64 * 1024;    
     const [receivedFiles, setReceivedFiles] = useState([]); // Track received files
     const [uploadingFiles, setUploadingFiles] = useState([]);
     const incomingChunksMap = useRef(new Map());
@@ -81,7 +81,6 @@ const FileReceivingRoomLive = () => {
     useEffect(()=>{
         if(id && socket){
             setRoomId(id);
-            
         }
     },[id,socket])
     useEffect(()=>{

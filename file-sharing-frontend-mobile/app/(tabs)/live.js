@@ -1,31 +1,92 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert, Modal } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, Alert, Modal, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Zap, Send, Users, QrCode, Copy, Wifi, Globe, Shield, ArrowRight, X } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import Animated, { FadeInUp, FadeInDown, SlideInRight } from 'react-native-reanimated';
 import { generateRoomRandId } from '../../config';
-
+import { useAuth } from '../../contexts/AuthContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSocket } from '../../contexts/SocketContext';
 export default function LiveShareScreen() {
+    const {user} = useAuth();
+    const{socket} = useSocket();
     const [showJoinModal, setShowJoinModal] = useState(false);
     const [roomCode, setRoomCode] = useState('');
     const [userName, setUserName] = useState('');
-
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [roomName, setRoomName] = useState('');
+    const [roomPassword, setRoomPassword] = useState('');
+    const [maxUsers, setMaxUsers] = useState('5');
+    const[recentRooms, setRecentRooms] = useState([])
+    useEffect(() => {
+        if (socket) {
+            // socket.on('room-users', setUsers);
+            socket.on('room-list',(data)=>{
+                console.log('Room list:', data);
+                setRecentRooms(data);
+            })
+            /* socket.on('room-meta',(data)=>{
+                console.log('Room meta:', data);
+            }) */
+        }
+    }, [socket]);
     const handleCreateRoom = () => {
-        // Generate a random room code
-        const newRoomCode = generateRoomRandId()
-        router.push(`/live/room/${newRoomCode}?mode=host`);
+        setShowCreateModal(true);
     };
+    const handleConfirmCreateRoom = async () => {
+        if (!roomName.trim()) {
+            Alert.alert('Error', 'Please enter a room name');
+            return;
+        }
+        
+        try {
+            const newRoom = {
+                name: roomName,
+                roomId: generateRoomRandId(),
+                isPasswordProtected: roomPassword? true : false,
+                maxUsers:parseInt(maxUsers),
+                currentUsers: 1,
+                createdAt: new Date().toISOString(),
+                expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
+                isActive: true,
+                createdBy: user?.name || 'anonymous' // safer access
+            };
+
+            console.log("roomName:", newRoom);
+            
+            setShowCreateModal(false);
+            const existingRoom = await AsyncStorage.getItem('liveShareRoom');
+            console.log('existing room:', existingRoom);
+            await AsyncStorage.setItem('liveShareRoom', JSON.stringify(newRoom));
+
+            router.push(`/live/room/${newRoom.roomId}?mode=host`);
+        } catch (error) {
+            console.error("❌ Error in handleConfirmCreateRoom:", error);
+        }
+
+    };
+    const handleJoinRecentRoom = async (room) => {
+        console.log("handleJoinRecentRoom:", room);
+        if (!room.roomId.trim()) {
+            Alert.alert('Error', 'Please enter a room code');
+            return;
+        }
+        await AsyncStorage.setItem('liveShareRoom', JSON.stringify(room));        
+        setShowJoinModal(false);
+        router.push(`/live/room/${room.roomId.toUpperCase()}?mode=guest&name=${encodeURIComponent(userName)}`);
+    }
 
     const handleJoinRoom = () => {
         if (!roomCode.trim()) {
             Alert.alert('Error', 'Please enter a room code');
             return;
-        }        
+        }
         setShowJoinModal(false);
         router.push(`/live/room/${roomCode.toUpperCase()}?mode=guest&name=${encodeURIComponent(userName)}`);
     };
+    console.log('recentRooms',recentRooms);
 
     const features = [
         {
@@ -52,160 +113,250 @@ export default function LiveShareScreen() {
 
     return (
         <SafeAreaView style={styles.container}>
-            {/* Header */}
-            <Animated.View entering={FadeInUp.delay(200)} style={styles.header}>
-                <Text style={styles.headerTitle}>Live Share</Text>
-                <Text style={styles.headerSubtitle}>
-                Share files instantly with anyone, anywhere
-                </Text>
-            </Animated.View>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{flexGrow:1,padding:8}}>
+                {/* Header */}
+                <Animated.View entering={FadeInUp.delay(200)} style={styles.header}>
+                    <Text style={styles.headerTitle}>Live Share</Text>
+                    <Text style={styles.headerSubtitle}>
+                    Share files instantly with anyone, anywhere
+                    </Text>
+                </Animated.View>
 
-            {/* Hero Section */}
-            <Animated.View entering={FadeInUp.delay(400)} style={styles.heroSection}>
-                <LinearGradient
-                colors={['#8B5CF6', '#3B82F6']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.heroGradient}
-                >
-                <Zap color="#FFFFFF" size={48} strokeWidth={1.5} />
-                <Text style={styles.heroTitle}>Real-time Collaboration</Text>
-                <Text style={styles.heroSubtitle}>
-                    Create or join a room to start sharing files instantly
-                </Text>
-                </LinearGradient>
-            </Animated.View>
-
-            {/* Action Buttons */}
-            <Animated.View entering={FadeInUp.delay(600)} style={styles.actionsSection}>
-                <TouchableOpacity style={styles.primaryAction} onPress={handleCreateRoom}>
-                <LinearGradient
-                    colors={['#10B981', '#059669']}
+                {/* Hero Section */}
+                <Animated.View entering={FadeInUp.delay(400)} style={styles.heroSection}>
+                    <LinearGradient
+                    colors={['#8B5CF6', '#3B82F6']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
-                    style={styles.primaryGradient}
-                >
-                    <Send color="#FFFFFF" size={24} />
-                    <View style={styles.actionTextContainer}>
-                    <Text style={styles.primaryActionTitle}>Create Room</Text>
-                    <Text style={styles.primaryActionSubtitle}>Start sharing files with others</Text>
-                    </View>
-                    <ArrowRight color="#FFFFFF" size={20} />
-                </LinearGradient>
-                </TouchableOpacity>
-
-                <TouchableOpacity 
-                style={styles.secondaryAction} 
-                onPress={() => setShowJoinModal(true)}
-                >
-                <View style={styles.secondaryActionContent}>
-                    <Users color="#8B5CF6" size={24} />
-                    <View style={styles.actionTextContainer}>
-                    <Text style={styles.secondaryActionTitle}>Join Room</Text>
-                    <Text style={styles.secondaryActionSubtitle}>Enter a room code to join</Text>
-                    </View>
-                    <ArrowRight color="#8B5CF6" size={20} />
-                </View>
-                </TouchableOpacity>
-            </Animated.View>
-
-            {/* Features Grid */}
-            <Animated.View entering={FadeInUp.delay(800)} style={styles.featuresSection}>
-                <Text style={styles.featuresTitle}>Why Use Live Share?</Text>
-                <View style={styles.featuresGrid}>
-                {features.map((feature, index) => (
-                    <Animated.View 
-                    key={index}
-                    entering={SlideInRight.delay(1000 + index * 100)}
-                    style={styles.featureCard}
+                    style={styles.heroGradient}
                     >
-                    <View style={styles.featureIcon}>
-                        {feature.icon}
+                    <Zap color="#FFFFFF" size={48} strokeWidth={1.5} />
+                    <Text style={styles.heroTitle}>Real-time Collaboration</Text>
+                    <Text style={styles.heroSubtitle}>
+                        Create or join a room to start sharing files instantly
+                    </Text>
+                    </LinearGradient>
+                </Animated.View>
+
+                {/* Action Buttons */}
+                <Animated.View entering={FadeInUp.delay(600)} style={styles.actionsSection}>
+                    <TouchableOpacity style={styles.primaryAction} onPress={handleCreateRoom}>
+                    <LinearGradient
+                        colors={['#10B981', '#059669']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.primaryGradient}
+                    >
+                        <Send color="#FFFFFF" size={24} />
+                        <View style={styles.actionTextContainer}>
+                        <Text style={styles.primaryActionTitle}>Create Room</Text>
+                        <Text style={styles.primaryActionSubtitle}>Start sharing files with others</Text>
+                        </View>
+                        <ArrowRight color="#FFFFFF" size={20} />
+                    </LinearGradient>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity 
+                    style={styles.secondaryAction} 
+                    onPress={() => setShowJoinModal(true)}
+                    >
+                    <View style={styles.secondaryActionContent}>
+                        <Users color="#8B5CF6" size={24} />
+                        <View style={styles.actionTextContainer}>
+                            <Text style={styles.secondaryActionTitle}>Join Room</Text>
+                            <Text style={styles.secondaryActionSubtitle}>Enter a room code to join</Text>
+                        </View>
+                        <ArrowRight color="#8B5CF6" size={20} />
                     </View>
-                    <Text style={styles.featureTitle}>{feature.title}</Text>
-                    <Text style={styles.featureDescription}>{feature.description}</Text>
-                    </Animated.View>
-                ))}
-                </View>
-            </Animated.View>
+                    </TouchableOpacity>
+                </Animated.View>
+                {
+                    recentRooms && recentRooms.length > 0 && (
+                        <Animated.View entering={FadeInUp.delay(1400)} style={styles.recentRooms}>
+                            <Text style={styles.recentRoomsTitle}>Recent Rooms</Text>
+                            <View style={styles.recentRoomsGrid}>
+                                {
+                                    recentRooms.map((room, index) => (
+                                        <TouchableOpacity 
+                                            key={index}
+                                            onPress={()=> handleJoinRecentRoom(room)}
+                                            style={styles.recentRoomItem}
+                                        >
+                                            <Text style={styles.recentRoomTitle}>{room.name}</Text>
+                                            <Text style={styles.recentRoomDescription}>Created by {room.createdBy}</Text>
+                                            <Text style={styles.recentRoomCode}>Code: {room.roomId}</Text>
+                                        </TouchableOpacity>
+                                    ))
+                                }
+                            </View>
+                        </Animated.View>
+                    )
+                }
+                {/* Features Grid */}
+                <Animated.View entering={FadeInUp.delay(800)} style={styles.featuresSection}>
+                    <Text style={styles.featuresTitle}>Why Use Live Share?</Text>
+                    <View style={styles.featuresGrid}>
+                    {features.map((feature, index) => (
+                        <Animated.View 
+                        key={index}
+                        entering={SlideInRight.delay(1000 + index * 100)}
+                        style={styles.featureCard}
+                        >
+                        <View style={styles.featureIcon}>
+                            {feature.icon}
+                        </View>
+                        <Text style={styles.featureTitle}>{feature.title}</Text>
+                        <Text style={styles.featureDescription}>{feature.description}</Text>
+                        </Animated.View>
+                    ))}
+                    </View>
+                </Animated.View>
 
-            {/* Stats */}
-            <Animated.View entering={FadeInDown.delay(1200)} style={styles.statsSection}>
-                <View style={styles.statsContainer}>
-                <View style={styles.statItem}>
-                    <Text style={styles.statNumber}>50K+</Text>
-                    <Text style={styles.statLabel}>Active Rooms</Text>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.statItem}>
-                    <Text style={styles.statNumber}>2.5M</Text>
-                    <Text style={styles.statLabel}>Files Shared</Text>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.statItem}>
-                    <Text style={styles.statNumber}>99.9%</Text>
-                    <Text style={styles.statLabel}>Uptime</Text>
-                </View>
-                </View>
-            </Animated.View>
+                {/* Stats */}
+                <Animated.View entering={FadeInDown.delay(1200)} style={styles.statsSection}>
+                    <View style={styles.statsContainer}>
+                    <View style={styles.statItem}>
+                        <Text style={styles.statNumber}>50K+</Text>
+                        <Text style={styles.statLabel}>Active Rooms</Text>
+                    </View>
+                    <View style={styles.statDivider} />
+                    <View style={styles.statItem}>
+                        <Text style={styles.statNumber}>2.5M</Text>
+                        <Text style={styles.statLabel}>Files Shared</Text>
+                    </View>
+                    <View style={styles.statDivider} />
+                    <View style={styles.statItem}>
+                        <Text style={styles.statNumber}>99.9%</Text>
+                        <Text style={styles.statLabel}>Uptime</Text>
+                    </View>
+                    </View>
+                </Animated.View>
+                
 
-            {/* Join Room Modal */}
-            <Modal
-                visible={showJoinModal}
-                transparent
-                animationType="fade"
-                onRequestClose={() => setShowJoinModal(false)}
-            >
-                <View style={styles.modalOverlay}>
-                    <Animated.View entering={FadeInUp} style={styles.modalContent}>
-                        <View style={styles.modalHeader}>
-                            <Text style={styles.modalTitle}>Join Room</Text>
-                            <TouchableOpacity 
-                                onPress={() => setShowJoinModal(false)}
-                                style={styles.closeButton}
-                            >
-                                <X color="#6B7280" size={24} />
+                {/* Join Room Modal */}
+                <Modal
+                    visible={showJoinModal}
+                    transparent
+                    animationType="fade"
+                    onRequestClose={() => setShowJoinModal(false)}
+                >
+                    <View style={styles.modalOverlay}>
+                        <Animated.View entering={FadeInUp} style={styles.modalContent}>
+                            <View style={styles.modalHeader}>
+                                <Text style={styles.modalTitle}>Join Room</Text>
+                                <TouchableOpacity 
+                                    onPress={() => setShowJoinModal(false)}
+                                    style={styles.closeButton}
+                                >
+                                    <X color="#6B7280" size={24} />
+                                </TouchableOpacity>
+                            </View>
+
+                            <Text style={styles.modalSubtitle}>
+                                Enter the room code and your name to join the live sharing session
+                            </Text>
+
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.inputLabel}>Room Code</Text>
+                                <TextInput
+                                    style={styles.textInput}
+                                    placeholder="Enter 6-digit room code"
+                                    value={roomCode}
+                                    onChangeText={setRoomCode}
+                                    autoCapitalize="characters"
+                                    maxLength={6}
+                                />
+                            </View>
+
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.inputLabel}>Your Name</Text>
+                                <TextInput
+                                    style={styles.textInput}
+                                    placeholder="Enter your display name"
+                                    value={userName}
+                                    onChangeText={setUserName}
+                                    autoCapitalize="words"
+                                />
+                            </View>
+
+                            <TouchableOpacity style={styles.joinButton} onPress={handleJoinRoom}>
+                                <LinearGradient
+                                    colors={['#8B5CF6', '#7C3AED']}
+                                    style={styles.joinGradient}
+                                >
+                                    <Text style={styles.joinButtonText}>Join Room</Text>
+                                </LinearGradient>
                             </TouchableOpacity>
-                        </View>
+                        </Animated.View>
+                    </View>
+                </Modal>
+                <Modal
+                    visible={showCreateModal}
+                    transparent
+                    animationType="fade"
+                    onRequestClose={() => setShowCreateModal(false)}
+                >
+                    <View style={styles.modalOverlay}>
+                        <Animated.View entering={FadeInUp} style={styles.modalContent}>
+                            <View style={styles.modalHeader}>
+                                <Text style={styles.modalTitle}>Create Room</Text>
+                                <TouchableOpacity 
+                                    onPress={() => setShowCreateModal(false)}
+                                    style={styles.closeButton}
+                                >
+                                    <X color="#6B7280" size={24} />
+                                </TouchableOpacity>
+                            </View>
 
-                        <Text style={styles.modalSubtitle}>
-                            Enter the room code and your name to join the live sharing session
-                        </Text>
+                            <Text style={styles.modalSubtitle}>
+                                Set up your room details before sharing
+                            </Text>
 
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Room Code</Text>
-                            <TextInput
-                                style={styles.textInput}
-                                placeholder="Enter 6-digit room code"
-                                value={roomCode}
-                                onChangeText={setRoomCode}
-                                autoCapitalize="characters"
-                                maxLength={6}
-                            />
-                        </View>
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.inputLabel}>Room Name</Text>
+                                <TextInput
+                                    style={styles.textInput}
+                                    placeholder="e.g., Team Sync"
+                                    value={roomName}
+                                    onChangeText={setRoomName}
+                                />
+                            </View>
 
-                        <View style={styles.inputGroup}>
-                            <Text style={styles.inputLabel}>Your Name</Text>
-                            <TextInput
-                                style={styles.textInput}
-                                placeholder="Enter your display name"
-                                value={userName}
-                                onChangeText={setUserName}
-                                autoCapitalize="words"
-                            />
-                        </View>
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.inputLabel}>Password (Optional)</Text>
+                                <TextInput
+                                    style={styles.textInput}
+                                    placeholder="Leave blank for open access"
+                                    value={roomPassword}
+                                    onChangeText={setRoomPassword}
+                                    secureTextEntry
+                                />
+                            </View>
 
-                        <TouchableOpacity style={styles.joinButton} onPress={handleJoinRoom}>
-                            <LinearGradient
-                                colors={['#8B5CF6', '#7C3AED']}
-                                style={styles.joinGradient}
-                            >
-                                <Text style={styles.joinButtonText}>Join Room</Text>
-                            </LinearGradient>
-                        </TouchableOpacity>
-                    </Animated.View>
-                </View>
-            </Modal>
+                            <View style={styles.inputGroup}>
+                                <Text style={styles.inputLabel}>Max Users</Text>
+                                <TextInput
+                                    style={styles.textInput}
+                                    placeholder="Default: 5"
+                                    keyboardType="numeric"
+                                    value={maxUsers}
+                                    onChangeText={setMaxUsers}
+                                />
+                            </View>
+
+                            <TouchableOpacity style={styles.joinButton} onPress={handleConfirmCreateRoom}>
+                                <LinearGradient
+                                    colors={['#10B981', '#059669']}
+                                    style={styles.joinGradient}
+                                >
+                                    <Text style={styles.joinButtonText}>Create Room</Text>
+                                </LinearGradient>
+                            </TouchableOpacity>
+                        </Animated.View>
+                    </View>
+                </Modal>
+            </ScrollView>
+
         </SafeAreaView>
     );
 }
@@ -455,5 +606,42 @@ const styles = StyleSheet.create({
         fontFamily: 'Inter-SemiBold',
         fontSize: 16,
         color: '#FFFFFF',
+    },
+    recentRooms: {
+        marginTop: 40,
+        paddingHorizontal: 20,
+    },
+    recentRoomsTitle: {
+        fontSize: 20,
+        fontWeight: '600',
+        color: '#1F2937', // gray-800
+        marginBottom: 12,
+    },
+    recentRoomsGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 12,
+    },
+    recentRoomItem: {
+        backgroundColor: '#F3F4F6', // gray-100
+        padding: 16,
+        borderRadius: 16,
+        width: '48%',
+        marginBottom: 12,
+        elevation: 2, // Android shadow
+        shadowColor: '#000', // iOS shadow
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.1,
+        shadowRadius: 3,
+    },
+    recentRoomTitle: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#111827', // gray-900
+        marginBottom: 4,
+    },
+    recentRoomDescription: {
+        fontSize: 13,
+        color: '#6B7280', // gray-500
     },
 });
