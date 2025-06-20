@@ -17,19 +17,19 @@ root.render(
   <StrictMode>
 		<Provider store={store}>
 			<BrowserRouter>
-                <ThemeProvider>
-                    <ToastProvider>
-                        <AuthProvider>
-                            <UploadingProvider>
-                                <SocketProvider>
-                                    <App />
-                                </SocketProvider>
-                            </UploadingProvider>
-                        </AuthProvider>
-                    </ToastProvider>
-                    <ToastContainer/>
-                </ThemeProvider>
+				<ToastProvider>
+					<ThemeProvider>
+						<AuthProvider>
+							<UploadingProvider>
+								<SocketProvider>
+									<App />
+								</SocketProvider>
+							</UploadingProvider>
+						</AuthProvider>
+					</ThemeProvider>
+				</ToastProvider>
 			</BrowserRouter>
+			<ToastContainer/>
 		</Provider>
   </StrictMode>
 );

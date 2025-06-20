@@ -1,4 +1,5 @@
 export const BASE_URL = `${process.env.REACT_APP_BASE_API}/api`;
+export const SOCKET_APP_BASE_API = `${process.env.REACT_APP_SOCKET_BASE_API}/api`;
 export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
 export const headerConfig = ()=>{
     const token = localStorage.getItem("token");
@@ -12,6 +13,22 @@ export const headerConfig = ()=>{
     }
     return headers;
 }
+export const sortOptions = [
+	{ value: 'date', label: 'Upload Date' },
+	{ value: 'name', label: 'Name' },
+	{ value: 'size', label: 'File Size' },
+	{ value: 'downloads', label: 'Downloads' },
+	{ value: 'type', label: 'File Type' }
+];
+
+export const fileTypeOptions = [
+	{ value: '', label: 'All Types' },
+	{ value: 'image/', label: 'Images' },
+	{ value: 'video/', label: 'Videos' },
+	{ value: 'audio/', label: 'Audio' },
+	{ value: 'application/pdf', label: 'PDFs' },
+	{ value: 'application/', label: 'Documents' }
+];
 
 export const fileExpires = [
 	{

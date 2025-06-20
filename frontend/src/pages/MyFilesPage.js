@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Fragment, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
     FileUp, 
@@ -27,26 +27,11 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { clearDownloadingFile, deleteUploads, fetchAllUploads, tryDownloadFile } from '../store-slice/upload-slice';
-import { CHUNK_SIZE } from '../config';
+import { CHUNK_SIZE, fileTypeOptions, sortOptions } from '../config';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Popover } from '../components/ui/Popover';
 import { useSearchParams } from 'react-router-dom';
-const sortOptions = [
-    { value: 'date', label: 'Upload Date' },
-    { value: 'name', label: 'Name' },
-    { value: 'size', label: 'File Size' },
-    { value: 'downloads', label: 'Downloads' },
-    { value: 'type', label: 'File Type' }
-];
 
-const fileTypeOptions = [
-	{ value: '', label: 'All Types' },
-	{ value: 'image/', label: 'Images' },
-	{ value: 'video/', label: 'Videos' },
-	{ value: 'audio/', label: 'Audio' },
-	{ value: 'application/pdf', label: 'PDFs' },
-	{ value: 'application/', label: 'Documents' }
-];
 export const MyFilesPage = () => {
 	const{files,Pagination} = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
@@ -91,11 +76,9 @@ export const MyFilesPage = () => {
 	};
 	const nextPage = () => {
 		setPage(page + 1);
-		// refreshAllProducts({page:page + 1,limit:10,keyword:searchTerm});
 	}
 	const previousPage = () => {
 		setPage(page - 1);
-		// refreshAllProducts({page:page - 1,limit:10,keyword:searchTerm});
 	}
 	const handleToggleFilterParam = (key, value) => {
 		const currentValue = searchParams.get(key);
@@ -264,7 +247,7 @@ export const MyFilesPage = () => {
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
-			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+			<div className="py-12 max-w-7xl mx-auto px-4 min-h-full sm:px-6 lg:px-8">
 				<div className="md:flex md:items-center md:justify-between mb-8">
 					<div>
 						<h1 className="text-3xl font-bold text-gray-900 dark:text-white">My Files</h1>
@@ -308,11 +291,11 @@ export const MyFilesPage = () => {
 									}}
 									className="appearance-none bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md px-4 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
 								>
-									{sortOptions.map(option => (
-										<React.Fragment key={option.value}>
-										<option value={`${option.value}-desc`}>{option.label} (Newest/Largest First)</option>
-										<option value={`${option.value}-asc`}>{option.label} (Oldest/Smallest First)</option>
-										</React.Fragment>
+									{sortOptions.map((option,index) => (
+										<Fragment key={index}>
+											<option value={`${option.value}-desc`}>{option.label} (Newest/Largest First)</option>
+											<option value={`${option.value}-asc`}>{option.label} (Oldest/Smallest First)</option>
+										</Fragment>
 									))}
 								</select>
 								<ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
@@ -391,9 +374,9 @@ export const MyFilesPage = () => {
 											onChange={(e) => handleToggleFilterParam('fileType', e.target.value)}
 											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
 										>
-											{fileTypeOptions.map(option => (
-												<option key={option.value} value={option.value}>
-												{option.label}
+											{fileTypeOptions.map((option,index) => (
+												<option key={index} value={option.value}>
+													{option.label}
 												</option>
 											))}
 										</select>
@@ -447,68 +430,98 @@ export const MyFilesPage = () => {
 					</CardContent>
 				</Card>
 
-				{viewMode === 'grid' ? (
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {files && files.length > 0 && files.map((file, index) => (
-                            <GridFileCard
-                                key={file._id}
-                                index={index}
-                                file={file}
-                                onShare={(url) => navigate(url)}
-                                OnDelete={removeFile}
-                                getFileIcon={getFileIcon}
-                                selectedFiles={selectedFiles}                            
-                            />
-                        ))}
-					</div>
-				) : (
-					<Card>
-						<div className="divide-y divide-gray-200 dark:divide-gray-700">
-							{files && files.length > 0 && files.map((file, index) => (
-								<RowFileCard
-                                    key={file._id}
-                                    index={index}
-                                    file={file}
-                                    onShare={(url) => navigate(url)}
-                                    OnDelete={removeFile}
-                                    getFileIcon={getFileIcon}
-                                    selectedFiles={selectedFiles}
-                                />
+				{files && files.length > 0 ? (
+					viewMode === 'grid' ? (
+						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+							{files.map((file, index) => (
+								<GridFileCard
+									key={file._id}
+									index={index}
+									file={file}
+									onShare={(url) => navigate(url)}
+									OnDelete={removeFile}
+									getFileIcon={getFileIcon}
+									selectedFiles={selectedFiles}
+								/>
 							))}
 						</div>
-					</Card>
+					) : (
+						<Card>
+							<div className="divide-y divide-gray-200 dark:divide-gray-700">
+								{files.map((file, index) => (
+									<RowFileCard
+										key={file._id}
+										index={index}
+										file={file}
+										onShare={(url) => navigate(url)}
+										OnDelete={removeFile}
+										getFileIcon={getFileIcon}
+										selectedFiles={selectedFiles}
+									/>
+								))}
+							</div>
+						</Card>
+					)
+				) : (
+					<div className="text-center py-20">
+						<div className="text-gray-400 dark:text-gray-500 mb-4">
+							{/* Add your icon here if desired */}
+							<svg
+								className="mx-auto h-12 w-12"
+								fill="none"
+								stroke="currentColor"
+								viewBox="0 0 24 24"
+							>
+								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1M4 12l1.41-1.41a2 2 0 012.83 0L12 14l3.76-3.76a2 2 0 012.83 0L20 12M4 8h16" />
+							</svg>
+						</div>
+						<h2 className="text-xl font-semibold text-gray-900 dark:text-white">No files found</h2>
+						<p className="mt-2 text-gray-600 dark:text-gray-400">
+							You haven’t uploaded any files yet, or your search/filter returned no results.
+						</p>
+						<Button
+							className="mt-6"
+							leftIcon={<FileUp className="h-5 w-5" />}
+							onClick={() => window.location.href = '/upload'}
+						>
+							Upload Your First File
+						</Button>
+					</div>
 				)}
+				{
+					Pagination && Pagination.totalPages > 1 && <div className="flex justify-between items-center px-6 py-4 border-t">
+						<div className="text-sm text-gray-500">
+							Page {Pagination?.page || 1} of {Pagination?.totalPages || 1}
+						</div>
+						<div className="space-x-2">
+							<button
+								onClick={() => Pagination?.page > 1 && previousPage()}
+								disabled={Pagination?.page === 1}
+								className={`px-3 py-1 rounded-md border text-sm ${
+									Pagination?.page === 1
+										? 'text-gray-300 border-gray-200 cursor-not-allowed'
+										: 'text-gray-700 border-gray-300 hover:bg-gray-100'
+								}`}
+							>
+								Previous
+							</button>
+							<button
+								onClick={() => Pagination?.page < Pagination?.totalPages && nextPage()}
+								disabled={Pagination?.page === Pagination?.totalPages}
+								className={`px-3 py-1 rounded-md border text-sm ${
+									Pagination?.page === Pagination?.totalPages
+										? 'text-gray-300 border-gray-200 cursor-not-allowed'
+										: 'text-gray-700 border-gray-300 hover:bg-gray-100'
+								}`}
+							>
+								Next
+							</button>
+						</div>
+					</div>
+				}
+				
 			</div>
 			
-			<div className="flex justify-between items-center px-6 py-4 border-t">
-				<div className="text-sm text-gray-500">
-					Page {Pagination?.page || 1} of {Pagination?.totalPages || 1}
-				</div>
-				<div className="space-x-2">
-					<button
-						onClick={() => Pagination?.page > 1 && previousPage()}
-						disabled={Pagination?.page === 1}
-						className={`px-3 py-1 rounded-md border text-sm ${
-							Pagination?.page === 1
-								? 'text-gray-300 border-gray-200 cursor-not-allowed'
-								: 'text-gray-700 border-gray-300 hover:bg-gray-100'
-						}`}
-					>
-						Previous
-					</button>
-					<button
-						onClick={() => Pagination?.page < Pagination?.totalPages && nextPage()}
-						disabled={Pagination?.page === Pagination?.totalPages}
-						className={`px-3 py-1 rounded-md border text-sm ${
-							Pagination?.page === Pagination?.totalPages
-								? 'text-gray-300 border-gray-200 cursor-not-allowed'
-								: 'text-gray-700 border-gray-300 hover:bg-gray-100'
-						}`}
-					>
-						Next
-					</button>
-				</div>
-			</div>
 		</div>
 	);
 };
@@ -834,8 +847,3 @@ const RowFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,down
     )
 }
 
-
-
-// var a = transform;
-// var b = a;
-// var b ?

@@ -1,11 +1,13 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { getUser, loginUser, logOutUser, registerUser, updatePassword, updateUser } from '../store-slice/auth-slice';
+import { clearError, clearMessage, getUser, loginUser, logOutUser, registerUser, updatePassword, updateUser } from '../store-slice/auth-slice';
+import { useToast } from './ToastingContext';
 
 const AuthContext = createContext(undefined);
 
 export const AuthProvider = ({ children }) => {
 	const{ user, isLoading,error,message } = useSelector(state=> state.auth);
+	const{createCheckToast} = useToast();
 	const dispatch = useDispatch();
 	const register = (data)=>{
 		dispatch(registerUser(data));
@@ -25,8 +27,25 @@ export const AuthProvider = ({ children }) => {
 	useEffect(()=>{
 		dispatch(getUser());
 	},[])
-	console.log("User: ",user);
-
+	useEffect(()=>{
+		if(error){
+			createCheckToast('error',error);
+			const timer = setTimeout(() => {
+				dispatch(clearError());
+			},1000);
+			return ()=> clearTimeout(timer);
+		}
+		
+	},[error])
+	useEffect(()=>{
+		if(message){
+			createCheckToast('success',message);
+			const timer = setTimeout(() => {
+				dispatch(clearMessage());
+			},1000);
+			return ()=> clearTimeout(timer);
+		}
+	},[message])
 	return (
 		<AuthContext.Provider value={{ user, isLoading, error, message, login, register, logout,UpdatePassword,UpdateUser }}>
 			{children}
