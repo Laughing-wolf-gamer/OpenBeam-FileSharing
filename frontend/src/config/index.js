@@ -1,5 +1,5 @@
 export const BASE_URL = `${process.env.REACT_APP_BASE_API}/api`;
-export const SOCKET_APP_BASE_API = process.env.REACT_APP_SOCKET_BASE_API;
+export const SOCKET_APP_BASE_API = process.env.REACT_APP_BASE_API;
 export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
 export const headerConfig = ()=>{
     const token = localStorage.getItem("token");

@@ -3,7 +3,6 @@ import dotenv from 'dotenv';
 import {inMemoryDB as db} from './inMemoryDB.js'
 dotenv.config();
 
-const SOCKET_PORT = process.env.SOCKET_PORT || 4000;
 
 export const initSocketServer = (httpServer, allowedOrigins) => {
 	const io = new Server(httpServer, {
@@ -147,7 +146,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		io.emit('room-list', db.getRoomList());
 	});
 
-	httpServer.listen(SOCKET_PORT, () => {
+	/* httpServer.listen(SOCKET_PORT, () => {
 		console.log(`📡 Socket.IO server running on port ${SOCKET_PORT}`);
-	});
+	}); */
 };

@@ -76,5 +76,5 @@ app.use((error, req, res, next) => {
 });
 connectToDb().then(()=>{
     initSocketServer(server, allowedOrigins);
-	app.listen(PORT, () => console.log('Server listening on port 5000'));
+	server.listen(PORT, () => console.log('Server listening on port 5000'));
 })
