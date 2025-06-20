@@ -145,8 +145,4 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		console.log('Socket connected:', socket.id,db.getRoomList().length);
 		io.emit('room-list', db.getRoomList());
 	});
-
-	/* httpServer.listen(SOCKET_PORT, () => {
-		console.log(`📡 Socket.IO server running on port ${SOCKET_PORT}`);
-	}); */
 };
