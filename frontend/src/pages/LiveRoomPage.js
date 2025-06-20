@@ -31,6 +31,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { formatBytes } from '../utils/fileUtils';
 import { useSocket } from '../contexts/SocketContext';
 import { generateRandomRoomId } from '../config';
+import { useToast } from '../contexts/ToastingContext';
 
 const chunkSize = 64 * 1024;  
 export const LiveRoomPage =() => {
@@ -51,6 +52,8 @@ export const LiveRoomPage =() => {
 	const [newMessage, setNewMessage] = useState('');
 	const [activeTab, setActiveTab] = useState('files');
 	const [copied, setCopied] = useState(false);
+	const{createCheckToast} = useToast();
+
     useEffect(() => {
         if (socket?.connected && room) {
             socket.on('room-users', setUsers);
@@ -87,6 +90,7 @@ export const LiveRoomPage =() => {
                 setReceivedFiles(prev => [
                     ...prev,
                     {
+						fileId:fileId,
                         name: meta.name,
                         type: meta.type,
                         size: blob.size, // use blob.size, but compare to meta.size
@@ -184,37 +188,21 @@ export const LiveRoomPage =() => {
             readNextChunk();
         });
 
-		/* setUploadingFiles(prev => [...prev, ...newFiles]);
-
-		// Simulate file upload progress
-		newFiles.forEach(file => {
-			const interval = setInterval(() => {
-				setUploadingFiles(prev => prev.map(f => {
-					if (f.id === file.id) {
-						const newProgress = Math.min(f.progress + Math.random() * 20, 100);
-						const newStatus = newProgress === 100 ? 'completed' : 'uploading';
-						
-						if (newProgress === 100) {
-							clearInterval(interval);
-							// Move to received files after completion
-							setTimeout(() => {
-								setReceivedFiles(prev => [...prev, { ...f, progress: 100, status: 'completed' }]);
-								setUploadingFiles(prev => prev.filter(uf => uf.id !== file.id));
-							}, 1000);
-						}
-						
-						return { ...f, progress: newProgress, status: newStatus };
-					}
-					return f;
-				}));
-			}, 500);
-		}); */
 	}, [user]);
 
-	const { getRootProps, getInputProps, isDragActive } = useDropzone({
+	const { getRootProps, getInputProps, isDragActive,fileRejections } = useDropzone({
 		onDrop,
-		maxSize: 100 * 1024 * 1024, // 100MB for live sharing
+		maxSize: 10 * 1024 * 1024 * 1024, // 10GB
 	});
+	useEffect(() => {
+	if (fileRejections.length > 0) {
+		fileRejections.forEach(({ file, errors }) => {
+			errors.forEach(e => {
+				createCheckToast('error', `Upload Error: ${file.name}`);
+			});
+		});
+	}
+	}, [fileRejections]);
 
 	const getFileIcon = (type) => {
         if(!type) return FileIcon;
@@ -266,13 +254,13 @@ export const LiveRoomPage =() => {
 
 	const pauseFile = (fileId) => {
 		setUploadingFiles(prev => prev.map(f => 
-		f.id === fileId ? { ...f, status: 'paused' } : f
+			f.id === fileId ? { ...f, status: 'paused' } : f
 		));
 	};
 
 	const resumeFile = (fileId) => {
 		setUploadingFiles(prev => prev.map(f => 
-		f.id === fileId ? { ...f, status: 'uploading' } : f
+			f.id === fileId ? { ...f, status: 'uploading' } : f
 		));
 	};
 
@@ -371,29 +359,29 @@ export const LiveRoomPage =() => {
                             <div className="h-full flex flex-col">
                                 {/* Upload Area */}
                                 <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-                                <div 
-                                    {...getRootProps()} 
-                                    className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-                                    isDragActive 
-                                        ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' 
-                                        : 'border-gray-300 dark:border-gray-700 hover:border-primary-500'
-                                    }`}
-                                >
-                                    <input {...getInputProps()} />
-                                    <Upload className="h-8 w-8 text-primary-500 mx-auto mb-2" />
-                                    {isDragActive ? (
-                                    <p className="text-gray-900 dark:text-white">Drop files here...</p>
-                                    ) : (
-                                    <div>
-                                        <p className="text-gray-900 dark:text-white font-medium">
-                                        Drop files here or click to upload
-                                        </p>
-                                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                        Max 100MB per file for live sharing
-                                        </p>
-                                    </div>
-                                    )}
-                                </div>
+									<div 
+										{...getRootProps()} 
+										className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+										isDragActive 
+											? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' 
+											: 'border-gray-300 dark:border-gray-700 hover:border-primary-500'
+										}`}
+									>
+										<input {...getInputProps()} />
+										<Upload className="h-8 w-8 text-primary-500 mx-auto mb-2" />
+										{isDragActive ? (
+											<p className="text-gray-900 dark:text-white">Drop files here...</p>
+										) : (
+											<div>
+												<p className="text-gray-900 dark:text-white font-medium">
+												Drop files here or click to upload
+												</p>
+												<p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+												Max 100MB per file for live sharing
+												</p>
+											</div>
+										)}
+									</div>
                                 </div>
 
                                 {/* Files List */}
@@ -430,23 +418,23 @@ export const LiveRoomPage =() => {
                                                             </div>
                                                         </div>
                                                         <div className="flex items-center space-x-2">
-                                                            {/* {file.status === 'uploading' ? (
+                                                            {file.status === 'uploading' ? (
                                                                 <Button
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                onClick={() => pauseFile(file.id)}
+																	variant="ghost"
+																	size="sm"
+																	onClick={() => pauseFile(file.id)}
                                                                 >
-                                                                <Pause className="h-4 w-4" />
+                                                                	<Pause className="h-4 w-4" />
                                                                 </Button>
                                                             ) : file.status === 'paused' ? (
                                                                 <Button
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                onClick={() => resumeFile(file.id)}
+																	variant="ghost"
+																	size="sm"
+																	onClick={() => resumeFile(file.id)}
                                                                 >
-                                                                <Play className="h-4 w-4" />
+                                                                	<Play className="h-4 w-4" />
                                                                 </Button>
-                                                            ) : null} */}
+                                                            ) : null}
                                                             <Button
                                                                 variant="ghost"
                                                                 size="sm"

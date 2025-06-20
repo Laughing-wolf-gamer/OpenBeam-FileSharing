@@ -14,7 +14,10 @@ import {
     FileText,
     Video,
     Music,
-    Archive
+    Archive,
+	Calendar,
+	X,
+	ChevronDown
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -27,20 +30,37 @@ import { clearDownloadingFile, deleteUploads, fetchAllUploads, tryDownloadFile }
 import { CHUNK_SIZE } from '../config';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Popover } from '../components/ui/Popover';
+import { useSearchParams } from 'react-router-dom';
+const sortOptions = [
+    { value: 'date', label: 'Upload Date' },
+    { value: 'name', label: 'Name' },
+    { value: 'size', label: 'File Size' },
+    { value: 'downloads', label: 'Downloads' },
+    { value: 'type', label: 'File Type' }
+];
 
+const fileTypeOptions = [
+	{ value: '', label: 'All Types' },
+	{ value: 'image/', label: 'Images' },
+	{ value: 'video/', label: 'Videos' },
+	{ value: 'audio/', label: 'Audio' },
+	{ value: 'application/pdf', label: 'PDFs' },
+	{ value: 'application/', label: 'Documents' }
+];
 export const MyFilesPage = () => {
-	const{files} = useSelector(state => state.uploads);
+	const{files,Pagination} = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
+	const navigate = useNavigate();
+	const [showFilters, setShowFilters] = useState(false);
 	const {user,isLoading} = useAuth();
 	const [viewMode, setViewMode] = useState('grid');
 	const [searchQuery, setSearchQuery] = useState('');
+	const [sortBy, setSortBy] = useState('date');
+  	const [sortDirection, setSortDirection] = useState('desc');
 	const [selectedFiles, setSelectedFiles] = useState(null);
-	const[filteredFiles,setFilteredFiles] = useState([]);
-	const navigate = useNavigate();
-	const [downloadProgress, setDownloadProgress] = useState(0);
-	const [estimatedTime, setEstimatedTime] = useState(null);
-	const[downloadingId,setDownloadingId] = useState(null);
-    const{downloadingFile} = useSelector(state => state.uploads);
+	const[page,setPage] = useState(1);
+	const[searchParams, setSearchParams] = useSearchParams();
+    // const{downloadingFile} = useSelector(state => state.uploads);
 
 	useEffect(()=>{
 		if(!user && !isLoading){
@@ -50,15 +70,6 @@ export const MyFilesPage = () => {
 		}
 
 	},[dispatch])
-	useEffect(()=>{
-		if(files){
-			setFilteredFiles(files.filter(file =>
-				file.filename.toLowerCase().includes(searchQuery.toLowerCase())
-			));
-		}
-	},[files,searchQuery])
-	console.log("files: ",files);
-
 	const getFileIcon = (type, filename = '') => {
 		if (type.startsWith('image/')) return Image;
 		if (type.startsWith('video/')) return Video;
@@ -78,15 +89,111 @@ export const MyFilesPage = () => {
 
 		return FileIcon;
 	};
+	const nextPage = () => {
+		setPage(page + 1);
+		// refreshAllProducts({page:page + 1,limit:10,keyword:searchTerm});
+	}
+	const previousPage = () => {
+		setPage(page - 1);
+		// refreshAllProducts({page:page - 1,limit:10,keyword:searchTerm});
+	}
+	const handleToggleFilterParam = (key, value) => {
+		const currentValue = searchParams.get(key);
+		const newParams = new URLSearchParams(searchParams.toString());
 
+		if (!value || value === 'all') {
+			if (currentValue) {
+				newParams.delete(key);
+				setSearchParams(newParams);
+			}
+			return;
+		}
+
+		if (currentValue !== value) {
+			newParams.set(key, value); // Encoded automatically
+			setSearchParams(newParams);
+		}
+	};
+	useEffect(() => {
+		const newParams = new URLSearchParams(searchParams.toString());
+
+		if (sortBy?.trim()) {
+			newParams.set('sortBy', sortBy);
+		} else {
+			newParams.delete('sortBy');
+		}
+
+		if (sortDirection?.trim()) {
+			newParams.set('sortDirection', sortDirection);
+		} else {
+			newParams.delete('sortDirection');
+		}
+
+		setSearchParams(newParams);
+	}, [sortBy, sortDirection]);
+	const handleFindKeywoard = (e) => {
+        e.preventDefault();
+        if(searchQuery.trim() !== ''){
+            handleToggleFilterParam('keyword', searchQuery);
+        }else{
+			handleToggleFilterParam('keyword', '');
+		}
+    }
+	useEffect(()=>{
+		if(Pagination){
+			setPage(Pagination.page);
+		}
+	},[Pagination,files])
+	useEffect(()=>{
+		refreshAllUploads();
+	},[page,searchParams])
 	const removeFile = async (fileId) => {
 		await dispatch(deleteUploads(fileId));
-		dispatch(fetchAllUploads());
+		refreshAllUploads();
 	};
-	const fetchDownloadingUrlData = async(id)=>{
-        dispatch(tryDownloadFile(id))
+	const refreshAllUploads = ()=>{
+		dispatch(fetchAllUploads({page:page,limit:10}));
 	}
-    console.log("Downloading File: ",downloadingFile);
+	const hasActiveFilters = () => {
+		const filterKeys = [
+			// 'sortBy',
+			// 'sortDirection',
+			'dateRangeStart',
+			'dateRangeEnd',
+			'fileType',
+			'sizeRangeMin',
+			'sizeRangeMax',
+			'keyword'
+		];
+
+		for (const key of filterKeys) {
+			if (searchParams.get(key)) {
+				return true;
+			}
+		}
+		return false;
+	};
+	const getQueryParam = (key) => {
+		return searchParams.get(key);
+	};
+	const clearAllFilters = () => {
+		const newParams = new URLSearchParams(searchParams.toString());
+		[
+			'sortBy',
+			'sortDirection',
+			'dateRangeStart',
+			'dateRangeEnd',
+			'fileType',
+			'sizeRangeMin',
+			'sizeRangeMax',
+			'keyword'
+		].forEach((key) => newParams.delete(key));
+
+		setSearchParams(newParams);
+		setSearchQuery('');
+	};
+	
+
     /* useEffect(()=>{
         if(downloadingFile){
             downloadFileInChunks(downloadingFile);
@@ -177,8 +284,9 @@ export const MyFilesPage = () => {
 
 				<Card className="mb-8">
 					<CardContent className="p-6">
-						<div className="flex flex-col sm:flex-row gap-4">
-							<div className="flex-1">
+						<div className="flex flex-col sm:flex-row sm:items-center gap-4">
+							{/* Search Bar */}
+							<form onSubmit={handleFindKeywoard} className="flex-1">
 								<Input
 									type="text"
 									placeholder="Search files..."
@@ -187,12 +295,46 @@ export const MyFilesPage = () => {
 									leftIcon={<Search className="h-5 w-5" />}
 									fullWidth
 								/>
+							</form>
+
+							{/* Sort Dropdown */}
+							<div className="relative">
+								<select
+									value={`${sortBy}-${sortDirection}`}
+									onChange={(e) => {
+										const [newSortBy, newDirection] = e.target.value.split('-');
+										setSortBy(newSortBy);
+										setSortDirection(newDirection);
+									}}
+									className="appearance-none bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md px-4 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+								>
+									{sortOptions.map(option => (
+										<React.Fragment key={option.value}>
+										<option value={`${option.value}-desc`}>{option.label} (Newest/Largest First)</option>
+										<option value={`${option.value}-asc`}>{option.label} (Oldest/Smallest First)</option>
+										</React.Fragment>
+									))}
+								</select>
+								<ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
 							</div>
-							<div className="flex gap-2">
-								<Button variant="outline" leftIcon={<Filter className="h-5 w-5" />}>
-									Filter
+
+							{/* View and Filter Buttons */}
+							<div className="flex items-center gap-2">
+								<Button
+									variant={showFilters ? 'primary' : 'outline'}
+									onClick={() => setShowFilters(!showFilters)}
+									leftIcon={<Filter className="h-5 w-5" />}
+								>
+									Filters
+									{hasActiveFilters() && (
+										<span className="ml-1 bg-primary-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+										!
+										</span>
+									)}
 								</Button>
-							<div className="border-l border-gray-200 dark:border-gray-700" />
+
+								<div className="h-6 border-l border-gray-200 dark:border-gray-700" />
+
 								<Button
 									variant={viewMode === 'grid' ? 'primary' : 'outline'}
 									onClick={() => setViewMode('grid')}
@@ -207,12 +349,107 @@ export const MyFilesPage = () => {
 								</Button>
 							</div>
 						</div>
+
+						{/* Filters Section */}
+						{showFilters && (
+							<motion.div
+								initial={{ opacity: 0, height: 0 }}
+								animate={{ opacity: 1, height: 'auto' }}
+								exit={{ opacity: 0, height: 0 }}
+								className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700"
+							>
+								<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+									{/* Date Range */}
+									<div>
+										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+											<Calendar className="h-4 w-4 inline mr-1" />
+											Date Range
+										</label>
+										<div className="space-y-2">
+											<Input
+												type="date"
+												value={getQueryParam('dateRangeStart')}
+												onChange={(e) => handleToggleFilterParam('dateRangeStart', e.target.value)}
+												placeholder="Start date"
+											/>
+											<Input
+												type="date"
+												value={getQueryParam('dateRangeEnd')}
+												onChange={(e) => handleToggleFilterParam('dateRangeEnd', e.target.value)}
+												placeholder="End date"
+											/>
+										</div>
+									</div>
+
+									{/* File Type */}
+									<div>
+										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+										File Type
+										</label>
+										<select
+											value={getQueryParam('fileType')}
+											onChange={(e) => handleToggleFilterParam('fileType', e.target.value)}
+											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
+										>
+											{fileTypeOptions.map(option => (
+												<option key={option.value} value={option.value}>
+												{option.label}
+												</option>
+											))}
+										</select>
+									</div>
+
+									{/* Size Range */}
+									<div>
+										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+										Size Range (MB)
+										</label>
+										<div className="space-y-2">
+										<Input
+											type="number"
+											value={getQueryParam('sizeRangeMin')}
+											onChange={(e) => handleToggleFilterParam('sizeRangeMin', e.target.value)}
+											placeholder="Min size"
+											min="0"
+										/>
+										<Input
+											type="number"
+											value={getQueryParam('sizeRangeMax')}
+											onChange={(e) => handleToggleFilterParam('sizeRangeMax', e.target.value)}
+											placeholder="Max size"
+											min="0"
+										/>
+										</div>
+									</div>
+
+									{/* Filter Actions */}
+									<div className="flex flex-col justify-end space-y-2">
+										<Button
+											variant="outline"
+											fullWidth
+											onClick={clearAllFilters}
+											disabled={!hasActiveFilters()}
+											leftIcon={<X className="h-4 w-4" />}
+										>
+											Clear Filters
+										</Button>
+										<Button
+											variant="outline"
+											fullWidth
+											onClick={() => setShowFilters(false)}
+										>
+											Hide Filters
+										</Button>
+									</div>
+								</div>
+							</motion.div>
+						)}
 					</CardContent>
 				</Card>
 
 				{viewMode === 'grid' ? (
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                        {filteredFiles && filteredFiles.length > 0 && filteredFiles.map((file, index) => (
+                        {files && files.length > 0 && files.map((file, index) => (
                             <GridFileCard
                                 key={file._id}
                                 index={index}
@@ -220,17 +457,14 @@ export const MyFilesPage = () => {
                                 onShare={(url) => navigate(url)}
                                 OnDelete={removeFile}
                                 getFileIcon={getFileIcon}
-                                selectedFiles={selectedFiles}
-                                // setDownloadingId={setDownloadingId}
-                                // downloadFileInChunks={()=> fetchDownloadingUrlData(file?.fileId)}
-                            
+                                selectedFiles={selectedFiles}                            
                             />
                         ))}
 					</div>
 				) : (
 					<Card>
 						<div className="divide-y divide-gray-200 dark:divide-gray-700">
-							{filteredFiles && filteredFiles.length > 0 && filteredFiles.map((file, index) => (
+							{files && files.length > 0 && files.map((file, index) => (
 								<RowFileCard
                                     key={file._id}
                                     index={index}
@@ -238,7 +472,6 @@ export const MyFilesPage = () => {
                                     onShare={(url) => navigate(url)}
                                     OnDelete={removeFile}
                                     getFileIcon={getFileIcon}
-                                    // setDownloadingId={setDownloadingId}
                                     selectedFiles={selectedFiles}
                                 />
 							))}
@@ -246,14 +479,43 @@ export const MyFilesPage = () => {
 					</Card>
 				)}
 			</div>
+			
+			<div className="flex justify-between items-center px-6 py-4 border-t">
+				<div className="text-sm text-gray-500">
+					Page {Pagination?.page || 1} of {Pagination?.totalPages || 1}
+				</div>
+				<div className="space-x-2">
+					<button
+						onClick={() => Pagination?.page > 1 && previousPage()}
+						disabled={Pagination?.page === 1}
+						className={`px-3 py-1 rounded-md border text-sm ${
+							Pagination?.page === 1
+								? 'text-gray-300 border-gray-200 cursor-not-allowed'
+								: 'text-gray-700 border-gray-300 hover:bg-gray-100'
+						}`}
+					>
+						Previous
+					</button>
+					<button
+						onClick={() => Pagination?.page < Pagination?.totalPages && nextPage()}
+						disabled={Pagination?.page === Pagination?.totalPages}
+						className={`px-3 py-1 rounded-md border text-sm ${
+							Pagination?.page === Pagination?.totalPages
+								? 'text-gray-300 border-gray-200 cursor-not-allowed'
+								: 'text-gray-700 border-gray-300 hover:bg-gray-100'
+						}`}
+					>
+						Next
+					</button>
+				</div>
+			</div>
 		</div>
 	);
 };
 
-const GridFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,downloadProgress,downloadingId,setDownloadingId,downloadFileInChunks})=>{
+const GridFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,downloadProgress,downloadingId})=>{
     const [isUnlocked, setIsUnlocked] = useState(false);
     const [expirationText, setExpirationText] = useState('');
-	// const [estimatedTime, setEstimatedTime] = useState(null);
     const [unlockTime, setUnlockTime] = useState(null);
     const [unlockCountdown, setUnlockCountdown] = useState('');
     useEffect(() => {
@@ -408,6 +670,7 @@ const GridFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,dow
                             </Button>
                         </Popover>
                     </div>
+					
                 </CardContent>
 
             </Card>
@@ -570,3 +833,9 @@ const RowFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,down
 
     )
 }
+
+
+
+// var a = transform;
+// var b = a;
+// var b ?

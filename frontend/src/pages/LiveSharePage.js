@@ -32,8 +32,7 @@ export const LiveSharePage = () => {
 	const [isPasswordProtected, setIsPasswordProtected] = useState(false);
 	const [joinCode, setJoinCode] = useState('');
 	const [joinPassword, setJoinPassword] = useState('');
-	const [myRooms, setMyRooms] = useState([]);
-	const [recentRooms, setRecentRooms] = useState([]);
+	const [activeRooms, setActiveRooms] = useState([]);
 	const [copied, setCopied] = useState(null);
 
 
@@ -43,11 +42,11 @@ export const LiveSharePage = () => {
     const [inputPassword, setInputPassword] = useState('');
     const [passwordError, setPasswordError] = useState('');
     useEffect(() => {
-        if (socket) {
+        if (socket && socket.connected) {
             // socket.on('room-users', setUsers);
             socket.on('room-list',(data)=>{
                 console.log('Room list:', data);
-                setRecentRooms(data);
+                setActiveRooms(data);
             })
             socket.on('room-meta',(data)=>{
                 console.log('Room meta:', data);
@@ -56,8 +55,13 @@ export const LiveSharePage = () => {
                 socket.off('room-list');
                 socket.off('room-meta');
             }
-        }
+        }else{
+			navigate('/');
+		}
     }, [socket]);
+	useEffect(()=>{
+		if(!user) navigate('/login');
+	},[user])
     useEffect(()=>{
         if(socket) socket.emit('room-list');
     },[socket])
@@ -109,7 +113,7 @@ export const LiveSharePage = () => {
 			roomId: generateRoomCode(),
 			isPasswordProtected,
             password:isPasswordProtected  ?roomPassword : null,
-			maxUsers: maxUsers,
+			maxUsers: parseInt(maxUsers),
 			currentUsers: 1,
 			createdAt: new Date().toISOString(),
 			expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
@@ -123,7 +127,7 @@ export const LiveSharePage = () => {
 
 	const handleJoinRoom = () => {
 		if (!joinCode.trim()) return;
-		const room = recentRooms.find(r => r.roomId === joinCode.toUpperCase());
+		const room = activeRooms.find(r => r.roomId === joinCode.toUpperCase());
         navigate(`/live-room/${room.roomId}`, { 
             state: { 
                 room, 
@@ -165,14 +169,21 @@ export const LiveSharePage = () => {
 		const now = new Date();
 		const expiry = new Date(expiresAt);
 		const diff = expiry.getTime() - now.getTime();
+
+		if (diff <= 0) return 'Expired';
+
 		const hours = Math.floor(diff / (1000 * 60 * 60));
 		const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-		
+		const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
 		if (hours > 0) {
-			return `${hours}h ${minutes}m remaining`;
+			return `${hours}h ${minutes}m ${seconds}s remaining`;
+		} else if (minutes > 0) {
+			return `${minutes}m ${seconds}s remaining`;
 		}
-		return `${minutes}m remaining`;
+		return `${seconds}s remaining`;
 	};
+
 
 	return (
 		<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -243,7 +254,7 @@ export const LiveSharePage = () => {
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             <div>
                                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                                Maximum Users
+                                                	Maximum Users
                                                 </label>
                                                 <select
                                                     value={maxUsers}
@@ -359,13 +370,13 @@ export const LiveSharePage = () => {
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm text-gray-600 dark:text-gray-400">Active Rooms</span>
                                         <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                                            {myRooms.filter(r => r.isActive).length}
+                                            {activeRooms.filter(r => r.isActive).length}
                                         </span>
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm text-gray-600 dark:text-gray-400">Total Users</span>
-                                            <span className="text-lg font-semibold text-gray-900 dark:text-white">
-                                            {myRooms.reduce((sum, room) => sum + room.currentUsers, 0)}
+										<span className="text-lg font-semibold text-gray-900 dark:text-white">
+                                            {activeRooms.reduce((sum, room) => sum + room.usersCount, 0)}
                                         </span>
                                     </div>
                                     <div className="flex items-center justify-between">
@@ -405,13 +416,13 @@ export const LiveSharePage = () => {
 				</div>
 
 				{/* My Rooms */}
-				{myRooms.length > 0 && (
+				{activeRooms.length > 0 && (
                     <div className="mt-12">
                         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">My Rooms</h2>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {myRooms.map((room, index) => (
+                            {activeRooms.map((room, index) => (
                                 <motion.div
-                                key={room.id}
+                                key={room.roomId}
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: index * 0.1 }}
@@ -422,7 +433,7 @@ export const LiveSharePage = () => {
                                             <div>
                                                 <CardTitle className="text-lg">{room.name}</CardTitle>
                                                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                                    Code: {room.code}
+                                                    Code: {room.roomId}
                                                 </p>
                                             </div>
                                             <div className="flex items-center space-x-1">
@@ -436,9 +447,9 @@ export const LiveSharePage = () => {
                                         <CardContent>
                                             <div className="space-y-3">
                                                 <div className="flex items-center justify-between text-sm">
-                                                    <span className="text-gray-600 dark:text-gray-400">Users</span>
+                                                    <span className="text-gray-600 dark:text-gray-400">Participants</span>
                                                     <span className="font-medium">
-                                                        {room.currentUsers}/{room.maxUsers}
+                                                        {room.usersCount}/{room.maxUsers}
                                                     </span>
                                                 </div>
                                                 <div className="flex items-center justify-between text-sm">
@@ -452,25 +463,25 @@ export const LiveSharePage = () => {
                                                     {formatTimeRemaining(room.expiresAt)}
                                                 </div>
                                                 <div className="flex space-x-2 pt-2">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    fullWidth
-                                                    onClick={() => handleJoinCreatedRoom(room)}
-                                                >
-                                                    Enter
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => copyRoomLink(room)}
-                                                >
-                                                    {copied === room.id ? (
-                                                        <Check className="h-4 w-4" />
-                                                    ) : (
-                                                        <Copy className="h-4 w-4" />
-                                                    )}
-                                                </Button>
+													<Button
+														variant="outline"
+														size="sm"
+														fullWidth
+														onClick={() => handleJoinCreatedRoom(room)}
+													>
+														Enter
+													</Button>
+													<Button
+														variant="ghost"
+														size="sm"
+														onClick={() => copyRoomLink(room)}
+													>
+														{copied === room.id ? (
+															<Check className="h-4 w-4" />
+														) : (
+															<Copy className="h-4 w-4" />
+														)}
+													</Button>
                                                 </div>
                                             </div>
                                         </CardContent>
@@ -482,11 +493,11 @@ export const LiveSharePage = () => {
 				)}
 
 				{/* Recent Rooms */}
-				{recentRooms.length > 0 && (
+				{/* {activeRooms.length > 0 && (
                     <div className="mt-12">
-                        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Recent Rooms</h2>
+                        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Active Rooms</h2>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {recentRooms.map((room, index) => (
+                            {activeRooms.map((room, index) => (
                                 <motion.div
                                     key={room.roomId}
                                     initial={{ opacity: 0, y: 20 }}
@@ -537,7 +548,7 @@ export const LiveSharePage = () => {
                             ))}
                         </div>
                     </div>
-				)}
+				)} */}
                 {showPasswordPrompt && selectedRoom && (
                     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                         <div className="bg-white dark:bg-gray-800 p-6 rounded-lg w-full max-w-sm shadow-lg">

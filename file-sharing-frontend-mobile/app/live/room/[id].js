@@ -15,7 +15,6 @@ import { useToast } from '../../../contexts/ToastContext';
 import { formatFileSize } from '../../../config';
 import { useAuth } from '../../../contexts/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
 // const { width } = Dimensions.get('window');
 
 const CHUNK_SIZE = 64 * 1024;
@@ -48,7 +47,6 @@ export default function LiveRoomScreen() {
     useEffect(() => {
         if (socket && roomId) {
             socket.on('room-users', (data)=>{
-                console.log('Users in room:', data);
                 setUsers(data)
             });
             /* socket.on('file-all',async ({filesArray})=>{
@@ -135,16 +133,26 @@ export default function LiveRoomScreen() {
                     fileUri = filePath;
                 }
 
-                setReceivedFiles(prev => [
-                    ...prev,
-                    {
-                        name: meta.name,
-                        type: meta.type,
-                        size: meta.size,
-                        uri: fileUri || '', // used in download
-                        senderName: meta.senderName || 'Unknown',
-                    }
-                ]);
+                setReceivedFiles(prev => {
+					// Check if the incoming file already exists by name
+					const exists = prev.some(file => file.fileId === meta.fileId);
+					if (exists) {
+						// If file already exists, return the previous state unchanged
+						return prev;
+					}
+					// Otherwise, add the new file
+					return [
+						...prev,
+						{
+							name: meta.name,
+							type: meta.type,
+							size: meta.size,
+							uri: fileUri || '',
+							senderName: meta.senderName || 'Unknown',
+						}
+					];
+				});
+
 
                 incomingFilesMeta.current.delete(fileId);
                 incomingChunksMap.current.delete(fileId);
@@ -166,7 +174,9 @@ export default function LiveRoomScreen() {
                 socket.off('leave-room');
                 socket.off('file-all');
             };
-        }
+        }else{
+			handleGoBack();
+		}
     }, [socket,roomId,id]);
     const handleGoBack = () => {
         try {
@@ -294,19 +304,45 @@ export default function LiveRoomScreen() {
     };
     const handleDownloadFile = async (file) => {
         console.log("file To download:", file);
-		const { status } = await MediaLibrary.requestPermissionsAsync();
-		if (status !== 'granted') {
-			toast('warning', 'Permission Needed', 'Media library permission is required to save file.');
-			return;
+		/* try {
+			const { status } = await MediaLibrary.requestPermissionsAsync();
+			if (status !== 'granted') {
+				toast('warning', 'Permission Needed', 'Media library permission is required.');
+				return;
+			}
+
+			const sourceUri = file.uri;
+			const originalFilename = file.name || sourceUri.split('/').pop();
+			const destUri = FileSystem.documentDirectory + Date.now() + '_' + originalFilename;
+			console.log("Destination URI:", destUri,sourceUri,originalFilename);
+			if (sourceUri !== destUri) {
+				await FileSystem.copyAsync({ from: sourceUri, to: destUri });
+			}
+			
+			await FileSystem.copyAsync({ from: sourceUri, to: destUri });
+			const info = await FileSystem.getInfoAsync(destUri);
+			console.log('Copied file info:', info);
+			if (!info.exists) throw new Error('File copy failed');
+
+			// Now create the asset (moves file to shared storage)
+			const asset = await MediaLibrary.createAssetAsync(destUri);
+			await MediaLibrary.createAlbumAsync('BeamDrop Downloads', asset, false);
+
+			toast('success', 'File Saved', 'Saved to media library!');
+		} catch (error) {
+			console.error('Saving failed', error);
+			toast('error', 'Save Failed', error.message || 'Could not save the file.');
+		} */
+		try {
+			if (await Sharing.isAvailableAsync()) {
+				await Sharing.shareAsync(file.uri);
+			} else {
+				toast('success', 'Download Complete', `File saved to: ${file.uri}`);
+			}
+		} catch (error) {
+			console.error('Saving failed', error);
+			toast('error','Save Failed', error.message || 'Could not save the file.');
 		}
-		// Save to media (optional)
-		const asset = await MediaLibrary.createAssetAsync(fileUri);
-		await MediaLibrary.createAlbumAsync("BeamDrop Downloads", asset, false);
-        if (await Sharing.isAvailableAsync()) {
-            await Sharing.shareAsync(file.uri);
-        } else {
-            toast('success', 'Download Complete', `File saved to: ${file.uri}`);
-        }
     };
 
 
@@ -315,6 +351,7 @@ export default function LiveRoomScreen() {
         Clipboard.setString(roomId);
         toast('success', 'Room Code Copied', `Room code ${roomId} copied to clipboard`);
     };
+	console.log("Receving Items: ",receivedFiles.length)
     const RenderFileItem = memo(({ item, index }) => (
         <Animated.View
             entering={FadeInUp.delay(600 + index * 100)}

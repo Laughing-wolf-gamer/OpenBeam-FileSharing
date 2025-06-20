@@ -6,6 +6,7 @@ import { BASE_URL, headerConfig } from "../../config";
 const initialState = {
 	isLoading:false,
 	files:[],
+	Pagination:null,
 	RecentUploads:[],
 	downloadingFile:null,
 	shareFile:null,
@@ -38,7 +39,8 @@ const uploadsSlice = createSlice({
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
-			state.files = action.payload.files
+			state.Pagination = action.payload?.pagination;
+			state.files = action.payload?.files
 		}).addCase(fetchRecentUploads.pending, (state, action) => {
 			state.isLoading = true;
 		}).addCase(fetchRecentUploads.rejected, (state, action) => {
@@ -79,9 +81,12 @@ const uploadsSlice = createSlice({
 
 export const fetchAllUploads = createAsyncThunk(
 	'/uploads/get-uploads', // Action type
-	async (_, { rejectWithValue }) => {
+	async ({page=1,limit=10}, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/upload/get-uploads-user`, headerConfig());
+			let url = window.location.href
+			console.log("url: ",url);
+			let link = url.includes('?') ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`
+			const response = await axios.get(`${BASE_URL}/upload/get-uploads-user${link}`, headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data

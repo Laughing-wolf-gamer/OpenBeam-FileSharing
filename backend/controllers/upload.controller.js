@@ -162,168 +162,151 @@ export const mergeChunks = async (req, res) => {
 }; */
 
 export const uploadChunk = async (req, res) => {
-    try {
-        const fileId = req.headers['file-id'];
-        const chunkNumber = req.headers['chunk-number'];
-        const canceled = req.headers['x-cancel'] === 'true';
+	const fileId = req.headers['file-id'];
+	const chunkNumber = req.headers['chunk-number'];
+	const canceled = req.headers['x-cancel'] === 'true';
 
-        const chunkDir = path.join(UPLOAD_DIR, fileId);
+	const chunkDir = path.join(UPLOAD_DIR, fileId);
 
-        if (canceled) {
-            await cleanupChunks(fileId);
-            return res.sendStatus(200);
-        }
+	if (canceled) {
+		await cleanupChunks(fileId);
+		return res.sendStatus(200);
+	}
 
-        await ensureDir(chunkDir);
-        const chunkPath = path.join(chunkDir, chunkNumber);
+	await ensureDir(chunkDir);
+	const chunkPath = path.join(chunkDir, chunkNumber);
 
-        await writeFile(chunkPath, req.file.buffer);
-        res.sendStatus(200);
-    } catch (err) {
-        console.error('Error uploading chunk:', err);
-        res.status(500).json({ message: 'Failed to upload chunk' });
-    }
+	await writeFile(chunkPath, req.file.buffer);
+	res.sendStatus(200);
 };
 
 
 export const mergeChunks = async (req, res) => {
     const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
 
-    try {
-        console.log("File Details: ",req.body);
-        const chunkDir = path.join(UPLOAD_DIR, fileId);
+	console.log("File Details: ",req.body);
+	const chunkDir = path.join(UPLOAD_DIR, fileId);
 
-        if (canceled) {
-            await cleanupChunks(fileId);
-            return res.status(200).json({ fileUrl: '', fileId: '' });
-        }
+	if (canceled) {
+		await cleanupChunks(fileId);
+		return res.status(200).json({ fileUrl: '', fileId: '' });
+	}
 
-        const finalFilename = `${Date.now()}-${filename}`;
-        const finalFilePath = path.join(UPLOAD_DIR, finalFilename);
-        const chunkFiles = (await readdir(chunkDir)).sort((a, b) => Number(a) - Number(b));
+	const finalFilename = `${Date.now()}-${filename}`;
+	const finalFilePath = path.join(UPLOAD_DIR, finalFilename);
+	const chunkFiles = (await readdir(chunkDir)).sort((a, b) => Number(a) - Number(b));
 
-        const writeStream = createWriteStream(finalFilePath);
+	const writeStream = createWriteStream(finalFilePath);
 
-        for (const chunk of chunkFiles) {
-            const chunkPath = path.join(chunkDir, chunk);
-            await pipeline(createReadStream(chunkPath), writeStream, { end: false });
-        }
+	for (const chunk of chunkFiles) {
+		const chunkPath = path.join(chunkDir, chunk);
+		await pipeline(createReadStream(chunkPath), writeStream, { end: false });
+	}
 
-        writeStream.end();
+	writeStream.end();
 
-        await new Promise((resolve, reject) => {
-            writeStream.on('finish', resolve);
-            writeStream.on('error', reject);
-        });
+	await new Promise((resolve, reject) => {
+		writeStream.on('finish', resolve);
+		writeStream.on('error', reject);
+	});
 
-        await remove(chunkDir);
+	await remove(chunkDir);
 
-        const hashedPassword = req.body.password
-            ? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
-            : '';
+	const hashedPassword = req.body.password
+		? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
+		: '';
 
-        const fileRecord = await File.create({
-            fileId,
-            filename: finalFilename,
-            filePath: finalFilePath,
-            size,
-            shareUrl: `${process.env.CLIENT_URL}/d/${fileId}`,
-            fileUrl: `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`,
-            downloadCount: 0,
-            encrypted: encrypted ?? false,
-            password: hashedPassword,
-            userId: userId || null,
-            note: req.body.note || '',
-            sendingEmail: sendingEmail || '',
-            uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
-            expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
-            isLocked: req.body.isLocked || false,
-            unlockTime: req.body.unlockTime || null,
-        });
+	const fileRecord = await File.create({
+		fileId,
+		filename: finalFilename,
+		filePath: finalFilePath,
+		size,
+		shareUrl: `${process.env.CLIENT_URL}/d/${fileId}`,
+		fileUrl: `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`,
+		downloadCount: 0,
+		encrypted: encrypted ?? false,
+		password: hashedPassword,
+		userId: userId || null,
+		note: req.body.note || '',
+		sendingEmail: sendingEmail || '',
+		uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
+		expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
+		isLocked: req.body.isLocked || false,
+		unlockTime: req.body.unlockTime || null,
+	});
 
-        if (userId) {
-            try {
-                const user = await User.findById(userId);
-                if (user) {
-                    user.currentUploadedSize += size;
-                    user.totalUploads += 1;
-                    await user.save();
-                }
-            } catch (err) {
-                console.error('Error updating user:', err);
-            }
-        }
+	if (userId) {
+		try {
+			const user = await User.findById(userId);
+			if (user) {
+				user.currentUploadedSize += size;
+				user.totalUploads += 1;
+				await user.save();
+			}
+		} catch (err) {
+			console.error('Error updating user:', err);
+		}
+	}
 
-        if (sendingEmail) {
-            try {
-                const html = `
-                    <div style="font-family: Arial; color: #333; max-width: 600px; margin: auto;">
-                        <h2 style="color: #4f46e5;">File Uploaded Successfully</h2>
-                        <p>Your file <strong>${fileRecord.filename}</strong> is ready.</p>
-                        <a href="${process.env.CLIENT_URL}/d/${fileId}" 
-                           style="background: #4f46e5; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none;">
-                            Download File
-                        </a>
-                        <p style="font-size: 12px; color: #888;">If you didn’t request this, just ignore this email.</p>
-                    </div>
-                `;
-                await sendEmail(fileRecord.sendingEmail, 'Your file is ready', '', html);
-            } catch (err) {
-                console.error('Error sending email:', err);
-            }
-        }
+	if (sendingEmail) {
+		try {
+			const html = `
+				<div style="font-family: Arial; color: #333; max-width: 600px; margin: auto;">
+					<h2 style="color: #4f46e5;">File Uploaded Successfully</h2>
+					<p>Your file <strong>${fileRecord.filename}</strong> is ready.</p>
+					<a href="${process.env.CLIENT_URL}/d/${fileId}" 
+						style="background: #4f46e5; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none;">
+						Download File
+					</a>
+					<p style="font-size: 12px; color: #888;">If you didn’t request this, just ignore this email.</p>
+				</div>
+			`;
+			await sendEmail(fileRecord.sendingEmail, 'Your file is ready', '', html);
+		} catch (err) {
+			console.error('Error sending email:', err);
+		}
+	}
 
-        res.status(200).json({
-            fileUrl: fileRecord.fileUrl,
-            fileId: fileRecord.fileId,
-            filePath: finalFilePath,
-            downloadUrl: fileRecord.shareUrl,
-        });
-
-    } catch (err) {
-        console.error('Error merging chunks:', err);
-        res.status(500).json({ message: 'Internal server error' });
-    }
+	res.status(200).json({
+		fileUrl: fileRecord.fileUrl,
+		fileId: fileRecord.fileId,
+		filePath: finalFilePath,
+		downloadUrl: fileRecord.shareUrl,
+	});
 };
 
 
 export const mergeFilesIntoZip = async (req, res) => {
-	try {
-		const { filePaths, fileId} = req.body;
+	const { filePaths, fileId} = req.body;
 
-		if (!Array.isArray(filePaths) || filePaths.length === 0) {
-			return res.status(400).json({ error: 'No file paths provided.' });
-		}
-
-		const zipPath = path.join(UPLOAD_DIR, fileId);
-		const output = createWriteStream(zipPath);
-		const archive = archiver('zip', { zlib: { level: 9 } });
-
-		output.on('close', () => {
-			const fileUrl = `${process.env.API_URL}/api/files/${path.basename(zipPath)}`;
-			res.status(200).json({ zipUrl: fileUrl, size: archive.pointer() });
-		});
-
-		archive.on('error', (err) => {
-			console.error('Archiving error:', err);
-			res.status(500).json({ error: 'Failed to create zip' });
-		});
-
-		archive.pipe(output);
-
-		for (const filePath of filePaths) {
-			const fullPath = path.resolve(UPLOAD_DIR, filePath);
-			if (await fsExtra.pathExists(fullPath)) {
-				archive.file(fullPath, { name: path.basename(fullPath) });
-			}
-		}
-
-		await archive.finalize();
-
-	} catch (err) {
-		console.error('Merge to zip error:', err);
-		res.status(500).json({ error: 'Internal server error' });
+	if (!Array.isArray(filePaths) || filePaths.length === 0) {
+		return res.status(400).json({ error: 'No file paths provided.' });
 	}
+
+	const zipPath = path.join(UPLOAD_DIR, fileId);
+	const output = createWriteStream(zipPath);
+	const archive = archiver('zip', { zlib: { level: 9 } });
+
+	output.on('close', () => {
+		const fileUrl = `${process.env.API_URL}/api/files/${path.basename(zipPath)}`;
+		res.status(200).json({ zipUrl: fileUrl, size: archive.pointer() });
+	});
+
+	archive.on('error', (err) => {
+		console.error('Archiving error:', err);
+		res.status(500).json({ error: 'Failed to create zip' });
+	});
+
+	archive.pipe(output);
+
+	for (const filePath of filePaths) {
+		const fullPath = path.resolve(UPLOAD_DIR, filePath);
+		if (await fsExtra.pathExists(fullPath)) {
+			archive.file(fullPath, { name: path.basename(fullPath) });
+		}
+	}
+
+	await archive.finalize();
 };
 
 export const cancelUpload = async (req, res) => {
@@ -336,18 +319,13 @@ export const cancelUpload = async (req, res) => {
     
     const chunkDir = path.join(UPLOAD_DIR, fileId);
 
-    try {
-        // Use fs.stat to check existence instead of fs.access with a callback
-        await prm.stat(chunkDir); // ✅ Checks if directory exists
+	// Use fs.stat to check existence instead of fs.access with a callback
+	await prm.stat(chunkDir); // ✅ Checks if directory exists
 
-        // Remove the chunk directory and its contents
-        await prm.rm(chunkDir, { recursive: true, force: true });
-        await File.findOneAndDelete({fileId:fileId});
-        return res.status(200).json({ message: 'Upload canceled and chunks deleted' });
-    } catch (err) {
-        console.error('Error cancelling upload:', err);
-        return res.status(500).json({ error: 'Failed to cancel upload or directory does not exist' });
-    }
+	// Remove the chunk directory and its contents
+	await prm.rm(chunkDir, { recursive: true, force: true });
+	await File.findOneAndDelete({fileId:fileId});
+	return res.status(200).json({ message: 'Upload canceled and chunks deleted' });
 };
 
 
@@ -381,112 +359,102 @@ export const getDownloadUrl = async(req,res)=>{
 	res.json(file);
 }
 export const downloadFile = async (req, res) => {
-    try {
-        const { id:fileId } = req.params;
+	const { id:fileId } = req.params;
 
-        const fileRecord = await File.findOne({ fileId });
-        if (!fileRecord) {
-            return res.status(404).json({ message: 'File not found' });
-        }
+	const fileRecord = await File.findOne({ fileId });
+	if (!fileRecord) {
+		return res.status(404).json({ message: 'File not found' });
+	}
 
-        const filePath = fileRecord.filePath;
+	const filePath = fileRecord.filePath;
 
-        const fileStream = createReadStream(filePath, { start: 0 });
+	const fileStream = createReadStream(filePath, { start: 0 });
 
-        let iv;
-        let decipher;
-        let decryptedStream;
+	let iv;
+	let decipher;
+	let decryptedStream;
 
-        let hasReadIV = false;
+	let hasReadIV = false;
 
-        // Read the IV first (first 16 bytes of the file)
-        fileStream.on('readable', () => {
-            if (!hasReadIV) {
-                const chunk = fileStream.read(IV_LENGTH);
-                if (chunk) {
-                    iv = chunk;
-                    hasReadIV = true;
+	// Read the IV first (first 16 bytes of the file)
+	fileStream.on('readable', () => {
+		if (!hasReadIV) {
+			const chunk = fileStream.read(IV_LENGTH);
+			if (chunk) {
+				iv = chunk;
+				hasReadIV = true;
 
-                    decipher = createDecipheriv('aes-256-cbc', ENCRYPTION_KEY, iv);
-                    decryptedStream = fileStream.pipe(decipher);
+				decipher = createDecipheriv('aes-256-cbc', ENCRYPTION_KEY, iv);
+				decryptedStream = fileStream.pipe(decipher);
 
-                    res.setHeader('Content-Disposition', `attachment; filename="${fileRecord.filename}"`);
-                    res.setHeader('Content-Type', 'application/octet-stream');
+				res.setHeader('Content-Disposition', `attachment; filename="${fileRecord.filename}"`);
+				res.setHeader('Content-Type', 'application/octet-stream');
 
-                    decryptedStream.pipe(res);
-                }
-            }
-        });
+				decryptedStream.pipe(res);
+			}
+		}
+	});
 
-        fileStream.on('error', (err) => {
-            console.error('File stream error:', err);
-            res.status(500).json({ message: 'Error reading the file' });
-        });
-
-    } catch (err) {
-        console.error('Error downloading file:', err);
-        res.status(500).json({ message: 'Internal server error' });
-    }
+	fileStream.on('error', (err) => {
+		console.error('File stream error:', err);
+		res.status(500).json({ message: 'Error reading the file' });
+	});
 };
+
+
 export const downloadChunkedFile = async (req, res) => {
-    try {
-        const { fileId } = req.params;
-        const range = req.headers.range;
+	const { fileId } = req.params;
+	const range = req.headers.range;
 
-        if (!range) return res.status(416).send('Range header required.');
+	if (!range) return res.status(416).send('Range header required.');
 
-        const fileRecord = await File.findOne({ fileId });
-        if (!fileRecord) return res.status(404).send('File not found.');
+	const fileRecord = await File.findOne({ fileId });
+	if (!fileRecord) return res.status(404).send('File not found.');
 
-        const filePath = fileRecord.filePath;
-        const fileSize = (await fsExtra.stat(filePath)).size;
+	const filePath = fileRecord.filePath;
+	const fileSize = (await fsExtra.stat(filePath)).size;
 
-        const [startStr, endStr] = range.replace(/bytes=/, '').split('-');
-        const start = parseInt(startStr, 10);
-        const end = parseInt(endStr, 10) || fileSize - 1;
-        const chunkSize = end - start + 1;
+	const [startStr, endStr] = range.replace(/bytes=/, '').split('-');
+	const start = parseInt(startStr, 10);
+	const end = parseInt(endStr, 10) || fileSize - 1;
+	const chunkSize = end - start + 1;
 
-        // Read IV (first 16 bytes of file)
-        const fd = await fs.promises.open(filePath, 'r');
-        const ivBuffer = Buffer.alloc(16);
-        await fd.read(ivBuffer, 0, 16, 0); // Read IV from offset 0
-        await fd.close();
+	// Read IV (first 16 bytes of file)
+	const fd = await fs.promises.open(filePath, 'r');
+	const ivBuffer = Buffer.alloc(16);
+	await fd.read(ivBuffer, 0, 16, 0); // Read IV from offset 0
+	await fd.close();
 
-        const adjustedStart = start + 16;
-        const adjustedEnd = end + 16;
+	const adjustedStart = start + 16;
+	const adjustedEnd = end + 16;
 
-        const readStream = fs.createReadStream(filePath, {
-            start: adjustedStart,
-            end: adjustedEnd,
-        });
+	const readStream = fs.createReadStream(filePath, {
+		start: adjustedStart,
+		end: adjustedEnd,
+	});
 
-        const counter = Buffer.from(ivBuffer);
-        const blockSize = 16;
-        const counterBlocksToSkip = Math.floor(start / blockSize);
+	const counter = Buffer.from(ivBuffer);
+	const blockSize = 16;
+	const counterBlocksToSkip = Math.floor(start / blockSize);
 
-        // Add counter offset (CTR mode)
-        let carry = counterBlocksToSkip;
-        for (let i = 15; i >= 0 && carry > 0; i--) {
-            const sum = counter[i] + (carry & 0xff);
-            counter[i] = sum & 0xff;
-            carry >>= 8;
-        }
+	// Add counter offset (CTR mode)
+	let carry = counterBlocksToSkip;
+	for (let i = 15; i >= 0 && carry > 0; i--) {
+		const sum = counter[i] + (carry & 0xff);
+		counter[i] = sum & 0xff;
+		carry >>= 8;
+	}
 
-        const decipher = createDecipheriv('aes-256-ctr', ENCRYPTION_KEY, counter);
-        res.writeHead(206, {
-            'Content-Range': `bytes ${start}-${end}/${fileSize - 16}`,
-            'Accept-Ranges': 'bytes',
-            'Content-Length': chunkSize,
-            'Content-Type': 'application/octet-stream',
-            'Content-Disposition': `attachment; filename="${fileRecord.filename}"`,
-        });
+	const decipher = createDecipheriv('aes-256-ctr', ENCRYPTION_KEY, counter);
+	res.writeHead(206, {
+		'Content-Range': `bytes ${start}-${end}/${fileSize - 16}`,
+		'Accept-Ranges': 'bytes',
+		'Content-Length': chunkSize,
+		'Content-Type': 'application/octet-stream',
+		'Content-Disposition': `attachment; filename="${fileRecord.filename}"`,
+	});
 
-        readStream.pipe(decipher).pipe(res);
-
-    } catch (err) {
-        console.error('Error in chunked file download:', err);
-        res.status(500).json({ message: 'Internal server error' });
-    }
+	readStream.pipe(decipher).pipe(res);
 };
 
 
@@ -541,15 +509,86 @@ export const setShareFiles = async(req,res)=>{
 
 
 export const getUsersShareFiles = async(req,res)=>{
-    console.log("fetch all shared files for user id : ",req.user.id)
+    // console.log("fetch all shared files for user id : ",req.user.id)
+	console.log("query: ",req.query);
+	const {
+		page = 1,
+		limit = 10,
+		keyword,
+		sortBy = 'createdAt',
+		sortDirection = 'desc',
+		dateRangeStart,
+		dateRangeEnd,
+		fileType,
+		sizeRangeMin,
+		sizeRangeMax,
+	} = req.query;
+	const pageInt = parseInt(page);
+	const limitInt = parseInt(limit);
+	const sort = {};
     const filter = {
         userId:req.user.id
     };
-    if(req.query.keyword){
-        filter.filename = new RegExp(req.query.keyword, 'i');
-    }
-	const files = await File.find(filter);
-	res.status(200).json({files});
+	if (sortBy) {
+		sort[sortBy] = sortDirection === 'asc' ? 1 : -1;
+	}
+	if (keyword && keyword?.trim()) {
+		const currentKeyword = keyword.trim();
+		console.log("Keyword:", keyword);
+
+		filter.$or = [
+			{ filename: { $regex: currentKeyword, $options: 'i' } },
+			{ 'userId.email': { $regex: currentKeyword, $options: 'i' } },
+			{
+				$expr: {
+					$regexMatch: {
+						input: { $toString: "$size" },
+						regex: currentKeyword,
+						options: "i"
+					}
+				}
+			}
+		];
+	}
+	if (fileType && fileType !== 'all') {
+		filter.fileType = { $regex: `^${fileType}`, $options: 'i' }; // allows partial matches like "image/"
+	}
+
+	// Size filter
+	if (sizeRangeMin || sizeRangeMax) {
+		filter.size = {};
+		if (sizeRangeMin) filter.size.$gte = parseInt(sizeRangeMin);
+		if (sizeRangeMax) filter.size.$lte = parseInt(sizeRangeMax);
+	}
+
+	// Date range filter
+	if (dateRangeStart || dateRangeEnd) {
+		filter.createdAt = {};
+		if (dateRangeStart) filter.createdAt.$gte = new Date(dateRangeStart);
+		if (dateRangeEnd) filter.createdAt.$lte = new Date(dateRangeEnd);
+	}
+
+
+	const skip = (pageInt - 1) * limitInt;
+
+	const files = await File.find(filter)
+		.sort(sort) // optional: newest first
+		.skip(skip)
+		.limit(limitInt).populate('userId');
+
+	const total = await File.countDocuments(); // total for pagination UI
+
+	res.status(200).json({
+		success: true,
+		message: "Files fetched successfully",
+		files,
+		pagination: {
+			total,
+			page:pageInt,
+			limit:limitInt,
+			totalPages: Math.ceil(total / limitInt),
+		},
+	});
 }
 export const getRecentUploads = async(req,res)=>{
 	const files = await File.find().sort({createdAt:-1}).limit(4);
@@ -557,51 +596,48 @@ export const getRecentUploads = async(req,res)=>{
 }
 
 export const downloadChunkFiles = async (req, res) => {
-    try {
-        const { id, chunkIndex } = req.params;
-        console.log(`Downloading chunk ${chunkIndex} for file ${id}`);
+	const { id, chunkIndex } = req.params;
+	console.log(`Downloading chunk ${chunkIndex} for file ${id}`);
 
-        const file = await File.findOne({ fileId: id });
-        if (!file) return res.status(404).json({ message: 'File not found' });
+	const file = await File.findOne({ fileId: id });
+	if (!file) return res.status(404).json({ message: 'File not found' });
 
-        // ✅ Check if file is expired
-        if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
-            return res.status(410).json({ message: 'This file has expired.' }); // 410 Gone
-        }
+	// ✅ Check if file is expired
+	if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
+		return res.status(410).json({ message: 'This file has expired.' }); // 410 Gone
+	}
 
-        const chunkSize = 1024 * 1024; // 1MB
-        const index = parseInt(chunkIndex);
-        if (isNaN(index) || index < 0) {
-            return res.status(400).json({ message: 'Invalid chunk index.' });
-        }
+	const chunkSize = 1024 * 1024; // 1MB
+	const index = parseInt(chunkIndex);
+	if (isNaN(index) || index < 0) {
+		return res.status(400).json({ message: 'Invalid chunk index.' });
+	}
 
-        const filePath = file.filePath;
-        const stat = fs.statSync(filePath);
-        const start = chunkSize * index;
-        const end = Math.min(start + chunkSize - 1, stat.size - 1);
+	const filePath = file.filePath;
+	const stat = fs.statSync(filePath);
+	const start = chunkSize * index;
+	const end = Math.min(start + chunkSize - 1, stat.size - 1);
 
-        if (start >= stat.size) {
-            return res.status(416).send('Requested range not satisfiable');
-        }
+	if (start >= stat.size) {
+		return res.status(416).send('Requested range not satisfiable');
+	}
 
-        const stream = fs.createReadStream(filePath, { start, end });
-        stream.on('error', (err) => {
-            console.error('Stream error:', err);
-            res.status(500).end('Error reading file');
-        });
+	const stream = fs.createReadStream(filePath, { start, end });
+	stream.on('error', (err) => {
+		console.error('Stream error:', err);
+		res.status(500).end('Error reading file');
+	});
 
-        res.set({
-            'Content-Range': `bytes ${start}-${end}/${stat.size}`,
-            'Content-Length': end - start + 1,
-            'Content-Type': 'application/octet-stream',
-        });
+	res.set({
+		'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+		'Content-Length': end - start + 1,
+		'Content-Type': 'application/octet-stream',
+	});
 
-        stream.pipe(res);
-    } catch (error) {
-        console.error('Download chunk error:', error);
-        res.status(500).json({ message: 'Internal server error while processing chunk.' });
-    }
+	stream.pipe(res);
 };
+
+
 /* export const downloadChunkFiles = async (req, res) => {
     // const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // 32 bytes
     // const IV_LENGTH = 16; // bytes

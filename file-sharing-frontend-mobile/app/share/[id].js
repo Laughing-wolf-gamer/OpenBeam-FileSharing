@@ -24,7 +24,7 @@ export default function ShareLinkScreen() {
     const [unlockTime, setUnlockTime] = useState(null);
     const [unlockCountdown, setUnlockCountdown] = useState('');
     // Demo data
-    const shareLink = `http://localhost:3000/d/${id}`;
+    const shareLink = `http://localhost:3002/d/${id}`;
     useEffect(() => {
         if (shareFile?.isLocked && shareFile?.unlockTime) {
             const unlockDate = new Date(shareFile.unlockTime);
