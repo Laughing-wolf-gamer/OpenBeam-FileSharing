@@ -1,6 +1,7 @@
 import { generateKeyPairSync } from 'crypto';
+import Settings from '../models/site.settings.model.js';
 
-function generateUserKeyPair() {
+export function generateUserKeyPair() {
 	const { publicKey, privateKey } = generateKeyPairSync('rsa', {
 		modulusLength: 2048,  // secure enough for most use cases
 		publicKeyEncoding: {
@@ -17,4 +18,11 @@ function generateUserKeyPair() {
 
 	return { publicKey, privateKey };
 }
-export { generateUserKeyPair };
+export function fillTemplate(template, data) {
+  return template.replace(/{(\w+)}/g, (_, key) => data[key] || '');
+}
+
+export const getSettings = async()=>{
+	const settings = await Settings.findOne({}).select("-__v -_id");
+	return settings.emailTemplate;
+}

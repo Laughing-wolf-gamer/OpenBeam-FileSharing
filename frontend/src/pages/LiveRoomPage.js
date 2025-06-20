@@ -32,7 +32,7 @@ import { formatBytes } from '../utils/fileUtils';
 import { useSocket } from '../contexts/SocketContext';
 import { generateRandomRoomId } from '../config';
 import { useToast } from '../contexts/ToastingContext';
-
+const maxFileUploadSize = 10 * 1024 * 1024 * 1024;
 const chunkSize = 64 * 1024;  
 export const LiveRoomPage =() => {
 	const { roomId } = useParams();
@@ -57,6 +57,12 @@ export const LiveRoomPage =() => {
     useEffect(() => {
         if (socket?.connected && room) {
             socket.on('room-users', setUsers);
+			socket.on('all-chat',(data)=>{
+				setChatMessages(data);
+			})
+			socket.on('chat-message',({roomId,message})=>{
+				setChatMessages(prev=>[...prev,{roomId,message}]);
+			})
             socket.on('file-meta', ({ fileId, ...meta }) => {
                 if (!fileId || !meta?.name) return;
                 incomingFilesMeta.current.set(fileId, meta);
@@ -120,6 +126,8 @@ export const LiveRoomPage =() => {
                 socket.off('file-chunk');
                 socket.off('file-end');
                 socket.off('file-all');
+                socket.off('all-chat');
+                socket.off('chat-message');
                 socket.off('leave-room');
             };
         }
@@ -192,17 +200,22 @@ export const LiveRoomPage =() => {
 
 	const { getRootProps, getInputProps, isDragActive,fileRejections } = useDropzone({
 		onDrop,
-		maxSize: 10 * 1024 * 1024 * 1024, // 10GB
+		maxSize: maxFileUploadSize, // 10GB
 	});
 	useEffect(() => {
-	if (fileRejections.length > 0) {
-		fileRejections.forEach(({ file, errors }) => {
-			errors.forEach(e => {
-				createCheckToast('error', `Upload Error: ${file.name}`);
+		if (fileRejections.length > 0) {
+			fileRejections.forEach(({ file, errors }) => {
+				errors.forEach(e => {
+					createCheckToast('error', `Upload Error: ${file.name}`);
+				});
 			});
-		});
-	}
+		}
 	}, [fileRejections]);
+	useEffect(()=>{
+		if(socket?.connected && room){
+			// socket.emit('join-room',room);
+		}
+	},[])
 
 	const getFileIcon = (type) => {
         if(!type) return FileIcon;
@@ -377,7 +390,7 @@ export const LiveRoomPage =() => {
 												Drop files here or click to upload
 												</p>
 												<p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-												Max 100MB per file for live sharing
+												Max {formatBytes(maxFileUploadSize)} per file for live sharing
 												</p>
 											</div>
 										)}
@@ -391,72 +404,72 @@ export const LiveRoomPage =() => {
                                         {uploadingFiles.length > 0 && (
                                             <div>
                                                 <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
-                                                Uploading ({uploadingFiles.length})
+                                                	Uploading ({uploadingFiles.length})
                                                 </h3>
                                                 <div className="space-y-3">
-                                                {uploadingFiles.map((file,index) => (
-                                                    <motion.div
-                                                        key={index}
-                                                        initial={{ opacity: 0, y: 20 }}
-                                                        animate={{ opacity: 1, y: 0 }}
-                                                        className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700"
-                                                    >
-                                                    <div className="flex items-center justify-between">
-                                                        <div className="flex items-center space-x-3">
-                                                            <div className="flex-shrink-0">
-                                                                {React.createElement(getFileIcon(file.type), {
-                                                                className: "h-8 w-8 text-gray-400"
-                                                                })}
-                                                            </div>
-                                                            <div className="flex-1 min-w-0">
-                                                                <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                                                    {file.name}
-                                                                </p>
-                                                                <p className="text-xs text-gray-500 dark:text-gray-400">
-                                                                    {formatBytes(file.size)}
-                                                                </p>
-                                                            </div>
-                                                        </div>
-                                                        <div className="flex items-center space-x-2">
-                                                            {file.status === 'uploading' ? (
-                                                                <Button
-																	variant="ghost"
-																	size="sm"
-																	onClick={() => pauseFile(file.id)}
-                                                                >
-                                                                	<Pause className="h-4 w-4" />
-                                                                </Button>
-                                                            ) : file.status === 'paused' ? (
-                                                                <Button
-																	variant="ghost"
-																	size="sm"
-																	onClick={() => resumeFile(file.id)}
-                                                                >
-                                                                	<Play className="h-4 w-4" />
-                                                                </Button>
-                                                            ) : null}
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                // onClick={() => removeFile(file.id)}
-                                                            >
-                                                                <X className="h-4 w-4" />
-                                                            </Button>
-                                                        </div>
-                                                    </div>
-                                                    <div className="mt-3">
-                                                        <div className="bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                                                        <div
-                                                            className="bg-primary-600 h-2 rounded-full transition-all duration-300"
-                                                            style={{ width: `${file.progress}%` }}
-                                                        />
-                                                        </div>
-                                                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                                            {`${Math.round(file.progress)}% uploaded`}
-                                                        </p>
-                                                    </div>
-                                                    </motion.div>
-                                                ))}
+													{uploadingFiles.map((file,index) => (
+														<motion.div
+															key={index}
+															initial={{ opacity: 0, y: 20 }}
+															animate={{ opacity: 1, y: 0 }}
+															className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700"
+														>
+															<div className="flex items-center justify-between">
+																<div className="flex items-center space-x-3">
+																	<div className="flex-shrink-0">
+																		{React.createElement(getFileIcon(file.type), {
+																		className: "h-8 w-8 text-gray-400"
+																		})}
+																	</div>
+																	<div className="flex-1 min-w-0">
+																		<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+																			{file.name}
+																		</p>
+																		<p className="text-xs text-gray-500 dark:text-gray-400">
+																			{formatBytes(file.size)}
+																		</p>
+																	</div>
+																</div>
+																<div className="flex items-center space-x-2">
+																	{file.status === 'uploading' ? (
+																		<Button
+																			variant="ghost"
+																			size="sm"
+																			onClick={() => pauseFile(file.id)}
+																		>
+																			<Pause className="h-4 w-4" />
+																		</Button>
+																	) : file.status === 'paused' ? (
+																		<Button
+																			variant="ghost"
+																			size="sm"
+																			onClick={() => resumeFile(file.id)}
+																		>
+																			<Play className="h-4 w-4" />
+																		</Button>
+																	) : null}
+																	<Button
+																		variant="ghost"
+																		size="sm"
+																		// onClick={() => removeFile(file.id)}
+																	>
+																		<X className="h-4 w-4" />
+																	</Button>
+																</div>
+															</div>
+															<div className="mt-3">
+																<div className="bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+																<div
+																	className="bg-primary-600 h-2 rounded-full transition-all duration-300"
+																	style={{ width: `${file.progress}%` }}
+																/>
+																</div>
+																<p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+																	{`${Math.round(file.progress)}% uploaded`}
+																</p>
+															</div>
+														</motion.div>
+													))}
                                                 </div>
                                             </div>
                                         )}
@@ -508,8 +521,8 @@ export const LiveRoomPage =() => {
                                                                 </Button>
                                                                 {file.type.startsWith('image/') && (
                                                                     <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
+																		variant="ghost"
+																		size="sm"
                                                                     >
                                                                         <Eye className="h-4 w-4" />
                                                                     </Button>
@@ -526,7 +539,7 @@ export const LiveRoomPage =() => {
                                             <div className="text-center py-12">
                                                 <FileIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                                                 <p className="text-gray-500 dark:text-gray-400">
-                                                No files shared yet. Upload files to get started!
+                                                	No files shared yet. Upload files to get started!
                                                 </p>
                                             </div>
                                         )}
@@ -537,51 +550,51 @@ export const LiveRoomPage =() => {
                             /* Chat Tab */
                             <div className="h-full flex flex-col">
                                 <div className="flex-1 overflow-y-auto p-6">
-                                <div className="space-y-4">
-                                    {chatMessages.map((message) => (
-                                    <motion.div
-                                        key={message.id}
-                                        initial={{ opacity: 0, y: 20 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        className={`flex ${message.userId === user.id ? 'justify-end' : 'justify-start'}`}
-                                    >
-                                        <div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
-                                        message.type === 'system' 
-                                            ? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-center text-sm'
-                                            : message.userId === user.id
-                                            ? 'bg-primary-600 text-white'
-                                            : 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700'
-                                        }`}>
-                                        {message.type !== 'system' && message.userId !== user.id && (
-                                            <p className="text-xs font-medium mb-1 opacity-75">{message.userName}</p>
-                                        )}
-                                        <p className="text-sm">{message.message}</p>
-                                        <p className="text-xs opacity-75 mt-1">
-                                            {new Date(message.timestamp).toLocaleTimeString()}
-                                        </p>
-                                        </div>
-                                    </motion.div>
-                                    ))}
-                                </div>
+									<div className="space-y-4">
+										{chatMessages.map((message) => (
+											<motion.div
+												key={message.id}
+												initial={{ opacity: 0, y: 20 }}
+												animate={{ opacity: 1, y: 0 }}
+												className={`flex ${message.userId === user.id ? 'justify-end' : 'justify-start'}`}
+											>
+												<div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+												message.type === 'system' 
+													? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-center text-sm'
+													: message.userId === user.id
+													? 'bg-primary-600 text-white'
+													: 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700'
+												}`}>
+													{message.type !== 'system' && message.userId !== user.id && (
+														<p className="text-xs font-medium mb-1 opacity-75">{message.userName}</p>
+													)}
+													<p className="text-sm">{message.message}</p>
+													<p className="text-xs opacity-75 mt-1">
+														{new Date(message.timestamp).toLocaleTimeString()}
+													</p>
+												</div>
+											</motion.div>
+										))}
+									</div>
                                 </div>
                                 
                                 <div className="border-t border-gray-200 dark:border-gray-700 p-4">
-                                <div className="flex space-x-2">
-                                    <Input
-                                    value={newMessage}
-                                    onChange={(e) => setNewMessage(e.target.value)}
-                                    placeholder="Type a message..."
-                                    onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                                    fullWidth
-                                    />
-                                    <Button
-                                    onClick={handleSendMessage}
-                                    disabled={!newMessage.trim()}
-                                    leftIcon={<Send className="h-4 w-4" />}
-                                    >
-                                    Send
-                                    </Button>
-                                </div>
+									<div className="flex space-x-2">
+										<Input
+											value={newMessage}
+											onChange={(e) => setNewMessage(e.target.value)}
+											placeholder="Type a message..."
+											onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+											fullWidth
+										/>
+										<Button
+											onClick={handleSendMessage}
+											disabled={!newMessage.trim()}
+											leftIcon={<Send className="h-4 w-4" />}
+										>
+											Send
+										</Button>
+									</div>
                                 </div>
                             </div>
                         )}

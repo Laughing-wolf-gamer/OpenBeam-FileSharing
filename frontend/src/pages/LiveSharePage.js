@@ -19,10 +19,12 @@ import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
+import { useToast } from '../contexts/ToastingContext';
 
 
 export const LiveSharePage = () => {
 	const { user } = useAuth();
+	const{createCheckToast} = useToast();
     const{socket} = useSocket();
 	const navigate = useNavigate();
 	const [activeTab, setActiveTab] = useState('create');
@@ -31,7 +33,6 @@ export const LiveSharePage = () => {
 	const [maxUsers, setMaxUsers] = useState(10);
 	const [isPasswordProtected, setIsPasswordProtected] = useState(false);
 	const [joinCode, setJoinCode] = useState('');
-	const [joinPassword, setJoinPassword] = useState('');
 	const [activeRooms, setActiveRooms] = useState([]);
 	const [copied, setCopied] = useState(null);
 
@@ -43,7 +44,6 @@ export const LiveSharePage = () => {
     const [passwordError, setPasswordError] = useState('');
     useEffect(() => {
         if (socket && socket.connected) {
-            // socket.on('room-users', setUsers);
             socket.on('room-list',(data)=>{
                 console.log('Room list:', data);
                 setActiveRooms(data);
@@ -51,9 +51,23 @@ export const LiveSharePage = () => {
             socket.on('room-meta',(data)=>{
                 console.log('Room meta:', data);
             })
+			socket.on('password-verified', ({room,verified}) => {
+				console.log("Password verified for room:",room,verified);
+				if(verified){
+					/* setPasswordError('');
+					setShowPasswordPrompt(false); */
+					navigate(`/live-room/${room.roomId}`, {
+						state: { room, password: inputPassword }
+					});
+				}else{
+					setPasswordError('Incorrect password. Please try again.');
+					createCheckToast('error','Incorrect password. Please try again.');
+				}
+			});
             return ()=>{
                 socket.off('room-list');
                 socket.off('room-meta');
+				socket.off('password-verified')
             }
         }else{
 			navigate('/');
@@ -65,6 +79,98 @@ export const LiveSharePage = () => {
     useEffect(()=>{
         if(socket) socket.emit('room-list');
     },[socket])
+	const generateRoomCode = () => {
+		return Math.random().toString(36).substring(2, 8).toUpperCase();
+	};
+
+	const handleCreateRoom = () => {
+		if(!socket) return;
+        if(!user) return;
+		const newRoom = {
+			name: roomName,
+			roomId: generateRoomCode(),
+			isPasswordProtected,
+            password:isPasswordProtected  ?roomPassword : null,
+			maxUsers: parseInt(maxUsers),
+			currentUsers: 1,
+			createdAt: new Date().toISOString(),
+			expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
+			isActive: true,
+			createdBy: user.name || 'anonymous'
+		};
+		navigate(`/live-room/${newRoom.roomId}`,{
+            state: { room: newRoom}
+        });
+	};
+
+	const handleJoinRoom = () => {
+
+		try {
+			if (!joinCode.trim()) return;
+			if(!socket) return;
+			if(!user) return;
+			if(activeRooms.length === 0) return;
+			const room = activeRooms.find(r => r.roomId === joinCode.toUpperCase());
+			if(!room){
+				createCheckToast('warning','Room not found');
+				return;
+			}
+			if(room.isPasswordProtected && !roomPassword.trim()){
+				createCheckToast('warning','Please enter the room password');
+				return;
+			}
+			setSelectedRoom(room);
+			if(socket) socket.emit('verify-password', { roomId: room.roomId, password: roomPassword });
+		} catch (error) {
+			createCheckToast('error',error.message);
+			console.error("❌ Error in handleJoinRoom:", error);
+		}
+        /* navigate(`/live-room/${room.roomId}`, { 
+            state: { 
+                room, 
+                password: room.isPasswordProtected ? joinPassword : undefined 
+            } 
+        }); */
+	};
+    
+
+	const copyRoomLink = (room) => {
+		const link = `${window.location.origin}/live-room/${room.roomId}`;
+		navigator.clipboard.writeText(link);
+		setCopied(room.roomId);
+		setTimeout(() => setCopied(null), 2000);
+	};
+    const handleJoinCreatedRoom = (room) => {
+        console.log("Joining created room: ", room);
+        if (room.isPasswordProtected) {
+            setSelectedRoom(room);
+            setShowPasswordPrompt(true);
+        } else {
+            navigate(`/live-room/${room.roomId}`, { state: { room } });
+        }
+    };
+    const handleConfirmPassword = () => {
+		if(socket) socket.emit('verify-password', { roomId: selectedRoom.roomId, password: inputPassword });
+    };
+
+	const formatTimeRemaining = (expiresAt) => {
+		const now = new Date();
+		const expiry = new Date(expiresAt);
+		const diff = expiry.getTime() - now.getTime();
+
+		if (diff <= 0) return 'Expired';
+
+		const hours = Math.floor(diff / (1000 * 60 * 60));
+		const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+		const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+		if (hours > 0) {
+			return `${hours}h ${minutes}m ${seconds}s remaining`;
+		} else if (minutes > 0) {
+			return `${minutes}m ${seconds}s remaining`;
+		}
+		return `${seconds}s remaining`;
+	};
 
 	if (!user) {
 		return (
@@ -101,88 +207,7 @@ export const LiveSharePage = () => {
 		);
 	}
 
-	const generateRoomCode = () => {
-		return Math.random().toString(36).substring(2, 8).toUpperCase();
-	};
-
-	const handleCreateRoom = () => {
-		if(!socket) return;
-        if(!user) return;
-		const newRoom = {
-			name: roomName,
-			roomId: generateRoomCode(),
-			isPasswordProtected,
-            password:isPasswordProtected  ?roomPassword : null,
-			maxUsers: parseInt(maxUsers),
-			currentUsers: 1,
-			createdAt: new Date().toISOString(),
-			expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
-			isActive: true,
-			createdBy: user.name || 'anonymous'
-		};
-		navigate(`/live-room/${newRoom.roomId}`,{
-            state: { room: newRoom}
-        });
-	};
-
-	const handleJoinRoom = () => {
-		if (!joinCode.trim()) return;
-		const room = activeRooms.find(r => r.roomId === joinCode.toUpperCase());
-        navigate(`/live-room/${room.roomId}`, { 
-            state: { 
-                room, 
-                password: room.isPasswordProtected ? joinPassword : undefined 
-            } 
-        });
-	};
-    
-
-	const copyRoomLink = (room) => {
-		const link = `${window.location.origin}/live-room/${room.roomId}`;
-		navigator.clipboard.writeText(link);
-		setCopied(room.roomId);
-		setTimeout(() => setCopied(null), 2000);
-	};
-    const handleJoinCreatedRoom = (room) => {
-        console.log("Joining created room: ", room);
-        if (room.isPasswordProtected) {
-            setSelectedRoom(room);
-            setShowPasswordPrompt(true);
-        } else {
-            navigate(`/live-room/${room.roomId}`, { state: { room } });
-        }
-    };
-    const handleConfirmPassword = () => {
-        if (inputPassword !== selectedRoom.password) {
-            setPasswordError('Incorrect password. Please try again.');
-            return;
-        }
-
-        setPasswordError('');
-        setShowPasswordPrompt(false);
-        navigate(`/live-room/${selectedRoom.roomId}`, {
-            state: { room: selectedRoom, password: inputPassword }
-        });
-    };
-
-	const formatTimeRemaining = (expiresAt) => {
-		const now = new Date();
-		const expiry = new Date(expiresAt);
-		const diff = expiry.getTime() - now.getTime();
-
-		if (diff <= 0) return 'Expired';
-
-		const hours = Math.floor(diff / (1000 * 60 * 60));
-		const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-		const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-		if (hours > 0) {
-			return `${hours}h ${minutes}m ${seconds}s remaining`;
-		} else if (minutes > 0) {
-			return `${minutes}m ${seconds}s remaining`;
-		}
-		return `${seconds}s remaining`;
-	};
+	
 
 
 	return (
@@ -338,8 +363,8 @@ export const LiveSharePage = () => {
                                         <Input
                                             label="Password (if required)"
                                             type="password"
-                                            value={joinPassword}
-                                            onChange={(e) => setJoinPassword(e.target.value)}
+                                            value={roomPassword}
+                                            onChange={(e) => setRoomPassword(e.target.value)}
                                             placeholder="Enter room password"
                                             leftIcon={<Lock className="h-4 w-4" />}
                                             fullWidth

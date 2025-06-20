@@ -10,8 +10,8 @@ import fs, { createReadStream } from 'fs';
 import { promises as prm } from 'fs';
 import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 import { pipeline } from 'stream/promises';
+import { fillTemplate, getSettings } from '../lib/other.utils.js';
 const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
-// const UPLOAD_DIR = path.join(process.cwd(), 'uploads'); // Adjust this if needed
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must be 32 bytes
 const IV_LENGTH = 16;
 const cleanupChunks = async (fileId) => {
@@ -250,7 +250,14 @@ export const mergeChunks = async (req, res) => {
 
 	if (sendingEmail) {
 		try {
-			const html = `
+			const {downloadNotificationEmail} = await getSettings();
+			const data ={
+				filename: `${fileRecord.filename}`,
+				link: `${process.env.CLIENT_URL}/d/${fileId}`,
+			}
+			const template = fillTemplate(downloadNotificationEmail, data);
+			// console.log("Template: ",template);
+			/* const html = `
 				<div style="font-family: Arial; color: #333; max-width: 600px; margin: auto;">
 					<h2 style="color: #4f46e5;">File Uploaded Successfully</h2>
 					<p>Your file <strong>${fileRecord.filename}</strong> is ready.</p>
@@ -260,8 +267,8 @@ export const mergeChunks = async (req, res) => {
 					</a>
 					<p style="font-size: 12px; color: #888;">If you didn’t request this, just ignore this email.</p>
 				</div>
-			`;
-			await sendEmail(fileRecord.sendingEmail, 'Your file is ready', '', html);
+			`; */
+			sendEmail(fileRecord.sendingEmail, 'Your file is ready', '', template);
 		} catch (err) {
 			console.error('Error sending email:', err);
 		}
@@ -346,15 +353,27 @@ export const deleteFile = async (req, res) => {
 	await remove(file.filePath);
 	res.status(200).json({ message: 'File deleted successfully' });
 }
-
-
 export const getDownloadUrl = async(req,res)=>{
 	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
-	const file = await File.findOne({ fileId: req.params.id }).populate('userId','_id name');
+	const file = await File.findOne({ fileId: req.params.id }).populate('userId','_id name email');
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
 	file.downloadCount++;
+
+	/* if(file.userId){
+		if(file.userId.email){
+			const {someoneDownloadingNotificationEmail} = await getSettings();
+			const data ={
+				filename: `${file.filename}`,
+				downloaderName:'UnAnonymous',
+				downloadTime: new Date().toLocaleString(),
+				downloaderEmail: file.userId.email
+			}
+			const template = fillTemplate(someoneDownloadingNotificationEmail, data);
+			await sendEmail(file.userId.email, 'Your file is Downloaded', '', template);
+		}
+	} */
 	await file.save();
 	res.json(file);
 }
@@ -365,6 +384,19 @@ export const downloadFile = async (req, res) => {
 	if (!fileRecord) {
 		return res.status(404).json({ message: 'File not found' });
 	}
+	/* if(fileRecord.userId){
+		if(fileRecord.userId.email){
+			const {someoneDownloadingNotificationEmail} = await getSettings();
+			const data ={
+				filename: `${fileRecord.filename}`,
+				downloaderName:'UnAnonymous',
+				downloadTime: new Date().toLocaleString(),
+				downloaderEmail: fileRecord.userId.email
+			}
+			const template = fillTemplate(someoneDownloadingNotificationEmail, data);
+			sendEmail(fileRecord.userId.email, 'Your file is Downloaded', '', template);
+		}
+	} */
 
 	const filePath = fileRecord.filePath;
 
@@ -410,7 +442,6 @@ export const downloadChunkedFile = async (req, res) => {
 
 	const fileRecord = await File.findOne({ fileId });
 	if (!fileRecord) return res.status(404).send('File not found.');
-
 	const filePath = fileRecord.filePath;
 	const fileSize = (await fsExtra.stat(filePath)).size;
 
@@ -599,12 +630,25 @@ export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
 	console.log(`Downloading chunk ${chunkIndex} for file ${id}`);
 
-	const file = await File.findOne({ fileId: id });
+	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
 	if (!file) return res.status(404).json({ message: 'File not found' });
 
 	// ✅ Check if file is expired
 	if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
 		return res.status(410).json({ message: 'This file has expired.' }); // 410 Gone
+	}
+	if(file.userId){
+		if(file.userId.email){
+			const {someoneDownloadingNotificationEmail} = await getSettings();
+			const data ={
+				filename: `${file.filename}`,
+				downloaderName:'UnAnonymous',
+				downloadTime: new Date().toLocaleString(),
+				downloaderEmail: file.userId.email
+			}
+			const template = fillTemplate(someoneDownloadingNotificationEmail, data);
+			sendEmail(file.userId.email, 'Your file is Downloaded', '', template);
+		}
 	}
 
 	const chunkSize = 1024 * 1024; // 1MB

@@ -16,7 +16,6 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 
 	io.on('connection', (socket) => {
 		console.log('🟢 User connected:', socket.id);
-
 		socket.on('join-room', (data) => {
 			const {
 				roomId, name, isPasswordProtected, password,
@@ -102,6 +101,31 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		socket.on('room-list', () => {
 			io.emit('room-list', db.getRoomList());
 		});
+		socket.on('verify-password',(data)=>{
+			const {roomId,password} = data;
+			const room = db.getRoom(roomId)?.meta;
+			console.log("DB Room: ",{...room,roomId},password);
+			if(room){
+				if(room.isPasswordProtected){
+					if(room.password === password){
+						socket.emit('password-verified',{room:{...room,roomId},verified:true});
+					}else{
+						socket.emit('password-verified',{room:{...room,roomId},verified:false});
+					}
+				}else{
+					socket.emit('password-verified',{room:{...room,roomId},verified:true});
+				}
+			}else{
+				socket.emit('password-verified',{room:{roomId},verified:false});
+			}
+		})
+		socket.on('chat-message', ({roomId, message}) => {
+			db.addMessageToRoom(roomId, message);
+			io.to(roomId).emit('chat-message', { roomId, message });
+		})
+		socket.on('all-messages', ({roomId}) => {
+			io.to(roomId).emit('all-chat', db.getAllMessages());
+		})
 
 		socket.on('disconnect', () => {
 			const roomsList = db.getRoomList();
@@ -119,7 +143,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			io.to(roomId).emit('file-all', { filesArray });
 		};
 
-		console.log('Socket connected:', socket.id);
+		console.log('Socket connected:', socket.id,db.getRoomList().length);
 		io.emit('room-list', db.getRoomList());
 	});
 

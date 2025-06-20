@@ -10,6 +10,15 @@ const getRoomList = () =>
 		usersCount: room.users.length,
 	}));
 
+const addMessageToRoom = (roomId, message) => {
+	if (!rooms[roomId]) return;
+	rooms[roomId].messages.push(message);
+};
+const getAllMessages = (roomId)=>{
+	if (!rooms[roomId]) return;
+	return rooms[roomId].messages
+}
+
 const createRoom = (roomId, meta) => {
 	if (!rooms[roomId]) {
 		rooms[roomId] = { meta, users: [] };
@@ -55,6 +64,7 @@ const getRoomFilesArray = (roomId) => {
 };
 
 const getRoomFiles = (roomId) => roomFiles[roomId] || {};
+
 export const inMemoryDB = {
 	getRoom,
 	getRoomList,
@@ -66,4 +76,6 @@ export const inMemoryDB = {
 	addFileChunk,
 	getRoomFilesArray,
 	getRoomFiles,
+	getAllMessages,
+	addMessageToRoom
 };

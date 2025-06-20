@@ -9,7 +9,7 @@ import subscribeRoute from './routes/subscribe.route.js'
 import adminAuthRoute from './routes/admin-routes/auth.route.js';
 import adminDashboardRoute from './routes/admin-routes/dashboard.route.js'
 import adminFilesRoute from './routes/admin-routes/files.route.js'
-import siteSettingsRoute from './routes/admin-routes/site.settings.route.js'
+import settingRoute from './routes/site.settings.route.js'
 
 import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
@@ -59,11 +59,13 @@ app.use('/api/auth',authRoute)
 app.use('/api/upload',uploadRoute)
 app.use('/api/subscription',subscribeRoute)
 
+app.use('/api/settings',settingRoute)
+
+
 app.use('/api/admin/auth',adminAuthRoute)
 app.use('/api/admin/dashboard',adminDashboardRoute)
 app.use('/api/admin/files',adminFilesRoute)
 
-app.use('/api/admin/settings',siteSettingsRoute)
 
 // Serve uploaded files
 app.use('/api/files', express.static(UPLOAD_DIR));

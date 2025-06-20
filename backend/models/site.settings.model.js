@@ -1,8 +1,55 @@
 import mongoose from "mongoose";
 
-
 const settingsSchema = new mongoose.Schema({
-}, {timestamps: true, _id: false });
+	defaultExpiration: { type: String, default:'60m' },
+	maximumUploadSize: { type: Number, default: 53687091200 },
+	allowPasswordProtection: { type: Boolean, default: false },
+	allowAnonymousUploads: { type: Boolean, default: false },
+	notifyOnDownload: { type: Boolean, default: false },
+	maxLiveShareFileSize:{type: Number, default: 53687091200},
+	emailTemplate: {
+		downloadNotificationEmail: {
+		type: String,
+		default: `<div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: auto;">
+				<h2 style="color: #4f46e5;">{title}</h2>
+				<p>Your file <strong>{filename}</strong> is ready.</p>
+				<a href="{link}" 
+					style="background: #4f46e5; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none;">
+					Download File
+				</a>
+				<p style="font-size: 12px; color: #888;">{body}</p>
+			</div>`
+		},
+
+		shareDownloadLinkEmail: {
+		type: String,
+		default: `
+			<div style="font-family: Verdana, Geneva, Tahoma, sans-serif; background: #f0f4ff; padding: 20px; max-width: 600px; margin: auto; border-radius: 10px;">
+				<h1 style="color: #1a3e72;">You've Received a File!</h1>
+				<p>Hello,</p>
+				<p><strong>{senderName}</strong> has shared a file with you:</p>
+				<p style="font-weight: bold; font-size: 18px;">{filename}</p>
+				<a href="{link}" 
+					style="display: inline-block; background: #1a3e72; color: white; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: bold;">
+					Click here to download
+				</a>
+				<p style="margin-top: 20px; font-size: 12px; color: #555;">{additionalInfo}</p>
+			</div>`
+		},
+
+		someoneDownloadingNotificationEmail: {
+		type: String,
+		default: `<div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: auto; padding: 20px; background: #fff8e1; border-radius: 8px; color: #5d4037;">
+				<h2 style="color: #ffa726;">File Download Alert</h2>
+				<p>Your file <strong>{filename}</strong> was just downloaded.</p>
+				<p>Downloaded by: <strong>{downloaderName}</strong> ({downloaderEmail})</p>
+				<p>At: <strong>{downloadTime}</strong></p>
+				<p style="font-size: 12px; color: #8d6e63;">If this wasn't you, please check your account security.</p>
+			</div>`
+		}
+	}
+
+}, { timestamps: true });
 
 const Settings = mongoose.model('Settings', settingsSchema);
 export default Settings;

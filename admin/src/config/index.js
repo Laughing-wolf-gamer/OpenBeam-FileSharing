@@ -12,6 +12,52 @@ export const headerConfig = ()=>{
     }
     return headers;
 }
+export const fileExpires = [
+	{
+		label: "1 min",
+		value: '1m',
+	},
+	{
+		label:"2 min",
+		value: '2m',
+	},
+	{
+		label: "10 min",
+		value: '10m',
+	},
+	{
+		label: "30 min",
+		value: '30m',
+	},
+	{
+		label: "1 Hour",
+		value: '60m',
+	},
+	{
+		label: "1 Day",
+		value: '1',
+	},
+	{
+		label: "3 Days",
+		value: '3',
+	},
+	{
+		label: "7 Days",
+		value: '7',
+	},
+	{
+		label: "14 Days",
+		value: '14',
+	},
+	{
+		label: "30 Days",
+		value: '30',
+	},
+	{
+		label: "90 Days",
+		value: '90',
+	},
+]
 export const formatBytes = (bytes, decimals = 2) => {
 	if (bytes === 0) return '0 Bytes';
 
