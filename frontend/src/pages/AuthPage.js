@@ -6,25 +6,33 @@ import { useAuth } from '../contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
+import { useToast } from '../contexts/ToastingContext';
 
 
 export const LoginPage = () => {
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
-	const [error, setError] = useState('');
-	const { login,user, isLoading } = useAuth();
+	const { login,authUsingGithub,user, isLoading,error } = useAuth();
+	const [rememberMe, setRememberMe] = useState(false);
 	const navigate = useNavigate();
-
+	const{createCheckToast} = useToast();
 	const handleSubmit = async (e) => {
 		e.preventDefault();
-		setError('');
-		
 		if (!email || !password) {
-			setError('Please enter both email and password');
+			createCheckToast('warning','Please enter both email and password');
 			return;
 		}
 		
 		login({email, password});
+	};
+	useEffect(() => {
+		const stored = localStorage.getItem('remember-me') === 'true';
+		setRememberMe(stored);
+	}, []);
+
+	const handleChangeRememberMe = (e) => {
+		setRememberMe(e.target.checked);
+		localStorage.setItem('remember-me', e.target.checked);
 	};
 	useEffect(()=>{
 		if(user){
@@ -52,7 +60,7 @@ export const LoginPage = () => {
 							<form onSubmit={handleSubmit} className="space-y-4">
 							{error && (
 								<div className="p-3 bg-error-100 dark:bg-error-900 text-error-800 dark:text-error-200 text-sm rounded-md">
-								{error}
+									{error}
 								</div>
 							)}
 							
@@ -79,9 +87,12 @@ export const LoginPage = () => {
 							<div className="flex items-center justify-between">
 								<div className="flex items-center">
 									<input
+										checked = {rememberMe}
 										id="remember-me"
 										name="remember-me"
 										type="checkbox"
+										defaultChecked = {true}
+										onChange={handleChangeRememberMe}
 										className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
 									/>
 									<label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
@@ -120,6 +131,7 @@ export const LoginPage = () => {
 								
 								<div className="mt-6 grid grid-cols-2 gap-3">
 									<Button
+										onClick = {authUsingGithub}
 										type="button"
 										variant="outline"
 										fullWidth
@@ -160,7 +172,8 @@ export const SignUpPage = () => {
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
 	const [displayName, setDisplayName] = useState('');
-	const { register,user, isLoading,error, message } = useAuth();
+	const [rememberMe, setRememberMe] = useState(false);
+	const { register,user, isLoading,error } = useAuth();
 	const navigate = useNavigate();
 
 	const handleSubmit = async (e) => {
@@ -170,6 +183,15 @@ export const SignUpPage = () => {
 		}
 		
         register({email, password, name:displayName});
+	};
+	useEffect(() => {
+		const stored = localStorage.getItem('remember-me') === 'true';
+		setRememberMe(stored);
+	}, []);
+
+	const handleChangeRememberMe = (e) => {
+		setRememberMe(e.target.checked);
+		localStorage.setItem('remember-me', e.target.checked);
 	};
 	useEffect(()=>{
 		if(user){
@@ -195,103 +217,117 @@ export const SignUpPage = () => {
 					</CardHeader>
 					<CardContent>
 						<form onSubmit={handleSubmit} className="space-y-4">
-						{error && (
-							<div className="p-3 bg-error-100 dark:bg-error-900 text-error-800 dark:text-error-200 text-sm rounded-md">
-							{error}
-							</div>
-						)}
-						
-						<Input
-							label="Name"
-							type="text"
-							value={displayName}
-							onChange={(e) => setDisplayName(e.target.value)}
-							placeholder="Enter your name"
-							leftIcon={<User className="h-4 w-4" />}
-							required
-						/>
-						
-						<Input
-							label="Email"
-							type="email"
-							value={email}
-							onChange={(e) => setEmail(e.target.value)}
-							placeholder="Enter your email"
-							leftIcon={<Mail className="h-4 w-4" />}
-							required
-						/>
-						
-						<Input
-							label="Password"
-							type="password"
-							value={password}
-							onChange={(e) => setPassword(e.target.value)}
-							placeholder="Create a password"
-							leftIcon={<Lock className="h-4 w-4" />}
-							helperText="Must be at least 8 characters"
-							required
-						/>
-						
-						<div className="flex items-center">
-							<input
-							id="terms"
-							name="terms"
-							type="checkbox"
-							className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-							required
+							{error && (
+								<div className="p-3 bg-error-100 dark:bg-error-900 text-error-800 dark:text-error-200 text-sm rounded-md">
+									{error}
+								</div>
+							)}
+							
+							<Input
+								label="Name"
+								type="text"
+								value={displayName}
+								onChange={(e) => setDisplayName(e.target.value)}
+								placeholder="Enter your name"
+								leftIcon={<User className="h-4 w-4" />}
+								required
 							/>
-							<label htmlFor="terms" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
-							I agree to the{' '}
-							<Link to="/terms" className="text-primary-600 hover:text-primary-500 dark:text-primary-400">
-								Terms of Service
-							</Link>
-							{' '}and{' '}
-							<Link to="/privacy" className="text-primary-600 hover:text-primary-500 dark:text-primary-400">
-								Privacy Policy
-							</Link>
-							</label>
-						</div>
-						
-						<Button
-							type="submit"
-							fullWidth
-							isLoading={isLoading}
-							leftIcon={<UserPlus className="h-5 w-5" />}
-						>
-							Sign up
-						</Button>
+							
+							<Input
+								label="Email"
+								type="email"
+								value={email}
+								onChange={(e) => setEmail(e.target.value)}
+								placeholder="Enter your email"
+								leftIcon={<Mail className="h-4 w-4" />}
+								required
+							/>
+							
+							<Input
+								label="Password"
+								type="password"
+								value={password}
+								onChange={(e) => setPassword(e.target.value)}
+								placeholder="Create a password"
+								leftIcon={<Lock className="h-4 w-4" />}
+								helperText="Must be at least 8 characters"
+								required
+							/>
+							<div className="flex items-center">
+								<input
+									checked = {rememberMe}
+									id="remember-me"
+									name="remember-me"
+									type="checkbox"
+									defaultChecked = {true}
+									onChange={handleChangeRememberMe}
+									className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+								/>
+								<label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+									Remember me
+								</label>
+							</div>
+							
+							<div className="flex items-center">
+								<input
+									id="terms"
+									name="terms"
+									type="checkbox"
+									className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+									required
+								/>
+								<label htmlFor="terms" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+									I agree to the{' '}
+									<Link to="/terms" className="text-primary-600 hover:text-primary-500 dark:text-primary-400">
+										Terms of Service
+									</Link>
+									{' '}and{' '}
+									<Link to="/privacy" className="text-primary-600 hover:text-primary-500 dark:text-primary-400">
+										Privacy Policy
+									</Link>
+								</label>
+							</div>
+							
+							<Button
+								type="submit"
+								fullWidth
+								isLoading={isLoading}
+								leftIcon={<UserPlus className="h-5 w-5" />}
+							>
+								Sign up
+							</Button>
 						</form>
 						
 						<div className="mt-6">
-						<div className="relative">
-							<div className="absolute inset-0 flex items-center">
-							<div className="w-full border-t border-gray-300 dark:border-gray-700"></div>
+							<div className="relative">
+								<div className="absolute inset-0 flex items-center">
+								<div className="w-full border-t border-gray-300 dark:border-gray-700"></div>
+								</div>
+								<div className="relative flex justify-center text-sm">
+								<span className="px-2 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+									Or continue with
+								</span>
+								</div>
 							</div>
-							<div className="relative flex justify-center text-sm">
-							<span className="px-2 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
-								Or continue with
-							</span>
+							
+							<div className="mt-6 grid grid-cols-2 gap-3">
+								<Button
+									type="button"
+									variant="outline"
+									fullWidth
+									leftIcon={<Github className="h-5 w-5" />}
+								>
+								GitHub
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									fullWidth
+									leftIcon={<AtSign className="h-5 w-5" />}
+								>
+									Google
+								</Button>
 							</div>
-						</div>
-						
-						<div className="mt-6 grid grid-cols-2 gap-3">
-							<Button
-							type="button"
-							variant="outline"
-							fullWidth
-							leftIcon={<Github className="h-5 w-5" />}
-							>
-							GitHub
-							</Button>
-							<Button
-							type="button"
-							variant="outline"
-							fullWidth
-							leftIcon={<AtSign className="h-5 w-5" />}
-							>
-							Google
-							</Button>
-						</div>
 						</div>
 					</CardContent>
 					<CardFooter>

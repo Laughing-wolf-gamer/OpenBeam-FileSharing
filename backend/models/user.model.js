@@ -21,7 +21,7 @@ const fileSettingsSchema = new mongoose.Schema({
 const userSchema = new mongoose.Schema({
 	name: { type: String, required: true },
 	email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-	password: { type: String, required: true },
+	password: { type: String },
     location: { type: String },
     profileImage: { type: String },
     description: { type: String },
@@ -44,6 +44,7 @@ const userSchema = new mongoose.Schema({
 	lastLogIn:{type:Date},
 	totalFileShares:{type:Number,default:0},
 	totalUploads:{type:Number,default:0},
+	provider:{type:String,enum:['github','google','email'],default:'email'},
     subscription: {type: mongoose.Schema.Types.ObjectId, ref:"Subscription"}
 }, { timestamps: true });
 

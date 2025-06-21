@@ -10,8 +10,8 @@ import { Provider } from 'react-redux'
 import store from './store';
 import { ToastProvider } from './contexts/ToastingContext';
 import { UploadingProvider } from './contexts/UploadingContext';
-import { ToastContainer } from 'react-toastify';
 import { SocketProvider } from './contexts/SocketContext';
+import { ToastContainer } from "react-fox-toast"
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <StrictMode>
@@ -28,8 +28,12 @@ root.render(
 						</AuthProvider>
 					</ThemeProvider>
 				</ToastProvider>
+				<ToastContainer 
+					gap = {10}
+					position='top-center'
+					isPausedOnHover={true} // Add this to pause the toast on hover (optional)
+				/> 
 			</BrowserRouter>
-			<ToastContainer/>
 		</Provider>
   </StrictMode>
 );

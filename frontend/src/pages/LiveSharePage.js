@@ -54,8 +54,6 @@ export const LiveSharePage = () => {
 			socket.on('password-verified', ({room,verified}) => {
 				console.log("Password verified for room:",room,verified);
 				if(verified){
-					/* setPasswordError('');
-					setShowPasswordPrompt(false); */
 					navigate(`/live-room/${room.roomId}`, {
 						state: { room, password: inputPassword }
 					});
@@ -122,15 +120,9 @@ export const LiveSharePage = () => {
 			setSelectedRoom(room);
 			if(socket) socket.emit('verify-password', { roomId: room.roomId, password: roomPassword });
 		} catch (error) {
-			createCheckToast('error',error.message);
 			console.error("❌ Error in handleJoinRoom:", error);
+			createCheckToast('error',error.message);
 		}
-        /* navigate(`/live-room/${room.roomId}`, { 
-            state: { 
-                room, 
-                password: room.isPasswordProtected ? joinPassword : undefined 
-            } 
-        }); */
 	};
     
 

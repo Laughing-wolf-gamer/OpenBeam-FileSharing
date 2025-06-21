@@ -1,11 +1,35 @@
 import express from 'express';
-import { getUser, logInUser, registerUser, updatePassword, updateUser } from '../controllers/auth.controller.js';
+import passport from 'passport';
+import { authenticateGithub, getGithubUser, getUser, logInUser, registerUser, updatePassword, updateUser } from '../controllers/auth.controller.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
 const router = express.Router();
-
+function ensureAuth(req, res, next) {
+	if (req.isAuthenticated()) {
+		return next();
+	}
+	res.status(401).json({	success: false, message: 'Not authenticated' });
+}
 router.post('/register',registerUser);
 router.post('/login',logInUser);
+
+router.get('/github', passport.authenticate('github', { scope: ['user:email'] }));
+router.get('/github/callback', passport.authenticate('github', {
+	failureRedirect: '/login',
+	session: true,
+}), authenticateGithub);
+router.get('/logout', (req, res, next) => {
+	req.logout(err => {
+		if (err) return next(err);
+
+		// Destroy the session completely
+		req.session.destroy(() => {
+			res.clearCookie('connect.sid'); // default cookie name used by express-session
+			res.redirect(`${process.env.CLIENT_URL}/login`); // or respond with JSON
+		});
+	});
+});
+router.get('/github/get-user', ensureAuth,getGithubUser);
 router.use(verifyLoginToken);
 router.get('/get-user',getUser);
 

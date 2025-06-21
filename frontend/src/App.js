@@ -15,10 +15,9 @@ import ContactUs from './pages/ContactUs';
 import TermsAndConditions from './pages/TermsAndConditions';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import AboutPage from './pages/AboutPage';
-import FileShareRoomLive from './pages/FileShareRoomLive';
-import FileReceivingRoomLive from './pages/FileReceivingRoomLive';
 import { LiveSharePage } from './pages/LiveSharePage';
 import { LiveRoomPage } from './pages/LiveRoomPage';
+import { GitHubCallbackPage } from './pages/GitHubCallbackPage';
 
 
 // Protected route component
@@ -50,6 +49,7 @@ function App() {
 				<Route path="/d/:id" element={<DownloadPage />} />
 				<Route path="/login" element={<LoginPage />} />
 				<Route path="/signup" element={<SignUpPage />} />
+				<Route path="/github/callback" element={<GitHubCallbackPage />} />
 				<Route path="/pricing" element={<PricingPage />} />
 				
 				{/* Protected routes */}

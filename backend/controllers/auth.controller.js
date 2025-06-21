@@ -40,6 +40,36 @@ export const registerUser = async(req,res)=>{
 	})
 }
 
+export const authenticateGithub = async (req, res) => {
+    console.log("Github Authenticated", req.user);
+
+    if (!req.user) {
+        return res.redirect(`${process.env.CLIENT_URL}/login?error=UserNotFound`);
+    }
+
+    let user = await User.findOne({ email: req.user._json.email });
+
+    if (!user) {
+        const { publicKey, privateKey } = generateUserKeyPair();
+        user = await User.create({
+            name: req.user.displayName,
+            email: req.user._json.email,
+            password: '',
+            role: "user",
+            provider: "github",
+            publicKey,
+            privateKey,
+            description: req.user._json.description,
+            lastLogIn: Date.now(),
+        });
+    }
+
+    const token = generateToken(user);
+
+    // Redirect user to frontend with token in URL
+    return res.redirect(`${process.env.CLIENT_URL}/github/callback?token=${token}`);
+};
+
 export const logInUser = async(req,res)=>{
 	const {email,password} = req.body
 	const user = await User.findOne({email})
@@ -94,6 +124,13 @@ export const getUser = async(req,res)=>{
 			maxUploadSize:user.maxUploadSize
 		}
 	})
+}
+
+export const getGithubUser = async (req, res) => {
+	console.log("req.user",req.user);
+	const user = req.user;
+	const foundUser = await User.findOne({email:user._json.email, provider:"github"}).select("-password -__v -privateKey");
+	res.json({success:true, message: 'You are logged in', user: foundUser });
 }
 
 export const updateUser = async(req,res)=>{

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect } from 'react';
-import { toast } from 'react-toastify';
+import { toast } from "react-fox-toast";
 import { inProduction } from '../config';
 // Create the context
 const ToastContext = createContext();
@@ -8,6 +8,7 @@ const ToastContext = createContext();
 export const ToastProvider = ({ children }) => {
     
     const createCheckToast = (type, message) => {
+		toast.removeAll();
 		switch (type) {
 			case "success":
 				toast.success(message);
@@ -22,7 +23,7 @@ export const ToastProvider = ({ children }) => {
 				toast.warning(message);
 				break;
 			default:
-				toast(message);
+				toast.custom(message);
 				break;
 		}
 	}

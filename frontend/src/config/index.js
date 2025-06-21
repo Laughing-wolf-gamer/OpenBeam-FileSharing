@@ -2,8 +2,14 @@ export const BASE_URL = `${process.env.REACT_APP_BASE_API}/api`;
 export const SOCKET_APP_BASE_API = process.env.REACT_APP_BASE_API;
 export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
 export const headerConfig = ()=>{
-    const token = localStorage.getItem("token");
-    // console.log("Header Token: ",token);
+	const parseRememberMe = localStorage.getItem('remember-me')
+    let token = ''
+	if(parseRememberMe === 'true'){
+		token = localStorage.getItem("token");
+	}else{
+		token = sessionStorage.getItem('token')
+	}
+    console.log("Header Token: ",token);
     const headers = {
         withCredentials:true,
         headers: {

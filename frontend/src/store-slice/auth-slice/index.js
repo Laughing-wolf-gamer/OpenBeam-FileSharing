@@ -26,7 +26,13 @@ const authSlice = createSlice({
 			state.isAuthenticated = false;
 			state.user = null;
 			state.token = null;
-			localStorage.removeItem('token');
+			const parseRememberMe = localStorage.getItem('remember-me')
+			if(parseRememberMe  === 'true'){
+				localStorage.removeItem('token')
+			}else{
+				sessionStorage.removeItem('token')
+			}
+			// localStorage.removeItem('token');
 		}
 	},
 	extraReducers: (builder) => {
@@ -67,7 +73,12 @@ const authSlice = createSlice({
 			state.message = action.payload?.message;
 			state.user = action.payload.user
 			state.token = action.payload.token
-			localStorage.setItem('token',action.payload.token)
+			const parseRememberMe = localStorage.getItem('remember-me')
+			if(parseRememberMe  === 'true'){
+				localStorage.setItem('token',action.payload.token)
+			}else{
+				sessionStorage.setItem('token',action.payload.token)
+			}
 		}).addCase(getUser.pending, (state, action) => {
 			state.isLoading = true;
 			state.isAuthenticated = false;
@@ -99,7 +110,12 @@ const authSlice = createSlice({
 			state.isAuthenticated = true
 			state.message = action.payload?.message;
 			state.user = action.payload?.user
-			localStorage.setItem('token',action.payload.token)
+			const parseRememberMe = localStorage.getItem('remember-me')
+			if(parseRememberMe  === 'true'){
+				localStorage.setItem('token')
+			}else{
+				sessionStorage.setItem('token')
+			}
 		}).addCase(updatePassword.pending, (state, action) => {
 			state.isLoading = true;
 			state.error = null;
@@ -110,6 +126,30 @@ const authSlice = createSlice({
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
+		}).addCase(logInGithub.pending,(state)=>{
+			state.isLoading = true;
+			state.error = null;
+		}).addCase(logInGithub.rejected,(state,action)=>{
+			state.isLoading = false;
+			state.error = action.payload?.message;
+		}).addCase(logInGithub.fulfilled,(state,action)=>{
+			state.isLoading = false;
+			state.error = null;
+			console.log("logInGithub",action.payload);
+			// state.message = action.payload?.message;
+			// state.user = action.payload?.user
+		}).addCase(getUserGithub.pending,(state)=>{
+			state.isLoading = true;
+			state.error = null;
+		}).addCase(getUserGithub.rejected,(state,action)=>{
+			state.isLoading = false;
+			state.error = action.payload?.message;
+		}).addCase(getUserGithub.fulfilled,(state,action)=>{
+			state.isLoading = false;
+			state.error = null;
+			state.isAuthenticated = action.payload?.success
+			state.message = action.payload?.message;
+			state.user = action.payload?.user
 		})
 	},
 });
@@ -135,15 +175,34 @@ export const loginUser = createAsyncThunk('/authentication/login', async (data,{
 	}
 })
 
-export const getUser = createAsyncThunk('/authentication/get-user', async (_,{rejectWithValue}) => {
+export const logInGithub = createAsyncThunk('/authentication/github/login', async (data,{rejectWithValue}) => {
 	try {
-		const response = await axios.get(`${BASE_URL}/auth/get-user`,headerConfig());
+		const response = await axios.post(`${BASE_URL}/auth/github`, data);
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response.data || 'An error occurred');
 	}
 })
 
+export const getUser = createAsyncThunk('/authentication/get-user', async (_,{rejectWithValue}) => {
+	try {
+		console.log("headerConfig: ",headerConfig());
+		const response = await axios.get(`${BASE_URL}/auth/get-user`,headerConfig());
+		return response.data
+	} catch (error) {
+		return rejectWithValue(error.response.data || 'An error occurred');
+	}
+})
+export const getUserGithub = createAsyncThunk('/authentication/github/get-user', async (_,{rejectWithValue}) => {
+	try {
+		const response = await axios.get(`${BASE_URL}/auth/github/get-user`,{
+			credentials: 'include', // critical for cookies/session
+		});
+		return response.data
+	} catch (error) {
+		return rejectWithValue(error.response.data || 'An error occurred');
+	}
+})
 
 export const updateUser = createAsyncThunk('/authentication/update-user', async (data,{rejectWithValue}) => {
 	try {
@@ -157,6 +216,16 @@ export const updateUser = createAsyncThunk('/authentication/update-user', async 
 export const updatePassword = createAsyncThunk('/authentication/update-password', async (data,{rejectWithValue}) => {
 	try {
 		const response = await axios.put(`${BASE_URL}/auth/update-password`,data,headerConfig());
+		return response.data
+	} catch (error) {
+		return rejectWithValue(error.response.data || 'An error occurred');
+	}
+})
+export const logOutbackend = createAsyncThunk('/authentication/logout', async (_,{rejectWithValue}) => {
+	try {
+		const response = await axios.get(`${BASE_URL}/auth/logout`,{
+			credentials: 'include', // critical for cookies/session
+		});
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response.data || 'An error occurred');

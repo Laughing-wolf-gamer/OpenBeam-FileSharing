@@ -1,7 +1,8 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearError, clearMessage, getUser, loginUser, logOutUser, registerUser, updatePassword, updateUser } from '../store-slice/auth-slice';
+import { clearError, clearMessage, getUser, getUserGithub, logInGithub, loginUser, logOutUser, registerUser, updatePassword, updateUser } from '../store-slice/auth-slice';
 import { useToast } from './ToastingContext';
+import { BASE_URL } from '../config';
 
 const AuthContext = createContext(undefined);
 
@@ -15,6 +16,10 @@ export const AuthProvider = ({ children }) => {
 	const login = (data)=>{
 		dispatch(loginUser(data));
 	}
+	const authUsingGithub = ()=>{
+		// dispatch(logInGithub());
+		window.location.href = `${BASE_URL}/auth/github`;
+	}
 	const logout = ()=>{
 		dispatch(logOutUser());
 	}
@@ -26,13 +31,14 @@ export const AuthProvider = ({ children }) => {
 	}
 	useEffect(()=>{
 		dispatch(getUser());
+		// dispatch(getUserGithub())
 	},[])
 	useEffect(()=>{
 		if(error){
 			createCheckToast('error',error);
 			const timer = setTimeout(() => {
 				dispatch(clearError());
-			},1000);
+			},2000);
 			return ()=> clearTimeout(timer);
 		}
 		
@@ -42,12 +48,12 @@ export const AuthProvider = ({ children }) => {
 			createCheckToast('success',message);
 			const timer = setTimeout(() => {
 				dispatch(clearMessage());
-			},1000);
+			},2000);
 			return ()=> clearTimeout(timer);
 		}
 	},[message])
 	return (
-		<AuthContext.Provider value={{ user, isLoading, error, message, login, register, logout,UpdatePassword,UpdateUser }}>
+		<AuthContext.Provider value={{ user, isLoading, error, message, login, register,authUsingGithub, logout,UpdatePassword,UpdateUser }}>
 			{children}
 		</AuthContext.Provider>
 	);

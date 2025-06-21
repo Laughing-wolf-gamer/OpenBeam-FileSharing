@@ -14,8 +14,8 @@ const verifyLoginToken = (req, res, next)=>{
     }
     jwt.verify(token, process.env.SECRETID,(err, data) => {
         if(err) {
-            console.error("Error Verification User: Log In Time Expired: "+ err.message);
-            return res.status(401).json({success:false, message:`Log In Expired Please Refresh the Page to Login Again: ${err.message}`});
+            console.error("Your LogIn Sessesion has been expired: "+ err.message);
+            return res.status(401).json({success:false, message:`Your LogIn Sessesion has been expired`});
         }
         req.user = data;
         next();
