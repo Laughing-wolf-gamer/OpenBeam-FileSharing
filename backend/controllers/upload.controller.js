@@ -254,6 +254,7 @@ export const mergeChunks = async (req, res) => {
 			const data ={
 				filename: `${fileRecord.filename}`,
 				link: `${process.env.CLIENT_URL}/d/${fileId}`,
+				note: `${fileRecord.note}`,
 			}
 			const template = fillTemplate(downloadNotificationEmail, data);
 			// console.log("Template: ",template);
