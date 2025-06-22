@@ -2,16 +2,24 @@ import React, { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fileExpires } from '../config';
+import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { fetchFullSettings, updateEmailTemplates, updateStaticValues } from '../store-slice/settings-slice';
 export const Settings = () => {
 	const {Setting} = useSelector((state) => state.setting);
 	const dispatch = useDispatch();
+	const [newExpireOption, setNewExpireOption] = useState({
+		label: '',
+		value: '',
+		requiredLogin: false,
+		requiredPremium: false
+	});
 	const [settings, setSettings] = useState({
 		defaultExpiration: '7',
 		maximumUploadSize: 53687091200,
 		maxLiveShareFileSize: 53687091200,
 		allowPasswordProtection: false,
 		notifyOnDownload: false,
+		fileExpiresTime:[]
 	});
 	const [emailTemplates, setEmailTemplates] = useState({
 		downloadNotificationEmail: `<div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: auto;">
@@ -44,6 +52,35 @@ export const Settings = () => {
 			<p style="font-size: 12px; color: #8d6e63;">If this wasn't you, please check your account security.</p>
 		</div>`
 	});
+	const handleNewExpireOptionChange = (field, val) => {
+		
+		setNewExpireOption(prev => ({
+			...prev,
+			[field]: field === 'requiredLogin' || field === 'requiredPremium' ? val.target.checked : val.target.value
+		}));
+	};
+
+	const handleAddExpireOption = () => {
+		if (!newExpireOption.label || !newExpireOption.value) return;
+		setSettings(prev => ({
+			...prev,
+			fileExpiresTime: [...prev.fileExpiresTime, {
+				label: newExpireOption.label,
+				value: newExpireOption.value,
+				requiredLogin: newExpireOption.requiredLogin || false,
+				requiredPremium: newExpireOption.requiredPremium || false,
+			}]
+		}));
+		setNewExpireOption({ label: '', value: '', requiredLogin: false });
+	};
+
+	const handleRemoveExpireOption = (index) => {
+		setSettings(prev => ({
+			...prev,
+			fileExpiresTime: prev.fileExpiresTime.filter((_, i) => i !== index)
+		}));
+	};
+
 
 	const handleSettingChange = (setting, value) => {
 		setSettings({
@@ -78,6 +115,7 @@ export const Settings = () => {
 				allowAnonymousUploads:Setting.allowAnonymousUploads,
 				notifyOnDownload:Setting.notifyOnDownload,
 				maxLiveShareFileSize:Setting.maxLiveShareFileSize,
+				fileExpiresTime:Setting.fileExpiresTime || []
 			}
 			setSettings(staticSettings);
 
@@ -122,14 +160,6 @@ export const Settings = () => {
 									}
 								
 								</select>
-								{/* <input
-									type="number"
-									name="defaultExpirationDays"
-									id="defaultExpiration"
-									value={settings.defaultExpiration}
-									onChange={(e) => handleSettingChange('defaultExpiration', parseInt(e.target.value))}
-									className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
-								/> */}
 							</div>
 						</div>
 
@@ -206,26 +236,6 @@ export const Settings = () => {
 							</div>
 						</div>
 
-						{/* <div className="sm:col-span-6">
-							<div className="flex items-start">
-								<div className="flex items-center h-5">
-									<input
-										id="autoDeleteExpired"
-										name="autoDeleteExpired"
-										type="checkbox"
-										checked={settings.autoDeleteExpired}
-										onChange={(e) => handleSettingChange('autoDeleteExpired', e.target.checked)}
-										className="focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300 rounded"
-									/>
-								</div>
-								<div className="ml-3 text-sm">
-									<label htmlFor="autoDeleteExpired" className="font-medium text-gray-700">
-										Auto-delete Expired Files
-									</label>
-									<p className="text-gray-500">Automatically remove files after they expire</p>
-								</div>
-							</div>
-						</div> */}
 
 						<div className="sm:col-span-6">
 							<div className="flex items-start">
@@ -247,6 +257,118 @@ export const Settings = () => {
 								</div>
 							</div>
 						</div>
+
+					</div>
+					{/* File Expire Options Form */}
+					<div className="bg-white shadow rounded-lg p-6 mt-6">
+						<h3 className="text-lg font-medium text-gray-900 mb-4">Custom File Expiration Options</h3>
+
+						{/* Existing List */}
+						<DragDropContext
+							onDragEnd={(result) => {
+								const { source, destination } = result;
+								if (!destination) return;
+
+								const updatedList = Array.from(settings.fileExpiresTime);
+								const [movedItem] = updatedList.splice(source.index, 1);
+								updatedList.splice(destination.index, 0, movedItem);
+
+								setSettings(prev => ({
+									...prev,
+									fileExpiresTime: updatedList
+								}));
+							}}
+						>
+							<Droppable droppableId="fileExpiresTimeList">
+								{(provided) => (
+									<ul
+										{...provided.droppableProps}
+										ref={provided.innerRef}
+										className="mb-4 space-y-2"
+									>
+										{settings.fileExpiresTime.map((item, index) => (
+											<Draggable key={index} draggableId={String(index)} index={index}>
+												{(provided, snapshot) => (
+													<li
+														ref={provided.innerRef}
+														{...provided.draggableProps}
+														{...provided.dragHandleProps}
+														className={`flex justify-between items-center p-2 border rounded bg-white shadow-sm ${
+															snapshot.isDragging ? 'bg-indigo-50' : ''
+														}`}
+													>
+														<span>
+															{item.label} - {item.value} - {item.requiredLogin ? 'Login Required' : 'No Login'} - {item.requiredPremium ? 'Premium' : 'Free'}
+														</span>
+														<button
+															onClick={() => handleRemoveExpireOption(index)}
+															className="text-red-600 hover:text-red-800 text-xs"
+														>
+															Remove
+														</button>
+													</li>
+												)}
+											</Draggable>
+										))}
+										{provided.placeholder}
+									</ul>
+								)}
+							</Droppable>
+						</DragDropContext>
+
+
+						{/* Input Form */}
+						<div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4">
+							<input
+								type="text"
+								placeholder="Label"
+								value={newExpireOption.label}
+								onChange={(e) => handleNewExpireOptionChange('label', e)}
+								className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
+							/>
+							<input
+								type="text"
+								placeholder="Value"
+								value={newExpireOption.value}
+								onChange={(e) => handleNewExpireOptionChange('value', e)}
+								className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
+							/>
+							<div className="flex items-center">
+								<input
+									id="requiredLogin"
+									type="checkbox"
+									checked={newExpireOption.requiredLogin}
+									onChange={(e) => handleNewExpireOptionChange('requiredLogin', e)}
+									className="h-4 w-4 text-indigo-600 border-gray-300 rounded"
+								/>
+								<label htmlFor="requiredLogin" className="ml-2 block text-sm text-gray-700">
+									Require Login
+								</label>
+							</div>
+							<div className="flex items-center">
+								<input
+									id="requiredPremium"
+									type="checkbox"
+									checked={newExpireOption.requiredPremium}
+									onChange={(e) => handleNewExpireOptionChange('requiredPremium', e)}
+									className="h-4 w-4 text-indigo-600 border-gray-300 rounded"
+								/>
+								<label htmlFor="requiredPremium" className="ml-2 block text-sm text-gray-700">
+									Require Premiam
+								</label>
+							</div>
+						</div>
+
+						{/* Add Button */}
+						<div className="mt-4">
+							<button
+								type="button"
+								onClick={handleAddExpireOption}
+								className="inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"
+							>
+								Add Expiration Option
+							</button>
+						</div>
 					</div>
 					<div className="flex justify-end">
 						<button
@@ -260,76 +382,7 @@ export const Settings = () => {
 				</div>
 			</div>
 
-			{/* Email Templates */}
-			{/* <div className="bg-white shadow rounded-lg overflow-hidden">
-				<div className="px-4 py-5 sm:px-6 border-b border-gray-200">
-				<h3 className="text-lg leading-6 font-medium text-gray-900">Email Templates</h3>
-				<p className="mt-1 max-w-2xl text-sm text-gray-500">
-					Customize the emails sent to users
-				</p>
-				</div>
-				<div className="px-4 py-5 sm:p-6 space-y-6">
-				<div>
-					<label htmlFor="fileSharedTemplate" className="block text-sm font-medium text-gray-700">
-					File Shared Notification
-					</label>
-					<div className="mt-1">
-					<textarea
-						id="fileSharedTemplate"
-						name="fileSharedTemplate"
-						rows={6}
-						value={emailTemplates.fileShared}
-						onChange={(e) => handleTemplateChange('fileShared', e.target.value)}
-						className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
-					/>
-					</div>
-					<p className="mt-2 text-sm text-gray-500">
-					Available variables: {'{{recipient}}, {{sender}}, {{fileName}}, {{downloadLink}}, {{expiryDate}}'}
-					</p>
-
-				</div>
-
-				<div>
-					<label htmlFor="passwordDeliveryTemplate" className="block text-sm font-medium text-gray-700">
-					Password Delivery
-					</label>
-					<div className="mt-1">
-					<textarea
-						id="passwordDeliveryTemplate"
-						name="passwordDeliveryTemplate"
-						rows={6}
-						value={emailTemplates.passwordDelivery}
-						onChange={(e) => handleTemplateChange('passwordDelivery', e.target.value)}
-						className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
-					/>
-					</div>
-					<p className="mt-2 text-sm text-gray-500">
-						Available variables: {'{{recipient}}, {{sender}}, {{fileName}}, {{downloadLink}}, {{expiryDate}}'}
-					</p>
-
-				</div>
-
-				<div>
-					<label htmlFor="expirationReminderTemplate" className="block text-sm font-medium text-gray-700">
-					Expiration Reminder
-					</label>
-					<div className="mt-1">
-					<textarea
-						id="expirationReminderTemplate"
-						name="expirationReminderTemplate"
-						rows={6}
-						value={emailTemplates.expirationReminder}
-						onChange={(e) => handleTemplateChange('expirationReminder', e.target.value)}
-						className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
-					/>
-					</div>
-					<p className="mt-2 text-sm text-gray-500">
-						Available variables: {'{{recipient}}, {{sender}}, {{fileName}}, {{downloadLink}}, {{expiryDate}}'}
-					</p>
-
-				</div>
-				</div>
-			</div> */}
+			
 			{/* Download Notification Email */}
 			<div>
 				<label htmlFor="downloadNotificationEmail" className="block text-sm font-medium text-gray-700">
@@ -366,7 +419,7 @@ export const Settings = () => {
 					/>
 				</div>
 				<p className="mt-2 text-sm text-gray-500">
-				Available variables: {'{senderName}, {filename}, {link}, {additionalInfo}'}
+				Available variables: {'{senderName}, {filename}, {link}'}
 				</p>
 			</div>
 

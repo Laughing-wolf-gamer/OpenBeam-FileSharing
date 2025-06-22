@@ -112,9 +112,12 @@ export const SharePage = () => {
 			dispatch(setShareFile({id:shareFile?.fileId,userId}))
 			createCheckToast('success',"Link Copied!");
 			setCopied(true);
+			
 		} catch (error) {
 			createCheckToast("error","Copy failed");
 			setCopied(false);
+		}finally{
+			dispatch(fetchShareFile(id));
 		}
 	};
 
@@ -265,7 +268,7 @@ export const SharePage = () => {
                                                 Message
                                             </h3>
                                             <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4">
-                                                <p className="text-gray-800 dark:text-gray-200">{share.note}</p>
+												<div dangerouslySetInnerHTML={{ __html: share.note }} className="mb-4" />
                                             </div>
                                         </div>
                                     )}

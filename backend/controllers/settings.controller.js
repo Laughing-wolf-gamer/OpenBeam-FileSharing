@@ -7,7 +7,8 @@ export const updateStaticSettings = async(req,res)=>{
 		maximumUploadSize,
 		maxLiveShareFileSize,
 		allowPasswordProtection,
-		notifyOnDownload
+		notifyOnDownload,
+		fileExpiresTime
 	} = req.body;
 
 	console.log("Received Settings Update:", req.body);
@@ -26,6 +27,7 @@ export const updateStaticSettings = async(req,res)=>{
 	if (maxLiveShareFileSize !== undefined) settings.maxLiveShareFileSize = maxLiveShareFileSize;
 	if (allowPasswordProtection !== undefined) settings.allowPasswordProtection = allowPasswordProtection;
 	if (notifyOnDownload !== undefined) settings.notifyOnDownload = notifyOnDownload;
+	if (fileExpiresTime !== undefined) settings.fileExpiresTime = fileExpiresTime;
 
 	// Save changes
 	const updatedSettings = await settings.save();

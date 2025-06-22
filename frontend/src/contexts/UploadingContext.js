@@ -120,7 +120,7 @@ export const UploadingProvider = ({ children }) => {
                     fileType: file.type || 'application/octet-stream',
                     note,
                     userId: user?._id ?? '',
-                    sendingEmail,
+                    sendingEmail:sendingEmail || [],
                     createdAt,
                     expiresAt,
                     downloadCount,

@@ -37,51 +37,19 @@ export const fileTypeOptions = [
 ];
 
 export const fileExpires = [
-	{
-		label: "1 min",
-		value: '1m',
-	},
-	{
-		label:"2 min",
-		value: '2m',
-	},
-	{
-		label: "10 min",
-		value: '10m',
-	},
-	{
-		label: "30 min",
-		value: '30m',
-	},
-	{
-		label: "1 Hour",
-		value: '60m',
-	},
-	{
-		label: "1 Day",
-		value: '1',
-	},
-	{
-		label: "3 Days",
-		value: '3',
-	},
-	{
-		label: "7 Days",
-		value: '7',
-	},
-	{
-		label: "14 Days",
-		value: '14',
-	},
-	{
-		label: "30 Days",
-		value: '30',
-	},
-	{
-		label: "90 Days",
-		value: '90',
-	},
-]
+	{ label: "1 min", value: "1m", locked: false },
+	{ label: "2 min", value: "2m", locked: false },
+	{ label: "10 min", value: "10m", locked: false },
+	{ label: "30 min", value: "30m", locked: false },
+	{ label: "1 Hour", value: "60m", locked: false },
+	{ label: "1 Day", value: "1", locked: false },
+	{ label: "3 Days", value: "3", locked: true },   // locked for guest
+	{ label: "7 Days", value: "7", locked: true },
+	{ label: "14 Days", value: "14", locked: true },
+	{ label: "30 Days", value: "30", locked: true },
+	{ label: "90 Days", value: "90", locked: true },
+];
+
 export const getExpiresTime = (expiration) => {
 	const expiresAt = new Date();
 	switch(expiration){
@@ -106,6 +74,42 @@ export const getExpiresTime = (expiration) => {
 	}
 	return expiresAt;
 }
+export const postWritingFontSize = [
+    {value:'1',label:'10px'},
+    {value:'2',label:'13px'},
+    {value:'3',label:'16px'},
+    {value:'4',label:'18px'},
+    {value:'5',label:'24px'},
+    {value:'6',label:'32px'},
+    {value:'7',label:'40px'},
+    {value:'8',label:'48px'},
+    {value:'9',label:'56px'},
+    {value:'10',label:'64px'},
+]
+export const editorInputTool =[
+	{ value: 'bold', label: 'B', suffix: 'Bold' },
+	{ value: 'italic', label: 'I', suffix: 'Italic' },
+	{ value: 'underline', label: 'U', suffix: 'Underline' },
+	{ value: 'strikethrough', label: 'ST', suffix: 'Strikethrough' },
+	{ value: 'subscript', label: 'Ss', suffix: 'Subscript' },
+	{ value: 'superscript', label: 'Sup', suffix: 'Superscript' },
+	{ value: 'blockquote', label: '❝', suffix: 'Blockquote' },
+	// { value: 'code', label: '</>', suffix: 'Code Block' },
+]
+
+export const fontType = [
+    {value:'Arial',label:'Arial'},
+    {value:'Georgia',label:'Georgia'},
+    {value:'Courier',label:'Courier'},
+    {value:'Times New Roman',label:'Times New Roman'},
+    {value:'Verdana',label:'Verdana'},
+    {value:'Tahoma',label:'Tahoma'},
+    {value:'Trebuchet MS',label:'Trebuchet MS'},
+    {value:'Impact',label:'Impact'},
+    {value:'Comic Sans MS',label:'Comic Sans MS'},
+    {value:'Lucida Console',label:'Lucida Console'},
+    {value:'Courier New',label:'Courier New'},
+]
 export const generateRoomRandId = () => Math.random().toString(36).substring(2, 8).toUpperCase();
 export const generateRandomRoomId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 export const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunk size

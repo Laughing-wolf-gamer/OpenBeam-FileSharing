@@ -426,7 +426,7 @@ export const DownloadPage = () => {
 						<div>
 							{share.note && (
 								<div className="mb-4 bg-gray-100 dark:bg-gray-800 rounded-md p-3 text-sm text-gray-800 dark:text-gray-200">
-									{share.note}
+									<div dangerouslySetInnerHTML={{ __html: share.note }} className="mb-4" />
 								</div>
 							)}
 
@@ -448,7 +448,7 @@ export const DownloadPage = () => {
 								onClick={downloadInChunk}
 								leftIcon={<Download className="h-5 w-5" />}
 							>
-								{downloadProgress > 0 && downloadProgress < 100 ? `Downloading... ${downloadProgress}% (${estimatedTime})` : downloadingFile && downloadingFile.isLocked && unlockTime && unlockCountdown !== 'Unlocked!' ? `File is locked. Available in ${unlockCountdown}` : 'Download File'}
+								{downloadProgress > 0 && downloadProgress < 100 ? `Downloading... ${downloadProgress}%` : downloadingFile && downloadingFile.isLocked && unlockTime && unlockCountdown !== 'Unlocked!' ? `File is locked. Available in ${unlockCountdown}` : 'Download File'}
 							</Button>
 
 							{downloadProgress > 0 && downloadProgress < 100 && (

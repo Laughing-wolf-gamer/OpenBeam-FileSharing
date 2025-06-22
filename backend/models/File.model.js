@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 const fileSchema = new mongoose.Schema({
     fileId: { type: String, required: true },
 	filename: { type: String, required: true },
-	sendingEmail:{type:String},
+	sendingEmail:[{type:String}],
 	sharedWith:{type:Number,default:0},
 	shareUrl:{type:String},
 	userId:{type:mongoose.Schema.Types.ObjectId,ref:"User"},

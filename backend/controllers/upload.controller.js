@@ -228,7 +228,7 @@ export const mergeChunks = async (req, res) => {
 		password: hashedPassword,
 		userId: userId || null,
 		note: req.body.note || '',
-		sendingEmail: sendingEmail || '',
+		sendingEmail: sendingEmail && sendingEmail.length > 0 ? sendingEmail : [],
 		uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
 		expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
 		isLocked: req.body.isLocked || false,
@@ -249,7 +249,22 @@ export const mergeChunks = async (req, res) => {
 	}
 
 	if (sendingEmail) {
-		try {
+		const {downloadNotificationEmail} = await getSettings();
+		const sendingEmailPromise = sendingEmail.map(async (email) => {
+			try {
+				const data = {
+					filename: `${fileRecord.filename}`,
+					link: `${process.env.CLIENT_URL}/d/${fileId}`,
+					note: `${fileRecord.note}`,
+				};
+				const template = fillTemplate(downloadNotificationEmail, data);
+				sendEmail(email, 'Your file is ready', '', template);
+			} catch (err) {
+				console.error('Error sending email:', err);
+			}
+		})
+		Promise.all(sendingEmailPromise);
+		/* try {
 			const {downloadNotificationEmail} = await getSettings();
 			const data ={
 				filename: `${fileRecord.filename}`,
@@ -257,22 +272,10 @@ export const mergeChunks = async (req, res) => {
 				note: `${fileRecord.note}`,
 			}
 			const template = fillTemplate(downloadNotificationEmail, data);
-			// console.log("Template: ",template);
-			/* const html = `
-				<div style="font-family: Arial; color: #333; max-width: 600px; margin: auto;">
-					<h2 style="color: #4f46e5;">File Uploaded Successfully</h2>
-					<p>Your file <strong>${fileRecord.filename}</strong> is ready.</p>
-					<a href="${process.env.CLIENT_URL}/d/${fileId}" 
-						style="background: #4f46e5; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none;">
-						Download File
-					</a>
-					<p style="font-size: 12px; color: #888;">If you didn’t request this, just ignore this email.</p>
-				</div>
-			`; */
 			sendEmail(fileRecord.sendingEmail, 'Your file is ready', '', template);
 		} catch (err) {
 			console.error('Error sending email:', err);
-		}
+		} */
 	}
 
 	res.status(200).json({

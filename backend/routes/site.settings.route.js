@@ -9,7 +9,7 @@ import {
 const router = express.Router();
 
 
-router.get('/',verifyLoginToken,getFullSettings);
+router.get('/',getFullSettings);
 
 router.use(protectAdminRoute);
 

@@ -12,21 +12,24 @@ import { ToastProvider } from './contexts/ToastingContext';
 import { UploadingProvider } from './contexts/UploadingContext';
 import { SocketProvider } from './contexts/SocketContext';
 import { ToastContainer } from "react-fox-toast"
+import { SettingsProvider } from './contexts/SettingContext';
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <StrictMode>
 		<Provider store={store}>
 			<BrowserRouter>
 				<ToastProvider>
-					<ThemeProvider>
-						<AuthProvider>
-							<UploadingProvider>
-								<SocketProvider>
-									<App />
-								</SocketProvider>
-							</UploadingProvider>
-						</AuthProvider>
-					</ThemeProvider>
+					<SettingsProvider>
+						<ThemeProvider>
+							<AuthProvider>
+								<UploadingProvider>
+									<SocketProvider>
+										<App />
+									</SocketProvider>
+								</UploadingProvider>
+							</AuthProvider>
+						</ThemeProvider>
+					</SettingsProvider>
 				</ToastProvider>
 				<ToastContainer 
 					gap = {10}

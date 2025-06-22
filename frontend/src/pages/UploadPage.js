@@ -5,14 +5,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, X, Lock, Clock, File as FileIcon, Shield } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { generateId } from '../lib/fireStore';
-import { formatBytes, generateRandomPassword, mergeFilesIntoOne } from '../utils/fileUtils';
+import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
-import { BASE_URL, CHUNK_SIZE, fileExpires, getExpiresTime, MAX_RETRIES } from '../config';
+import { fileExpires, getExpiresTime } from '../config';
 import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useUploading } from '../contexts/UploadingContext';
+import NotesForm from '../components/layouts/NotesForm';
+import TagInputForm from '../components/layouts/TagInputForm';
+import { useSettings } from '../contexts/SettingContext';
 
 export const UploadPage = () => {
 	const{
@@ -21,10 +24,11 @@ export const UploadPage = () => {
 		uploadProgress,
 		mergeProgress,
 	} = useUploading();
+	const{Setting} = useSettings();
 	const{user} = useAuth();
 	const [files, setFiles] = useState([]);
 	const [note, setNote] = useState('');
-	const[sendingEmail,setSendingEmail] = useState('')
+	const[sendingEmail,setSendingEmail] = useState([])
     const[isLocked,setIsLocked] = useState(false);
     const[unlockTime,setUnlockTime] = useState('');
 	const [isEncrypted, setIsEncrypted] = useState(false);
@@ -121,7 +125,7 @@ export const UploadPage = () => {
 			setIsLoading(false);
 		}
 	};
-    console.log("Merge Progress: ",mergeProgress);
+    console.log("Setting ",Setting);
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
@@ -141,7 +145,7 @@ export const UploadPage = () => {
 							<CardTitle>Select Files</CardTitle>
 						</CardHeader>
 						<CardContent>
-							<form onSubmit={handleSubmit}>
+							<div>
 								<div 
 									{...getRootProps()} 
 									className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
@@ -217,23 +221,23 @@ export const UploadPage = () => {
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 											Add a Message (Optional)
 										</label>
-										<textarea
-											rows={3}
-											value={note}
-											onChange={(e) => setNote(e.target.value)}
-											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-											placeholder="Add a message for the recipient..."
+										<NotesForm
+										
+											onChangeNotes={(value,files) => {
+												console.log("Notes Form: ",value,files);
+												setNote(value);
+											}}
 										/>
 									</div>
 									<div>
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 											Add Recipient Email (Optional)
 										</label>
-										<input
-											value={sendingEmail}
-											onChange={(e) => setSendingEmail(e.target.value)}
-											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-											placeholder="Add the recipient email..."
+										<TagInputForm
+											isEditing
+											placeholder='Add the recipient email...'
+											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
+											OnSubmit={(value) => setSendingEmail(value)}
 										/>
 									</div>
 
@@ -249,9 +253,19 @@ export const UploadPage = () => {
 												className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
 											>
 												{
-													fileExpires.map((expire, index) => (
-														<option key={index} value={expire.value}>{expire.label}</option>
-													))
+													Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
+														let locked = false;
+														if(expire?.requiredLogin){
+															if(!user){
+																locked = true
+															}else{
+																locked = false
+															}
+														}
+														return(
+															<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && "🔒(Locked for Guest)"}</option>
+														)
+													})
 												}
 											</select>
 										</div>
@@ -348,6 +362,7 @@ export const UploadPage = () => {
 
 								<div className="mt-6 relative gap-4">
 									<Button
+										onClick = {handleSubmit}
 										type="submit"
 										fullWidth
 										size="lg"
@@ -364,7 +379,7 @@ export const UploadPage = () => {
 										<ProgressBar value={uploadProgress} />
 									)}
 								</div>
-							</form>
+							</div>
 						</CardContent>
 					
 					</Card>
