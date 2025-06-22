@@ -26,12 +26,12 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
 import { formatBytes } from '../utils/fileUtils';
 import { useSocket } from '../contexts/SocketContext';
-import { generateRandomRoomId } from '../config';
 import { useToast } from '../contexts/ToastingContext';
+import { UploadManager } from '../common/uploadManager';
+import { generateRandomRoomId } from '../config';
 const maxFileUploadSize = 10 * 1024 * 1024 * 1024;
 const chunkSize = 64 * 1024;  
 export const LiveRoomPage =() => {
@@ -70,7 +70,6 @@ export const LiveRoomPage =() => {
             });
 
             socket.on('file-chunk', ({ fileId, chunk }) => {
-                // console.log("File chunk received: ",chunk);
                 const chunks = incomingChunksMap.current.get(fileId);
                 if (chunks) {
                     chunks.push(new Uint8Array(chunk));
@@ -133,14 +132,14 @@ export const LiveRoomPage =() => {
         }
     }, [socket,room]);
     useEffect(()=>{
-        fetchRoomData();
+        joinTheRoom();
     },[socket,roomId])
-    const fetchRoomData = ()=>{
+    const joinTheRoom = ()=>{
         if(socket?.connected && room){
             socket.emit('join-room',room);
         }
     }
-	const onDrop = useCallback((acceptedFiles) => {
+	/* const onDrop = useCallback((acceptedFiles) => {
         acceptedFiles.forEach((file) => {
             const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
 
@@ -196,8 +195,58 @@ export const LiveRoomPage =() => {
             readNextChunk();
         });
 
-	}, [user]);
+	}, [socket,user]); */
 
+	const onDrop = useCallback((acceptedFiles) => {
+		acceptedFiles.forEach(async (file) => {
+			const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
+
+			setUploadingFiles(prev => [
+				...prev,
+				{ name: file.name, size: file.size, progress: 0 }
+			]);
+
+			socket.emit('file-meta', {
+				roomId: room.roomId,
+				fileId,
+				uploadedBy: user?._id,
+				uploadedAt: new Date().toISOString(),
+				name: file.name,
+				size: file.size,
+				type: file.type,
+				thumbnail: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
+			});
+
+			let offset = 0;
+
+			while (offset < file.size) {
+				const slice = file.slice(offset, offset + chunkSize);
+				const chunk = await slice.arrayBuffer();
+
+				socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk });
+
+				offset += chunkSize;
+
+				const percent = Math.min((offset / file.size) * 100, 100);
+				setUploadingFiles(prev =>
+					prev.map(f => f.name === file.name ? { ...f, progress: percent } : f)
+				);
+
+				// Throttle a bit to prevent UI freeze
+				await new Promise(res => setTimeout(res, 10)); // tweak delay as needed
+			}
+
+			socket.emit('file-end', { roomId: room.roomId, fileId });
+
+			setUploadingFiles(prev => prev.filter(f => f.name !== file.name));
+
+			// Revoke Object URL if needed
+			if (file.type.startsWith('image/')) {
+				const objectUrl = URL.createObjectURL(file);
+				URL.revokeObjectURL(objectUrl);
+			}
+		});
+	}, [socket, user, room]);
 	const { getRootProps, getInputProps, isDragActive,fileRejections } = useDropzone({
 		onDrop,
 		maxSize: maxFileUploadSize, // 10GB
@@ -211,11 +260,6 @@ export const LiveRoomPage =() => {
 			});
 		}
 	}, [fileRejections]);
-	useEffect(()=>{
-		if(socket?.connected && room){
-			// socket.emit('join-room',room);
-		}
-	},[])
 
 	const getFileIcon = (type) => {
         if(!type) return FileIcon;
@@ -480,57 +524,57 @@ export const LiveRoomPage =() => {
                                                 <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
                                                 Shared Files ({receivedFiles.length})
                                                 </h3>
-                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                                {receivedFiles.map((file, index) => (
-                                                    <motion.div
-                                                        key={index}
-                                                        initial={{ opacity: 0, scale: 0.9 }}
-                                                        animate={{ opacity: 1, scale: 1 }}
-                                                        transition={{ delay: index * 0.1 }}
-                                                        className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow"
-                                                    >
-                                                        <div className="aspect-square mb-3 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center overflow-hidden">
-                                                            {file.thumbnail ? (
-                                                                <img
-                                                                    src={file.thumbnail}
-                                                                    alt={file.name}
-                                                                    className="w-full h-full object-cover"
-                                                                />
-                                                            ) : (
-                                                                React.createElement(getFileIcon(file.type), {
-                                                                    className: "h-12 w-12 text-gray-400"
-                                                                })
-                                                            )}
-                                                        </div>
-                                                        <div className="space-y-2">
-                                                            <h4 className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                                                {file.name}
-                                                            </h4>
-                                                            <p className="text-xs text-gray-500 dark:text-gray-400">
-                                                                {formatBytes(file.size)} • {/* {users.find(u => u.id === file.uploadedBy)?.name || 'Unknown'} */}
-                                                            </p>
-                                                            <div className="flex space-x-1">
-                                                                <Button
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    fullWidth
-                                                                    onClick={() => handleDownload(file)}
-                                                                    leftIcon={<Download className="h-4 w-4" />}
-                                                                >
-                                                                    Download
-                                                                </Button>
-                                                                {file.type.startsWith('image/') && (
-                                                                    <Button
-																		variant="ghost"
+                                                <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+													{receivedFiles.map((file, index) => (
+														<motion.div
+															key={index}
+															initial={{ opacity: 0, scale: 0.9 }}
+															animate={{ opacity: 1, scale: 1 }}
+															transition={{ delay: index * 0.1 }}
+															className="bg-white dark:bg-gray-800 rounded-lg p-3 md:p-4 shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow"
+														>
+															<div className="h-32 md:h-40 lg:h-48 mb-3 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center overflow-hidden">
+																{file.thumbnail ? (
+																	<img
+																		src={file.thumbnail}
+																		alt={file.name}
+																		className="w-full h-full object-cover"
+																	/>
+																) : (
+																	React.createElement(getFileIcon(file.type), {
+																		className: "h-12 w-12 text-gray-400"
+																	})
+																)}
+															</div>
+															<div className="space-y-2">
+																<h4 className="text-sm font-medium text-gray-900 dark:text-white truncate">
+																	{file.name}
+																</h4>
+																<p className="text-xs text-gray-500 dark:text-gray-400">
+																	{formatBytes(file.size)} • {/* {users.find(u => u.id === file.uploadedBy)?.name || 'Unknown'} */}
+																</p>
+																<div className="flex space-x-1">
+																	<Button
+																		variant="outline"
 																		size="sm"
-                                                                    >
-                                                                        <Eye className="h-4 w-4" />
-                                                                    </Button>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </motion.div>
-                                                ))}
+																		fullWidth
+																		onClick={() => handleDownload(file)}
+																		leftIcon={<Download className="h-4 w-4" />}
+																	>
+																		Download
+																	</Button>
+																	{file.type.startsWith('image/') && (
+																		<Button
+																			variant="ghost"
+																			size="sm"
+																		>
+																			<Eye className="h-4 w-4" />
+																		</Button>
+																	)}
+																</div>
+															</div>
+														</motion.div>
+													))}
                                                 </div>
                                             </div>
                                         )}

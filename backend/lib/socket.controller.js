@@ -1,3 +1,4 @@
+import { Worker } from 'worker_threads';
 import { Server } from 'socket.io';
 import dotenv from 'dotenv';
 import {inMemoryDB as db} from './inMemoryDB.js'
@@ -15,9 +16,21 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 
 	io.on('connection', (socket) => {
 		console.log('🟢 User connected:', socket.id);
+		// Start file worker thread
+		const fileWorker = new Worker(new URL('./fileWorker.js', import.meta.url));
+
+		// Listen for worker messages
+		fileWorker.on('message', (msg) => {
+			if (msg.type === 'file-end') {
+				const { roomId, fileId } = msg;
+				io.to(roomId).emit('file-end', { roomId, fileId });
+				console.log(`Worker completed file: ${fileId} in room: ${roomId}`);
+			}
+		});
 		socket.on('join-room', (data) => {
 			const {
 				roomId, name, isPasswordProtected, password,
+				userId,
 				maxUsers, createdAt, expiresAt, isActive, createdBy
 			} = data;
 
@@ -25,6 +38,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 				name,
 				isPasswordProtected,
 				password: isPasswordProtected ? password : null,
+				joinedUsers:[userId],
 				maxUsers,
 				createdAt,
 				expiresAt,
@@ -32,7 +46,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 				createdBy
 			});
 
-			db.addUserToRoom(roomId, socket.id);
+			db.addUserToRoom(roomId, socket.id,userId);
 			socket.join(roomId);
 
 			io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
@@ -78,8 +92,9 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			io.emit('room-list', db.getRoomList());
 		});
 
-		socket.on('file-meta', (meta) => {
+		/* socket.on('file-meta', (meta) => {
 			const { roomId, fileId, name, size, type, senderName = 'Anonymous' } = meta;
+			console.log("file-meta: ",meta);
 			db.createFileMeta(roomId, fileId, {
 				fileId, name, size, type, senderName
 			});
@@ -89,12 +104,39 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 
 		socket.on('file-chunk', ({ roomId, fileId, chunk }) => {
 			db.addFileChunk(roomId, fileId, chunk);
+			console.log("file-chunk: ",fileId,chunk);
 			io.to(roomId).emit('file-chunk', { roomId, fileId, chunk });
 		});
 
 		socket.on('file-end', ({ roomId, fileId }) => {
 			io.to(roomId).emit('file-end', { fileId });
+			console.log("file-end: ",roomId);
 			sendFilesList(roomId);
+		});
+		
+		socket.on('file-cancel', ({ roomId, fileId }) => {
+			console.log(`Upload cancelled for fileId: ${fileId} in room: ${roomId}`);
+			db.deleteChunkData(roomId, fileId);
+		}); */
+		socket.on('file-meta', (meta) => {
+			const { roomId, fileId } = meta;
+			fileWorker.postMessage({ type: 'file-meta', roomId, fileId, meta });
+			io.to(roomId).emit('file-meta', meta);
+		});
+
+		socket.on('file-chunk', ({ roomId, fileId, chunk }) => {
+			fileWorker.postMessage({ type: 'file-chunk', roomId, fileId, chunk });
+			io.to(roomId).emit('file-chunk', { roomId, fileId, chunk });
+		});
+
+		socket.on('file-end', ({ roomId, fileId }) => {
+			fileWorker.postMessage({ type: 'file-end', roomId, fileId });
+			// Worker will notify main thread when finished
+		});
+
+		socket.on('file-cancel', ({ roomId, fileId }) => {
+			fileWorker.postMessage({ type: 'file-cancel', roomId, fileId });
+			io.to(roomId).emit('file-cancel', { roomId, fileId });
 		});
 
 		socket.on('room-list', () => {
@@ -142,7 +184,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			io.to(roomId).emit('file-all', { filesArray });
 		};
 
-		console.log('Socket connected:', socket.id,db.getRoomList().length);
+		console.log('Socket connected:', socket.id);
 		io.emit('room-list', db.getRoomList());
 	});
 };

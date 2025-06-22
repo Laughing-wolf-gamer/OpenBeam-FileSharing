@@ -5,7 +5,6 @@ import User from "../../models/user.model.js";
 
 export const getAllUser = async(req,res)=>{
 	const{page = 1,limit = 10,keyWord,sortBy} = req.query
-	// console.log("query: ",req.query);
 	const pageInt = parseInt(page) || 1;     // default to page 1
     const limitInt = parseInt(limit) || 5;  // default to 10 items per page
 	const filter = {}
@@ -31,8 +30,6 @@ export const getAllUser = async(req,res)=>{
 
 	if (keyWord?.trim()) {
 		const keyword = keyWord.trim();
-		console.log("Keyword:", keyword);
-
 		const orFilters = [
 			{ name: { $regex: keyword, $options: 'i' } },
 			{ email: { $regex: keyword, $options: 'i' } },

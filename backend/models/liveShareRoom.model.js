@@ -6,16 +6,20 @@ const liveShareRoomSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+	roomId:{
+		type: String,
+		required: true,
+	},
+	maxUsers: {
+		type: Number,
+		required: true,
+	},
     isPasswordProtected:{
         type: Boolean,
         default: false,
     },
     maxUsers:{
         type: Number,
-    },
-    fileName: {
-        type: String,
-        required: true,
     },
     expiresAt: {
         type: Date,
@@ -25,10 +29,7 @@ const liveShareRoomSchema = new mongoose.Schema({
         type:String,
         default:''
     },
-    joinedUsers:[{
-        type:String,
-        default:''
-    }],
+    joinedUsers:[{type:mongoose.Schema.Types.ObjectId,ref:"User"}],
     totalFilesShared:{
         type: Number,
         default: 0,

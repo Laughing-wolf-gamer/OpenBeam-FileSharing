@@ -55,7 +55,7 @@ export const LiveSharePage = () => {
 				console.log("Password verified for room:",room,verified);
 				if(verified){
 					navigate(`/live-room/${room.roomId}`, {
-						state: { room, password: inputPassword }
+						state: { room:{...room,userId: user._id}, password: inputPassword }
 					});
 				}else{
 					setPasswordError('Incorrect password. Please try again.');
@@ -94,7 +94,8 @@ export const LiveSharePage = () => {
 			createdAt: new Date().toISOString(),
 			expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
 			isActive: true,
-			createdBy: user.name || 'anonymous'
+			createdBy: user.name || 'anonymous',
+			userId: user._id
 		};
 		navigate(`/live-room/${newRoom.roomId}`,{
             state: { room: newRoom}
@@ -117,7 +118,7 @@ export const LiveSharePage = () => {
 				createCheckToast('warning','Please enter the room password');
 				return;
 			}
-			setSelectedRoom(room);
+			setSelectedRoom({...room,userId:user._id});
 			if(socket) socket.emit('verify-password', { roomId: room.roomId, password: roomPassword });
 		} catch (error) {
 			console.error("❌ Error in handleJoinRoom:", error);

@@ -545,7 +545,7 @@ export const setShareFiles = async(req,res)=>{
 
 export const getUsersShareFiles = async(req,res)=>{
     // console.log("fetch all shared files for user id : ",req.user.id)
-	console.log("query: ",req.query);
+	// console.log("query: ",req.query);
 	const {
 		page = 1,
 		limit = 10,

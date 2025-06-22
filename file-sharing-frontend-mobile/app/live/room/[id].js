@@ -174,9 +174,7 @@ export default function LiveRoomScreen() {
                 socket.off('leave-room');
                 socket.off('file-all');
             };
-        }else{
-			handleGoBack();
-		}
+        }
     }, [socket,roomId,id]);
     const handleGoBack = () => {
         try {
