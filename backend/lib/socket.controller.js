@@ -10,6 +10,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			methods: ['GET', 'POST'],
 			credentials: true,
 		},
+        transports: ['websocket', 'polling'], // Allow both websocket and fallback
 	});
 
 	io.on('connection', (socket) => {
