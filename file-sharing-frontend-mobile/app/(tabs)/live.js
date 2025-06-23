@@ -29,7 +29,6 @@ export default function LiveShareScreen() {
     useEffect(() => {
         if (socket) {
             socket.on('room-list',(data)=>{
-                console.log('Room list:', data);
                 setRecentRooms(data);
             })
             return ()=>{

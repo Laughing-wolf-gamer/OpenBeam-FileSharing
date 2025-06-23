@@ -58,6 +58,7 @@ const uploadsSlice = createSlice({
 			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
+            state.downloadingFile = null;
 		}).addCase(tryDownloadFile.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.error = null;
@@ -66,10 +67,12 @@ const uploadsSlice = createSlice({
 			state.downloadingFile = action.payload;
 		}).addCase(fetchShareFile.pending,(state,action) => {
 			state.isLoading = true;
+            state.shareFile = null;
 		}).addCase(fetchShareFile.rejected, (state, action) => {
 			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
+            state.shareFile = null;
 		}).addCase(fetchShareFile.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.error = null;
@@ -125,6 +128,7 @@ export const tryDownloadFile = createAsyncThunk(
 	'/uploads/download', // Action type
 	async (id, { rejectWithValue }) => {
 		try {
+            console.log("Downloading File ID: ",id);
 			const response = await axios.get(`${BASE_URL}/upload/download-data/${id}`, headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {

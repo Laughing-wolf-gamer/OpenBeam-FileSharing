@@ -1,41 +1,55 @@
+// cleanupExpiredFiles.js
+
 import cron from 'node-cron';
-import fsExtra from 'fs-extra';
-import File from '../models/File.model.js';
-import User from '../models/user.model.js';
+import { Worker } from 'worker_threads';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+import dotenv from 'dotenv';
 
-const { remove } = fsExtra;
+dotenv.config(); // Optional: Load environment variables
 
-// Run every hour (you can change to every minute: '*/1 * * * *')
-cron.schedule('*/1 * * * *', async () => {
-	console.log('[CRON] Checking for expired files...');
-	
-	const now = new Date();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
-	// Find expired files
-	const expiredFiles = await File.find({
-		expiresAt: { $lte: now },
+// 🔍 Adjust path to your worker file
+const workerPath = path.resolve(__dirname, './fileCleanupWorker.js');
+
+// 🕒 Runs every 15 seconds (*/15 * * * * *)
+cron.schedule('*/2 * * * *', () => {
+	const timestamp = new Date().toISOString();
+	console.log(`[CRON] [${timestamp}] Triggering cleanup worker...`);
+
+	const worker = new Worker(workerPath, { type: 'module' });
+
+	// ⏱️ Optional: Timeout if worker hangs (30 seconds)
+	const timeout = setTimeout(() => {
+		console.warn('[CRON] Worker timed out — forcing termination...');
+		worker.terminate();
+	}, 30_000);
+
+	worker.postMessage('runCleanup');
+
+	worker.on('message', (msg) => {
+		if (msg === 'done') {
+			console.log('[CRON] Cleanup worker finished ✅');
+		} else if (msg?.error) {
+			console.error('[CRON] Cleanup worker error ❌:', msg.error);
+		}
+		clearTimeout(timeout);
+		worker.terminate();
 	});
 
-	for (const file of expiredFiles) {
-		try {
-			// Delete physical file
-			if (file.filePath) {
-				await remove(file.filePath);
-				console.log(`[DELETED] File: ${file.filename}`);
-			}
-			if(file.userId){
-				const user = await User.findById(file.userId);
-				if (user) {
-					user.currentUploadedSize -= file.size;
-					if(user.currentUploadedSize < 0) user.currentUploadedSize = 0;
-					await user.save();
-				}
-			}
+	worker.on('error', (err) => {
+		console.error('[CRON] Worker thread error ❗:', err);
+		clearTimeout(timeout);
+		worker.terminate();
+	});
 
-			// Delete DB record
-			await File.deleteOne({ _id: file._id });
-		} catch (err) {
-			console.error(`[ERROR] Failed to delete ${file.filename}:`, err);
+	worker.on('exit', (code) => {
+		clearTimeout(timeout);
+		if (code !== 0) {
+			console.error(`[CRON] Worker exited with code ${code}`);
 		}
-	}
+	});
 });

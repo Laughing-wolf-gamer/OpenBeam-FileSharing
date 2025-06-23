@@ -11,6 +11,7 @@ import { promises as prm } from 'fs';
 import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 import { pipeline } from 'stream/promises';
 import { fillTemplate, getSettings } from '../lib/other.utils.js';
+
 const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must be 32 bytes
 const IV_LENGTH = 16;
@@ -358,11 +359,18 @@ export const deleteFile = async (req, res) => {
 	res.status(200).json({ message: 'File deleted successfully' });
 }
 export const getDownloadUrl = async(req,res)=>{
+    console.log("Fetching download URL for fileId: ", req.params.id);
 	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
 	const file = await File.findOne({ fileId: req.params.id }).populate('userId','_id name email');
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
+    // ✅ Check if file is expired
+    if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
+        await fsExtra.remove(file.filePath)
+        await File.deleteOne({ _id: file._id });
+        return res.status(404).json({ message: 'File has expired and was removed' });
+    }
 	file.downloadCount++;
 
 	/* if(file.userId){
@@ -388,6 +396,12 @@ export const downloadFile = async (req, res) => {
 	if (!fileRecord) {
 		return res.status(404).json({ message: 'File not found' });
 	}
+    // ✅ Check if file is expired
+    if (fileRecord.expiresAt && new Date() > new Date(fileRecord.expiresAt)) {
+        await fsExtra.remove(fileRecord.filePath)
+        await File.deleteOne({ _id: fileRecord._id });
+        return res.status(404).json({ message: 'File has expired and was removed' });
+    }
 	/* if(fileRecord.userId){
 		if(fileRecord.userId.email){
 			const {someoneDownloadingNotificationEmail} = await getSettings();
@@ -446,6 +460,11 @@ export const downloadChunkedFile = async (req, res) => {
 
 	const fileRecord = await File.findOne({ fileId });
 	if (!fileRecord) return res.status(404).send('File not found.');
+    if (fileRecord.expiresAt && new Date() > new Date(fileRecord.expiresAt)) {
+        await fsExtra.remove(fileRecord.filePath)
+        await File.deleteOne({ _id: fileRecord._id });
+        return res.status(404).json({ message: 'File has expired and was removed' });
+    }
 	const filePath = fileRecord.filePath;
 	const fileSize = (await fsExtra.stat(filePath)).size;
 
@@ -499,6 +518,11 @@ export const tryDecryptFile = async(req,res)=>{
 	const{password} = req.query;
 	if(!password) return res.status(400).json({ message: 'Password is required' });
 	const file = await File.findOne({ fileId: req.params.id });
+    if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
+        await fsExtra.remove(file.filePath)
+        await File.deleteOne({ _id: file._id });
+        return res.status(404).json({ message: 'File has expired and was removed' });
+    }
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
@@ -516,14 +540,25 @@ export const tryDecryptFile = async(req,res)=>{
 }
 
 export const getShareFile = async (req, res) => {
-    const{id} = req.params;
-	const share = await File.findOne({ fileId: id });
-	if(!share){
-		return res.status(404).json({ message: 'File not found' });
-	}
+    const { id } = req.params;
+    const share = await File.findOne({ fileId: id });
+
+    if (!share) {
+        return res.status(404).json({ message: 'File not found' });
+    }
+
+    // ✅ Check if file is expired
+    if (share.expiresAt && new Date() > new Date(share.expiresAt)) {
+        await fsExtra.remove(share.filePath)
+        await File.deleteOne({ _id: share._id });
+        return res.status(404).json({ message: 'File has expired and was removed' });
+    }
+
+    // Increment share count
     share.shareCount++;
     await share.save();
-	res.json(share);
+
+    res.json(share);
 }
 
 export const setShareFiles = async(req,res)=>{
@@ -532,6 +567,12 @@ export const setShareFiles = async(req,res)=>{
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
+    // ✅ Check if file is expired
+    if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
+        await fsExtra.remove(file.filePath)
+        await File.deleteOne({ _id: file._id });
+        return res.status(404).json({ message: 'File has expired and was removed' });
+    }
 	file.sharedWith++;
 	await file.save();
 	if(req.body.userId){

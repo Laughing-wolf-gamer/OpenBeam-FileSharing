@@ -28,9 +28,9 @@ export const DownloadPage = () => {
 	const {isLoading, downloadingFile,error,message } = useSelector(state => state.uploads);
 	const{createCheckToast} = useToast();
 	const dispatch = useDispatch();
-    const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
-    const encryptionKeyFromUrl = fragmentParams.get('key');
-    
+    // const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
+    // const encryptionKeyFromUrl = fragmentParams.get('key');
+    console.log("Downloading File: ", id);
 	const fetchExpirationTime = async () => {
 		setShare(downloadingFile);
 		if (!downloadingFile) return;
@@ -76,6 +76,8 @@ export const DownloadPage = () => {
 			setPasswordError(error);
 		}
 	},[error])
+
+
     useEffect(() => {
         if (downloadingFile?.isLocked && downloadingFile?.unlockTime) {
             console.log("Unlock Time: ", downloadingFile.unlockTime);
@@ -118,6 +120,8 @@ export const DownloadPage = () => {
 
 			if (diffMs <= 0) {
 				setExpirationText("Expired");
+                // dispatch(tryDownloadFile(id));
+                navigate('/upload');
 				return;
 			}
 

@@ -30,354 +30,235 @@ import { useAuth } from '../contexts/AuthContext';
 import { formatBytes } from '../utils/fileUtils';
 import { useSocket } from '../contexts/SocketContext';
 import { useToast } from '../contexts/ToastingContext';
-import { UploadManager } from '../common/uploadManager';
 import { generateRandomRoomId } from '../config';
+
 const maxFileUploadSize = 10 * 1024 * 1024 * 1024;
 const chunkSize = 64 * 1024;  
-export const LiveRoomPage =() => {
-	const { roomId } = useParams();
-    const{socket} = useSocket();
-	const location = useLocation();
+export const LiveRoomPage = () => {
+    const { roomId } = useParams();
+    const { socket } = useSocket();
+    const location = useLocation();
     const navigate = useNavigate();
-	const { user } = useAuth();
-	
-	const room = location.state?.room;
-	const [users, setUsers] = useState([]);
-	const [receivedFiles, setReceivedFiles] = useState([]); // Track received files
+    const { user } = useAuth();
+    const { createCheckToast } = useToast();
+
+    const room = location.state?.room;
+    const [users, setUsers] = useState([]);
+    const [receivedFiles, setReceivedFiles] = useState([]);
+    const receivedFilesRef = useRef([]);
     const [uploadingFiles, setUploadingFiles] = useState([]);
     const incomingChunksMap = useRef(new Map());
     const incomingFilesMeta = useRef(new Map());
+    const pausedFileIds = useRef(new Set());
 
-	const [chatMessages, setChatMessages] = useState([]);
-	const [newMessage, setNewMessage] = useState('');
-	const [activeTab, setActiveTab] = useState('files');
-	const [copied, setCopied] = useState(false);
-	const{createCheckToast} = useToast();
+    const [chatMessages, setChatMessages] = useState([]);
+    const [newMessage, setNewMessage] = useState('');
+    const [copied, setCopied] = useState(false);
+    const [activeTab, setActiveTab] = useState('files');
 
     useEffect(() => {
-        if (socket?.connected && room) {
-            socket.on('room-users', setUsers);
-			socket.on('all-chat',(data)=>{
-				setChatMessages(data);
-			})
-			socket.on('chat-message',({roomId,message})=>{
-				setChatMessages(prev=>[...prev,{roomId,message}]);
-			})
-            socket.on('file-meta', ({ fileId, ...meta }) => {
-                if (!fileId || !meta?.name) return;
-                incomingFilesMeta.current.set(fileId, meta);
-                incomingChunksMap.current.set(fileId, []);
-            });
+        if (!socket?.connected || !room) return;
 
-            socket.on('file-chunk', ({ fileId, chunk }) => {
-                let data = chunk;
+        socket.emit('join-room', room);
 
-                // Convert if chunk is base64 string (React Native likely sends base64)
-                if (typeof chunk === 'string') {
-                    // Decode base64 string to Uint8Array
-                    const binaryString = atob(chunk);
-                    const len = binaryString.length;
-                    const bytes = new Uint8Array(len);
-                    for (let i = 0; i < len; i++) {
-                    bytes[i] = binaryString.charCodeAt(i);
-                    }
-                    data = bytes;
-                } else if (chunk && !(chunk instanceof Uint8Array)) {
-                    // Convert Buffer-like object to Uint8Array
-                    if (chunk.type === 'Buffer' && Array.isArray(chunk.data)) {
-                    data = new Uint8Array(chunk.data);
-                    }
-                }
+        socket.on('room-users', setUsers);
+        socket.on('chat-message', ({ message }) => setChatMessages(prev => [...prev, message]));
 
-                const chunks = incomingChunksMap.current.get(fileId);
-                if (chunks) {
-                    chunks.push(data);
-                }
-            });
+        socket.on('file-meta', ({ fileId, ...meta }) => {
+        incomingFilesMeta.current.set(fileId, meta);
+        incomingChunksMap.current.set(fileId, []);
+        });
 
+        socket.on('file-chunk', ({ fileId, chunk }) => {
+        const chunks = incomingChunksMap.current.get(fileId);
+        if (chunks) chunks.push(new Uint8Array(chunk));
+        });
 
-            socket.on('file-end', (data) => {
-                const { fileId } = data;
-                const meta = incomingFilesMeta.current.get(fileId);
-                const chunks = incomingChunksMap.current.get(fileId);
+        socket.on('file-end', ({ fileId }) => {
+        const meta = incomingFilesMeta.current.get(fileId);
+        const chunks = incomingChunksMap.current.get(fileId);
+        if (!meta || !chunks) return;
 
-                if (!meta || !chunks || chunks.length === 0) return;
+        const blob = new Blob(chunks);
+        const url = URL.createObjectURL(blob);
 
-                const blob = new Blob(chunks, { type: meta.type || 'application/octet-stream' });
-                const url = URL.createObjectURL(blob);
+        const newFile = {
+            fileId,
+            name: meta.name,
+            type: meta.type,
+            size: blob.size,
+            url,
+            thumbnail: meta.thumbnail,
+        };
 
-                setReceivedFiles(prev => [
-                    ...prev,
-                    {
-                        fileId,
-                        name: meta.name,
-                        type: meta.type,
-                        size: blob.size,
-                        url,
-                    }
-                ]);
-
-                incomingFilesMeta.current.delete(fileId);
-                incomingChunksMap.current.delete(fileId);
-            });
-            socket.on('file-all', ({ filesArray }) => {
-                const processed = filesArray.map(file => {
-                    const { fileId, name, type, chunks } = file;
-
-                    // Decode chunks if they are base64 strings and merge into Uint8Array[]
-                    let blobUrl = '';
-                    if (chunks && chunks.length > 0) {
-                    // Check if chunks are base64 strings or Uint8Arrays
-                    let binaryChunks = [];
-                    if (typeof chunks[0] === 'string') {
-                        // Decode each base64 chunk to Uint8Array
-                        binaryChunks = chunks.map(base64Chunk => {
-                        const binaryString = atob(base64Chunk);
-                        const len = binaryString.length;
-                        const bytes = new Uint8Array(len);
-                        for (let i = 0; i < len; i++) {
-                            bytes[i] = binaryString.charCodeAt(i);
-                        }
-                        return bytes;
-                        });
-                    } else {
-                        binaryChunks = chunks;
-                    }
-
-                    const blob = new Blob(binaryChunks, { type: type || 'application/octet-stream' });
-                        blobUrl = URL.createObjectURL(blob);
-                    }
-
-                    return {
-                        fileId,
-                        name,
-                        type,
-                        size: file.size || 0,
-                        url: blobUrl,
-                        senderName: file.senderName || 'Unknown',
-                    };
-                });
-
-                setReceivedFiles(processed);
-            });
-
-            socket.on('leave-room', ({ roomId }) => {
-                if(roomId !== room.roomId){
-                    return;
-                }
-                setUsers([]);
-                setReceivedFiles([]);
-                navigate('/live-share');
-            });
-
-            return () => {
-                socket.off('room-users');
-                socket.off('file-meta');
-                socket.off('file-chunk');
-                socket.off('file-end');
-                socket.off('file-all');
-                socket.off('all-chat');
-                socket.off('chat-message');
-                socket.off('leave-room');
-            };
+        if (!receivedFilesRef.current.some(f => f.fileId === fileId)) {
+            receivedFilesRef.current.push(newFile);
+            setReceivedFiles([...receivedFilesRef.current]);
         }
-    }, [socket,room]);
-    useEffect(()=>{
-        joinTheRoom();
-    },[socket,roomId])
-    const joinTheRoom = ()=>{
-        if(socket?.connected && room){
-            socket.emit('join-room',room);
+
+        incomingFilesMeta.current.delete(fileId);
+        incomingChunksMap.current.delete(fileId);
+        });
+
+        socket.on('leave-room', ({ roomId: leftRoomId }) => {
+        if (leftRoomId === room?.roomId) {
+            setUsers([]);
+            setReceivedFiles([]);
+            navigate('/live-share');
         }
-    }
-	/* const onDrop = useCallback((acceptedFiles) => {
-        acceptedFiles.forEach((file) => {
+        });
+
+        return () => {
+        socket.off('room-users');
+        socket.off('chat-message');
+        socket.off('file-meta');
+        socket.off('file-chunk');
+        socket.off('file-end');
+        socket.off('leave-room');
+        };
+    }, [socket, room]);
+
+    const onDrop = useCallback((acceptedFiles) => {
+        const uploadFile = (file) => {
+        return new Promise((resolve, reject) => {
+            if (!socket?.connected || !room?.roomId) return reject('No socket connection');
+
             const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
+            let offset = 0;
+            const thumbnail = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
 
-            // Track upload progress
-            setUploadingFiles(prev => [
-                ...prev,
-                { name: file.name, size: file.size, progress: 0 }
-            ]);
+            setUploadingFiles(prev => [...prev, {
+            id: fileId, name: file.name, size: file.size, progress: 0, status: 'uploading'
+            }]);
 
             socket.emit('file-meta', {
-                roomId:room.roomId,
-                fileId,
-                uploadedBy: user?._id,
-			    uploadedAt: new Date().toISOString(),
-                name: file.name,
-                size: file.size,
-                type: file.type,
-                thumbnail: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
+            roomId: room.roomId,
+            fileId,
+            uploadedBy: user?._id,
+            uploadedAt: new Date().toISOString(),
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            thumbnail,
             });
 
             const reader = new FileReader();
-            let offset = 0;
-
-            const readNextChunk = () => {
-                const slice = file.slice(offset, offset + chunkSize);
-                reader.readAsArrayBuffer(slice);
-            };
-
             reader.onload = () => {
-                const chunk = reader.result;
-
-                // ✅ Attach fileId to every chunk
-                socket.emit('file-chunk', { roomId:room.roomId, fileId, chunk });
-
+            if (pausedFileIds.current.has(fileId)) return;
+            const chunk = reader.result;
+            socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk }, () => {
                 offset += chunkSize;
-
-                // Update progress
                 const percent = Math.min((offset / file.size) * 100, 100);
-                setUploadingFiles(prev =>
-                    prev.map(f => f.name === file.name ? { ...f, progress: percent } : f)
-                );
+
+                setUploadingFiles(prev => prev.map(f => f.id === fileId ? { ...f, progress: percent } : f));
 
                 if (offset < file.size) {
-                    readNextChunk();
+                setTimeout(() => readNextChunk(), 5);
                 } else {
-                    // ✅ Attach fileId to file-end
-                    socket.emit('file-end', { roomId:room.roomId, fileId });
-
-                    setUploadingFiles(prev => prev.filter(f => f.name !== file.name));
+                socket.emit('file-end', { roomId: room.roomId, fileId });
+                setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
+                if (thumbnail) URL.revokeObjectURL(thumbnail);
+                resolve();
                 }
+            });
+            };
+            reader.onerror = reject;
+
+            const readNextChunk = () => {
+            if (pausedFileIds.current.has(fileId)) return;
+            const slice = file.slice(offset, offset + chunkSize);
+            reader.readAsArrayBuffer(slice);
             };
 
             readNextChunk();
         });
+        };
 
-	}, [socket,user]); */
+        (async () => {
+        for (const file of acceptedFiles) {
+            try {
+            await uploadFile(file);
+            } catch (err) {
+            console.warn('Error uploading', file.name);
+            }
+        }
+        })();
+    }, [socket, room, user]);
 
-	const onDrop = useCallback((acceptedFiles) => {
-		acceptedFiles.forEach(async (file) => {
-			const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
+    const { getRootProps, getInputProps, fileRejections, isDragActive } = useDropzone({
+        onDrop,
+        maxSize: maxFileUploadSize,
+    });
 
-			setUploadingFiles(prev => [
-				...prev,
-				{ name: file.name, size: file.size, progress: 0 }
-			]);
+    useEffect(() => {
+        if (fileRejections.length > 0) {
+        fileRejections.forEach(({ file }) => {
+            createCheckToast('error', `Upload Error: ${file.name}`);
+        });
+        }
+    }, [fileRejections]);
 
-			socket.emit('file-meta', {
-				roomId: room.roomId,
-				fileId,
-				uploadedBy: user?._id,
-				uploadedAt: new Date().toISOString(),
-				name: file.name,
-				size: file.size,
-				type: file.type,
-				thumbnail: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
-			});
+    const getFileIcon = (type) => {
+        if (!type) return FileIcon;
+        if (type.startsWith('image/')) return Image;
+        if (type.startsWith('video/')) return Video;
+        if (type.startsWith('audio/')) return Music;
+        if (type === 'application/pdf') return FileText;
+        return FileIcon;
+    };
 
-			let offset = 0;
+    const handleSendMessage = () => {
+        if (!newMessage.trim()) return;
+        const message = {
+        id: `msg_${Date.now()}`,
+        userId: user?.id,
+        userName: user?.name || user?.email,
+        message: newMessage,
+        timestamp: new Date().toISOString(),
+        type: 'message',
+        };
+        setChatMessages(prev => [...prev, message]);
+        setNewMessage('');
+        socket.emit('chat-message', { roomId, message });
+    };
 
-			while (offset < file.size) {
-				const slice = file.slice(offset, offset + chunkSize);
-				const chunk = await slice.arrayBuffer();
+    const copyRoomCode = async () => {
+        await navigator.clipboard.writeText(room.roomId);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+    };
 
-				socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk });
-
-				offset += chunkSize;
-
-				const percent = Math.min((offset / file.size) * 100, 100);
-				setUploadingFiles(prev =>
-					prev.map(f => f.name === file.name ? { ...f, progress: percent } : f)
-				);
-
-				// Throttle a bit to prevent UI freeze
-				await new Promise(res => setTimeout(res, 10)); // tweak delay as needed
-			}
-
-			socket.emit('file-end', { roomId: room.roomId, fileId });
-
-			setUploadingFiles(prev => prev.filter(f => f.name !== file.name));
-
-			// Revoke Object URL if needed
-			if (file.type.startsWith('image/')) {
-				const objectUrl = URL.createObjectURL(file);
-				URL.revokeObjectURL(objectUrl);
-			}
-		});
-	}, [socket, user, room]);
-	const { getRootProps, getInputProps, isDragActive,fileRejections } = useDropzone({
-		onDrop,
-		maxSize: maxFileUploadSize, // 10GB
-	});
-	useEffect(() => {
-		if (fileRejections.length > 0) {
-			fileRejections.forEach(({ file, errors }) => {
-				errors.forEach(e => {
-					createCheckToast('error', `Upload Error: ${file.name}`);
-				});
-			});
-		}
-	}, [fileRejections]);
-
-	const getFileIcon = (type) => {
-        if(!type) return FileIcon;
-		if (type.startsWith('image/')) return Image;
-		if (type.startsWith('video/')) return Video;
-		if (type.startsWith('audio/')) return Music;
-		if (type === 'application/pdf') return FileText;
-		return FileIcon;
-	};
-	
-
-	const handleDownload = (file) => {
-        console.log("Download file:", file);
-		const link = document.createElement('a');
-		link.href = file?.url || '#';
-		link.download = file?.name;
-		document.body.appendChild(link);
-		link.click();
-		document.body.removeChild(link);
-	};
-
-	const handleSendMessage = () => {
-		if (!newMessage.trim()) return;
-
-		const message = {
-			id: `msg_${Date.now()}`,
-			userId: user?.id,
-			userName: user?.name || user?.email,
-			message: newMessage,
-			timestamp: new Date().toISOString(),
-			type: 'message'
-		};
-
-		setChatMessages(prev => [...prev, message]);
-		setNewMessage('');
-	};
-
-	const copyRoomCode = async() => {
-		await navigator.clipboard.writeText(room.roomId);
-		setCopied(true);
-		setTimeout(() => setCopied(false), 2000);
-	};
-
-	const leaveRoom = () => {
-        if(!socket) return;
-        if(!socket.connected) return;
+    const leaveRoom = () => {
+        if (!socket || !socket.connected) return;
         socket.emit('leave-room', { roomId });
-    }
+    };
 
-	const pauseFile = (fileId) => {
-		setUploadingFiles(prev => prev.map(f => 
-			f.id === fileId ? { ...f, status: 'paused' } : f
-		));
-	};
+    const pauseFile = (fileId) => {
+        pausedFileIds.current.add(fileId);
+        setUploadingFiles(prev => prev.map(f => f.id === fileId ? { ...f, status: 'paused' } : f));
+    };
 
-	const resumeFile = (fileId) => {
-		setUploadingFiles(prev => prev.map(f => 
-			f.id === fileId ? { ...f, status: 'uploading' } : f
-		));
-	};
+    const resumeFile = (fileId) => {
+        pausedFileIds.current.delete(fileId);
+        setUploadingFiles(prev => prev.map(f => f.id === fileId ? { ...f, status: 'uploading' } : f));
+    };
 
-	const removeFile = (fileId) => {
-		setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
-	};
-    console.log("LiveRoomPage rendered with room:", receivedFiles);
+    const removeFile = (fileId) => {
+        pausedFileIds.current.delete(fileId);
+        setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
+    };
+
+    const handleDownload = (file) => {
+        console.log("Download file:", file);
+        const link = document.createElement('a');
+        link.href = file?.url || '#';
+        link.download = file?.name;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+  };
 	if (!room || !user) {
-		return (
+        return (
             <div className="flex items-center justify-center min-h-screen">
                 <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
             </div>

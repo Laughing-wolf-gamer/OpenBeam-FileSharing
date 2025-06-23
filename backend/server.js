@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import http from 'http';
 import dotenv from 'dotenv';
+dotenv.config();
 import helmet from 'helmet';
 
 import session from 'express-session';
@@ -23,7 +24,6 @@ import { initSocketServer } from './lib/socket.controller.js';
 import './lib/cleanupExpiredFiles.js';
 import { loginLimiter } from './lib/other.utils.js';
 
-dotenv.config();
 
 const app = express();
 const server = http.createServer(app);
@@ -36,7 +36,6 @@ const allowedOrigins = [
 ];
 
 // Middleware
-
 app.use(session({
 	secret: process.env.SESSION_SECRET,
 	resave: false,

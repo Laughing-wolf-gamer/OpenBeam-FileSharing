@@ -1,29 +1,8 @@
-import LiveShareRoom from "../models/liveShareRoom.model.js";
-
-// In-memory stores
+// inMemoryDb.js
 const rooms = {};
 const roomFiles = {};
-const MAX_MESSAGES = 100;
-const MAX_CHUNKS_PER_FILE = 500;
-
-// --- Utility ---
-const now = () => new Date().getTime();
-
-const cleanExpiredRooms = () => {
-	for (const [roomId, room] of Object.entries(rooms)) {
-		if (room.meta.expiresAt && new Date(room.meta.expiresAt).getTime() < now()) {
-			delete rooms[roomId];
-			delete roomFiles[roomId];
-		}
-	}
-};
-
-setInterval(cleanExpiredRooms, 5 * 60 * 1000); // Clean every 5 minutes
-
-// --- Room Management ---
 
 const getRoom = (roomId) => rooms[roomId];
-
 const getRoomList = () =>
 	Object.entries(rooms).map(([roomId, room]) => ({
 		roomId,
@@ -31,118 +10,60 @@ const getRoomList = () =>
 		usersCount: room.users.length,
 	}));
 
-const createRoom = async (roomId, meta) => {
-	if (!rooms[roomId]) {
-		const roomData = {
-			meta: { ...meta },
-			users: [],
-			messages: [],
-		};
-		rooms[roomId] = roomData;
+const addMessageToRoom = (roomId, message) => {
+	if (!rooms[roomId]) return;
+	rooms[roomId].messages.push(message);
+};
+const getAllMessages = (roomId)=>{
+	if (!rooms[roomId]) return;
+	return rooms[roomId].messages
+}
 
-		/* try {
-			await LiveShareRoom.create({
-				roomId,
-				name: meta.name,
-				isPasswordProtected: meta.isPasswordProtected,
-				password: meta.password,
-				maxUsers: meta.maxUsers,
-				expiresAt: meta.expiresAt,
-				isActive: meta.isActive,
-				createdBy: meta.createdBy,
-				joinedUsers: meta.joinedUsers || [],
-			});
-		} catch (err) {
-			console.error(`Error creating room in DB [${roomId}]:`, err.message);
-		} */
+const createRoom = (roomId, meta) => {
+	if (!rooms[roomId]) {
+		rooms[roomId] = { meta, users: [] };
 	}
 };
 
-const addUserToRoom = async (roomId, socketId, userId) => {
-	const room = rooms[roomId];
-	if (!room) return;
-
-	if (!room.users.includes(socketId)) room.users.push(socketId);
-	if (!room.meta.joinedUsers.includes(userId)) room.meta.joinedUsers.push(userId);
-
-	/* try {
-		const dbRoom = await LiveShareRoom.findOne({ roomId });
-		if (dbRoom) {
-			if (!dbRoom.joinedUsers.includes(userId)) {
-				dbRoom.joinedUsers.push(userId);
-				await dbRoom.save();
-			}
-		}
-	} catch (err) {
-		console.error(`Error updating joined users for room ${roomId}:`, err.message);
-	} */
+const addUserToRoom = (roomId, socketId) => {
+	if (!rooms[roomId]) return;
+	if (!rooms[roomId].users.includes(socketId)) {
+		rooms[roomId].users.push(socketId);
+	}
 };
 
 const removeUserFromRoom = (roomId, socketId) => {
-	const room = rooms[roomId];
-	if (!room) return;
-
-	room.users = room.users.filter(id => id !== socketId);
-
-	if (room.users.length === 0) {
+	if (!rooms[roomId]) return;
+	rooms[roomId].users = rooms[roomId].users.filter(id => id !== socketId);
+	if (rooms[roomId].users.length === 0) {
 		delete rooms[roomId];
 		delete roomFiles[roomId];
 	}
 };
 
-const getUsersInRoom = (roomId) => rooms[roomId]?.users || [];
-
-// --- Chat Messages ---
-
-const addMessageToRoom = (roomId, message) => {
-	if (!rooms[roomId]) return;
-	const messages = rooms[roomId].messages;
-	messages.push(message);
-	if (messages.length > MAX_MESSAGES) messages.shift(); // keep only latest
-};
-
-const getAllMessages = (roomId) => rooms[roomId]?.messages || [];
-
-// --- File Sharing ---
-
-const validateFileMeta = (fileMeta) => {
-	if (!fileMeta || typeof fileMeta !== 'object') return false;
-	return (
-		typeof fileMeta.fileId === 'string' &&
-		typeof fileMeta.name === 'string' &&
-		typeof fileMeta.size === 'number' &&
-		typeof fileMeta.type === 'string'
-	);
-};
+const getUsersInRoom = (roomId) => (rooms[roomId]?.users || []);
 
 const createFileMeta = (roomId, fileId, fileMeta) => {
-	if (!validateFileMeta(fileMeta)) return;
 	if (!roomFiles[roomId]) roomFiles[roomId] = {};
 	roomFiles[roomId][fileId] = { ...fileMeta, chunks: [] };
 };
 
 const addFileChunk = (roomId, fileId, chunk) => {
-	const file = roomFiles[roomId]?.[fileId];
-	if (!file) return;
-	if (file.chunks.length < MAX_CHUNKS_PER_FILE) {
-		file.chunks.push(chunk);
-	}
+	roomFiles[roomId]?.[fileId]?.chunks.push(chunk);
 };
 
-const deleteChunkData = (roomId, fileId) => {
-	if (roomFiles[roomId]?.[fileId]) {
-		delete roomFiles[roomId][fileId];
-	}
+const getRoomFilesArray = (roomId) => {
+	const seen = new Set();
+	return Object.entries(roomFiles[roomId] || {})
+		.map(([id, file]) => ({ id, ...file }))
+		.filter(file => {
+			if (seen.has(file.fileId)) return false;
+			seen.add(file.fileId);
+			return true;
+		});
 };
 
 const getRoomFiles = (roomId) => roomFiles[roomId] || {};
-
-const getRoomFilesArray = (roomId) => {
-	const files = roomFiles[roomId] || {};
-	return Object.entries(files).map(([id, file]) => ({ id, ...file }));
-};
-
-// --- Exports ---
 
 export const inMemoryDB = {
 	getRoom,
@@ -151,11 +72,10 @@ export const inMemoryDB = {
 	addUserToRoom,
 	removeUserFromRoom,
 	getUsersInRoom,
-	addMessageToRoom,
-	getAllMessages,
 	createFileMeta,
 	addFileChunk,
-	deleteChunkData,
-	getRoomFiles,
 	getRoomFilesArray,
+	getRoomFiles,
+	getAllMessages,
+	addMessageToRoom
 };

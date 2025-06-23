@@ -15,7 +15,6 @@ export const SharePage = () => {
 	const { id } = useParams();
 	const {user} = useAuth();
 	const navigate = useNavigate();
-	const [share, setShare] = useState(null);
 	const [copied, setCopied] = useState(false);
 	const [expirationText, setExpirationText] = useState('');
 	const {isLoading, shareFile,error,message } = useSelector(state => state.uploads);
@@ -31,6 +30,8 @@ export const SharePage = () => {
 
 			if (diffMs <= 0) {
 				setExpirationText("Expired");
+                // navigate('/upload')
+                dispatch(fetchShareFile(id));
 				return;
 			}
 
@@ -62,17 +63,20 @@ export const SharePage = () => {
 			navigate('/upload');
 			return;
 		}
-
-		setShare(shareFile);
-
-		if (!shareFile) {
-			// Share not found or expired
-			setTimeout(() => {
-				navigate('/upload');
-			}, 3000);
-			return;
+        console.log("isLoading: ",isLoading," shareFile: ", shareFile);
+		if (shareFile === null || shareFile === undefined) {
+            if(!isLoading){
+                // Share not found or expired
+                console.log("Share file not found or expired");
+                createCheckToast("error", "Share file not found or expired");
+                setTimeout(() => {
+                    navigate('/upload');
+                }, 3000);
+                return;
+            }
+            return;
 		}
-
+        
 		// Calculate expiration text
 		const now = new Date();
 		const expiry = new Date(shareFile.expiresAt);
@@ -92,9 +96,7 @@ export const SharePage = () => {
 		}
 	}
 	useEffect(() => {
-		if(shareFile){
-			fetchShareData();
-		}
+        fetchShareData();
 	}, [shareFile]);
 	useEffect(()=>{
 		if(id){
@@ -131,7 +133,7 @@ export const SharePage = () => {
 		);
 	}
 
-	if (!share) {
+	if (!shareFile) {
 		return (
 			<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
 				<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -250,10 +252,10 @@ export const SharePage = () => {
                                                     </span>
                                                     <div className="ml-3 flex-1 overflow-hidden">
                                                         <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                                            {share?.filename || 'shared.zip'}
+                                                            {shareFile?.filename || 'shared.zip'}
                                                         </p>
                                                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                                                            {formatBytes(share?.size || 0)}
+                                                            {formatBytes(shareFile?.size || 0)}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -262,13 +264,13 @@ export const SharePage = () => {
                                     </div>
 
 
-                                    {share.note && (
+                                    {shareFile.note && (
                                         <div className="mt-6">
                                             <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
                                                 Message
                                             </h3>
                                             <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4">
-												<div dangerouslySetInnerHTML={{ __html: share.note }} className="mb-4" />
+												<div dangerouslySetInnerHTML={{ __html: shareFile.note }} className="mb-4" />
                                             </div>
                                         </div>
                                     )}
@@ -278,7 +280,7 @@ export const SharePage = () => {
                                             <Clock className="h-4 w-4 mr-1" />
                                             {expirationText}
                                         </div>
-                                        {share.encrypted && (
+                                        {shareFile.encrypted && (
                                             <div className="flex items-center mt-2 text-sm text-gray-600 dark:text-gray-400">
                                                 <svg className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -290,6 +292,7 @@ export const SharePage = () => {
                                 </CardContent>
                                 <CardFooter>
                                     <Button 
+                                        disabled={expirationText === "Expired" || isLoading || shareFile === null || shareFile === undefined}
                                         variant="outline" 
                                         fullWidth
                                         onClick={()=> window.location.href = shareFile?.shareUrl}

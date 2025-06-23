@@ -17,10 +17,10 @@ import { useAuth } from '../../../contexts/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 // const { width } = Dimensions.get('window');
 
-const CHUNK_SIZE_BASE64 = 64 * 1024; // ~64KB base64 chunk size, adjust as needed
+const CHUNK_SIZE = 64 * 1024;
 
 export default function LiveRoomScreen() {
-	const {user} = useAuth();
+    const {user} = useAuth();
     const { id, mode } = useLocalSearchParams();
     const[room, setRoom] = useState(null);
     const { socket } = useSocket();
@@ -28,8 +28,8 @@ export default function LiveRoomScreen() {
     const [isUploading, setIsUploading] = useState(false);
     const [showParticipants, setShowParticipants] = useState(false)
     const [roomId,setRoomId] = useState('');
-    const [showUploading, setShowUploading] = useState(true);
-    const [showShared, setShowShared] = useState(true);
+    // const [showUploading, setShowUploading] = useState(true);
+    // const [showShared, setShowShared] = useState(true);
     const {toast} = useToast();
     useEffect(() => {
         AsyncStorage.getItem('liveShareRoom').then(data => {
@@ -45,67 +45,12 @@ export default function LiveRoomScreen() {
     const incomingFilesMeta = useRef(new Map());
 
     useEffect(() => {
-        if (socket && roomId) {
+        if (socket) {
             socket.on('room-users', (data)=>{
                 setUsers(data)
             });
-            socket.on('file-all', async ({ filesArray }) => {
-                console.log('receivedFiles:', filesArray?.length);
-
-                const settingFiles = await Promise.all(
-                    filesArray.map(async (file) => {
-                        const { fileId, name, type, size, chunks, senderName } = file;
-
-                        // Ensure all chunks are Uint8Array
-                        const normalizedChunks = chunks.map(chunk => {
-                            if (chunk instanceof Uint8Array) return chunk;
-                            if (chunk && chunk.type === 'Buffer' && Array.isArray(chunk.data)) {
-                                return new Uint8Array(chunk.data);
-                            }
-                            console.warn('Unknown chunk format, skipping', chunk);
-                            return new Uint8Array(); // fallback
-                        });
-
-                        const totalSize = normalizedChunks.reduce((acc, curr) => acc + curr.byteLength, 0);
-                        const diff = Math.abs(totalSize - size);
-                        if (diff > 5) {
-                            console.warn(`⚠️ Size Mismatch: Expected ${size}, got ${totalSize} (diff: ${diff})`);
-                        }
-
-                        let uri = '';
-                        if (Platform.OS === 'web') {
-                            const blob = new Blob(normalizedChunks, { type: type || 'application/octet-stream' });
-                            uri = URL.createObjectURL(blob);
-                        } else {
-                            const combined = new Uint8Array(totalSize);
-                            let offset = 0;
-                            for (const chunk of normalizedChunks) {
-                                combined.set(chunk, offset);
-                                offset += chunk.byteLength;
-                            }
-                            const base64 = Buffer.from(combined).toString('base64');
-                            const filePath = FileSystem.documentDirectory + name;
-                            await FileSystem.writeAsStringAsync(filePath, base64, { encoding: FileSystem.EncodingType.Base64 });
-                            uri = filePath;
-                        }
-
-                        return {
-                            fileId,
-                            name,
-                            type,
-                            size: totalSize,
-                            uri,
-                            senderName: senderName || 'Unknown',
-                        };
-                    })
-                );
-
-                setReceivedFiles(settingFiles);
-            });
-
-
 			
-            /* socket.on('file-meta', ({ fileId, ...meta }) => {
+            socket.on('file-meta', ({ fileId, ...meta }) => {
                 if (!fileId || !meta?.name) return;
                 incomingFilesMeta.current.set(fileId, meta);
                 incomingChunksMap.current.set(fileId, []);
@@ -170,103 +115,7 @@ export default function LiveRoomScreen() {
 
                 incomingFilesMeta.current.delete(fileId);
                 incomingChunksMap.current.delete(fileId);
-            }); */
-            socket.on('file-meta', ({ fileId, ...meta }) => {
-                if (!fileId || !meta?.name) return;
-                incomingFilesMeta.current.set(fileId, meta);
-                incomingChunksMap.current.set(fileId, []);
             });
-
-            socket.on('file-chunk', ({ fileId, chunk }) => {
-                const chunks = incomingChunksMap.current.get(fileId);
-                if (!chunks) return;
-
-                if (typeof chunk === 'string') {
-                    // chunk is base64 string (native)
-                    chunks.push(chunk);
-                } else if (chunk instanceof ArrayBuffer || chunk instanceof Uint8Array) {
-                    // chunk is binary data (web)
-                    chunks.push(new Uint8Array(chunk));
-                } else {
-                    console.warn('Unknown chunk type received:', typeof chunk);
-                }
-            });
-
-
-            socket.on('file-end', async ({ fileId }) => {
-                const meta = incomingFilesMeta.current.get(fileId);
-                const chunks = incomingChunksMap.current.get(fileId);
-
-                if (!meta || !chunks) return;
-
-                let fileUri = '';
-
-                if (Platform.OS !== 'web') {
-                    // Native: chunks might be base64 strings or Uint8Arrays
-                    let base64Data = '';
-
-                    if (typeof chunks[0] === 'string') {
-                    // chunks are base64 strings, just join
-                    base64Data = chunks.join('');
-                    } else {
-                    // chunks are Uint8Array, convert each to base64 and join
-                    base64Data = chunks.map(chunk => Buffer.from(chunk).toString('base64')).join('');
-                    }
-
-                    const totalBytes = (base64Data.length * 3) / 4;
-                    if (totalBytes !== meta.size) {
-                    console.warn(`Mismatch: Expected ${meta.size}, received approx ${totalBytes}`);
-                    }
-
-                    const filePath = FileSystem.documentDirectory + meta.name;
-                    await FileSystem.writeAsStringAsync(filePath, base64Data, {
-                    encoding: FileSystem.EncodingType.Base64,
-                    });
-                    fileUri = filePath;
-
-                } else {
-                    // Web: chunks expected to be Uint8Array or ArrayBuffer
-                    // Normalize chunks to Uint8Array
-                    const typedChunks = chunks.map(chunk =>
-                    chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk)
-                    );
-
-                    const totalBytes = typedChunks.reduce((sum, c) => sum + c.byteLength, 0);
-                    if (totalBytes !== meta.size) {
-                    console.warn(`Mismatch: Expected ${meta.size}, received ${totalBytes}`);
-                    }
-
-                    // Merge all chunks into one Uint8Array
-                    const merged = new Uint8Array(totalBytes);
-                    let offset = 0;
-                    for (const chunk of typedChunks) {
-                    merged.set(chunk, offset);
-                    offset += chunk.byteLength;
-                    }
-
-                    const blob = new Blob([merged], { type: meta.type || 'application/octet-stream' });
-                    fileUri = URL.createObjectURL(blob);
-                }
-
-                setReceivedFiles(prev => {
-                    if (prev.some(f => f.fileId === fileId)) return prev;
-                    return [
-                    ...prev,
-                    {
-                        fileId,
-                        name: meta.name,
-                        type: meta.type,
-                        size: meta.size,
-                        uri: fileUri,
-                        senderName: meta.senderName || 'Unknown',
-                    },
-                    ];
-                });
-
-                incomingFilesMeta.current.delete(fileId);
-                incomingChunksMap.current.delete(fileId);
-                });
-
 
             socket.on('leave-room', () => {
                 AsyncStorage.removeItem('liveShareRoom').then(()=>{
@@ -282,9 +131,11 @@ export default function LiveRoomScreen() {
                 socket.off('file-chunk');
                 socket.off('file-end');
                 socket.off('leave-room');
-                socket.off('file-all');
+                // socket.off('file-all');
             };
-        }
+        }else{
+			handleGoBack();
+		}
     }, [socket,roomId,id]);
     const handleGoBack = () => {
         try {
@@ -331,81 +182,8 @@ export default function LiveRoomScreen() {
             ]
         );
     };
+
     const handleShareFiles = async () => {
-        try {
-            if (!socket) {
-                toast('error', 'Failed', 'Socket not connected');
-                return;
-            }
-            setIsUploading(true);
-
-            const result = await DocumentPicker.getDocumentAsync({
-                multiple: true,
-                copyToCacheDirectory: true,
-                base64: true, // get base64 directly if possible
-            });
-
-            if (!result.canceled) {
-                for (const asset of result.assets) {
-                    const file = asset;
-                    const fileId = `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
-                    setUploadingFiles(prev => [
-                    ...prev,
-                    { name: file.name, size: file.size, progress: 0 },
-                    ]);
-
-                    // Send file meta
-                    socket.emit('file-meta', {
-                    roomId,
-                    fileId,
-                    senderName: user?.name || 'Unknown',
-                    name: file.name,
-                    size: file.size,
-                    type: file.mimeType || 'application/octet-stream',
-                    });
-
-                    // If DocumentPicker provides base64 directly, use it; else read manually
-                    let base64File = file.base64;
-                    if (!base64File) {
-                        base64File = await FileSystem.readAsStringAsync(file.uri, {
-                            encoding: FileSystem.EncodingType.Base64,
-                        });
-                    }
-
-                    let offset = 0;
-                    while (offset < base64File.length) {
-                    const chunkBase64 = base64File.slice(offset, offset + CHUNK_SIZE_BASE64);
-
-                    socket.emit('file-chunk', {
-                        roomId,
-                        fileId,
-                        chunk: chunkBase64, // send as base64 string
-                    });
-
-                    offset += CHUNK_SIZE_BASE64;
-
-                    // Update progress
-                    const percent = Math.min((offset / base64File.length) * 100, 100);
-                        setUploadingFiles(prev =>
-                            prev.map(f => (f.name === file.name ? { ...f, progress: percent } : f))
-                        );
-                    }
-
-                    socket.emit('file-end', { roomId, fileId });
-
-                    setUploadingFiles(prev => prev.filter(f => f.name !== file.name));
-                }
-            }
-        } catch (err) {
-            console.error('File upload error:', err);
-            toast('error', 'Failed', `Failed to share files: ${err.message}`);
-        } finally {
-            setIsUploading(false);
-        }
-    };
-    console.log("receivedFiles:", receivedFiles.length, receivedFiles);
-    /* const handleShareFiles = async () => {
         try {
             if(!socket){
                 toast('error', 'Failed', 'Socket not connected');
@@ -482,39 +260,10 @@ export default function LiveRoomScreen() {
         } finally {
             setIsUploading(false);
         }
-    }; */
+    };
     const handleDownloadFile = async (file) => {
         console.log("file To download:", file);
-		/* try {
-			const { status } = await MediaLibrary.requestPermissionsAsync();
-			if (status !== 'granted') {
-				toast('warning', 'Permission Needed', 'Media library permission is required.');
-				return;
-			}
-
-			const sourceUri = file.uri;
-			const originalFilename = file.name || sourceUri.split('/').pop();
-			const destUri = FileSystem.documentDirectory + Date.now() + '_' + originalFilename;
-			console.log("Destination URI:", destUri,sourceUri,originalFilename);
-			if (sourceUri !== destUri) {
-				await FileSystem.copyAsync({ from: sourceUri, to: destUri });
-			}
-			
-			await FileSystem.copyAsync({ from: sourceUri, to: destUri });
-			const info = await FileSystem.getInfoAsync(destUri);
-			console.log('Copied file info:', info);
-			if (!info.exists) throw new Error('File copy failed');
-
-			// Now create the asset (moves file to shared storage)
-			const asset = await MediaLibrary.createAssetAsync(destUri);
-			await MediaLibrary.createAlbumAsync('BeamDrop Downloads', asset, false);
-
-			toast('success', 'File Saved', 'Saved to media library!');
-		} catch (error) {
-			console.error('Saving failed', error);
-			toast('error', 'Save Failed', error.message || 'Could not save the file.');
-		} */
-		/* try {
+		try {
 			if (await Sharing.isAvailableAsync()) {
 				await Sharing.shareAsync(file.uri);
 			} else {
@@ -523,34 +272,17 @@ export default function LiveRoomScreen() {
 		} catch (error) {
 			console.error('Saving failed', error);
 			toast('error','Save Failed', error.message || 'Could not save the file.');
-		} */
-        try {
-            if (Platform.OS !== 'web' && (await Sharing.isAvailableAsync())) {
-                await Sharing.shareAsync(file.uri);
-            } else if (Platform.OS === 'web') {
-                // On web, trigger download via anchor element
-                const link = document.createElement('a');
-                link.href = file.uri;
-                link.download = file.name;
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-            } else {
-                toast('success', 'Download Complete', `File saved to: ${file.uri}`);
-            }
-        } catch (error) {
-            console.error('Saving failed', error);
-            toast('error', 'Save Failed', error.message || 'Could not save the file.');
-        }
+		}
     };
+
 
 
     const handleCopyRoomCode = () => {
         // In a real app, this would copy to clipboard
-        Clipboard.setString(roomId);
+        // Clipboard.setString(roomId);
         toast('success', 'Room Code Copied', `Room code ${roomId} copied to clipboard`);
     };
-	console.log("Receving Items: ",receivedFiles.length)
+	console.log("Receiving Items: ",receivedFiles.length)
     const RenderFileItem = memo(({ item, index }) => (
         <Animated.View
             entering={FadeInUp.delay(600 + index * 100)}
