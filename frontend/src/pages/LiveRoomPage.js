@@ -70,35 +70,49 @@ export const LiveRoomPage =() => {
             });
 
             socket.on('file-chunk', ({ fileId, chunk }) => {
+                let data = chunk;
+
+                // Convert if chunk is base64 string (React Native likely sends base64)
+                if (typeof chunk === 'string') {
+                    // Decode base64 string to Uint8Array
+                    const binaryString = atob(chunk);
+                    const len = binaryString.length;
+                    const bytes = new Uint8Array(len);
+                    for (let i = 0; i < len; i++) {
+                    bytes[i] = binaryString.charCodeAt(i);
+                    }
+                    data = bytes;
+                } else if (chunk && !(chunk instanceof Uint8Array)) {
+                    // Convert Buffer-like object to Uint8Array
+                    if (chunk.type === 'Buffer' && Array.isArray(chunk.data)) {
+                    data = new Uint8Array(chunk.data);
+                    }
+                }
+
                 const chunks = incomingChunksMap.current.get(fileId);
                 if (chunks) {
-                    chunks.push(new Uint8Array(chunk));
+                    chunks.push(data);
                 }
             });
+
 
             socket.on('file-end', (data) => {
                 const { fileId } = data;
                 const meta = incomingFilesMeta.current.get(fileId);
                 const chunks = incomingChunksMap.current.get(fileId);
 
-                if (!meta || !chunks) return;
+                if (!meta || !chunks || chunks.length === 0) return;
 
-                const totalBytes = chunks.reduce((sum, c) => sum + c.byteLength, 0);
-                console.log(`Received file: ${meta.name} (${totalBytes} bytes)`);
-                if (totalBytes !== meta.size) {
-                    console.warn(`Mismatch: Expected ${meta.size}, received ${totalBytes}`);
-                }
-
-                const blob = new Blob(chunks); // assuming chunks are Uint8Array
+                const blob = new Blob(chunks, { type: meta.type || 'application/octet-stream' });
                 const url = URL.createObjectURL(blob);
 
                 setReceivedFiles(prev => [
                     ...prev,
                     {
-						fileId:fileId,
+                        fileId,
                         name: meta.name,
                         type: meta.type,
-                        size: blob.size, // use blob.size, but compare to meta.size
+                        size: blob.size,
                         url,
                     }
                 ]);
@@ -106,9 +120,46 @@ export const LiveRoomPage =() => {
                 incomingFilesMeta.current.delete(fileId);
                 incomingChunksMap.current.delete(fileId);
             });
-            socket.on('file-all',({files})=>{
-                console.log("All files received:",files);
-            })
+            socket.on('file-all', ({ filesArray }) => {
+                const processed = filesArray.map(file => {
+                    const { fileId, name, type, chunks } = file;
+
+                    // Decode chunks if they are base64 strings and merge into Uint8Array[]
+                    let blobUrl = '';
+                    if (chunks && chunks.length > 0) {
+                    // Check if chunks are base64 strings or Uint8Arrays
+                    let binaryChunks = [];
+                    if (typeof chunks[0] === 'string') {
+                        // Decode each base64 chunk to Uint8Array
+                        binaryChunks = chunks.map(base64Chunk => {
+                        const binaryString = atob(base64Chunk);
+                        const len = binaryString.length;
+                        const bytes = new Uint8Array(len);
+                        for (let i = 0; i < len; i++) {
+                            bytes[i] = binaryString.charCodeAt(i);
+                        }
+                        return bytes;
+                        });
+                    } else {
+                        binaryChunks = chunks;
+                    }
+
+                    const blob = new Blob(binaryChunks, { type: type || 'application/octet-stream' });
+                        blobUrl = URL.createObjectURL(blob);
+                    }
+
+                    return {
+                        fileId,
+                        name,
+                        type,
+                        size: file.size || 0,
+                        url: blobUrl,
+                        senderName: file.senderName || 'Unknown',
+                    };
+                });
+
+                setReceivedFiles(processed);
+            });
 
             socket.on('leave-room', ({ roomId }) => {
                 if(roomId !== room.roomId){
@@ -297,8 +348,8 @@ export const LiveRoomPage =() => {
 		setNewMessage('');
 	};
 
-	const copyRoomCode = () => {
-		navigator.clipboard.writeText(room.roomId);
+	const copyRoomCode = async() => {
+		await navigator.clipboard.writeText(room.roomId);
 		setCopied(true);
 		setTimeout(() => setCopied(false), 2000);
 	};
@@ -324,7 +375,7 @@ export const LiveRoomPage =() => {
 	const removeFile = (fileId) => {
 		setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
 	};
-
+    console.log("LiveRoomPage rendered with room:", receivedFiles);
 	if (!room || !user) {
 		return (
             <div className="flex items-center justify-center min-h-screen">

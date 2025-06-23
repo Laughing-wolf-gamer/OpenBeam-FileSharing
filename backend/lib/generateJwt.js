@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken'
 import crypto from 'crypto'
 const generateToken = (user) =>{    
-    const SECRET_KEY = process.env.SECRETID || crypto.randomBytes(64).toString('hex');
+    const SECRET_KEY = process.env.JWT_SECRET || crypto.randomBytes(64).toString('hex');
     const token = jwt.sign({
         id:user._id,
         role:user.role,
@@ -12,8 +12,4 @@ const generateToken = (user) =>{
     })
     return token;
 }
-
-
-
-
 export {generateToken}

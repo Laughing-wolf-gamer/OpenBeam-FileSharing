@@ -21,6 +21,7 @@ import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import './lib/cleanupExpiredFiles.js';
+import { loginLimiter } from './lib/other.utils.js';
 
 dotenv.config();
 

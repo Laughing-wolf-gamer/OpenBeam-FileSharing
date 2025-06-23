@@ -44,10 +44,10 @@ export default function SignupScreen() {
     };
     useEffect(()=>{
         if(error){
-            toast('Error','failed',error)
+            toast('error','failed',error)
         }
         if(message){
-            toast('Success','success',message)
+            toast('success','success',message)
         }
     },[error,message])
     useEffect(()=>{
@@ -85,7 +85,7 @@ export default function SignupScreen() {
                         <TextInput
                             style={styles.textInput}
                             placeholder="Enter your full name"
-                            value={name}
+                            value={displayName}
                             onChangeText={setDisplayName}
                             autoCapitalize="words"
                         />

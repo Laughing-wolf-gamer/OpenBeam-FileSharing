@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs"
 
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
-	console.log("User Details: ",req.body);
+	// console.log("User Details: ",req.body);
 	let user = await User.findOne({email})
 	if(user){
 		return res.status(400).json({

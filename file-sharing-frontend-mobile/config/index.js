@@ -135,8 +135,8 @@ export const generateId = () => {
 };
 export const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunk size
 export const MAX_RETRIES = 3;
-export const BASE_URL = 'http://192.168.1.3:5000/api'
-export const SOCKET_URL = 'http://192.168.1.3:5000'
+export const BASE_URL = 'http://192.168.0.115:5000/api'
+export const SOCKET_URL = 'http://192.168.0.115:5000'
 export const inProduction = false;
 // themes.js
 export const lightTheme = {

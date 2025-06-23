@@ -1,6 +1,8 @@
 // auth.config.js
 import passport from 'passport';
 import GitHubStrategy from 'passport-github2';
+import dotenv from 'dotenv';
+dotenv.config();
 // import GoogleStrategy from 'passport-google-oauth20';
 
 passport.use(new GitHubStrategy({
