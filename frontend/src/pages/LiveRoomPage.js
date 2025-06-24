@@ -27,19 +27,19 @@ import {
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
-import { formatBytes } from '../utils/fileUtils';
+import { formatBytes, generatePdfThumbnail, generateVideoThumbnail } from '../utils/fileUtils';
 import { useSocket } from '../contexts/SocketContext';
 import { useToast } from '../contexts/ToastingContext';
 import { generateRandomRoomId } from '../config';
 
 const maxFileUploadSize = 10 * 1024 * 1024 * 1024;
-const chunkSize = 64 * 1024;  
+const chunkSize = 64 * 1024;
 export const LiveRoomPage = () => {
     const { roomId } = useParams();
     const { socket } = useSocket();
     const location = useLocation();
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const {isLoading, user } = useAuth();
     const { createCheckToast } = useToast();
 
     const room = location.state?.room;
@@ -50,6 +50,8 @@ export const LiveRoomPage = () => {
     const incomingChunksMap = useRef(new Map());
     const incomingFilesMeta = useRef(new Map());
     const pausedFileIds = useRef(new Set());
+    const canceledFileIds = useRef(new Set());
+    const fileUploadRefs = useRef(new Map()); // key = fileId, value = { resume: () => void }
 
     const [chatMessages, setChatMessages] = useState([]);
     const [newMessage, setNewMessage] = useState('');
@@ -189,6 +191,12 @@ export const LiveRoomPage = () => {
         };
     }, [socket, room]);
 
+    useEffect(()=>{
+        if(!user && !isLoading){
+            navigate('/login');
+        }
+    },[user]);
+
     /* const uploadFile = (file) => {
         return new Promise((resolve, reject) => {
             if (!socket?.connected || !room?.roomId) return reject('No socket connection');
@@ -245,7 +253,7 @@ export const LiveRoomPage = () => {
         });
     }; */
     
-    const uploadFile = (file) => {
+    /* const uploadFile = (file) => {
         return new Promise((resolve, reject) => {
             if (!socket?.connected || !room?.roomId) return reject('No socket connection');
 
@@ -268,9 +276,17 @@ export const LiveRoomPage = () => {
 
                     // Emit chunk and wait for server ack before continuing
                     socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk }, (res) => {
+                        const{status} = res;
+                        // createCheckToast('info', `Sending chunk ${offset + 1}/${file.size} Status: ${status} `);
                         if (res?.error) {
                             console.error('Chunk error:', res.error);
+                            createCheckToast('error', 'Failed to send chunk');
                             return reject(res.error);
+                        }
+                        if(status !== 'next'){
+                            console.error('Invalid status from server:', status);
+                            createCheckToast('error', 'Failed to send chunk');
+                            return reject('Invalid status from server');
                         }
 
                         offset += chunkSize;
@@ -309,20 +325,136 @@ export const LiveRoomPage = () => {
 
             sendNextChunk();
         });
+    }; */
+    
+    const generateThumbnail = async (file) => {
+        if (!file || !file.type) return null;
+
+        if (file.type.startsWith('image/')) {
+            // Return a preview URL
+            return URL.createObjectURL(file);
+        }
+
+        if (file.type === 'application/pdf') {
+            try {
+                return await generatePdfThumbnail(file);
+            } catch (err) {
+                console.warn('Failed to generate PDF thumbnail', err);
+                return null;
+            }
+        }
+
+        if (file.type.startsWith('video/')) {
+            return await generateVideoThumbnail(file);
+        }
+
+        return null; // fallback
+    };
+    const uploadFile = async (file) => {
+        if (!socket?.connected || !room?.roomId) throw new Error('No socket connection');
+
+        const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
+        let offset = 0;
+
+        const thumbnail = await generateThumbnail(file); // now works inside async function
+        console.log('Generated thumbnail:', thumbnail,fileId);
+        return new Promise((resolve, reject) => {
+            const sendNextChunk = () => {
+                if (pausedFileIds.current.has(fileId)) return;
+                if (canceledFileIds.current.has(fileId)) {
+                    cleanup();
+                    return reject('Upload canceled');
+                }
+
+                const slice = file.slice(offset, offset + chunkSize);
+                const reader = new FileReader();
+
+                reader.onload = () => {
+                    const chunk = reader.result;
+
+                    socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk }, (res) => {
+                        const { status, error } = res || {};
+
+                        if (error || status !== 'next') {
+                            cleanup();
+                            return reject(error || 'Unexpected status');
+                        }
+
+                        offset += chunkSize;
+                        const percent = Math.min((offset / file.size) * 100, 100);
+
+                        setUploadingFiles(prev =>
+                            prev.map(f => f.id === fileId ? { ...f, progress: percent } : f)
+                        );
+
+                        if (offset < file.size) {
+                            setTimeout(sendNextChunk, 5);
+                        } else {
+                            socket.emit('file-end', { roomId: room.roomId, platform: 'web', fileId });
+                            setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
+                            cleanup();
+                            resolve();
+                        }
+                    });
+                };
+
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(slice);
+            };
+
+            const cleanup = () => {
+                pausedFileIds.current.delete(fileId);
+                canceledFileIds.current.delete(fileId);
+                fileUploadRefs.current.delete(fileId);
+                if (thumbnail && typeof thumbnail === 'string' && thumbnail.startsWith('blob:')) {
+                    URL.revokeObjectURL(thumbnail);
+                }
+            };
+
+            // Register resume function
+            fileUploadRefs.current.set(fileId, { resume: sendNextChunk });
+
+            setUploadingFiles(prev => [...prev, {
+                id: fileId,
+                name: file.name,
+                size: file.size,
+                thumbnail,
+                progress: 0,
+                status: 'uploading'
+            }]);
+
+            // Emit metadata, then start uploading
+            socket.emit('file-meta', {
+                roomId: room.roomId,
+                fileId,
+                senderName:user.name,
+                uploadedBy: user?._id,
+                uploadedAt: new Date().toISOString(),
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                thumbnail,
+                platform: 'web',
+            });
+
+            sendNextChunk();
+        });
     };
 
-    const onDrop = useCallback((acceptedFiles) => {
 
-        (async () => {
-            for (const file of acceptedFiles) {
-                try {
-                    await uploadFile(file);
-                } catch (err) {
-                    console.warn('Error uploading', file.name);
-                }
+    const onDrop = useCallback((acceptedFiles) => {
+        const uploadPromises = acceptedFiles.map(async (file) => {
+            try {
+                await uploadFile(file);
+            } catch (err) {
+                console.warn('Error uploading', file.name, err);
+                createCheckToast('warning', `Failed to upload ${file.name}`);
             }
-        })();
+        });
+
+        Promise.all(uploadPromises); // don't await it unless needed
     }, [socket, room, user]);
+
 
     const { getRootProps, getInputProps, fileRejections, isDragActive } = useDropzone({
         onDrop,
@@ -331,9 +463,9 @@ export const LiveRoomPage = () => {
 
     useEffect(() => {
         if (fileRejections.length > 0) {
-        fileRejections.forEach(({ file }) => {
-            createCheckToast('error', `Upload Error: ${file.name}`);
-        });
+            fileRejections.forEach(({ file }) => {
+                createCheckToast('error', `Upload Error: ${file.name}`);
+            });
         }
     }, [fileRejections]);
 
@@ -349,12 +481,12 @@ export const LiveRoomPage = () => {
     const handleSendMessage = () => {
         if (!newMessage.trim()) return;
         const message = {
-        id: `msg_${Date.now()}`,
-        userId: user?.id,
-        userName: user?.name || user?.email,
-        message: newMessage,
-        timestamp: new Date().toISOString(),
-        type: 'message',
+            id: `msg_${Date.now()}`,
+            userId: user?.id,
+            userName: user?.name || user?.email,
+            message: newMessage,
+            timestamp: new Date().toISOString(),
+            type: 'message',
         };
         setChatMessages(prev => [...prev, message]);
         setNewMessage('');
@@ -369,21 +501,31 @@ export const LiveRoomPage = () => {
 
     const leaveRoom = () => {
         if (!socket || !socket.connected) return;
+        
         socket.emit('leave-room', { roomId });
     };
 
-    const pauseFile = (fileId) => {
+    const pauseUpload = (fileId) => {
         pausedFileIds.current.add(fileId);
-        setUploadingFiles(prev => prev.map(f => f.id === fileId ? { ...f, status: 'paused' } : f));
+        setUploadingFiles(prev =>
+            prev.map(f => f.id === fileId ? { ...f, status: 'paused' } : f)
+        );
     };
 
-    const resumeFile = (fileId) => {
+    const resumeUpload = (fileId) => {
         pausedFileIds.current.delete(fileId);
-        setUploadingFiles(prev => prev.map(f => f.id === fileId ? { ...f, status: 'uploading' } : f));
+        setUploadingFiles(prev =>
+            prev.map(f => f.id === fileId ? { ...f, status: 'uploading' } : f)
+        );
+
+        const ref = fileUploadRefs.current.get(fileId);
+        if (ref?.resume) {
+            ref.resume(); // continues from previous offset
+        }
     };
 
-    const removeFile = (fileId) => {
-        pausedFileIds.current.delete(fileId);
+    const cancelUpload = (fileId) => {
+        canceledFileIds.current.add(fileId);
         setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
     };
 
@@ -448,7 +590,7 @@ export const LiveRoomPage = () => {
                                     onClick={leaveRoom}
                                     leftIcon={<LogOut className="h-4 w-4" />}
                                 >
-                                Leave Room
+                                    Leave Room
                                 </Button>
                             </div>
                         </div>
@@ -552,7 +694,7 @@ export const LiveRoomPage = () => {
                                                                                 <Button
                                                                                     variant="ghost"
                                                                                     size="sm"
-                                                                                    onClick={() => pauseFile(file.id)}
+                                                                                    onClick={() => pauseUpload(file.id)}
                                                                                 >
                                                                                     <Pause className="h-4 w-4" />
                                                                                 </Button>
@@ -560,7 +702,7 @@ export const LiveRoomPage = () => {
                                                                                 <Button
                                                                                     variant="ghost"
                                                                                     size="sm"
-                                                                                    onClick={() => resumeFile(file.id)}
+                                                                                    onClick={() => resumeUpload(file.id)}
                                                                                 >
                                                                                     <Play className="h-4 w-4" />
                                                                                 </Button>
@@ -568,7 +710,7 @@ export const LiveRoomPage = () => {
                                                                             <Button
                                                                                 variant="ghost"
                                                                                 size="sm"
-                                                                                // onClick={() => removeFile(file.id)}
+                                                                                onClick={() => cancelUpload(file.id)}
                                                                             >
                                                                                 <X className="h-4 w-4" />
                                                                             </Button>
@@ -722,28 +864,28 @@ export const LiveRoomPage = () => {
                         <div className="w-80 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700">
                             <div className="p-6">
                                 <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
-                                Room Users ({users.length})
+                                    Room Users ({users.length})
                                 </h3>
                                 <div className="space-y-3">
                                 {/* {users.map((roomUser) => (
                                     <div key={roomUser.id} className="flex items-center space-x-3">
-                                    <div className="relative">
-                                        <div className="h-8 w-8 rounded-full bg-gradient-to-r from-primary-500 to-secondary-500 flex items-center justify-center text-white text-sm font-medium">
-                                        {roomUser?.name?.charAt(0).toUpperCase()}
+                                        <div className="relative">
+                                            <div className="h-8 w-8 rounded-full bg-gradient-to-r from-primary-500 to-secondary-500 flex items-center justify-center text-white text-sm font-medium">
+                                            {roomUser?.name?.charAt(0).toUpperCase()}
+                                            </div>
+                                            <div className={`absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white dark:border-gray-800 ${
+                                                roomUser.isOnline ? 'bg-success-500' : 'bg-gray-400'
+                                            }`} />
                                         </div>
-                                        <div className={`absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white dark:border-gray-800 ${
-                                            roomUser.isOnline ? 'bg-success-500' : 'bg-gray-400'
-                                        }`} />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                        {roomUser.name}
-                                        {roomUser.id === user.id && ' (You)'}
-                                        </p>
-                                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                                        Joined {new Date(roomUser.joinedAt).toLocaleTimeString()}
-                                        </p>
-                                    </div>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                                                {roomUser.name}
+                                                {roomUser.id === user.id && ' (You)'}
+                                            </p>
+                                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                                                Joined {new Date(roomUser.joinedAt).toLocaleTimeString()}
+                                            </p>
+                                        </div>
                                     </div>
                                 ))} */}
                                 </div>

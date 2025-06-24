@@ -1,4 +1,5 @@
 import CryptoJS from 'crypto-js';
+import * as pdfjsLib from 'pdfjs-dist';
 import JSZip, { file } from 'jszip';
 import { Zip, ZipPassThrough } from 'fflate';
 import { ZipWriter, BlobWriter, BlobReader } from '@zip.js/zip.js';
@@ -22,6 +23,56 @@ export const readFileAsDataURL = (file) => {
 		reader.readAsDataURL(file);
 	});
 };
+export const generateThumbnail = async (file) => {
+    console.log("Generating thumbnail for: ", file.name)
+    if (file.type.startsWith('image/')) {
+        return URL.createObjectURL(file);
+    }
+
+    if (file.type === 'application/pdf') {
+        return await generatePdfThumbnail(file);
+    }
+
+    if (file.type.startsWith('video/')) {
+        return await generateVideoThumbnail(file);
+    }
+
+    // fallback for audio/docs/etc.
+    return undefined;
+};
+export const generatePdfThumbnail = async (file) => {
+    const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
+    const page = await pdf.getPage(1);
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    const viewport = page.getViewport({ scale: 1.5 });
+
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+
+    await page.render({ canvasContext: context, viewport }).promise;
+    return canvas.toDataURL(); // base64 thumbnail
+};
+export const generateVideoThumbnail = (file) => {
+    return new Promise((resolve, reject) => {
+        const video = document.createElement('video');
+        video.src = URL.createObjectURL(file);
+        video.crossOrigin = 'anonymous';
+        video.muted = true;
+        video.currentTime = 1; // 1s into the video
+
+        video.onloadeddata = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            resolve(canvas.toDataURL());
+        };
+
+        video.onerror = reject;
+    });
+};
+
 
 export const getFileTypeIcon = (type) => {
 	const fileType = type.split('/')[0];

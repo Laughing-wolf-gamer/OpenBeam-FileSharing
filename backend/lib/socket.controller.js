@@ -64,7 +64,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		});
 
 		// File transfer events — purely relay, no storage
-		socket.on('file-meta', ({ roomId, fileId, ...meta }) => {
+		/* socket.on('file-meta', ({ roomId, fileId, ...meta }) => {
 			io.to(roomId).emit('file-meta', { fileId, ...meta });
             console.log('File Chunk received:', { roomId, fileId,...meta });
 		});
@@ -77,7 +77,25 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		socket.on('file-end', ({ roomId,platform, fileId }) => {
 			io.to(roomId).emit('file-end', { fileId });
             console.log('File meta received:', { roomId,platform, fileId});
-		});
+		}); */
+        socket.on('file-meta', ({ roomId, fileId, ...meta }) => {
+            // Notify other users (not the uploader) in the room
+            io.to(roomId).emit('file-meta', { fileId, ...meta });
+            console.log('📁 Meta received:', { roomId, fileId, ...meta });
+        });
+
+        socket.on('file-chunk', ({ roomId, fileId, chunk }, ack) => {
+            // Send chunk to all others (not the sender)
+            io.to(roomId).emit('file-chunk', { fileId, chunk });
+
+            // ✅ Backpressure: tell sender to send next chunk
+            ack?.({ status: 'next' });
+        });
+
+        socket.on('file-end', ({ roomId, platform, fileId }) => {
+            io.to(roomId).emit('file-end', { fileId, platform });
+            console.log('✅ File transfer complete:', { roomId, fileId, platform });
+        });
 
 		socket.on('room-list', () => {
 			io.emit('room-list', db.getRoomList());
