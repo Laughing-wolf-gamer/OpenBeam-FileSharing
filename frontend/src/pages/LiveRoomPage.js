@@ -182,12 +182,12 @@ export const LiveRoomPage = () => {
         });
 
         return () => {
-        socket.off('room-users');
-        socket.off('chat-message');
-        socket.off('file-meta');
-        socket.off('file-chunk');
-        socket.off('file-end');
-        socket.off('leave-room');
+            socket.off('room-users');
+            socket.off('chat-message');
+            socket.off('file-meta');
+            socket.off('file-chunk');
+            socket.off('file-end');
+            socket.off('leave-room');
         };
     }, [socket, room]);
 
