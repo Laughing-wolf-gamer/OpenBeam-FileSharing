@@ -1,10 +1,10 @@
 import { Server } from 'socket.io';
 import dotenv from 'dotenv';
-import { InMemoryDB } from './InMemoryDB.js';
-const db = new InMemoryDB();
+import { InMemoryDB } from './inMemoryDB.js';
 dotenv.config();
 
 
+const db = new InMemoryDB();
 
 export const initSocketServer = (httpServer, allowedOrigins) => {
 	const io = new Server(httpServer, {
