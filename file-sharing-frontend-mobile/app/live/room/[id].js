@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, memo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Dimensions, Platform, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Users, Download, File, Copy, Share2, Wifi, WifiOff, Plus, Eye, Clock } from 'lucide-react-native';
+import { ArrowLeft, Users, Download, File, Copy, Share2, Wifi, WifiOff, Plus, Eye, Clock,Pause, Play, XCircle } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
@@ -159,6 +159,7 @@ export default function LiveRoomScreen() {
                     const filePath = FileSystem.documentDirectory + meta.name;
                     try {
                         await writeLargeFileInChunks(filePath, chunks);
+                        // fileUri = await writeBase64File(filePath, chunks);
                         fileUri = filePath;
                     } catch (err) {
                         console.error('❌ Failed to save file:', err);
@@ -384,6 +385,27 @@ export default function LiveRoomScreen() {
             }
         });
     };
+    async function writeBase64File(filePath, base64Chunks) {
+        try {
+            const fileInfo = await FileSystem.getInfoAsync(filePath);
+            if (fileInfo.exists) {
+            await FileSystem.deleteAsync(filePath, { idempotent: true });
+            }
+
+            for (const chunk of base64Chunks) {
+                await FileSystem.writeAsStringAsync(filePath, chunk, {
+                    encoding: FileSystem.EncodingType.Base64,
+                    append: true,
+                });
+            }
+
+            return filePath;
+        } catch (error) {
+            console.error('❌ Error writing base64 file:', error);
+            throw error;
+        }
+    }
+
     const uploadChunksContinuously = async (fileId) => {
         const fileEntry = uploadingFiles.find(f => f.id === fileId);
         if (!fileEntry || fileEntry.status === 'cancelled') return;
@@ -441,11 +463,16 @@ export default function LiveRoomScreen() {
     const handleDownloadFile = async (file) => {
         console.log("file To download:", file);
 		try {
-			if (await Sharing.isAvailableAsync()) {
-				await Sharing.shareAsync(file.uri);
-			} else {
-				toast('success', 'Download Complete', `File saved to: ${file.uri}`);
-			}
+			const info = await FileSystem.getInfoAsync(file.uri);
+            if (!info.exists) {
+                throw new Error('File not found');
+            }
+
+            if (await Sharing.isAvailableAsync()) {
+                await Sharing.shareAsync(file.uri);
+            } else {
+                toast('success', 'Download Complete', `File saved to: ${file.uri}`);
+            }
 		} catch (error) {
 			console.error('Saving failed', error);
 			toast('error','Save Failed', error.message || 'Could not save the file.');
@@ -498,13 +525,13 @@ export default function LiveRoomScreen() {
                 </View>
             </View>
             <View style={styles.fileActions}>
-                <TouchableOpacity
+                <TouchableOpacity 
                     style={styles.fileActionButton}
-                    onPress={() => handleDownloadFile(item)}
-                >
-                    <Download color="#10B981" size={16} />
+                    onPress={() => handleDownloadFile(item)}>
+                    <Download size={16} color="#8B5CF6" />
                 </TouchableOpacity>
             </View>
+            
         </Animated.View>
     ));
     const RenderFileUploadItem = memo(({ item, index }) => (
@@ -527,6 +554,30 @@ export default function LiveRoomScreen() {
                     <View style={styles.progressBarContainer}>
                     <View style={[styles.progressBar, { width: `${item.progress}%` }]} />
                 </View>
+            </View>
+            <View style={styles.fileActions}>
+                {item?.status === 'uploading' && (
+                    <TouchableOpacity
+                        style={styles.fileActionButton}
+                        onPress={() => pauseUpload(item.id)}
+                    >
+                        <Pause color="#F59E0B" size={16} />
+                    </TouchableOpacity>
+                )}
+                {item?.status === 'paused' && (
+                    <TouchableOpacity
+                        style={styles.fileActionButton}
+                        onPress={() => resumeUpload(item.id)}
+                    >
+                        <Play color="#10B981" size={16} />
+                    </TouchableOpacity>
+                )}
+                <TouchableOpacity
+                    style={styles.fileActionButton}
+                    onPress={() => cancelUpload(item.id)}
+                >
+                    <XCircle color="#EF4444" size={16} />
+                </TouchableOpacity>
             </View>
         </Animated.View>
     ));

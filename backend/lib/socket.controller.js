@@ -85,11 +85,14 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
         });
 
         socket.on('file-chunk', ({ roomId, fileId, chunk }, ack) => {
-            // Send chunk to all others (not the sender)
+            // console.log('Chunk received:', { roomId, fileId, chunk });
+            // Forward the chunk to others in the room
             io.to(roomId).emit('file-chunk', { fileId, chunk });
 
-            // ✅ Backpressure: tell sender to send next chunk
-            ack?.({ status: 'next' });
+            // Send ack back to sender
+            if (typeof ack === 'function') {
+                ack({ status: 'next' });
+            }
         });
 
         socket.on('file-end', ({ roomId, platform, fileId }) => {

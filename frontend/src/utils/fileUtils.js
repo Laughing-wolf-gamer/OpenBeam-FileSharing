@@ -53,25 +53,62 @@ export const generatePdfThumbnail = async (file) => {
     await page.render({ canvasContext: context, viewport }).promise;
     return canvas.toDataURL(); // base64 thumbnail
 };
-export const generateVideoThumbnail = (file) => {
+export const generateVideoThumbnail = async (file) => {
     return new Promise((resolve, reject) => {
         const video = document.createElement('video');
-        video.src = URL.createObjectURL(file);
-        video.crossOrigin = 'anonymous';
+
+        // Optimization: load metadata only
+        video.preload = 'metadata';
         video.muted = true;
-        video.currentTime = 1; // 1s into the video
+        video.crossOrigin = 'anonymous';
+        video.playsInline = true;
 
-        video.onloadeddata = () => {
+        // Load the video file
+        const objectUrl = URL.createObjectURL(file);
+        video.src = objectUrl;
+
+        // Wait for metadata (safer than loadeddata)
+        video.addEventListener('loadedmetadata', () => {
+        // Seek to 0 seconds or middle if file is very long
+        video.currentTime = Math.min(1, video.duration / 2);
+        }, { once: true });
+
+        // Now render thumbnail when frame is ready
+        video.addEventListener('seeked', () => {
+        // Give UI time to breathe
+        requestAnimationFrame(() => {
+            try {
             const canvas = document.createElement('canvas');
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            canvas.getContext('2d').drawImage(video, 0, 0);
-            resolve(canvas.toDataURL());
-        };
+            canvas.width = 160;
+            canvas.height = 90;
+            const ctx = canvas.getContext('2d');
 
-        video.onerror = reject;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob(blob => {
+                if (!blob) {
+                reject(new Error('Thumbnail generation failed'));
+                return;
+                }
+                const thumbnailUrl = URL.createObjectURL(blob);
+                resolve(thumbnailUrl);
+            }, 'image/jpeg', 0.7);
+
+            // Clean up video object
+            URL.revokeObjectURL(objectUrl);
+            } catch (err) {
+            reject(err);
+            }
+        });
+        }, { once: true });
+
+        video.addEventListener('error', () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Video failed to load'));
+        });
     });
 };
+
 
 
 export const getFileTypeIcon = (type) => {

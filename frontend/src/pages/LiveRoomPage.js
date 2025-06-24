@@ -328,36 +328,39 @@ export const LiveRoomPage = () => {
     }; */
     
     const generateThumbnail = async (file) => {
-        if (!file || !file.type) return null;
-
-        if (file.type.startsWith('image/')) {
-            // Return a preview URL
-            return URL.createObjectURL(file);
+        if (!file || typeof file !== 'object' || !file.type) {
+            createCheckToast('warning', 'Invalid file object:');
+            console.warn('[Thumbnail] Invalid file object:', file);
+            return undefined;
         }
 
-        if (file.type === 'application/pdf') {
-            try {
-                return await generatePdfThumbnail(file);
-            } catch (err) {
-                console.warn('Failed to generate PDF thumbnail', err);
-                return null;
+        try {
+            if (file.type.startsWith('image/')) {
+                return URL.createObjectURL(file); // handles JPEG, PNG, etc.
             }
+
+            if (file.type === 'application/pdf') {
+                return await generatePdfThumbnail(file);
+            }
+
+            if (file.type.startsWith('video/')) {
+                return await generateVideoThumbnail(file);
+            }
+        } catch (err) {
+            createCheckToast('error', 'Failed to generate thumbnail');
+            console.warn('[Thumbnail] Error generating thumbnail:', err);
         }
 
-        if (file.type.startsWith('video/')) {
-            return await generateVideoThumbnail(file);
-        }
-
-        return null; // fallback
+        return undefined; // fallback for unknown types
     };
+
     const uploadFile = async (file) => {
         if (!socket?.connected || !room?.roomId) throw new Error('No socket connection');
 
         const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
         let offset = 0;
 
-        const thumbnail = await generateThumbnail(file); // now works inside async function
-        console.log('Generated thumbnail:', thumbnail,fileId);
+        const thumbnail = '' // now works inside async function
         return new Promise((resolve, reject) => {
             const sendNextChunk = () => {
                 if (pausedFileIds.current.has(fileId)) return;
@@ -427,6 +430,7 @@ export const LiveRoomPage = () => {
             socket.emit('file-meta', {
                 roomId: room.roomId,
                 fileId,
+                status:'uploading',
                 senderName:user.name,
                 uploadedBy: user?._id,
                 uploadedAt: new Date().toISOString(),
@@ -443,16 +447,16 @@ export const LiveRoomPage = () => {
 
 
     const onDrop = useCallback((acceptedFiles) => {
-        const uploadPromises = acceptedFiles.map(async (file) => {
-            try {
-                await uploadFile(file);
-            } catch (err) {
-                console.warn('Error uploading', file.name, err);
-                createCheckToast('warning', `Failed to upload ${file.name}`);
-            }
-        });
 
-        Promise.all(uploadPromises); // don't await it unless needed
+        (async () => {
+            for (const file of acceptedFiles) {
+                try {
+                    await uploadFile(file);
+                } catch (err) {
+                    console.warn('Error uploading', file.name);
+                }
+            }
+        })();
     }, [socket, room, user]);
 
 
