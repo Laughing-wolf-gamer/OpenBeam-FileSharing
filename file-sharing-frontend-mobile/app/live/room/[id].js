@@ -125,10 +125,10 @@ export default function LiveRoomScreen() {
                 let binaryChunk;
 
                 if (meta.platform === 'expo' && typeof chunk === 'string') {
-                    // Decode base64 from Expo sender
+                    // chunk is base64 from mobile
                     binaryChunk = Buffer.from(chunk, 'base64');
                 } else {
-                    // Assume Uint8Array from Web
+                    // chunk is binary from web
                     binaryChunk = new Uint8Array(chunk);
                 }
 
