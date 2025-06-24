@@ -7,7 +7,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import * as MediaLibrary from 'expo-media-library';
 import { Buffer } from 'buffer';
 import Animated, { FadeInUp, FadeInDown } from 'react-native-reanimated';
 import { useSocket } from '../../../contexts/SocketContext';
@@ -15,8 +14,6 @@ import { useToast } from '../../../contexts/ToastContext';
 import { formatFileSize } from '../../../config';
 import { useAuth } from '../../../contexts/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-// const { width } = Dimensions.get('window');
-
 const CHUNK_SIZE = 64 * 1024;
 
 export default function LiveRoomScreen() {
@@ -28,8 +25,6 @@ export default function LiveRoomScreen() {
     const [isUploading, setIsUploading] = useState(false);
     const [showParticipants, setShowParticipants] = useState(false)
     const [roomId,setRoomId] = useState('');
-    // const [showUploading, setShowUploading] = useState(true);
-    // const [showShared, setShowShared] = useState(true);
     const {toast} = useToast();
     useEffect(() => {
         AsyncStorage.getItem('liveShareRoom').then(data => {
@@ -50,7 +45,7 @@ export default function LiveRoomScreen() {
                 setUsers(data)
             });
 			
-            socket.on('file-meta', ({ fileId, ...meta }) => {
+            /* socket.on('file-meta', ({ fileId, ...meta }) => {
                 if (!fileId || !meta?.name) return;
                 incomingFilesMeta.current.set(fileId, meta);
                 incomingChunksMap.current.set(fileId, []);
@@ -115,6 +110,80 @@ export default function LiveRoomScreen() {
 
                 incomingFilesMeta.current.delete(fileId);
                 incomingChunksMap.current.delete(fileId);
+            }); */
+            socket.on('file-meta', ({ fileId, platform = 'expo', ...meta }) => {
+                if (!fileId || !meta?.name) return;
+                incomingFilesMeta.current.set(fileId, { ...meta, platform });
+                incomingChunksMap.current.set(fileId, []);
+            });
+
+            socket.on('file-chunk', ({ fileId, chunk }) => {
+                const meta = incomingFilesMeta.current.get(fileId);
+                const chunks = incomingChunksMap.current.get(fileId);
+                if (!meta || !chunks) return;
+
+                let binaryChunk;
+
+                if (meta.platform === 'expo' && typeof chunk === 'string') {
+                    // Decode base64 from Expo sender
+                    binaryChunk = Buffer.from(chunk, 'base64');
+                } else {
+                    // Assume Uint8Array from Web
+                    binaryChunk = new Uint8Array(chunk);
+                }
+
+                chunks.push(binaryChunk);
+            });
+
+            socket.on('file-end', async ({ fileId }) => {
+                const meta = incomingFilesMeta.current.get(fileId);
+                const chunks = incomingChunksMap.current.get(fileId);
+                if (!meta || !chunks) return;
+
+                // Calculate total size
+                const totalBytes = chunks.reduce((sum, c) => sum + c.byteLength, 0);
+                if (totalBytes !== meta.size) {
+                    console.warn(`Size mismatch for ${meta.name}: expected ${meta.size}, got ${totalBytes}`);
+                }
+
+                // Merge all chunks into a single Uint8Array
+                const blobData = new Uint8Array(totalBytes);
+                let offset = 0;
+                for (const chunk of chunks) {
+                    blobData.set(chunk, offset);
+                    offset += chunk.byteLength;
+                }
+
+                let fileUri = '';
+                if (Platform.OS !== 'web') {
+                    const filePath = FileSystem.documentDirectory + meta.name;
+                    try {
+                        await writeLargeFileInChunks(filePath, chunks);
+                        fileUri = filePath;
+                    } catch (err) {
+                        console.error('❌ Failed to save file:', err);
+                    }
+                }
+
+                setReceivedFiles(prev => {
+                    const exists = prev.some(file => file.fileId === fileId);
+                    if (exists) return prev;
+
+                    return [
+                        ...prev,
+                        {
+                            fileId,
+                            name: meta.name,
+                            type: meta.type,
+                            size: meta.size,
+                            uri: fileUri,
+                            senderName: meta.senderName || 'Unknown',
+                        }
+                    ];
+                });
+
+                incomingFilesMeta.current.delete(fileId);
+                incomingChunksMap.current.delete(fileId);
             });
 
             socket.on('leave-room', () => {
@@ -131,12 +200,33 @@ export default function LiveRoomScreen() {
                 socket.off('file-chunk');
                 socket.off('file-end');
                 socket.off('leave-room');
-                // socket.off('file-all');
             };
         }else{
 			handleGoBack();
 		}
     }, [socket,roomId,id]);
+    async function writeLargeFileInChunks(filePath, chunks) {
+        try {
+            // Delete existing file if it exists
+            const fileInfo = await FileSystem.getInfoAsync(filePath);
+            if (fileInfo.exists) {
+                await FileSystem.deleteAsync(filePath, { idempotent: true });
+            }
+
+            for (const chunk of chunks) {
+                const base64Chunk = Buffer.from(chunk).toString('base64');
+                await FileSystem.writeAsStringAsync(filePath, base64Chunk, {
+                    encoding: FileSystem.EncodingType.Base64,
+                    append: true, // ⬅️ This allows chunked writing
+                });
+            }
+
+            return filePath;
+        } catch (error) {
+            console.error('❌ Error writing file in chunks:', error);
+            throw error;
+        }
+    }
     const handleGoBack = () => {
         try {
             router.go(); // Try to go back
@@ -185,10 +275,11 @@ export default function LiveRoomScreen() {
 
     const handleShareFiles = async () => {
         try {
-            if(!socket){
+            if (!socket) {
                 toast('error', 'Failed', 'Socket not connected');
                 return;
             }
+
             setIsUploading(true);
 
             const result = await DocumentPicker.getDocumentAsync({
@@ -196,71 +287,85 @@ export default function LiveRoomScreen() {
                 copyToCacheDirectory: true,
             });
 
-            if (!result.canceled) {
+            if (!result.canceled && result.assets?.length > 0) {
                 for (const asset of result.assets) {
-                    const file = asset;
-                    const fileId = `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
-                    // Track progress
-                    setUploadingFiles(prev => [
-                        ...prev,
-                        { name: file.name, size: file.size, progress: 0 }
-                    ]);
-
-                    // Send file meta
-                    socket.emit('file-meta', {
-                        roomId,
-                        fileId,
-						senderName:user?.name || 'Unknown',
-                        name: file.name,
-                        size: file.size,
-                        uri: file.uri,
-                        type: file.mimeType || 'application/octet-stream',
-                    });
-
-                    // Read file in chunks from file.uri
-                    const fileUri = file.uri;
-                    let offset = 0;
-
-                    while (offset < file.size) {
-                        const length = Math.min(CHUNK_SIZE, file.size - offset);
-                        const chunk = await FileSystem.readAsStringAsync(fileUri, {
-                            encoding: FileSystem.EncodingType.Base64,
-                            position: offset,
-                            length,
-                        });
-
-                        const binaryChunk = Buffer.from(chunk, 'base64'); // Convert base64 to Uint8Array
-                        socket.emit('file-chunk', {
-                            roomId,
-                            fileId,
-                            chunk: binaryChunk,
-                        });
-
-                        offset += CHUNK_SIZE;
-
-                        // Update progress
-                        const percent = Math.min((offset / file.size) * 100, 100);
-                        setUploadingFiles(prev =>
-                            prev.map(f => f.name === file.name ? { ...f, progress: percent } : f)
-                        );
-                    }
-
-                    socket.emit('file-end', { roomId, fileId });
-
-                    setUploadingFiles(prev => prev.filter(f => f.name !== file.name));
+                    await uploadSingleFile(asset); // 🔁 Upload one file at a time
                 }
-
                 setMessage('');
             }
         } catch (err) {
             console.error('File upload error:', err);
-            // Alert.alert('Error', 'Failed to share files');
             toast('error', 'Failed', `Failed to share files: ${err.message}`);
         } finally {
             setIsUploading(false);
         }
     };
+
+    const uploadSingleFile = async (file) => {
+        return new Promise(async (resolve, reject) => {
+            try {
+                const fileId = `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+                setUploadingFiles(prev => [
+                    ...prev,
+                    { name: file.name, size: file.size, progress: 0 }
+                ]);
+
+                // Send file metadata
+                socket.emit('file-meta', {
+                    roomId,
+                    fileId,
+                    senderName: user?.name || 'Unknown',
+                    name: file.name,
+                    size: file.size,
+                    uri: file.uri,
+                    type: file.mimeType || 'application/octet-stream',
+                    platform: 'expo' // or 'expo'
+                });
+
+                // Read and send chunks
+                const fileUri = file.uri;
+                let offset = 0;
+
+                while (offset < file.size) {
+                    const length = Math.min(CHUNK_SIZE, file.size - offset);
+                    const chunk = await FileSystem.readAsStringAsync(fileUri, {
+                        encoding: FileSystem.EncodingType.Base64,
+                        position: offset,
+                        length,
+                    });
+
+                    const binaryChunk = Buffer.from(chunk, 'base64'); // Ensure binary transfer
+                    socket.emit('file-chunk', {
+                        roomId,
+                        fileId,
+                        platform:'expo',
+                        chunk: binaryChunk,
+                    });
+
+                    offset += CHUNK_SIZE;
+
+                    // Update progress bar
+                    const percent = Math.min((offset / file.size) * 100, 100);
+                    setUploadingFiles(prev =>
+                        prev.map(f => f.name === file.name ? { ...f, progress: percent } : f)
+                    );
+                }
+
+                socket.emit('file-end', { roomId,platform:'expo', fileId });
+
+                // Remove file from upload list
+                setUploadingFiles(prev => prev.filter(f => f.name !== file.name));
+
+                resolve(true);
+            } catch (err) {
+                console.error('Upload error:', err);
+                toast('error', 'Upload Failed', `File: ${file.name}`);
+                reject(err);
+            }
+        });
+    };
+
     const handleDownloadFile = async (file) => {
         console.log("file To download:", file);
 		try {
@@ -308,6 +413,29 @@ export default function LiveRoomScreen() {
                 >
                     <Download color="#10B981" size={16} />
                 </TouchableOpacity>
+            </View>
+        </Animated.View>
+    ));
+    const RenderFileUploadItem = memo(({ item, index }) => (
+        <Animated.View
+            entering={FadeInUp.delay(600 + index * 100)}
+            style={styles.fileItem}
+        >
+            <View style={styles.fileIcon}>
+                <File color="#8B5CF6" size={20} />
+            </View>
+            <View style={styles.fileInfo}>
+                <Text style={styles.fileName} numberOfLines={1}>{item.name}</Text>
+                <View style={styles.fileMetadata}>
+                    <Text style={styles.fileSender}>by {item?.senderName || 'unknown'}</Text>
+                    <Text style={styles.fileDot}>•</Text>
+                    <Text style={styles.fileSize}>{formatFileSize(item?.size)}</Text>
+                    <Text style={styles.fileDot}>•</Text>
+                    <Text style={styles.fileTime}>{item?.type}</Text>
+                </View>
+                    <View style={styles.progressBarContainer}>
+                    <View style={[styles.progressBar, { width: `${item.progress}%` }]} />
+                </View>
             </View>
         </Animated.View>
     ));
@@ -397,9 +525,10 @@ export default function LiveRoomScreen() {
                         </Animated.View>
                     )}
                     renderItem={({ item, index }) => (
-                        <RenderFileItem item={item} index={index} />
+                        <RenderFileUploadItem item={item} index={index} />
                     )}
                     showsVerticalScrollIndicator={false}
+                    // <RenderFileItem item={item} index={index} />
                 />
 
 

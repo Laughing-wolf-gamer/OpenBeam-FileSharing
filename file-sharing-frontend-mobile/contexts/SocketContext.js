@@ -14,6 +14,7 @@ export const SocketProvider = ({ children }) => {
         const newSocket = io(SOCKET_URL, {
             // transports: ['websocket'],
             // withCredentials: true,
+            reconnection: true
         });
 
         // Log successful connection

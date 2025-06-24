@@ -1,7 +1,10 @@
 import { Server } from 'socket.io';
 import dotenv from 'dotenv';
-import {inMemoryDB as db} from './inMemoryDB.js'
+import { InMemoryDB } from './InMemoryDB.js';
+const db = new InMemoryDB();
 dotenv.config();
+
+
 
 export const initSocketServer = (httpServer, allowedOrigins) => {
 	const io = new Server(httpServer, {
@@ -10,11 +13,12 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			methods: ['GET', 'POST'],
 			credentials: true,
 		},
-        transports: ['websocket', 'polling'], // Allow both websocket and fallback
+		transports: ['websocket', 'polling'],
 	});
 
 	io.on('connection', (socket) => {
 		console.log('🟢 User connected:', socket.id);
+
 		socket.on('join-room', (data) => {
 			const {
 				roomId, name, isPasswordProtected, password,
@@ -38,25 +42,6 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
 			io.to(roomId).emit('room-meta', db.getRoom(roomId).meta);
 
-			// Send previously shared files
-			const files = db.getRoomFiles(roomId);
-			for (const fileId in files) {
-				const file = files[fileId];
-				socket.emit('file-meta', {
-					roomId,
-					fileId,
-					name: file.name,
-					size: file.size,
-					type: file.type,
-					senderName: file.senderName,
-				});
-				for (const chunk of file.chunks) {
-					socket.emit('file-chunk', { roomId, fileId, chunk });
-				}
-				socket.emit('file-end', { roomId, fileId });
-			}
-
-			sendFilesList(roomId);
 			io.emit('room-list', db.getRoomList());
 		});
 
@@ -78,67 +63,66 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			io.emit('room-list', db.getRoomList());
 		});
 
+		// File transfer events — purely relay, no storage
 		socket.on('file-meta', ({ roomId, fileId, ...meta }) => {
-            io.to(roomId).emit('file-meta', { fileId, ...meta });
-        });
+			io.to(roomId).emit('file-meta', { fileId, ...meta });
+            console.log('File Chunk received:', { roomId, fileId,...meta });
+		});
 
-        socket.on('file-chunk', ({ roomId, fileId, chunk }, ack) => {
-            io.to(roomId).emit('file-chunk', { fileId, chunk });
-            ack?.(); // Confirm the chunk was sent
-        });
+		socket.on('file-chunk', ({ roomId, fileId, chunk }, ack) => {
+			io.to(roomId).emit('file-chunk', { fileId, chunk });
+			ack?.();
+		});
 
-        socket.on('file-end', ({ roomId, fileId }) => {
-            io.to(roomId).emit('file-end', { fileId });
-        });
-
+		socket.on('file-end', ({ roomId,platform, fileId }) => {
+			io.to(roomId).emit('file-end', { fileId });
+            console.log('File meta received:', { roomId,platform, fileId});
+		});
 
 		socket.on('room-list', () => {
 			io.emit('room-list', db.getRoomList());
 		});
-		socket.on('verify-password',(data)=>{
-			const {roomId,password} = data;
+
+		socket.on('verify-password', (data) => {
+			const { roomId, password } = data;
 			const room = db.getRoom(roomId)?.meta;
-			console.log("DB Room: ",{...room,roomId},password);
-			if(room){
-				if(room.isPasswordProtected){
-					if(room.password === password){
-						socket.emit('password-verified',{room:{...room,roomId},verified:true});
-					}else{
-						socket.emit('password-verified',{room:{...room,roomId},verified:false});
+			console.log("DB Room: ", { ...room, roomId }, password);
+			if (room) {
+				if (room.isPasswordProtected) {
+					if (room.password === password) {
+						socket.emit('password-verified', { room: { ...room, roomId }, verified: true });
+					} else {
+						socket.emit('password-verified', { room: { ...room, roomId }, verified: false });
 					}
-				}else{
-					socket.emit('password-verified',{room:{...room,roomId},verified:true});
+				} else {
+					socket.emit('password-verified', { room: { ...room, roomId }, verified: true });
 				}
-			}else{
-				socket.emit('password-verified',{room:{roomId},verified:false});
+			} else {
+				socket.emit('password-verified', { room: { roomId }, verified: false });
 			}
-		})
-		socket.on('chat-message', ({roomId, message}) => {
+		});
+
+		socket.on('chat-message', ({ roomId, message }) => {
 			db.addMessageToRoom(roomId, message);
 			io.to(roomId).emit('chat-message', { roomId, message });
-		})
-		socket.on('all-messages', ({roomId}) => {
+		});
+
+		socket.on('all-messages', ({ roomId }) => {
 			io.to(roomId).emit('all-chat', db.getAllMessages());
-		})
+		});
 
 		socket.on('disconnect', () => {
 			const roomsList = db.getRoomList();
 			roomsList.forEach(({ roomId }) => {
 				db.removeUserFromRoom(roomId, socket.id);
 				io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
-				sendFilesList(roomId);
+				// Removed sendFilesList(roomId); no files replay
 			});
 			io.emit('room-list', db.getRoomList());
 			console.log('🔴 User disconnected:', socket.id);
 		});
 
-		const sendFilesList = (roomId) => {
-			const filesArray = db.getRoomFilesArray(roomId);
-			io.to(roomId).emit('file-all', { filesArray });
-		};
-
-		console.log('Socket connected:', socket.id,db.getRoomList().length);
+		console.log('Socket connected:', socket.id, db.getRoomList().length);
 		io.emit('room-list', db.getRoomList());
 	});
-
 };

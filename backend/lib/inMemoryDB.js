@@ -1,81 +1,75 @@
-// inMemoryDb.js
-const rooms = {};
-const roomFiles = {};
+export class InMemoryDB {
+	constructor() {
+		this.rooms = new Map();
+	}
 
-const getRoom = (roomId) => rooms[roomId];
-const getRoomList = () =>
-	Object.entries(rooms).map(([roomId, room]) => ({
-		roomId,
-		...room.meta,
-		usersCount: room.users.length,
-	}));
+	createRoom(roomId, meta) {
+		if (!this.rooms.has(roomId)) {
+			this.rooms.set(roomId, {
+				meta,
+				users: [],
+				messages: [],
+				// removed files
+			});
+		}
+	}
 
-const addMessageToRoom = (roomId, message) => {
-	if (!rooms[roomId]) return;
-	rooms[roomId].messages.push(message);
-};
-const getAllMessages = (roomId)=>{
-	if (!rooms[roomId]) return;
-	return rooms[roomId].messages
+	getRoom(roomId) {
+		return this.rooms.get(roomId);
+	}
+
+	getRoomList() {
+		const list = [];
+		for (const [roomId, room] of this.rooms.entries()) {
+			list.push({
+				roomId,
+				name: room.meta.name,
+				isPasswordProtected: room.meta.isPasswordProtected,
+				usersCount: room.users.length,
+				maxUsers: room.meta.maxUsers,
+				expiresAt: room.meta.expiresAt,
+				isActive: room.meta.isActive,
+			});
+		}
+		return list;
+	}
+
+	addUserToRoom(roomId, socketId) {
+		const room = this.rooms.get(roomId);
+		if (room && !room.users.includes(socketId)) {
+			room.users.push(socketId);
+		}
+	}
+
+	removeUserFromRoom(roomId, socketId) {
+		const room = this.rooms.get(roomId);
+		if (room) {
+			room.users = room.users.filter(id => id !== socketId);
+			if (room.users.length === 0 && !room.meta.persistent) {
+				this.rooms.delete(roomId); // Delete empty non-persistent room
+			}
+		}
+	}
+
+	getUsersInRoom(roomId) {
+		const room = this.rooms.get(roomId);
+		return room ? room.users : [];
+	}
+
+	// Removed all file-related methods
+
+	addMessageToRoom(roomId, message) {
+		const room = this.rooms.get(roomId);
+		if (room) {
+			room.messages.push(message);
+		}
+	}
+
+	getAllMessages() {
+		const messages = {};
+		for (const [roomId, room] of this.rooms.entries()) {
+			messages[roomId] = room.messages;
+		}
+		return messages;
+	}
 }
-
-const createRoom = (roomId, meta) => {
-	if (!rooms[roomId]) {
-		rooms[roomId] = { meta, users: [] };
-	}
-};
-
-const addUserToRoom = (roomId, socketId) => {
-	if (!rooms[roomId]) return;
-	if (!rooms[roomId].users.includes(socketId)) {
-		rooms[roomId].users.push(socketId);
-	}
-};
-
-const removeUserFromRoom = (roomId, socketId) => {
-	if (!rooms[roomId]) return;
-	rooms[roomId].users = rooms[roomId].users.filter(id => id !== socketId);
-	if (rooms[roomId].users.length === 0) {
-		delete rooms[roomId];
-		delete roomFiles[roomId];
-	}
-};
-
-const getUsersInRoom = (roomId) => (rooms[roomId]?.users || []);
-
-const createFileMeta = (roomId, fileId, fileMeta) => {
-	if (!roomFiles[roomId]) roomFiles[roomId] = {};
-	roomFiles[roomId][fileId] = { ...fileMeta, chunks: [] };
-};
-
-const addFileChunk = (roomId, fileId, chunk) => {
-	roomFiles[roomId]?.[fileId]?.chunks.push(chunk);
-};
-
-const getRoomFilesArray = (roomId) => {
-	const seen = new Set();
-	return Object.entries(roomFiles[roomId] || {})
-		.map(([id, file]) => ({ id, ...file }))
-		.filter(file => {
-			if (seen.has(file.fileId)) return false;
-			seen.add(file.fileId);
-			return true;
-		});
-};
-
-const getRoomFiles = (roomId) => roomFiles[roomId] || {};
-
-export const inMemoryDB = {
-	getRoom,
-	getRoomList,
-	createRoom,
-	addUserToRoom,
-	removeUserFromRoom,
-	getUsersInRoom,
-	createFileMeta,
-	addFileChunk,
-	getRoomFilesArray,
-	getRoomFiles,
-	getAllMessages,
-	addMessageToRoom
-};
