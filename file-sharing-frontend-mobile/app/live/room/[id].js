@@ -117,7 +117,7 @@ export default function LiveRoomScreen() {
                 incomingChunksMap.current.set(fileId, []);
             });
 
-            socket.on('file-chunk', ({ fileId, chunk }) => {
+            socket.on('file-chunk', ({ fileId, chunk },ack) => {
                 const meta = incomingFilesMeta.current.get(fileId);
                 const chunks = incomingChunksMap.current.get(fileId);
                 if (!meta || !chunks) return;
@@ -178,6 +178,7 @@ export default function LiveRoomScreen() {
                             size: meta.size,
                             uri: fileUri,
                             senderName: meta.senderName || 'Unknown',
+                            platform: meta?.platform || 'not sent',
                         }
                     ];
                 });

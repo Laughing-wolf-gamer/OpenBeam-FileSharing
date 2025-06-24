@@ -69,7 +69,7 @@ export const LiveRoomPage = () => {
             incomingChunksMap.current.set(fileId, []);
         });
 
-        socket.on('file-chunk', ({ fileId, chunk }) => {
+        socket.on('file-chunk', ({ fileId, chunk },ack) => {
             // const chunks = incomingChunksMap.current.get(fileId);
             // if (chunks) chunks.push(new Uint8Array(chunk));
             const isBase64 = typeof chunk === 'string' && /^[A-Za-z0-9+/=]+$/.test(chunk);
@@ -77,7 +77,7 @@ export const LiveRoomPage = () => {
             const chunks = incomingChunksMap.current.get(fileId);
             if (!meta || !chunks) return;
 
-            let binaryChunk;
+            /* let binaryChunk;
 
             if (meta.platform === 'expo' && typeof chunk === 'string') {
                 // EXPO: base64 string — decode to Uint8Array
@@ -92,7 +92,32 @@ export const LiveRoomPage = () => {
                 binaryChunk = new Uint8Array(chunk);
             }
 
-            chunks.push(binaryChunk);
+            chunks.push(binaryChunk); */
+            if (!meta || !chunks) {
+                if (ack) ack({ error: 'Missing metadata or chunk map' });
+                return;
+            }
+
+            try {
+                let binaryChunk;
+
+                if (meta.platform === 'expo' && typeof chunk === 'string') {
+                    // Base64 string from Expo client
+                    const binaryStr = Buffer.from(chunk, 'base64');
+                    binaryChunk = Uint8Array.from(binaryStr);
+                } else {
+                    // Buffer (ArrayBuffer or TypedArray from Web)
+                    binaryChunk = new Uint8Array(chunk);
+                }
+
+                chunks.push(binaryChunk);
+
+                // ✅ ACKNOWLEDGMENT to sender
+                if (ack) ack({ success: true });
+            } catch (err) {
+                console.error('Chunk processing error:', err);
+                if (ack) ack({ error: 'Processing error' });
+            }
         });
 
         socket.on('file-end', ({ fileId }) => {
@@ -119,6 +144,7 @@ export const LiveRoomPage = () => {
 
             incomingFilesMeta.current.delete(fileId);
             incomingChunksMap.current.delete(fileId); */
+            
             const meta = incomingFilesMeta.current.get(fileId);
             const chunks = incomingChunksMap.current.get(fileId);
             if (!meta || !chunks) return;
@@ -133,7 +159,7 @@ export const LiveRoomPage = () => {
                 size: blob.size,
                 url,
                 thumbnail: meta.thumbnail,
-                platform: meta.platform, // helpful for debugging or UI
+                platform: meta.platform || 'Not Sent', // helpful for debugging or UI
             };
 
             if (!receivedFilesRef.current.some(f => f.fileId === fileId)) {
@@ -163,71 +189,138 @@ export const LiveRoomPage = () => {
         };
     }, [socket, room]);
 
-    const onDrop = useCallback((acceptedFiles) => {
-        const uploadFile = (file) => {
-            return new Promise((resolve, reject) => {
-                if (!socket?.connected || !room?.roomId) return reject('No socket connection');
+    /* const uploadFile = (file) => {
+        return new Promise((resolve, reject) => {
+            if (!socket?.connected || !room?.roomId) return reject('No socket connection');
 
-                const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
-                let offset = 0;
-                const thumbnail = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
+            const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
+            let offset = 0;
+            const thumbnail = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
 
-                setUploadingFiles(prev => [...prev, {
-                    id: fileId, name: file.name, size: file.size, progress: 0, status: 'uploading'
-                }]);
+            setUploadingFiles(prev => [...prev, {
+                id: fileId, name: file.name, size: file.size, progress: 0, status: 'uploading'
+            }]);
 
-                socket.emit('file-meta', {
-                    roomId: room.roomId,
-                    fileId,
-                    uploadedBy: user?._id,
-                    uploadedAt: new Date().toISOString(),
-                    name: file.name,
-                    size: file.size,
-                    type: file.type,
-                    thumbnail,
-                    platform: 'web' // or 'expo'
+            socket.emit('file-meta', {
+                roomId: room.roomId,
+                fileId,
+                uploadedBy: user?._id,
+                uploadedAt: new Date().toISOString(),
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                thumbnail,
+                platform: 'web' // or 'expo'
+            });
+
+            const reader = new FileReader();
+            reader.onload = () => {
+            if (pausedFileIds.current.has(fileId)) return;
+                const chunk = reader.result;
+                socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk }, () => {
+                    offset += chunkSize;
+                    const percent = Math.min((offset / file.size) * 100, 100);
+
+                    setUploadingFiles(prev => prev.map(f => f.id === fileId ? { ...f, progress: percent } : f));
+
+                    if (offset < file.size) {
+                        setTimeout(() => readNextChunk(), 5);
+                    } else {
+                        socket.emit('file-end', { roomId: room.roomId,platform:'web', fileId });
+                        setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
+                        if (thumbnail) URL.revokeObjectURL(thumbnail);
+                        resolve();
+                    }
                 });
+            };
+            reader.onerror = reject;
 
-                const reader = new FileReader();
-                reader.onload = () => {
+            const readNextChunk = () => {
+            if (pausedFileIds.current.has(fileId)) return;
+                const slice = file.slice(offset, offset + chunkSize);
+                reader.readAsArrayBuffer(slice);
+            };
+
+            readNextChunk();
+        });
+    }; */
+    
+    const uploadFile = (file) => {
+        return new Promise((resolve, reject) => {
+            if (!socket?.connected || !room?.roomId) return reject('No socket connection');
+
+            const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
+            let offset = 0;
+            const thumbnail = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
+
+            setUploadingFiles(prev => [...prev, {
+                id: fileId, name: file.name, size: file.size, progress: 0, status: 'uploading'
+            }]);
+
+            const sendNextChunk = () => {
                 if (pausedFileIds.current.has(fileId)) return;
+
+                const slice = file.slice(offset, offset + chunkSize);
+                const reader = new FileReader();
+
+                reader.onload = () => {
                     const chunk = reader.result;
-                    socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk }, () => {
+
+                    // Emit chunk and wait for server ack before continuing
+                    socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk }, (res) => {
+                        if (res?.error) {
+                            console.error('Chunk error:', res.error);
+                            return reject(res.error);
+                        }
+
                         offset += chunkSize;
                         const percent = Math.min((offset / file.size) * 100, 100);
-
-                        setUploadingFiles(prev => prev.map(f => f.id === fileId ? { ...f, progress: percent } : f));
+                        setUploadingFiles(prev =>
+                            prev.map(f => f.id === fileId ? { ...f, progress: percent } : f)
+                        );
 
                         if (offset < file.size) {
-                            setTimeout(() => readNextChunk(), 5);
+                            setTimeout(sendNextChunk, 5); // throttle if needed
                         } else {
-                            socket.emit('file-end', { roomId: room.roomId,platform:'web', fileId });
+                            socket.emit('file-end', { roomId: room.roomId, platform: 'web', fileId });
                             setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
                             if (thumbnail) URL.revokeObjectURL(thumbnail);
                             resolve();
                         }
                     });
                 };
+
                 reader.onerror = reject;
+                reader.readAsArrayBuffer(slice);
+            };
 
-                const readNextChunk = () => {
-                if (pausedFileIds.current.has(fileId)) return;
-                    const slice = file.slice(offset, offset + chunkSize);
-                    reader.readAsArrayBuffer(slice);
-                };
-
-                readNextChunk();
+            // Emit meta before first chunk
+            socket.emit('file-meta', {
+                roomId: room.roomId,
+                fileId,
+                uploadedBy: user?._id,
+                uploadedAt: new Date().toISOString(),
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                thumbnail,
+                platform: 'web',
             });
-        };
+
+            sendNextChunk();
+        });
+    };
+
+    const onDrop = useCallback((acceptedFiles) => {
 
         (async () => {
-        for (const file of acceptedFiles) {
-            try {
-            await uploadFile(file);
-            } catch (err) {
-            console.warn('Error uploading', file.name);
+            for (const file of acceptedFiles) {
+                try {
+                    await uploadFile(file);
+                } catch (err) {
+                    console.warn('Error uploading', file.name);
+                }
             }
-        }
         })();
     }, [socket, room, user]);
 
