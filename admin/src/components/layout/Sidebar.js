@@ -6,7 +6,8 @@ import {
     Settings, 
     LogOut,
     FileText,
-    Globe
+    Globe,
+    Scale
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -18,6 +19,7 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
 		{ id: 'files', name: 'Files', icon: Files },
 		{ id: 'users', name: 'Users', icon: Users },
         { id: 'home-content', name: 'Home Content', icon: Globe },
+		{ id: 'legal-content', name: 'Legal & Support', icon: Scale },
 		{ id: 'settings', name: 'Settings', icon: Settings },
 	];
 
