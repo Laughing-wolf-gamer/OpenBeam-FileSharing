@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
 import { streamZipLargeFiles } from "../utils/fileUtils";
@@ -9,64 +9,66 @@ const UploadingContext = createContext();
 export const UploadingProvider = ({ children }) => {
     const { createCheckToast } = useToast();
     const { user } = useAuth();
-    const[error,setError] = useState(null);
-    const [uploadProgress, setUploadProgress] = useState(0);
-    const [mergeProgress, setMergeProgress] = useState(0);
+    const [error, setError] = useState(null);
+    
     const [uploading, setUploading] = useState(false);
+    const [mergeProgress, setMergeProgress] = useState(0);
+    const [uploadProgress, setUploadProgress] = useState(0);
+
+    // === Utility: Generate AES-GCM Key ===
     const generateKey = async () => {
-        return crypto.subtle.generateKey(
-            { name: "AES-GCM", length: 256 },
-            true,
-            ["encrypt", "decrypt"]
-        );
+        return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
     };
+
+    // === Utility: Encrypt File ===
     const encryptFile = async (file, key) => {
-        const iv = crypto.getRandomValues(new Uint8Array(12)); // AES-GCM IV (nonce)
-        const fileArrayBuffer = await file.arrayBuffer();
+        const iv = crypto.getRandomValues(new Uint8Array(12)); // 96-bit nonce
+        const contentBuffer = await file.arrayBuffer();
 
-        const encryptedContent = await crypto.subtle.encrypt(
-            { name: "AES-GCM", iv },
-            key,
-            fileArrayBuffer
-        );
-
+        const encryptedBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, contentBuffer);
         return {
-            encrypted: new Blob([iv, new Uint8Array(encryptedContent)]),
-            iv: Array.from(iv), // store this with metadata if needed
+            encryptedBlob: new Blob([iv, new Uint8Array(encryptedBuffer)]),
+            iv,
         };
     };
-    // === Helper function: upload a single chunk ===
-    const uploadChunkWithRetry = async (chunk, fileId, chunkNumber, totalChunks, retries = 0) => {
-        
+
+    // === Utility: Upload Single Chunk with Retry ===
+    const uploadChunkWithRetry = async (chunk, fileId, chunkNumber, totalChunks) => {
         const formData = new FormData();
         formData.append("chunk", chunk);
 
-        try {
-            await fetch(`${BASE_URL}/upload/upload-chunk`, {
-                method: 'POST',
-                headers: {
-                    "file-id": fileId,
-                    "chunk-number": chunkNumber,
-                    "total-chunks": totalChunks,
-                },
-                body: formData,
-            });
-        } catch (err) {
-            if (retries < MAX_RETRIES) {
-                console.warn(`Retrying chunk ${chunkNumber}, attempt ${retries + 1}`);
-                return uploadChunkWithRetry(chunk, fileId, chunkNumber, totalChunks, retries + 1);
-            } else {
-                createCheckToast('error', err?.response?.data?.message || err.message);
-                setError(err.response?.data?.message || err.message);
-                throw err;
+        let attempts = 0;
+        while (attempts <= MAX_RETRIES) {
+            try {
+                await fetch(`${BASE_URL}/upload/upload-chunk`, {
+                    method: "POST",
+                    headers: {
+                        "file-id": fileId,
+                        "chunk-number": chunkNumber.toString(),
+                        "total-chunks": totalChunks.toString(),
+                    },
+                    body: formData,
+                });
+                return; // success
+            } catch (err) {
+                attempts++;
+                if (attempts > MAX_RETRIES) {
+                    const message = err?.response?.data?.message || err.message;
+                    createCheckToast("error", message);
+                    setError(message);
+                    throw err;
+                }
+                console.warn(`Retrying chunk ${chunkNumber} (attempt ${attempts})`);
             }
         }
     };
 
-    // === Upload a file in chunks ===
+    // === Main File Upload Handler ===
     const uploadFile = async (shareDetails) => {
-        
         setUploading(true);
+        setError(null);
+        setUploadProgress(0);
+
         const {
             id,
             file,
@@ -80,47 +82,49 @@ export const UploadingProvider = ({ children }) => {
             isLocked,
             unlockTime,
         } = shareDetails;
-        const aesKey = await generateKey(); // AES-GCM key
-        const { encrypted:e2e, iv } = await encryptFile(file, aesKey);
-        const rawKey = await crypto.subtle.exportKey("raw", aesKey);
 
-        // Convert ArrayBuffer → base64
-        const base64Key = btoa(String.fromCharCode(...new Uint8Array(rawKey)));
-        const base64IV = btoa(String.fromCharCode(...iv)); // `iv` is already a Uint8Arr
-        const linkWithKey = `#key=${encodeURIComponent(base64Key)}&iv=${encodeURIComponent(base64IV)}`;
         try {
-            const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+            let targetFile = file;
+
+            if (encrypted) {
+                const aesKey = await generateKey();
+                const { encryptedBlob, iv } = await encryptFile(file, aesKey);
+                const exportedKey = await crypto.subtle.exportKey("raw", aesKey);
+
+                const base64Key = btoa(String.fromCharCode(...new Uint8Array(exportedKey)));
+                const base64IV = btoa(String.fromCharCode(...iv));
+
+                const encryptionMeta = {
+                    key: base64Key,
+                    iv: base64IV,
+                };
+
+                // You may want to send encryptionMeta with merge request if used later
+                targetFile = encryptedBlob;
+            }
+
+            const totalChunks = Math.ceil(targetFile.size / CHUNK_SIZE);
             for (let chunkNumber = 0; chunkNumber < totalChunks; chunkNumber++) {
                 const start = chunkNumber * CHUNK_SIZE;
-                const end = Math.min(file.size, start + CHUNK_SIZE);
-                
-                const chunk = file.slice(start, end);
+                const end = Math.min(targetFile.size, start + CHUNK_SIZE);
+                const chunk = targetFile.slice(start, end);
 
                 await uploadChunkWithRetry(chunk, id, chunkNumber, totalChunks);
                 setUploadProgress(Math.round(((chunkNumber + 1) / totalChunks) * 100));
             }
-            /* const totalChunks = Math.ceil(e2e.size / CHUNK_SIZE);
 
-            for (let chunkNumber = 0; chunkNumber < totalChunks; chunkNumber++) {
-                const start = chunkNumber * CHUNK_SIZE;
-                const end = Math.min(e2e.size, start + CHUNK_SIZE);
-                const chunk = e2e.slice(start, end);
-                
-                await uploadChunkWithRetry(chunk, id, chunkNumber, totalChunks);
-                setUploadProgress(Math.round(((chunkNumber + 1) / totalChunks) * 100));
-            } */
-
+            // === Merge after successful chunked upload ===
             const response = await fetch(`${BASE_URL}/upload/merge`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     fileId: id,
-                    size: file.size,
+                    size: targetFile.size,
                     filename: file.name,
-                    fileType: file.type || 'application/octet-stream',
+                    fileType: file.type || "application/octet-stream",
                     note,
-                    userId: user?._id ?? '',
-                    sendingEmail:sendingEmail || [],
+                    userId: user?._id ?? "",
+                    sendingEmail: sendingEmail || [],
                     createdAt,
                     expiresAt,
                     downloadCount,
@@ -128,54 +132,75 @@ export const UploadingProvider = ({ children }) => {
                     password,
                     isLocked,
                     unlockTime,
-                    // linkWithKey,
+                    // linkWithKey: encryptionMeta ? `#key=${encryptionMeta.key}&iv=${encryptionMeta.iv}` : undefined,
                 }),
             });
 
             if (!response.ok) {
                 const errorData = await response.json();
-                throw new Error(errorData.message || 'Failed to merge chunks');
+                throw new Error(errorData.message || "Merge failed");
             }
 
-            const { fileUrl,downloadUrl } = await response.json();
-            console.log("File merged successfully: ",fileUrl);            
-            console.log(`Upload complete! Share URL: ${downloadUrl}`);
-            return {fileUrl};
-
-        } catch (error) {
-            createCheckToast('error', error?.message || 'Upload failed');
-            setError(error.response?.data?.message || error.message);
+            const { fileUrl, downloadUrl } = await response.json();
+            // console.log("Upload complete:", fileUrl);
+            // console.log("Download URL:", downloadUrl);
+            return { fileUrl };
+        } catch (err) {
+            const message = err?.message || "Upload failed";
+            createCheckToast("error", message);
+            setError(message);
             return null;
         } finally {
             setUploading(false);
-            setUploadProgress(0);
+            clearProgresses();
         }
     };
 
-    // === Merge multiple files into one zip ===
+    // === Zip and Merge Handler ===
     const handleMerge = async (selectedFiles) => {
         try {
-            const mergedFile = await streamZipLargeFiles(selectedFiles, (progress) => {
-                setMergeProgress(progress);
-            });
+            const mergedFile = await streamZipLargeFiles(selectedFiles, setMergeProgress);
             return mergedFile;
-        } catch (error) {
-            createCheckToast('error', error?.message || 'Failed to merge files');
+        } catch (err) {
+            const message = err?.message || "Failed to merge files";
+            createCheckToast("error", message);
+            setError(message);
             return null;
         }
     };
 
+
+    const clearProgresses = ()=>{
+        setUploadProgress(0);
+        setMergeProgress(0);
+    }
+
+    useEffect(()=>{
+        if(error){
+            const timer = setTimeout(() => {
+                setError(null);
+            },2000)
+            return ()=> {
+                clearTimeout(timer);
+            }
+        }
+    },[error])
+    const progresses = () => {
+        return Math.max(mergeProgress, uploadProgress);
+    };
+
     return (
-        <UploadingContext.Provider value={{
-            uploadFile,
-            uploadChunks: uploadChunkWithRetry,
-            handleMerge,
-            uploadProgress,
-            mergeProgress,
-            uploading,
-            error
-        }}>
-        {children}
+        <UploadingContext.Provider
+            value={{
+                uploadFile,
+                uploadChunks: uploadChunkWithRetry,
+                handleMerge,
+                progresses,
+                uploading,
+                error,
+            }}
+        >
+            {children}
         </UploadingContext.Provider>
     );
 };

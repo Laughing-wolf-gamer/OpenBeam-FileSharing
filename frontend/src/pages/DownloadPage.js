@@ -372,6 +372,16 @@ export const DownloadPage = () => {
             setDownloadProgress(0);
         }, 1000);
     }
+    const formatHtmlWithImageResize = (html) => {
+        const container = document.createElement('div');
+        container.innerHTML = html;
+        const images = container.querySelectorAll('img');
+        images.forEach(img => {
+            img.style.maxWidth = '200px';
+            img.style.height = 'auto';
+        });
+        return container.innerHTML;
+    };
 	// Updated design with cleaner components and spacing
 	return (
 		<div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 min-h-screen flex items-center justify-center px-4">
@@ -430,7 +440,7 @@ export const DownloadPage = () => {
 						<div>
 							{share.note && (
 								<div className="mb-4 bg-gray-100 dark:bg-gray-800 rounded-md p-3 text-sm text-gray-800 dark:text-gray-200">
-									<div dangerouslySetInnerHTML={{ __html: share.note }} className="mb-4" />
+									<div className="mb-4" dangerouslySetInnerHTML={{ __html: formatHtmlWithImageResize(share.note) }} />
 								</div>
 							)}
 

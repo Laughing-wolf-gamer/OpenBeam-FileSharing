@@ -10,7 +10,7 @@ import fs, { createReadStream } from 'fs';
 import { promises as prm } from 'fs';
 import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 import { pipeline } from 'stream/promises';
-import { fillTemplate, getSettings } from '../lib/other.utils.js';
+import { fillTemplate, getExpiresTime, getSettings } from '../lib/other.utils.js';
 
 const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must be 32 bytes
@@ -212,7 +212,8 @@ export const mergeChunks = async (req, res) => {
 	});
 
 	await remove(chunkDir);
-
+    const expiresAt = getExpiresTime(req.body.expiresAt);
+    console.log("file ExpirationTime ",expiresAt);
 	const hashedPassword = req.body.password
 		? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
 		: '';
@@ -231,7 +232,7 @@ export const mergeChunks = async (req, res) => {
 		note: req.body.note || '',
 		sendingEmail: sendingEmail && sendingEmail.length > 0 ? sendingEmail : [],
 		uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
-		expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
+		expiresAt: expiresAt ? new Date(expiresAt) : null,
 		isLocked: req.body.isLocked || false,
 		unlockTime: req.body.unlockTime || null,
 	});

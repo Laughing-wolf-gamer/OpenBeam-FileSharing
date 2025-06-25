@@ -1,11 +1,12 @@
 import React from 'react';
 import { 
-  LayoutDashboard, 
-  Files, 
-  Users, 
-  Settings, 
-  LogOut,
-  FileText
+    LayoutDashboard, 
+    Files, 
+    Users, 
+    Settings, 
+    LogOut,
+    FileText,
+    Globe
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -16,6 +17,7 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
 		{ id: 'dashboard', name: 'Dashboard', icon: LayoutDashboard },
 		{ id: 'files', name: 'Files', icon: Files },
 		{ id: 'users', name: 'Users', icon: Users },
+        { id: 'home-content', name: 'Home Content', icon: Globe },
 		{ id: 'settings', name: 'Settings', icon: Settings },
 	];
 

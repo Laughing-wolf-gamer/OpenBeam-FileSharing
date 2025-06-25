@@ -1,5 +1,5 @@
 // context/SocketContext.jsx
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { SOCKET_APP_BASE_API } from '../config';
 

@@ -4,7 +4,8 @@ import Settings from "../models/site.settings.model.js";
 export const updateStaticSettings = async(req,res)=>{
 	const {
 		defaultExpiration,
-		maximumUploadSize,
+		maximumUploadSizeRegistered,
+        maximumUploadSizeOffline,
 		maxLiveShareFileSize,
 		allowPasswordProtection,
 		notifyOnDownload,
@@ -23,7 +24,8 @@ export const updateStaticSettings = async(req,res)=>{
 
 	// Update only provided fields
 	if (defaultExpiration !== undefined) settings.defaultExpiration = defaultExpiration;
-	if (maximumUploadSize !== undefined) settings.maximumUploadSize = maximumUploadSize;
+	if (maximumUploadSizeRegistered !== undefined) settings.maximumUploadSizeRegistered = maximumUploadSizeRegistered;
+	if (maximumUploadSizeOffline !== undefined) settings.maximumUploadSizeOffline = maximumUploadSizeOffline;
 	if (maxLiveShareFileSize !== undefined) settings.maxLiveShareFileSize = maxLiveShareFileSize;
 	if (allowPasswordProtection !== undefined) settings.allowPasswordProtection = allowPasswordProtection;
 	if (notifyOnDownload !== undefined) settings.notifyOnDownload = notifyOnDownload;
@@ -40,6 +42,8 @@ export const updateStaticSettings = async(req,res)=>{
 		settings: updatedSettings
 	});
 }
+
+
 export const updateEmailTemplates = async(req,res)=>{
 	const {
 		downloadNotificationEmail,

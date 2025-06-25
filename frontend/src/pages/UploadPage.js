@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -9,7 +9,7 @@ import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
-import { fileExpires, getExpiresTime } from '../config';
+import { getExpiresTime } from '../config';
 import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useUploading } from '../contexts/UploadingContext';
@@ -18,63 +18,72 @@ import TagInputForm from '../components/layouts/TagInputForm';
 import { useSettings } from '../contexts/SettingContext';
 
 export const UploadPage = () => {
-	const{
-		uploadFile,
-		handleMerge,
-		uploadProgress,
-		mergeProgress,
-	} = useUploading();
-	const{Setting} = useSettings();
-	const{user} = useAuth();
-	const [files, setFiles] = useState([]);
-	const [note, setNote] = useState('');
-	const[sendingEmail,setSendingEmail] = useState([])
-    const[isLocked,setIsLocked] = useState(false);
-    const[unlockTime,setUnlockTime] = useState('');
-	const [isEncrypted, setIsEncrypted] = useState(false);
-	const [password, setPassword] = useState('');
-	const [expiration, setExpiration] = useState('1m'); // days
-	const [isLoading, setIsLoading] = useState(false);
-	const{createCheckToast} = useToast();
-	const navigate = useNavigate();
+	const { uploadFile,uploading, handleMerge, progresses } = useUploading();
+    const { Setting } = useSettings();
+    const { user } = useAuth();
+    const { createCheckToast } = useToast();
 
-	const onDrop = useCallback((acceptedFiles) => {
-		const newFiles = acceptedFiles.map(file => 
-			Object.assign(file, {
-				id: generateId(),
-			})
-		);
-		
-		setFiles(prev => [...prev, ...newFiles]);
-	}, []);
-	
-	const { getRootProps, getInputProps, isDragActive } = useDropzone({
-		onDrop,
-		maxSize: 10 * 1024 * 1024 * 1024, // 10GB
-	});
+    const navigate = useNavigate();
+    const [files, setFiles] = useState([]);
+    const [note, setNote] = useState('');
+    const [sendingEmails, setSendingEmails] = useState([]);
+    const [isLocked, setIsLocked] = useState(false);
+    const [unlockTime, setUnlockTime] = useState('');
+    const [isEncrypted, setIsEncrypted] = useState(false);
+    const [password, setPassword] = useState('');
+    const [expiration, setExpiration] = useState('60m'); // days
+    const[maxUploadingSize, setMaxUploadingSize] = useState(7);
+    const onDrop = useCallback((acceptedFiles) => {
+        const newFiles = acceptedFiles.map(file => Object.assign(file, { id: generateId() }));
+        setFiles(prev => [...prev, ...newFiles]);
+    }, []);
+    
+    const { getRootProps, getInputProps, isDragActive } = useDropzone({
+        onDrop,
+        maxSize: maxUploadingSize * 1024 * 1024 * 1024
+    });
 
-	const removeFile = (id) => {
-		setFiles(files.filter(file => file.id !== id));
-	};
+    useEffect(()=>{
+        setMaxUploadingSize(user 
+            ? (Setting?.maximumUploadSizeRegistered ?? 1) 
+            : (Setting?.maximumUploadSizeOffline ?? 1));
+    },[Setting,user])
 
-	const toggleEncryption = () => {
-		if(!user){
-			createCheckToast("You must be logged in to encrypt files");
-			setIsEncrypted(false);
-			return;
-		}
-		setIsEncrypted(!isEncrypted);
-		if (!isEncrypted && !password) {
-			setPassword(generateRandomPassword());
-		}
-	};
-	const handleSubmit = async (e) => {
-		e.preventDefault();
-		if (files.length === 0) return;
-		
-		setIsLoading(true);
-		
-		try {
+    const removeFile = useCallback((id) => {
+        setFiles((files) => files.filter(file => file.id !== id));
+    }, []);
+
+
+    /* const validateUploadSize = (files, isRegisteredUser) => {
+        const maxSize = user ? Setting.maximumUploadSizeRegistered : Setting.maximumUploadSizeOffline;
+        const totalSize = Array.from(files).reduce((acc, file) => acc + file.size, 0);
+
+        if (totalSize > maxSize) {
+            alert(`Upload exceeds limit of ${(maxSize / GB).toFixed(1)} GB`);
+            return false;
+        }
+        return true;
+    }; */
+
+    // Prevent multiple toast spams if user clicks repeatedly without login
+    const toggleEncryption = useCallback(() => {
+        if (!user) {
+            createCheckToast("You must be logged in to encrypt files");
+            return; // early exit without toggling
+        }
+        setIsEncrypted((prev) => {
+            if (!prev && !password) {
+                setPassword(generateRandomPassword());
+            }
+            return !prev;
+        });
+    }, [user, password]);
+
+    const handleSubmit = useCallback(
+        async (e) => {
+            e.preventDefault();
+            if (files.length === 0) return;
+
             if (isLocked && unlockTime) {
                 const unlockDate = new Date(unlockTime);
                 const expiresAt = getExpiresTime(expiration);
@@ -84,47 +93,59 @@ export const UploadPage = () => {
                     return;
                 }
             }
-			let mergedFile;
-			if(files.length > 1){
-				mergedFile = await handleMerge(files);
-			}else{
-				mergedFile = files[0];
-			}			
-			const shareId = generateId();
-			
-			// Calculate expiration date
-			const expiresAt = getExpiresTime(expiration);
-			
-			// Create share object
-			const shareDetails = {
-				id: shareId,
-				file:mergedFile,
-				sendingEmail,
-				note: note.trim() || '',
-                type: mergedFile.type,
-				createdAt: Date.now(),
-				expiresAt: expiresAt.getTime(),
-				downloadCount: 0,
-				encrypted: isEncrypted,
-				password: isEncrypted ? password : '',
-                isLocked: isLocked,
-                unlockTime: isLocked ? unlockTime : null,
-			};
-			
-			const {fileUrl,downloadUrl} = await uploadFile(shareDetails);
-			console.log("file Uploaded URL: ",fileUrl);
-			if(fileUrl){
-				// Redirect to share page
-				navigate(`/share/${shareId}`);
-			}
-		} catch (error) {
-			console.error('Error processing files:', error);
-			createCheckToast('error',error.message)
-			// Handle error
-		} finally {
-			setIsLoading(false);
-		}
-	};
+            try {
+                const currentFilesData = files.length > 1 ? await handleMerge(files) : files[0];
+                const shareId = generateId();
+                const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+                const allEmailsValid = sendingEmails.every(isValidEmail);
+                if (!allEmailsValid) {
+                    console.log('All Emails Are Valid:',allEmailsValid);
+                    createCheckToast("error", "Invalid email addresses");
+                    return;
+                }
+                if (sendingEmails.length && !allEmailsValid) {
+                    createCheckToast("error", "Invalid email addresses");
+                    return;
+                }
+                const shareDetails = {
+                    id: shareId,
+                    file: currentFilesData,
+                    sendingEmail:sendingEmails > 0 ? sendingEmails : [],
+                    note: note.trim() || '',
+                    type: currentFilesData.type,
+                    createdAt: Date.now(),
+                    expiresAt: expiration,
+                    downloadCount: 0,
+                    encrypted: isEncrypted,
+                    password: isEncrypted ? password : '',
+                    isLocked,
+                    unlockTime: isLocked ? unlockTime : null,
+                };
+
+                const { fileUrl } = await uploadFile(shareDetails);
+                if (fileUrl) {
+                    navigate(`/share/${shareId}`);
+                }
+            } catch (error) {
+                console.error('Error processing files:', error);
+                createCheckToast('error', error.message || 'Upload failed');
+            }
+        },
+        [
+            files,
+            handleMerge,
+            uploadFile,
+            sendingEmails,
+            note,
+            isEncrypted,
+            password,
+            expiration,
+            isLocked,
+            unlockTime,
+            createCheckToast,
+            navigate,
+        ]
+    );
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -163,7 +184,7 @@ export const UploadPage = () => {
 													Drag & drop files here, or click to select files
 												</p>
 												<p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-													(Up to 7GB per file for free users)
+													(Up to {(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1))} GB per file for free users)
 												</p>
 											</>
 										)}
@@ -220,7 +241,6 @@ export const UploadPage = () => {
 											Add a Message (Optional)
 										</label>
 										<NotesForm
-										
 											onChangeNotes={(value,files) => {
 												console.log("Notes Form: ",value,files);
 												setNote(value);
@@ -235,7 +255,7 @@ export const UploadPage = () => {
 											isEditing
 											placeholder='Add the recipient email...'
 											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
-											OnSubmit={(value) => setSendingEmail(value)}
+											onChange={(value) => setSendingEmails(value)}
 										/>
 									</div>
 
@@ -364,22 +384,20 @@ export const UploadPage = () => {
 										type="submit"
 										fullWidth
 										size="lg"
-										isLoading={isLoading}
-										disabled={files.length === 0 || isLoading}
+										isLoading={uploading}
+										disabled={files.length === 0 || uploading}
 										leftIcon={<Upload className="h-5 w-5" />}
 									>
-										Upload & Generate Link {mergeProgress > 0 && `(${mergeProgress}%)`}
+										Upload & Generate Link {progresses > 0 && `(${progresses}%)`}
 									</Button>
-									{mergeProgress > 0 && mergeProgress < 100 && (
-										<ProgressBar value={mergeProgress} />
-									)}
-									{uploadProgress > 0 && uploadProgress < 100 && (
-										<ProgressBar value={uploadProgress} />
-									)}
+                                    {
+                                        (progresses > 0 && progresses < 100) ? (
+                                            <ProgressBar value={progresses} />
+                                        ) : null
+                                    }
 								</div>
 							</div>
 						</CardContent>
-					
 					</Card>
 				</div>
 			</div>

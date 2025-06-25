@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchFullSettings } from '../store-slice/setting-slice';
 const SettingContext = createContext(undefined);

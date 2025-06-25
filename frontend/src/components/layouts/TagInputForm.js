@@ -1,73 +1,86 @@
 import { X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-const TagInputForm = ({defaultTags,id = 'tag',placeholder = '',OnSubmit,isEditing = true,className = "w-full justify-between items-center mx-auto"}) => {
-	// State to store the tags
-	const [tags, setTags] = useState(defaultTags || []);
-	const [input, setInput] = useState(''); // State for the input field
 
-	// Function to add a new tag
-	const addTag = () => {
-		if (input && !tags.includes(input)) {
-			setTags([...tags, input]);
-			setInput(''); // Clear input after adding
-		}
+const TagInputForm = ({
+    defaultTags = [],
+    id = 'tag',
+    placeholder = 'Add a tag',
+    onChange,
+    isEditing = true,
+    className = "w-full justify-between items-center mx-auto"
+}) => {
+    const [tags, setTags] = useState(defaultTags);
+    const [input, setInput] = useState('');
 
-	};
+    const addTag = () => {
+        const trimmed = input.trim();
+        if (trimmed && !tags.includes(trimmed)) {
+            setTags(prev => [...prev, trimmed]);
+            setInput('');
+        }
+    };
 
-	// Function to remove a tag
-	const removeTag = (tagToRemove) => {
-		setTags(tags.filter(tag => tag !== tagToRemove));
-	};
-	useEffect(()=> {
-		if(OnSubmit){
-			OnSubmit(tags);
-		}
-	},[tags])
-	return (
-		<div id={id} className={className}>
-			<div className="flex flex-wrap gap-2">
-				{/* Input field for tags */}
-				<input
-					type="text"
-					value={input}
-					onChange={(e) => setInput(e.target.value)}
-					onKeyDown={(e) => e.key === 'Enter' && addTag()} // Add tag on Enter key press
-					className="border px-4 py-2 flex-1 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-400 dark:bg-gray-800 dark:text-white"
-					placeholder={placeholder || 'Add a tag'}
-				/>
+    const removeTag = (tagToRemove) => {
+        setTags(prev => prev.filter(tag => tag !== tagToRemove));
+    };
 
-				{/* Button to add the tag */}
-				<button
-					onClick={addTag}
-					className="px-4 py-2 border border-gray-700 dark:border-gray-50 rounded-md bg-gray-50 dark:bg-zinc-800 text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-				>
-					Add
-				</button>
-			</div>
-			
+    useEffect(() => {
+        onChange?.(tags || []);
+    }, [tags]);
 
-			{/* Display the tags */}
-			<div className="flex flex-wrap gap-2 mt-4">
-				{tags.map((tag, index) => (
-					<div
-						key={index}
-						className="bg-primary-50 dark:bg-primary-900/20 dark:bg-gray-800 dark:text-white px-4 py-2 rounded-full flex items-center space-x-2"
-					>
-						<span>{tag}</span>
-						{
-							isEditing && <button
-								onClick={() => removeTag(tag)}
-								className="text-gray-800 dark:text-white hover:scale-110 transition-all ease-in-out p-1 rounded-full"
-							>
-								<X size={20} />
-							</button>
-						}
-						
-					</div>
-				))}
-			</div>
-		</div>
-	);
+    const handleKeyDown = (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addTag();
+        } else if (e.key === 'Backspace' && input === '' && tags.length > 0) {
+            // Optional UX: Remove last tag if input is empty and user presses backspace
+            removeTag(tags[tags.length - 1]);
+        }
+    };
+
+    return (
+        <div id={id} className={`flex flex-col gap-3 ${className}`}>
+            {/* Input + Button */}
+            <div className="flex flex-wrap gap-2 items-center">
+                <input
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    className="border px-4 py-2 flex-1 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-400 text-zinc-700 dark:bg-gray-800 dark:text-white"
+                    placeholder={placeholder}
+                />
+                <button
+                    onClick={addTag}
+                    type="button"
+                    className="px-4 py-2 border border-gray-700 dark:border-gray-50 rounded-md bg-gray-50 dark:bg-zinc-800 text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+                >
+                    Add
+                </button>
+            </div>
+
+            {/* Tags Display */}
+            <div className="flex flex-wrap gap-2 mt-2">
+                {tags.map((tag, index) => (
+                    <div
+                        key={index}
+                        className="bg-gray-200 dark:bg-gray-700 text-sm text-gray-800 dark:text-white px-3 py-1 rounded-full flex items-center space-x-2"
+                    >
+                        <span>{tag}</span>
+                        {isEditing && (
+                            <button
+                                onClick={() => removeTag(tag)}
+                                className="hover:text-red-500 transition"
+                                aria-label={`Remove tag ${tag}`}
+                            >
+                                <X size={16} />
+                            </button>
+                        )}
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
 };
 
 export default TagInputForm;

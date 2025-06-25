@@ -1,46 +1,41 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Inbox, Upload, Settings, AlertCircle, CheckCircle, FileIcon, X, Clock, Shield, Lock } from 'lucide-react';
+import { Upload, Settings, AlertCircle, FileIcon, X, Clock, Shield, Lock } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchRecentUploads } from '../store-slice/upload-slice';
-import { formatBytes, generateRandomPassword, mergeFilesIntoOne } from '../utils/fileUtils';
-import axios from 'axios';
+import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { useToast } from '../contexts/ToastingContext';
 import { useNavigate } from 'react-router-dom';
-import { BASE_URL, CHUNK_SIZE, fileExpires, getExpiresTime, MAX_RETRIES } from '../config';
+import { fileExpires, getExpiresTime, maxFileUploadSize } from '../config';
 import { generateId } from '../lib/fireStore';
 import { useDropzone } from 'react-dropzone';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { useUploading } from '../contexts/UploadingContext';
 import RecentUploadsData from '../components/layouts/RecentUploadsData';
+import NotesForm from '../components/layouts/NotesForm';
+import TagInputForm from '../components/layouts/TagInputForm';
+import { useSettings } from '../contexts/SettingContext';
 
 export const MyInboxPage = () => {
 	const { user } = useAuth();
 	const dispatch = useDispatch();
+    const { Setting } = useSettings();
 	const {RecentUploads} = useSelector(state => state.uploads);
 	const [files, setFiles] = useState([]);
 	const [note, setNote] = useState('');
-	const[sendingEmail,setSendingEmail] = useState('')
+	const [sendingEmails, setSendingEmails] = useState([]);
 	const [isEncrypted, setIsEncrypted] = useState(false);
 	const [password, setPassword] = useState('');
-	const [expiration, setExpiration] = useState('1m'); // days
-	const [isLoading, setIsLoading] = useState(false);
+	const [expiration, setExpiration] = useState('60m'); // days
     const[isLocked,setIsLocked] = useState(false);
     const[unlockTime,setUnlockTime] = useState('');
 	const{createCheckToast} = useToast();
 	const navigate = useNavigate();
-	const {
-		uploadFile,
-		uploadChunks,
-		handleMerge,
-		uploadProgress,
-		mergeProgress,
-		uploading
-	} = useUploading();
+	const { uploadFile,uploading, handleMerge, progresses } = useUploading();
 	
 
 	const onDrop = useCallback((acceptedFiles) => {
@@ -52,83 +47,106 @@ export const MyInboxPage = () => {
 		
 		setFiles(prev => [...prev, ...newFiles]);
 	}, []);
-	
+	const[maxUploadingSize, setMaxUploadingSize] = useState(7);
 	const { getRootProps, getInputProps, isDragActive } = useDropzone({
-		onDrop,
-		maxSize: 7 * 1024 * 1024 * 1024, // 7GB
-	});
+        onDrop,
+        maxSize: maxUploadingSize * 1024 * 1024 * 1024
+    });
+    useEffect(()=>{
+        setMaxUploadingSize(user 
+            ? (Setting?.maximumUploadSizeRegistered ?? 1) 
+            : (Setting?.maximumUploadSizeOffline ?? 1));
+    },[Setting,user])
 
 	const removeFile = (id) => {
 		setFiles(files.filter(file => file.id !== id));
 	};
 
-	const toggleEncryption = () => {
-		if(!user){
-			createCheckToast("You must be logged in to encrypt files");
-			setIsEncrypted(false);
-			return;
-		}
-		setIsEncrypted(!isEncrypted);
-		if (!isEncrypted && !password) {
-			setPassword(generateRandomPassword());
-		}
-	};
-	const handleSubmit = async (e) => {
-		e.preventDefault();
-		if (files.length === 0) return;
-		
-		setIsLoading(true);
-		
-		try {
-			let mergedFile;
-			if(files.length > 1){
-				mergedFile = await handleMerge(files);
-			}else{
-				mergedFile = files[0];
-			}
-			
-			// console.log("Merged file: ",mergedFile);
-			// Create a random ID for the share
-			const shareId = generateId();
-			
-			// Calculate expiration date
-			const expiresAt = getExpiresTime(expiration);
-			
-			// Create share object
-			const shareDetails = {
-				id: shareId,
-				file:mergedFile,
-				sendingEmail,
-				note: note.trim() || '',
-				createdAt: Date.now(),
-				expiresAt: expiresAt.getTime(),
-				downloadCount: 0,
-				encrypted: isEncrypted,
-				password: isEncrypted ? password : '',
-				isLocked: isLocked,
-                unlockTime: isLocked ? unlockTime : null,
-			};
-			
-			const fileUrl = await uploadFile(shareDetails);
-			// saveShare(shareDetails);
-			if(fileUrl){
-				// Redirect to share page
-				navigate(`/share/${shareId}`);
-			}
-		} catch (error) {
-			console.error('Error processing files:', error);
-			createCheckToast('error',error.message)
-			// Handle error
-		} finally {
-			setIsLoading(false);
-		}
-	};
+	const toggleEncryption = useCallback(() => {
+        if (!user) {
+            createCheckToast("You must be logged in to encrypt files");
+            return; // early exit without toggling
+        }
+        setIsEncrypted((prev) => {
+            if (!prev && !password) {
+                setPassword(generateRandomPassword());
+            }
+            return !prev;
+        });
+    }, [user, password]);
+
+
+	const handleSubmit = useCallback(
+        async (e) => {
+            e.preventDefault();
+            if (files.length === 0) return;
+
+            if (isLocked && unlockTime) {
+                const unlockDate = new Date(unlockTime);
+                const expiresAt = getExpiresTime(expiration);
+
+                if (expiresAt.getTime() <= unlockDate.getTime()) {
+                    createCheckToast("error", "Expiration time must be later than the unlock time.");
+                    return;
+                }
+            }
+            try {
+                const currentFilesData = files.length > 1 ? await handleMerge(files) : files[0];
+                const shareId = generateId();
+                const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+                const allEmailsValid = sendingEmails.every(isValidEmail);
+                if (!allEmailsValid) {
+                    console.log('All Emails Are Valid:',allEmailsValid);
+                    createCheckToast("error", "Invalid email addresses");
+                    return;
+                }
+                if (sendingEmails.length && !allEmailsValid) {
+                    createCheckToast("error", "Invalid email addresses");
+                    return;
+                }
+                const shareDetails = {
+                    id: shareId,
+                    file: currentFilesData,
+                    sendingEmail:sendingEmails > 0 ? sendingEmails : [],
+                    note: note.trim() || '',
+                    type: currentFilesData.type,
+                    createdAt: Date.now(),
+                    expiresAt: expiration,
+                    downloadCount: 0,
+                    encrypted: isEncrypted,
+                    password: isEncrypted ? password : '',
+                    isLocked,
+                    unlockTime: isLocked ? unlockTime : null,
+                };
+
+                const { fileUrl } = await uploadFile(shareDetails);
+                if (fileUrl) {
+                    navigate(`/share/${shareId}`);
+                }
+            } catch (error) {
+                console.error('Error processing files:', error);
+                createCheckToast('error', error.message || 'Upload failed');
+            }
+        },
+        [
+            files,
+            handleMerge,
+            uploadFile,
+            sendingEmails,
+            note,
+            isEncrypted,
+            password,
+            expiration,
+            isLocked,
+            unlockTime,
+            createCheckToast,
+            navigate,
+        ]
+    );
 
 	useEffect(()=>{
 		dispatch(fetchRecentUploads());
 	},[])
-	// console.log("user: ",RecentUploads);
-
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 md:relative ">
@@ -180,7 +198,7 @@ export const MyInboxPage = () => {
 													Drag & drop files here, or click to select files
 												</p>
 												<p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-													(Up to 7GB per file for free users)
+													(Up to {maxUploadingSize}GB per file for free users)
 												</p>
 											</>
 										)}
@@ -234,25 +252,24 @@ export const MyInboxPage = () => {
 								<div className="mt-6 space-y-4">
 									<div>
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-											Add a Message (Optional)
+											Add a Messages (Optional)
 										</label>
-										<textarea
-											rows={3}
-											value={note}
-											onChange={(e) => setNote(e.target.value)}
-											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-											placeholder="Add a message for the recipient..."
+										<NotesForm
+											onChangeNotes={(value,files) => {
+												console.log("Notes Form: ",value,files);
+												setNote(value);
+											}}
 										/>
 									</div>
 									<div>
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-											Add Recipient Email (Optional)
+											Add Recipient Emails (Optional)
 										</label>
-										<input
-											value={sendingEmail}
-											onChange={(e) => setSendingEmail(e.target.value)}
-											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-											placeholder="Add the recipient email..."
+										<TagInputForm
+											isEditing
+											placeholder='Add the recipient email...'
+											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
+											onChange={(value) => setSendingEmails(value)}
 										/>
 									</div>
 
@@ -275,9 +292,6 @@ export const MyInboxPage = () => {
 											</select>
 										</div>
                                         <div>
-
-                                        </div>
-                                        <div>
 											<div className="flex items-center mb-2">
                                                 <button
 													type="button"
@@ -297,7 +311,7 @@ export const MyInboxPage = () => {
 												</button>
 												<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
 													<Clock className="h-4 w-4 inline-block mr-1" />
-													Set Unloack Time
+													Set Unlock Time
 												</span>
                                             </div>
                                             {isLocked && (
@@ -373,18 +387,17 @@ export const MyInboxPage = () => {
 										type="submit"
 										fullWidth
 										size="lg"
-										isLoading={isLoading}
-										disabled={files.length === 0 || isLoading}
+										isLoading={uploading}
+										disabled={files.length === 0 || uploading}
 										leftIcon={<Upload className="h-5 w-5" />}
 									>
-										Upload & Generate Link {mergeProgress > 0 && `(${mergeProgress}%)`}
+										Upload & Generate Link {progresses > 0 && `(${progresses}%)`}
 									</Button>
-									{mergeProgress > 0 && mergeProgress < 100 && (
-										<ProgressBar value={mergeProgress} />
-									)}
-									{uploadProgress > 0 && uploadProgress < 100 && (
-										<ProgressBar value={uploadProgress} />
-									)}
+									{
+                                        (progresses > 0 && progresses < 100) ? (
+                                            <ProgressBar value={progresses} />
+                                        ) : null
+                                    }
 								</div>
 							</form>
 

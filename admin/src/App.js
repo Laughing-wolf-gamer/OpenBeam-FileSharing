@@ -10,6 +10,7 @@ import LogInFrom from './components/auth/LogInFrom';
 import { Provider } from 'react-redux'
 import store from './store';
 import { Register } from './components/auth/RegisterForm';
+import { HomeContent } from './pages/HomeContent';
 function AppContent() {
 	const [currentPage, setCurrentPage] = useState('dashboard');
 	const { isAuthenticated, isRegistering } = useAuth();
@@ -17,10 +18,6 @@ function AppContent() {
 	if (!isAuthenticated) {
 		return isRegistering ? <Register /> : <LogInFrom />;
 	}
-	/* if (!isAuthenticated) {
-		return <LogInFrom />;
-	} */
-
 	return (
 		<div className="flex h-screen bg-gray-50">
 			<Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} />
@@ -30,6 +27,7 @@ function AppContent() {
 					{currentPage === 'dashboard' && <Dashboard />}
 					{currentPage === 'files' && <Files />}
 					{currentPage === 'users' && <Users />}
+                    {currentPage === 'home-content' && <HomeContent />}
 					{currentPage === 'settings' && <Settings />}
 				</main>
 			</div>
