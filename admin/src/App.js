@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
@@ -7,17 +7,27 @@ import { Files } from './pages/Files';
 import { Users } from './pages/Users';
 import { Settings } from './pages/Settings';
 import LogInFrom from './components/auth/LogInFrom';
-import { Provider } from 'react-redux'
+import { Provider } from 'react-redux';
 import store from './store';
 import { Register } from './components/auth/RegisterForm';
 import { HomeContent } from './pages/HomeContent';
+
 function AppContent() {
-	const [currentPage, setCurrentPage] = useState('dashboard');
-	const { isAuthenticated, isRegistering } = useAuth();
+	const [currentPage, setCurrentPage] = useState(() => {
+		// Load from localStorage or default to 'dashboard'
+		return localStorage.getItem('currentPage') || 'dashboard';
+	});
+
+	const { isLoading, isAuthenticated, isRegistering } = useAuth();
+
+	useEffect(() => {
+		localStorage.setItem('currentPage', currentPage);
+	}, [currentPage]);
 
 	if (!isAuthenticated) {
 		return isRegistering ? <Register /> : <LogInFrom />;
 	}
+
 	return (
 		<div className="flex h-screen bg-gray-50">
 			<Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} />
@@ -27,7 +37,7 @@ function AppContent() {
 					{currentPage === 'dashboard' && <Dashboard />}
 					{currentPage === 'files' && <Files />}
 					{currentPage === 'users' && <Users />}
-                    {currentPage === 'home-content' && <HomeContent />}
+					{currentPage === 'home-content' && <HomeContent />}
 					{currentPage === 'settings' && <Settings />}
 				</main>
 			</div>

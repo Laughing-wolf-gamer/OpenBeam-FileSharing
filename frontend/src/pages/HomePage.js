@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Upload, Shield, Zap, Clock, CheckCircle,BarChart3,HardDrive,Palette,FolderPlus,Download } from 'lucide-react';
+import { Upload, Shield, Zap,Lock, Clock, CheckCircle,BarChart3,HardDrive,Palette,FolderPlus,Download } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchHomePageContent } from '../store-slice/homepage-slice';
 import { getInitials } from '../config';
 const iconMap = {
-    Upload, Shield, Zap, Clock, CheckCircle,BarChart3,HardDrive,Palette,FolderPlus,Download
+    Upload,Lock, Shield, Zap, Clock, CheckCircle,BarChart3,HardDrive,Palette,FolderPlus,Download
 };
 export const HomePage = () => {
     const{

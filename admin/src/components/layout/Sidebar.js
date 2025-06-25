@@ -27,8 +27,8 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
 				<div className="flex flex-col h-0 flex-1 bg-indigo-800">
 					<div className="flex items-center h-16 flex-shrink-0 px-4 bg-indigo-900">
 						<div className="flex items-center space-x-2">
-						<FileText className="h-8 w-8 text-white" />
-						<span className="text-white text-lg font-semibold">Bean Share Admin</span>
+                            <FileText className="h-8 w-8 text-white" />
+                            <span className="text-white text-lg font-semibold">Bean Share Admin</span>
 						</div>
 					</div>
 					<div className="flex-1 flex flex-col overflow-y-auto">
