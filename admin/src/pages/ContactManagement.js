@@ -46,16 +46,6 @@ export const ContactManagement = () => {
             order: 3
         },
         {
-            id: '4',
-            name: 'company',
-            label: 'Company Name',
-            type: 'text',
-            placeholder: 'Your company name',
-            required: false,
-            visible: true,
-            order: 4
-        },
-        {
             id: '5',
             name: 'subject',
             label: 'Subject',
@@ -222,14 +212,18 @@ export const ContactManagement = () => {
     // Submission Functions
     const updateSubmissionStatus = (id, status) => {
         setSubmissions(submissions.map((s) => s._id === id ? { ...s, status } : s));
+        setSelectedSubmission({...selectedSubmission,status});
     };
 
     const updateSubmissionPriority = (id, priority) => {
         setSubmissions(submissions.map((s,i) => s._id === id ? { ...s, priority } : s));
+        setSelectedSubmission({...selectedSubmission,priority});
     };
 
     const updateSubmissionNotes = (id, notes) => {
+        console.log("Id: ",id,notes)
         setSubmissions(submissions.map((s,i) => s._id === id ? { ...s, notes } : s));
+        setSelectedSubmission({...selectedSubmission,notes});
     };
     const handleSaveForm = ()=>{
         switch(activeTab){
@@ -248,11 +242,15 @@ export const ContactManagement = () => {
         dispatch(updateContactUsForm(data));
     }
     const handleUpdateSubmission = ()=>{
-        if(selectedSubmission){
+        if(selectedSubmission){            
             dispatch(updateSubmission({submissionsId:selectedSubmission._id,data:selectedSubmission}));
-            setSelectedSubmission(null);
         }
     }
+    useEffect(()=>{
+        if(ContactForm){
+            setFormFields(ContactForm);
+        }
+    },[ContactForm])
     useEffect(()=>{
         if(ContactFormSubmission){
             setSubmissions(ContactFormSubmission);

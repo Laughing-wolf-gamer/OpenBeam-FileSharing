@@ -6,6 +6,7 @@ export const updateContactUsForm = async(req,res)=>{
     const{
         formFields
     } = req.body;
+    console.log("contact Form Fields",formFields);
     let contactManagement = await ContactManagementModel.findOne({});
     if(!contactManagement){
         contactManagement = await ContactManagementModel.create({
@@ -43,7 +44,7 @@ export const updateSubmission = async(req,res)=>{
     if(notes !== undefined) submission.notes = notes;
     if(assignedTo !== undefined) submission.assignedTo = assignedTo;
     await submission.save();
-    const contactSubmission = await ContactManagementModel.findOne({});
+    const contactSubmission = await ContactManagementModel.findOne({}).populate('submissions')
     res.status(200).json({success:true,message:'Successfully Update Submission',submissions:contactSubmission.submissions});
 
 }
@@ -75,6 +76,6 @@ export const fetchContactFormSubmission = async(req,res)=>{
     if(!contactManagement){
         return res.status(404).json({success:false,message:'No contact form Created'});
     }
-    console.log("Contact Management: ",contactManagement.submissions);
+    // console.log("Contact Management: ",contactManagement.submissions);
     res.status(200).json({success:true,messaging:"Successful Fetch Contact Submissions",submissions:contactManagement.submissions});
 }
