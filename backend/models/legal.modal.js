@@ -6,7 +6,7 @@ const legalDocumentsSchema = new mongoose.Schema({
             type:{type: String, default: ''},
             label:{type: String, default: ''},
             value:{type: String, default: ''},
-            icon: {type: String, default: ''}
+            icon: {type: String, default: ''},
         }
     ],
     faqs: [

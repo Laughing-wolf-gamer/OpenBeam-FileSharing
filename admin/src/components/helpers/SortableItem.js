@@ -12,7 +12,17 @@ export const SortableItem = ({id, children}) => {
     };
 
     return (
-        <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+        <div ref={setNodeRef} style={style} {...attributes}
+        
+            className="relative group"
+        >
+            <div
+                {...listeners}
+                className="absolute left-2 right-2 cursor-grab text-gray-400 hover:text-gray-600"
+                title="Drag to reorder"
+            >
+                ☰
+            </div>
             {children}
         </div>
     );

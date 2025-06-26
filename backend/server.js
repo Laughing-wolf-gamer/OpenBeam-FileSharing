@@ -19,6 +19,9 @@ import adminFilesRoute from './routes/admin-routes/files.route.js';
 import settingRoute from './routes/site.settings.route.js';
 import homePageRoute from './routes/homepage.content.route.js';
 import legalRoute from './routes/legal.route.js';
+import contactManagementRoute from './routes/contactManagement.route.js';
+
+
 
 import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
@@ -88,6 +91,9 @@ app.use('/api/subscription', subscribeRoute);
 app.use('/api/settings', settingRoute);
 app.use('/api/homepage', homePageRoute);
 app.use('/api/legal', legalRoute);
+app.use('/api/contact-management',contactManagementRoute)
+
+
 
 app.use('/api/admin/auth', adminAuthRoute);
 app.use('/api/admin/dashboard', adminDashboardRoute);

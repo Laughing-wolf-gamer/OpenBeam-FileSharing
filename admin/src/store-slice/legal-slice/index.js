@@ -35,15 +35,15 @@ const homePageSlice = createSlice({
 			state.message = action.payload?.message;
 			state.LegalSettings = action.payload?.legalSettings
 		})
-        .addCase(updateHomePageContent.pending, (state, action) => {
+        .addCase(updateLegalSettingContent.pending, (state, action) => {
             state.isLoading = true;
             state.error = null;
         })
-        .addCase(updateHomePageContent.rejected, (state, action) => {
+        .addCase(updateLegalSettingContent.rejected, (state, action) => {
             state.isLoading = false;
             state.error = action.payload?.message;
         })
-        .addCase(updateHomePageContent.fulfilled, (state, action) => {
+        .addCase(updateLegalSettingContent.fulfilled, (state, action) => {
             state.isLoading = false;
             state.error = null;
             state.message = action.payload?.message;
@@ -56,7 +56,7 @@ export const fetchLegalSettings = createAsyncThunk(
 	'/legal/all', // Action type
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/homepage`,headerConfig());
+			const response = await axios.get(`${BASE_URL}/legal`,headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
@@ -65,11 +65,11 @@ export const fetchLegalSettings = createAsyncThunk(
 	}
 );
 
-export const updateHomePageContent = createAsyncThunk(
+export const updateLegalSettingContent = createAsyncThunk(
     '/legal/update', // Action type
     async (data, { rejectWithValue }) => {
         try {
-            const response = await axios.patch(`${BASE_URL}/homepage/update-home-page`, data, headerConfig());
+            const response = await axios.patch(`${BASE_URL}/legal/update-legal`, data, headerConfig());
             return response.data; // On success, return the response data (user details, token, etc.)
         } catch (error) {
             // If an error occurs, reject the action with error response data

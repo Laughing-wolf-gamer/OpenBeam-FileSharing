@@ -9,6 +9,7 @@ export const updateLegalSettings = async (req, res) => {
         termsConditions,
         privacyPolicy,
     } = req.body;
+    console.log("Legal settings Update",req.body);
     let legalSettings = await LegalSettings.findOne();
     if(!legalSettings){
         legalSettings = new LegalSettings({
@@ -44,5 +45,9 @@ export const getLegalSettings = async(req,res)=>{
             message: "Legal Settings not found",
         });
     }
-    res.status(200).json(legalSettings);
+    res.status(200).json({
+        success: true,
+        message: "Legal Fetched updated successfully",
+        legalSettings,
+    });
 }

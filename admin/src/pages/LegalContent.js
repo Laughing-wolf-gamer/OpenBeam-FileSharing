@@ -1,43 +1,44 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Save, Plus, Trash2, Edit3, Eye, FileText, HelpCircle, Shield, Phone } from 'lucide-react';
-
+import { fetchLegalSettings, updateLegalSettingContent } from '../store-slice/legal-slice';
+import { SortableList } from '../components/helpers/SortableList';
 
 export const LegalContent = () => {
+    const{
+        LegalSettings
+    } = useSelector(state => state.legalSetting)
+    const dispatch = useDispatch();
     const [activeTab, setActiveTab] = useState('contact');
     const [isEditing, setIsEditing] = useState(null);
 
     // Contact Us Information
     const [contactInfo, setContactInfo] = useState([
         {
-            id: '1',
             type: 'email',
             label: 'General Support',
             value: 'support@fileshare.com',
             icon: 'Mail'
         },
         {
-            id: '2',
             type: 'email',
             label: 'Sales Inquiries',
             value: 'sales@fileshare.com',
             icon: 'DollarSign'
         },
         {
-            id: '3',
             type: 'phone',
             label: 'Phone Support',
             value: '+1 (555) 123-4567',
             icon: 'Phone'
         },
         {
-            id: '4',
             type: 'address',
             label: 'Office Address',
             value: '123 Business Ave, Suite 100\nSan Francisco, CA 94105\nUnited States',
             icon: 'MapPin'
         },
         {
-            id: '5',
             type: 'hours',
             label: 'Business Hours',
             value: 'Monday - Friday: 9:00 AM - 6:00 PM PST\nSaturday: 10:00 AM - 4:00 PM PST\nSunday: Closed',
@@ -207,440 +208,484 @@ export const LegalContent = () => {
     // Contact Info Functions
     const addContactInfo = () => {
         const newContact = {
-        id: Date.now().toString(),
-        type: 'email',
-        label: '',
-        value: '',
-        icon: 'Mail'
+            type: 'email',
+            label: '',
+            value: '',
+            icon: 'Mail'
         };
         setContactInfo([...contactInfo, newContact]);
-        setIsEditing(newContact.id);
+        setIsEditing(contactInfo.length + 1);
     };
 
-    const updateContactInfo = (id, updates) => {
-        setContactInfo(contactInfo.map(c => c.id === id ? { ...c, ...updates } : c));
+    const updateContactInfo = (index, updates) => {
+        setContactInfo(contactInfo.map((c,i) => i === index ? { ...c, ...updates } : c));
     };
 
-    const deleteContactInfo = (id) => {
-        setContactInfo(contactInfo.filter(c => c.id !== id));
+    const deleteContactInfo = (index) => {
+        setContactInfo(contactInfo.filter((_,i) => i !== index));
     };
 
     // FAQ Functions
     const addFAQ = () => {
         const newFAQ = {
-        id: Date.now().toString(),
-        question: '',
-        answer: '',
-        category: 'General',
-        order: faqs.length + 1
+            question: '',
+            answer: '',
+            category: 'General',
+            order: faqs.length + 1
         };
         setFaqs([...faqs, newFAQ]);
-        setIsEditing(newFAQ.id);
+        setIsEditing(faqs.length + 1);
     };
 
-    const updateFAQ = (id, updates) => {
-        setFaqs(faqs.map(f => f.id === id ? { ...f, ...updates } : f));
+    const updateFAQ = (index, updates) => {
+        setFaqs(faqs.map((f,i) => i === index ? { ...f, ...updates } : f));
     };
 
-    const deleteFAQ = (id) => {
-        setFaqs(faqs.filter(f => f.id !== id));
+    const deleteFAQ = (index) => {
+        setFaqs(faqs.filter((_,i) => i !== index));
     };
 
     // Terms Functions
     const addTermsSection = () => {
         const newSection = {
-        id: Date.now().toString(),
-        title: '',
-        content: '',
-        lastUpdated: new Date().toISOString().split('T')[0],
-        order: termsConditions.length + 1
+            title: '',
+            content: '',
+            lastUpdated: new Date().toISOString().split('T')[0],
+            order: termsConditions.length + 1
         };
         setTermsConditions([...termsConditions, newSection]);
-        setIsEditing(newSection.id);
+        setIsEditing(termsConditions.length + 1);
     };
 
-    const updateTermsSection = (id, updates) => {
-        setTermsConditions(termsConditions.map(t => t.id === id ? { ...t, ...updates } : t));
+    const updateTermsSection = (index, updates) => {
+        setTermsConditions(termsConditions.map((t,i) => i === index ? { ...t, ...updates } : t));
     };
 
-    const deleteTermsSection = (id) => {
-        setTermsConditions(termsConditions.filter(t => t.id !== id));
+    const deleteTermsSection = (index) => {
+        setTermsConditions(termsConditions.filter((_,i) => i !== index));
     };
 
     // Privacy Functions
     const addPrivacySection = () => {
         const newSection = {
-        title: '',
-        content: '',
-        lastUpdated: new Date().toISOString().split('T')[0],
-        order: privacyPolicy.length + 1
+            title: '',
+            content: '',
+            lastUpdated: new Date().toISOString().split('T')[0],
+            order: privacyPolicy.length + 1
         };
         setPrivacyPolicy([...privacyPolicy, newSection]);
-        setIsEditing(newSection.id);
+        setIsEditing(privacyPolicy.length + 1);
     };
 
-    const updatePrivacySection = (id, updates) => {
-        setPrivacyPolicy(privacyPolicy.map(p => p.id === id ? { ...p, ...updates } : p));
+    const updatePrivacySection = (index, updates) => {
+        setPrivacyPolicy(privacyPolicy.map((p,i) => i === index ? { ...p, ...updates } : p));
     };
 
-    const deletePrivacySection = (id) => {
-        setPrivacyPolicy(privacyPolicy.filter(p => p.id !== id));
+    const deletePrivacySection = (index) => {
+        setPrivacyPolicy(privacyPolicy.filter((_,i) => i !== index));
     };
-
+    const handleSaveSettings = async()=>{
+        const data = {
+            contactUsInfo:contactInfo,
+            faqs:faqs,
+            termsConditions:termsConditions,
+            privacyPolicy:privacyPolicy
+        }
+        dispatch(updateLegalSettingContent(data));
+        
+    }
+    useEffect(()=>{
+        if(LegalSettings){
+            setContactInfo(LegalSettings?.contactUsInfo);
+            setFaqs(LegalSettings?.faqs);
+            setTermsConditions(LegalSettings?.termsConditions);
+            setPrivacyPolicy(LegalSettings?.privacyPolicy);
+        }
+    },[LegalSettings])
+    useEffect(()=>{
+        dispatch(fetchLegalSettings());
+    },[])
+    console.log("Editing : ",isEditing);
     const renderContactUs = () => (
         <div className="space-y-6">
-        <div className="flex justify-between items-center">
-            <h3 className="text-lg font-medium text-gray-900">Contact Information</h3>
-            <button
-            onClick={addContactInfo}
-            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
-            >
-            <Plus className="h-4 w-4 mr-2" />
-            Add Contact Info
-            </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {contactInfo.map((contact) => (
-            <div key={contact.id} className="bg-white shadow rounded-lg p-6">
-                <div className="flex justify-between items-start mb-4">
-                <h4 className="text-md font-medium text-gray-900">
-                    {contact.label || 'New Contact Info'}
-                </h4>
-                <div className="flex space-x-2">
-                    <button
-                    onClick={() => setIsEditing(isEditing === contact.id ? null : contact.id)}
-                    className="text-indigo-600 hover:text-indigo-900"
-                    >
-                    <Edit3 className="h-4 w-4" />
-                    </button>
-                    <button
-                    onClick={() => deleteContactInfo(contact.id)}
-                    className="text-red-600 hover:text-red-900"
-                    >
-                    <Trash2 className="h-4 w-4" />
-                    </button>
-                </div>
-                </div>
-
-                {isEditing === contact.id ? (
-                <div className="space-y-4">
-                    <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Label</label>
-                    <input
-                        type="text"
-                        value={contact.label}
-                        onChange={(e) => updateContactInfo(contact.id, { label: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                    </div>
-                    <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                    <select
-                        value={contact.type}
-                        onChange={(e) => updateContactInfo(contact.id, { type: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    >
-                        <option value="email">Email</option>
-                        <option value="phone">Phone</option>
-                        <option value="address">Address</option>
-                        <option value="hours">Business Hours</option>
-                    </select>
-                    </div>
-                    <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Value</label>
-                    <textarea
-                        rows={3}
-                        value={contact.value}
-                        onChange={(e) => updateContactInfo(contact.id, { value: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                    </div>
-                    <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Icon Name</label>
-                    <input
-                        type="text"
-                        value={contact.icon}
-                        onChange={(e) => updateContactInfo(contact.id, { icon: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        placeholder="Mail, Phone, MapPin, Clock, etc."
-                    />
-                    </div>
-                </div>
-                ) : (
-                <div className="space-y-2">
-                    <div className="flex items-start space-x-3">
-                    <div className="flex-shrink-0 w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
-                        <span className="text-indigo-600 text-sm font-medium">
-                        {contact.icon.charAt(0)}
-                        </span>
-                    </div>
-                    <div className="flex-1">
-                        <p className="text-sm text-gray-700 whitespace-pre-line">{contact.value}</p>
-                        <p className="text-xs text-gray-500 mt-1">Type: {contact.type}</p>
-                    </div>
-                    </div>
-                </div>
-                )}
+            <div className="flex justify-between items-center">
+                <h3 className="text-lg font-medium text-gray-900">Contact Information</h3>
+                <button
+                    onClick={addContactInfo}
+                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+                >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Contact Info
+                </button>
             </div>
-            ))}
-        </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <SortableList
+                    items={contactInfo}
+                    onReorder={(newItems)=> setContactInfo(newItems)}
+                    getId={(item) => item._id || item.name || `item-${Math.random()}`}
+                    renderItem={(contact,index)=>{
+                        console.log("INdex",index);
+                        return (
+                            <div className="bg-white shadow rounded-lg p-6">
+                                <div className="flex justify-between items-start mb-4">
+                                    <h4 className="text-md font-medium text-gray-900">
+                                        {contact.label || 'New Contact Info'}
+                                    </h4>
+                                    <div className="flex space-x-2">
+                                        <button
+                                            onClick={() => {
+                                                console.log("clicked edit",index);
+                                                setIsEditing(isEditing === index ? null : index)
+                                            }}
+                                            className="text-indigo-600 hover:text-indigo-900"
+                                        >
+                                            <Edit3 className="h-4 w-4" />
+                                        </button>
+                                        <button
+                                            onClick={() => deleteContactInfo(index)}
+                                            className="text-red-600 hover:text-red-900"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {isEditing === index ? (
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">Label</label>
+                                            <input
+                                                type="text"
+                                                value={contact.label}
+                                                onChange={(e) => updateContactInfo(index, { label: e.target.value })}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                                            <select
+                                                value={contact.type}
+                                                onChange={(e) => updateContactInfo(index, { type: e.target.value })}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            >
+                                                <option value="email">Email</option>
+                                                <option value="phone">Phone</option>
+                                                <option value="address">Address</option>
+                                                <option value="hours">Business Hours</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">Value</label>
+                                            <textarea
+                                                rows={3}
+                                                value={contact.value}
+                                                onChange={(e) => updateContactInfo(index, { value: e.target.value })}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">Icon Name</label>
+                                            <input
+                                                type="text"
+                                                value={contact.icon}
+                                                onChange={(e) => updateContactInfo(index, { icon: e.target.value })}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                placeholder="Mail, Phone, MapPin, Clock, etc."
+                                            />
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-2">
+                                        <div className="flex items-start space-x-3">
+                                            <div className="flex-shrink-0 w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
+                                                <span className="text-indigo-600 text-sm font-medium">
+                                                {contact.icon.charAt(0)}
+                                                </span>
+                                            </div>
+                                            <div className="flex-1">
+                                                <p className="text-sm text-gray-700 whitespace-pre-line">{contact.value}</p>
+                                                <p className="text-xs text-gray-500 mt-1">Type: {contact.type}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )
+                    }}
+                />
+            </div>
         </div>
     );
 
     const renderFAQs = () => (
         <div className="space-y-6">
-        <div className="flex justify-between items-center">
-            <h3 className="text-lg font-medium text-gray-900">Frequently Asked Questions</h3>
-            <button
-            onClick={addFAQ}
-            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
-            >
-            <Plus className="h-4 w-4 mr-2" />
-            Add FAQ
-            </button>
-        </div>
-
-        <div className="space-y-4">
-            {faqs.sort((a, b) => a.order - b.order).map((faq) => (
-            <div key={faq.id} className="bg-white shadow rounded-lg p-6">
-                <div className="flex justify-between items-start mb-4">
-                <div className="flex-1">
-                    <h4 className="text-md font-medium text-gray-900">
-                    {faq.question || 'New FAQ'}
-                    </h4>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 mt-2">
-                    {faq.category}
-                    </span>
-                </div>
-                <div className="flex space-x-2 ml-4">
-                    <button
-                    onClick={() => setIsEditing(isEditing === faq.id ? null : faq.id)}
-                    className="text-indigo-600 hover:text-indigo-900"
-                    >
-                    <Edit3 className="h-4 w-4" />
-                    </button>
-                    <button
-                    onClick={() => deleteFAQ(faq.id)}
-                    className="text-red-600 hover:text-red-900"
-                    >
-                    <Trash2 className="h-4 w-4" />
-                    </button>
-                </div>
-                </div>
-
-                {isEditing === faq.id ? (
-                <div className="space-y-4">
-                    <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Question</label>
-                    <input
-                        type="text"
-                        value={faq.question}
-                        onChange={(e) => updateFAQ(faq.id, { question: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                    </div>
-                    <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Answer</label>
-                    <textarea
-                        rows={4}
-                        value={faq.answer}
-                        onChange={(e) => updateFAQ(faq.id, { answer: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                        <select
-                        value={faq.category}
-                        onChange={(e) => updateFAQ(faq.id, { category: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        >
-                        <option value="General">General</option>
-                        <option value="File Sharing">File Sharing</option>
-                        <option value="Security">Security</option>
-                        <option value="Tracking">Tracking</option>
-                        <option value="Account">Account</option>
-                        <option value="Billing">Billing</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
-                        <input
-                        type="number"
-                        value={faq.order}
-                        onChange={(e) => updateFAQ(faq.id, { order: parseInt(e.target.value) })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-                    </div>
-                    </div>
-                </div>
-                ) : (
-                <div className="space-y-2">
-                    <p className="text-sm text-gray-700">{faq.answer}</p>
-                    <div className="text-xs text-gray-500">Order: {faq.order}</div>
-                </div>
-                )}
+            <div className="flex justify-between items-center">
+                <h3 className="text-lg font-medium text-gray-900">Frequently Asked Questions</h3>
+                <button
+                    onClick={addFAQ}
+                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+                >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add FAQ
+                </button>
             </div>
-            ))}
-        </div>
+
+            <div className="space-y-4">
+                <SortableList
+                    items={faqs}
+                    onReorder={(newList) => setFaqs(newList)}
+                    getId={(item) => item._id || item.name || `item-${Math.random()}`} // ensure unique
+                    renderItem={(faq, index) => (
+                        <div key={index} className="bg-white shadow rounded-lg p-6">
+                            <div className="flex justify-between items-start mb-4">
+                                <div className="flex-1">
+                                    <h4 className="text-md font-medium text-gray-900">
+                                        {faq.question || 'New FAQ'}
+                                    </h4>
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 mt-2">
+                                        {faq.category}
+                                    </span>
+                                </div>
+                                <div className="flex space-x-2 ml-4">
+                                    <button
+                                        onClick={() => setIsEditing(isEditing === index ? null : index)}
+                                        className="text-indigo-600 hover:text-indigo-900"
+                                    >
+                                        <Edit3 className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                        onClick={() => deleteFAQ(index)}
+                                        className="text-red-600 hover:text-red-900"
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {isEditing === index ? (
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Question</label>
+                                        <input
+                                            type="text"
+                                            value={faq.question}
+                                            onChange={(e) => updateFAQ(index, { question: e.target.value })}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Answer</label>
+                                        <textarea
+                                            rows={4}
+                                            value={faq.answer}
+                                            onChange={(e) => updateFAQ(index, { answer: e.target.value })}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                                            <select
+                                                value={faq.category}
+                                                onChange={(e) => updateFAQ(index, { category: e.target.value })}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            >
+                                                <option value="General">General</option>
+                                                <option value="File Sharing">File Sharing</option>
+                                                <option value="Security">Security</option>
+                                                <option value="Tracking">Tracking</option>
+                                                <option value="Account">Account</option>
+                                                <option value="Billing">Billing</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
+                                            <input
+                                                type="number"
+                                                value={faq.order}
+                                                onChange={(e) => updateFAQ(index, { order: parseInt(e.target.value) })}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    <p className="text-sm text-gray-700">{faq.answer}</p>
+                                    <div className="text-xs text-gray-500">Order: {faq.order}</div>
+                                </div>
+                            )}
+                        </div>
+                    
+                    )}
+                />
+            </div>
         </div>
     );
 
-    const renderLegalSection = (sections, updateFunction, deleteFunction, addFunction, title) => (
+    const renderLegalSection = (sections, updateFunction, deleteFunction, addFunction, title,handleSetLegalSection) => (
         <div className="space-y-6">
-        <div className="flex justify-between items-center">
-            <h3 className="text-lg font-medium text-gray-900">{title}</h3>
-            <button
-            onClick={addFunction}
-            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
-            >
-            <Plus className="h-4 w-4 mr-2" />
-            Add Section
-            </button>
-        </div>
-
-        <div className="space-y-4">
-            {sections.sort((a, b) => a.order - b.order).map((section) => (
-            <div key={section.id} className="bg-white shadow rounded-lg p-6">
-                <div className="flex justify-between items-start mb-4">
-                <div className="flex-1">
-                    <h4 className="text-md font-medium text-gray-900">
-                    {section.title || 'New Section'}
-                    </h4>
-                    <p className="text-xs text-gray-500 mt-1">
-                    Last updated: {section.lastUpdated}
-                    </p>
-                </div>
-                <div className="flex space-x-2 ml-4">
-                    <button
-                    onClick={() => setIsEditing(isEditing === section.id ? null : section.id)}
-                    className="text-indigo-600 hover:text-indigo-900"
-                    >
-                    <Edit3 className="h-4 w-4" />
-                    </button>
-                    <button
-                    onClick={() => deleteFunction(section.id)}
-                    className="text-red-600 hover:text-red-900"
-                    >
-                    <Trash2 className="h-4 w-4" />
-                    </button>
-                </div>
-                </div>
-
-                {isEditing === section.id ? (
-                <div className="space-y-4">
-                    <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Section Title</label>
-                    <input
-                        type="text"
-                        value={section.title}
-                        onChange={(e) => updateFunction(section.id, { title: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                    </div>
-                    <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Content</label>
-                    <textarea
-                        rows={6}
-                        value={section.content}
-                        onChange={(e) => updateFunction(section.id, { content: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
-                        <input
-                        type="number"
-                        value={section.order}
-                        onChange={(e) => updateFunction(section.id, { order: parseInt(e.target.value) })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Last Updated</label>
-                        <input
-                        type="date"
-                        value={section.lastUpdated}
-                        onChange={(e) => updateFunction(section.id, { lastUpdated: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-                    </div>
-                    </div>
-                </div>
-                ) : (
-                <div className="space-y-2">
-                    <p className="text-sm text-gray-700">{section.content}</p>
-                    <div className="text-xs text-gray-500">Order: {section.order}</div>
-                </div>
-                )}
+            <div className="flex justify-between items-center">
+                <h3 className="text-lg font-medium text-gray-900">{title}</h3>
+                <button
+                    onClick={addFunction}
+                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+                >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Section
+                </button>
             </div>
-            ))}
-        </div>
+
+            <div className="space-y-4">
+                <SortableList
+                    items={sections}
+                    onReorder={(newList) => handleSetLegalSection(newList)}
+                    getId={(item) => item._id || item.name || `item-${Math.random()}`}
+                    renderItem={(section,index)=>(
+                        <div key={index} className="bg-white shadow rounded-lg p-6">
+                            <div className="flex justify-between items-start mb-4">
+                                <div className="flex-1">
+                                    <h4 className="text-md font-medium text-gray-900">
+                                        {section.title || 'New Section'}
+                                    </h4>
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        Last updated: {section.lastUpdated}
+                                    </p>
+                                </div>
+                                <div className="flex space-x-2 ml-4">
+                                    <button
+                                        onClick={() => setIsEditing(isEditing === index ? null : index)}
+                                        className="text-indigo-600 hover:text-indigo-900"
+                                    >
+                                    <Edit3 className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                        onClick={() => deleteFunction(index)}
+                                        className="text-red-600 hover:text-red-900"
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </button>
+                                </div>
+                            </div>
+
+                            {isEditing === section.id ? (
+                            <div className="space-y-4">
+                                <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Section Title</label>
+                                <input
+                                    type="text"
+                                    value={section.title}
+                                    onChange={(e) => updateFunction(section.id, { title: e.target.value })}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                                </div>
+                                <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Content</label>
+                                <textarea
+                                    rows={6}
+                                    value={section.content}
+                                    onChange={(e) => updateFunction(section.id, { content: e.target.value })}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
+                                    <input
+                                    type="number"
+                                    value={section.order}
+                                    onChange={(e) => updateFunction(section.id, { order: parseInt(e.target.value) })}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Last Updated</label>
+                                    <input
+                                    type="date"
+                                    value={section.lastUpdated}
+                                    onChange={(e) => updateFunction(section.id, { lastUpdated: e.target.value })}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+                                </div>
+                            </div>
+                            ) : (
+                            <div className="space-y-2">
+                                <p className="text-sm text-gray-700">{section.content}</p>
+                                <div className="text-xs text-gray-500">Order: {section.order}</div>
+                            </div>
+                            )}
+                        </div>
+                    )}
+                />
+            </div>
         </div>
     );
 
     return (
         <div className="space-y-6">
-        <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-semibold text-gray-900">Legal & Support Content</h1>
-            <div className="flex space-x-3">
-            <button className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
-                <Eye className="h-4 w-4 mr-2" />
-                Preview
-            </button>
-            <button className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
-                <Save className="h-4 w-4 mr-2" />
-                Save All Changes
-            </button>
-            </div>
-        </div>
-
-        {/* Tab Navigation */}
-        <div className="bg-white shadow rounded-lg">
-            <div className="border-b border-gray-200">
-            <nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
-                {tabs.map((tab) => {
-                const Icon = tab.icon;
-                return (
-                    <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`${
-                        activeTab === tab.id
-                        ? 'border-indigo-500 text-indigo-600'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                    } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
-                    >
-                    <Icon className="h-4 w-4 mr-2" />
-                    {tab.name}
+            <div className="flex items-center justify-between">
+                <h1 className="text-2xl font-semibold text-gray-900">Legal & Support Content</h1>
+                <div className="flex space-x-3">
+                    <button className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                        <Eye className="h-4 w-4 mr-2" />
+                        Preview
                     </button>
-                );
-                })}
-            </nav>
+                    <button
+                        onClick={handleSaveSettings} 
+                        className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+                        <Save className="h-4 w-4 mr-2" />
+                        Save All Changes
+                    </button>
+                </div>
             </div>
 
-            <div className="p-6">
-                {activeTab === 'contact' && renderContactUs()}
-                {activeTab === 'faqs' && renderFAQs()}
-                {activeTab === 'terms' && renderLegalSection(
-                    termsConditions,
-                    updateTermsSection,
-                    deleteTermsSection,
-                    addTermsSection,
-                    'Terms & Conditions Sections'
-                )}
-                {activeTab === 'privacy' && renderLegalSection(
-                    privacyPolicy,
-                    updatePrivacySection,
-                    deletePrivacySection,
-                    addPrivacySection,
-                    'Privacy Policy Sections'
-                )}
+            {/* Tab Navigation */}
+            <div className="bg-white shadow rounded-lg">
+                <div className="border-b border-gray-200">
+                    <nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
+                        {tabs.map((tab) => {
+                            const Icon = tab.icon;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={`${
+                                        activeTab === tab.id
+                                        ? 'border-indigo-500 text-indigo-600'
+                                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                    } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
+                                >
+                                    <Icon className="h-4 w-4 mr-2" />
+                                    {tab.name}
+                                </button>
+                            );
+                        })}
+                    </nav>
+                </div>
+
+                <div className="p-6">
+                    {activeTab === 'contact' && renderContactUs()}
+                    {activeTab === 'faqs' && renderFAQs()}
+                    {activeTab === 'terms' && renderLegalSection(
+                        termsConditions,
+                        updateTermsSection,
+                        deleteTermsSection,
+                        addTermsSection,
+                        'Terms & Conditions Sections',
+                        (newValue)=> setTermsConditions(newValue)
+                    )}
+                    {activeTab === 'privacy' && renderLegalSection(
+                        privacyPolicy,
+                        updatePrivacySection,
+                        deletePrivacySection,
+                        addPrivacySection,
+                        'Privacy Policy Sections',
+                        (newValue)=> setPrivacyPolicy(newValue)
+                    )}
+                </div>
             </div>
-        </div>
         </div>
     );
 };
