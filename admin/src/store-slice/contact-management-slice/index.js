@@ -34,7 +34,7 @@ const contactManagement = createSlice({
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
-			state.ContactForm = action.payload?.legalSettings
+			state.ContactForm = action.payload?.formFields
 		})
         .addCase(fetchContactFormSubmission.pending,(state)=>{
             state.isLoading = true;

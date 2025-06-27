@@ -629,36 +629,36 @@ export const ContactManagement = () => {
                     </div>
 
                     <form className="space-y-6">
-                        {visibleFields.map((field) => (
-                            <div key={field.id}>
+                        {visibleFields.map((field,index) => (
+                            <div key={index}>
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                                {field.label}
-                                {field.required && <span className="text-red-500 ml-1">*</span>}
+                                    {field.label}
+                                    {field.required && <span className="text-red-500 ml-1">*</span>}
                                 </label>
                                 
                                 {field.type === 'textarea' ? (
-                                <textarea
-                                    rows={4}
-                                    placeholder={field.placeholder}
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                                    disabled
-                                />
+                                    <textarea
+                                        rows={4}
+                                        placeholder={field.placeholder}
+                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                        disabled
+                                    />
                                 ) : field.type === 'select' ? (
-                                <select
-                                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                                    disabled
-                                >
-                                    <option value="">{field.placeholder}</option>
-                                    {field.options?.map((option, idx) => (
-                                    <option key={idx} value={option}>{option}</option>
-                                    ))}
-                                </select>
+                                    <select
+                                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                        disabled
+                                    >
+                                        <option value="">{field.placeholder}</option>
+                                        {field.options?.map((option, idx) => (
+                                            <option key={idx} value={option}>{option}</option>
+                                        ))}
+                                    </select>
                                 ) : field.type === 'checkbox' ? (
                                     <div className="flex items-center">
                                         <input
-                                        type="checkbox"
-                                        className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
-                                        disabled
+                                            type="checkbox"
+                                            className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+                                            disabled
                                         />
                                         <span className="ml-2 text-sm text-gray-700">{field.label}</span>
                                     </div>

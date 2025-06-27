@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const submissionSchema = new mongoose.Schema({
     submittedAt: { type: Date, default: Date.now },
+    userId:{type:mongoose.Schema.Types.ObjectId,ref:'User'},
     status: {
         type: String,
         enum: ['new', 'in-progress', 'resolved', 'closed'],

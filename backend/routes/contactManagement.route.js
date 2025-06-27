@@ -5,12 +5,16 @@ import { fetchContactForm, fetchContactFormSubmission, submitContactUsByUser, up
 const router = express.Router();
 
 
-router.get('/contact-form',protectAdminRoute,fetchContactForm);
-router.get('/contact-submission',protectAdminRoute,fetchContactFormSubmission);
-router.patch('/update-contact-form',protectAdminRoute,updateContactUsForm);
-router.patch('/update-submission/:id',protectAdminRoute,updateSubmission);
-
-
+router.get('/contact-form',fetchContactForm);
 router.post('/submit-new-form',submitContactUsByUser)
+
+
+
+router.use(protectAdminRoute);
+router.get('/contact-submission',fetchContactFormSubmission);
+router.patch('/update-contact-form',updateContactUsForm);
+router.patch('/update-submission/:id',updateSubmission);
+
+
 
 export default router;

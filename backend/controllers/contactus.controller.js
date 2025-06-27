@@ -6,7 +6,6 @@ export const updateContactUsForm = async(req,res)=>{
     const{
         formFields
     } = req.body;
-    console.log("contact Form Fields",formFields);
     let contactManagement = await ContactManagementModel.findOne({});
     if(!contactManagement){
         contactManagement = await ContactManagementModel.create({
@@ -26,7 +25,7 @@ export const updateContactUsForm = async(req,res)=>{
 
 export const updateSubmission = async(req,res)=>{
     const submissionId = req.params.id;
-    console.log("Contact Submission Updated: ",req.body,submissionId);
+    // console.log("Contact Submission Updated: ",req.body,submissionId);
     const{
         status,
         data,
@@ -50,17 +49,24 @@ export const updateSubmission = async(req,res)=>{
 }
 
 export const submitContactUsByUser = async(req,res)=>{
+    const { userId, ...restData } = req.body;
+
     const newSubmission = await ContactSubmission.create({
-        data:req.body,
-    })
+        userId: userId ?? null,
+        data: restData,
+    });
+
+    // console.log("Submission:", newSubmission);
     const updated = await ContactManagementModel.findOneAndUpdate(
         {},
         { $push: { submissions: newSubmission._id } },
-        { new: true } // optional: returns the updated document
-    )
+        { new: true }
+    );
+
     res.status(200).json({
-        success:true,
-        message:"Successfully Set New Submission",
+        success: true,
+        message: "Successfully submitted contact form",
+        submissionId: newSubmission._id,
     });
 }
 
@@ -76,6 +82,5 @@ export const fetchContactFormSubmission = async(req,res)=>{
     if(!contactManagement){
         return res.status(404).json({success:false,message:'No contact form Created'});
     }
-    // console.log("Contact Management: ",contactManagement.submissions);
     res.status(200).json({success:true,messaging:"Successful Fetch Contact Submissions",submissions:contactManagement.submissions});
 }
