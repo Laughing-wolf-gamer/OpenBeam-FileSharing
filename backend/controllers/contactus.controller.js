@@ -25,7 +25,6 @@ export const updateContactUsForm = async(req,res)=>{
 
 export const updateSubmission = async(req,res)=>{
     const submissionId = req.params.id;
-    // console.log("Contact Submission Updated: ",req.body,submissionId);
     const{
         status,
         data,
@@ -43,7 +42,7 @@ export const updateSubmission = async(req,res)=>{
     if(notes !== undefined) submission.notes = notes;
     if(assignedTo !== undefined) submission.assignedTo = assignedTo;
     await submission.save();
-    const contactSubmission = await ContactManagementModel.findOne({}).populate('submissions')
+    const contactSubmission = await ContactManagementModel.findOne().populate('submissions')
     res.status(200).json({success:true,message:'Successfully Update Submission',submissions:contactSubmission.submissions});
 
 }

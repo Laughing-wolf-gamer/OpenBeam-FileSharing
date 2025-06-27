@@ -53,11 +53,11 @@ app.use(session({
 }));
 app.use(passport.initialize());
 app.use(passport.session());
-app.use(express.json({ limit: '10gb' }));
-app.use(express.urlencoded({ limit: '10gb', extended: true }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(helmet({
   	contentSecurityPolicy: false,
-	acion:"sameorigin"
+	action:"sameorigin"
 }));
 
 app.use(cors({
@@ -104,7 +104,7 @@ app.use('/api/files', express.static(UPLOAD_DIR));
 
 // Error Handler (should be last)
 app.use((err, req, res, next) => {
-	console.error("❗ Server Error:", err);
+	console.error("❗Server Error:", err);
 	res.status(500).json({ success: false, message: err.message || 'Internal Server Error' });
 });
 

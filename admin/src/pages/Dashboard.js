@@ -20,9 +20,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser } from '../store-slice/dashboard-slice';
 import { fetchAllFilesByQuery } from '../store-slice/files-slice';
 import { formatBytes } from '../config';
-
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend);
-export const Dashboard = () => {
+export const Dashboard = ({moveToView}) => {
 	const{
 		isLoading,
 		AverageUser,
@@ -39,16 +38,7 @@ export const Dashboard = () => {
 		{ name: 'Storage Used', value: '64.2 GB', icon: HardDrive, change: '+18.7%', changeType: 'increase' },
 		{ name: 'Avg. Expiry Time', value: '7 days', icon: Clock, change: '-2.3%', changeType: 'decrease' },
 	])
-	const [recentFiles,setRecentFiles] = useState([
-		{ id: 1, name: 'Q4 Financial Report.pdf', size: '4.2 MB', owner: 'finance@example.com', sharedWith: 3, status: 'Active' },
-		{ id: 2, name: 'Product Roadmap 2025.pptx', size: '8.7 MB', owner: 'product@example.com', sharedWith: 12, status: 'Active' },
-		{ id: 3, name: 'Marketing Campaign Assets.zip', size: '24.1 MB', owner: 'marketing@example.com', sharedWith: 8, status: 'Active' },
-		{ id: 4, name: 'User Research Results.xlsx', size: '1.8 MB', owner: 'research@example.com', sharedWith: 5, status: 'Expired' },
-		{ id: 5, name: 'Company Logo Redesign.ai', size: '12.3 MB', owner: 'design@example.com', sharedWith: 2, status: 'Active' },
-	]);
 	// Mock data for dashboard
-
-
 	useEffect(()=>{
 		dispatch(getDashboardData());
 		dispatch(getDashboardChart(`?chartType=${range}`));
@@ -255,7 +245,9 @@ export const Dashboard = () => {
 					</table>
 				</div>
 				<div className="px-6 py-4 border-t border-gray-200">
-					<button className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
+					<button
+                        onClick={()=>moveToView?.('files')} 
+                        className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
 						View all files →
 					</button>
 				</div>

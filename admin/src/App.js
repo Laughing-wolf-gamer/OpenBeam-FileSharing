@@ -17,13 +17,13 @@ import { ContactManagement } from './pages/ContactManagement';
 function AppContent() {
 	const [currentPage, setCurrentPage] = useState(() => {
 		// Load from localStorage or default to 'dashboard'
-		return localStorage.getItem('currentPage') || 'dashboard';
+		return sessionStorage.getItem('currentPage') || 'dashboard';
 	});
 
 	const { isLoading, isAuthenticated, isRegistering } = useAuth();
 
 	useEffect(() => {
-		localStorage.setItem('currentPage', currentPage);
+		sessionStorage.setItem('currentPage', currentPage);
 	}, [currentPage]);
 
 	if (!isAuthenticated) {
@@ -36,7 +36,9 @@ function AppContent() {
 			<div className="flex-1 flex flex-col overflow-hidden">
 				<Header />
 				<main className="flex-1 overflow-y-auto bg-gray-50 p-4">
-					{currentPage === 'dashboard' && <Dashboard />}
+					{currentPage === 'dashboard' && <Dashboard 
+                        moveToView = {(value)=> setCurrentPage(value)} 
+                    />}
 					{currentPage === 'files' && <Files />}
 					{currentPage === 'users' && <Users />}
 					{currentPage === 'home-content' && <HomeContent />}
