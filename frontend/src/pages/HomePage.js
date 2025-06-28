@@ -79,75 +79,75 @@ export const HomePage = () => {
 			{/* Features Section */}
 			<section className="py-16 bg-white dark:bg-gray-800">
 				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-				<div className="text-center">
-					<h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-					Why choose BeamDrop?
-					</h2>
-					<p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-					Simple, secure, and lightning-fast file sharing without compromises.
-					</p>
-				</div>
-
-				<div className="mt-16">
-					<div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-					<motion.div
-						whileHover={{ y: -5 }}
-						className="pt-6 rounded-lg bg-gray-50 dark:bg-gray-900"
-					>
-						<div className="flow-root px-6 pb-8">
-						<div className="-mt-6">
-							<div>
-							<span className="inline-flex items-center justify-center p-3 bg-primary-500 rounded-md shadow-lg">
-								<Shield className="h-6 w-6 text-white" aria-hidden="true" />
-							</span>
-							</div>
-							<h3 className="mt-8 text-lg font-medium text-gray-900 dark:text-white">End-to-End Encryption</h3>
-							<p className="mt-5 text-base text-gray-600 dark:text-gray-400">
-							Your files are encrypted before they leave your device, ensuring only the recipient can access them.
-							</p>
-						</div>
-						</div>
-					</motion.div>
-
-					<motion.div
-						whileHover={{ y: -5 }}
-						className="pt-6 rounded-lg bg-gray-50 dark:bg-gray-900"
-					>
-						<div className="flow-root px-6 pb-8">
-						<div className="-mt-6">
-							<div>
-							<span className="inline-flex items-center justify-center p-3 bg-primary-500 rounded-md shadow-lg">
-								<Zap className="h-6 w-6 text-white" aria-hidden="true" />
-							</span>
-							</div>
-							<h3 className="mt-8 text-lg font-medium text-gray-900 dark:text-white">Lightning Fast</h3>
-							<p className="mt-5 text-base text-gray-600 dark:text-gray-400">
-							Upload and share files in seconds, with optimized transfer speeds and instant links.
-							</p>
-						</div>
-						</div>
-					</motion.div>
-
-					<motion.div
-						whileHover={{ y: -5 }}
-						className="pt-6 rounded-lg bg-gray-50 dark:bg-gray-900"
-					>
-						<div className="flow-root px-6 pb-8">
-						<div className="-mt-6">
-							<div>
-							<span className="inline-flex items-center justify-center p-3 bg-primary-500 rounded-md shadow-lg">
-								<Clock className="h-6 w-6 text-white" aria-hidden="true" />
-							</span>
-							</div>
-							<h3 className="mt-8 text-lg font-medium text-gray-900 dark:text-white">Auto-Expiring Links</h3>
-							<p className="mt-5 text-base text-gray-600 dark:text-gray-400">
-							Set your files to automatically expire after a set time or number of downloads.
-							</p>
-						</div>
-						</div>
-					</motion.div>
+					<div className="text-center">
+						<h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+							Why choose BeamDrop?
+						</h2>
+						<p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
+							Simple, secure, and lightning-fast file sharing without compromises.
+						</p>
 					</div>
-				</div>
+
+					<div className="mt-16">
+						<div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+						<motion.div
+							whileHover={{ y: -5 }}
+							className="pt-6 rounded-lg bg-gray-50 dark:bg-gray-900"
+						>
+							<div className="flow-root px-6 pb-8">
+							<div className="-mt-6">
+								<div>
+								<span className="inline-flex items-center justify-center p-3 bg-primary-500 rounded-md shadow-lg">
+									<Shield className="h-6 w-6 text-white" aria-hidden="true" />
+								</span>
+								</div>
+								<h3 className="mt-8 text-lg font-medium text-gray-900 dark:text-white">End-to-End Encryption</h3>
+								<p className="mt-5 text-base text-gray-600 dark:text-gray-400">
+								Your files are encrypted before they leave your device, ensuring only the recipient can access them.
+								</p>
+							</div>
+							</div>
+						</motion.div>
+
+						<motion.div
+							whileHover={{ y: -5 }}
+							className="pt-6 rounded-lg bg-gray-50 dark:bg-gray-900"
+						>
+							<div className="flow-root px-6 pb-8">
+							<div className="-mt-6">
+								<div>
+								<span className="inline-flex items-center justify-center p-3 bg-primary-500 rounded-md shadow-lg">
+									<Zap className="h-6 w-6 text-white" aria-hidden="true" />
+								</span>
+								</div>
+								<h3 className="mt-8 text-lg font-medium text-gray-900 dark:text-white">Lightning Fast</h3>
+								<p className="mt-5 text-base text-gray-600 dark:text-gray-400">
+								Upload and share files in seconds, with optimized transfer speeds and instant links.
+								</p>
+							</div>
+							</div>
+						</motion.div>
+
+						<motion.div
+							whileHover={{ y: -5 }}
+							className="pt-6 rounded-lg bg-gray-50 dark:bg-gray-900"
+						>
+							<div className="flow-root px-6 pb-8">
+							<div className="-mt-6">
+								<div>
+								<span className="inline-flex items-center justify-center p-3 bg-primary-500 rounded-md shadow-lg">
+									<Clock className="h-6 w-6 text-white" aria-hidden="true" />
+								</span>
+								</div>
+								<h3 className="mt-8 text-lg font-medium text-gray-900 dark:text-white">Auto-Expiring Links</h3>
+								<p className="mt-5 text-base text-gray-600 dark:text-gray-400">
+								Set your files to automatically expire after a set time or number of downloads.
+								</p>
+							</div>
+							</div>
+						</motion.div>
+						</div>
+					</div>
 				</div>
 			</section>
 
