@@ -4,7 +4,7 @@ import { BASE_URL, headerConfig } from "../../config";
 
 
 const initialState = {
-	isLoading:false,
+	isLoading:true,
 	files:[],
 	Pagination:null,
 	RecentUploads:[],

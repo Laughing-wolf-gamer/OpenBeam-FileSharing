@@ -15,8 +15,9 @@ export const Settings = () => {
 	});
 	const [settings, setSettings] = useState({
 		defaultExpiration: '7',
-		maximumUploadSize: 53687091200,
-		maxLiveShareFileSize: 53687091200,
+		maximumUploadSizeRegistered: 7,
+        maximumUploadSizeOffline: 7,
+		maxLiveShareFileSize: 7,
 		allowPasswordProtection: false,
 		notifyOnDownload: false,
 		fileExpiresTime:[]
@@ -110,7 +111,8 @@ export const Settings = () => {
 		if(Setting){
 			const staticSettings = {
 				defaultExpiration:Setting.defaultExpiration,
-				maximumUploadSize:Setting.maximumUploadSize,
+				maximumUploadSizeRegistered:Setting.maximumUploadSizeRegistered,
+				maximumUploadSizeOffline:Setting.maximumUploadSizeOffline,
 				allowPasswordProtection:Setting.allowPasswordProtection,
 				allowAnonymousUploads:Setting.allowAnonymousUploads,
 				notifyOnDownload:Setting.notifyOnDownload,
@@ -164,23 +166,38 @@ export const Settings = () => {
 						</div>
 
 						<div className="sm:col-span-3">
-							<label htmlFor="maximumUploadSize" className="block text-sm font-medium text-gray-700">
-								Maximum File Upload Size (byte)
+							<label htmlFor="maximumUploadSizeRegistered" className="block text-sm font-medium text-gray-700">
+								Maximum File Upload Size Registered (GB)
 							</label>
 							<div className="mt-1">
 								<input
 									type="number"
-									name="maximumUploadSize"
-									id="maximumUploadSize"
-									value={settings.maximumUploadSize}
-									onChange={(e) => handleSettingChange('maximumUploadSize', parseInt(e.target.value))}
+									name="maximumUploadSizeRegistered"
+									id="maximumUploadSizeRegistered"
+									value={settings.maximumUploadSizeRegistered}
+									onChange={(e) => handleSettingChange('maximumUploadSizeRegistered', parseInt(e.target.value))}
 									className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
 								/>
 							</div>
 						</div>
 						<div className="sm:col-span-3">
-							<label htmlFor="maximumUploadSize" className="block text-sm font-medium text-gray-700">
-								Maximum Live Share Upload Size (byte)
+							<label htmlFor="maximumUploadSizeOffline" className="block text-sm font-medium text-gray-700">
+								Maximum File Upload Size Offline (GB)
+							</label>
+							<div className="mt-1">
+								<input
+									type="number"
+									name="maximumUploadSizeOffline"
+									id="maximumUploadSizeOffline"
+									value={settings.maximumUploadSizeOffline}
+									onChange={(e) => handleSettingChange('maximumUploadSizeOffline', parseInt(e.target.value))}
+									className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
+								/>
+							</div>
+						</div>
+						<div className="sm:col-span-3">
+							<label htmlFor="maxLiveShareFileSize" className="block text-sm font-medium text-gray-700">
+								Maximum Live Share Upload Size (GB)
 							</label>
 							<div className="mt-1">
 								<input

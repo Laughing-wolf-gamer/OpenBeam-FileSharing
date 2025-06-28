@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
+import { v4 as uuidv4 } from 'uuid';
+// import { API_BASE_URL , NODE_ENV } from '@env';
+import Constants from 'expo-constants';
 export const formatFileSize = (bytes) => {
     if (bytes === 0) return '0 Bytes';
     const k = 1024;
@@ -57,8 +59,27 @@ export const headerConfig = async ()=>{
     }
     return headers;
 }
-export const generateRoomRandId = () => Math.random().toString(36).substring(2, 8).toUpperCase();
-export const generateRandomRoomId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+export const generateRoomRandId = () => {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+};
+
+// 3. Long Random ID: Base36 + crypto randomness fallback
+export const generateId = () => {
+    const array = new Uint32Array(4);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+        crypto.getRandomValues(array);
+        return Array.from(array, val => val.toString(36)).join('');
+    }
+
+    // Fallback for older JS engines
+    return (
+        Math.random().toString(36).substring(2) +
+        Math.random().toString(36).substring(2)
+    );
+};
+
+
 export const fileExpires = [
 	{
 		label: "1 min",
@@ -129,15 +150,10 @@ export const getExpiresTime = (expiration) => {
 	}
 	return expiresAt;
 }
-export const generateId = () => {
-  return Math.random().toString(36).substring(2, 15) + 
-         Math.random().toString(36).substring(2, 15);
-};
+
 export const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunk size
 export const MAX_RETRIES = 3;
-export const BASE_URL = 'http://192.168.0.110:5000/api'
-export const SOCKET_URL = 'http://192.168.0.110:5000'
-export const inProduction = false;
+
 // themes.js
 export const lightTheme = {
     background: '#FFFFFF',
@@ -150,3 +166,12 @@ export const darkTheme = {
     text: '#FFFFFF',
     card: '#374151',
 };
+
+// app.js
+const {
+    apiBaseUrl,
+    NODE_ENV
+} = Constants.manifest.extra;
+export const BASE_URL = `${apiBaseUrl}/api`
+export const SOCKET_URL = apiBaseUrl
+export const inProduction = NODE_ENV;

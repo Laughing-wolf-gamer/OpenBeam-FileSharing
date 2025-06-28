@@ -5,12 +5,16 @@ import { useTheme } from '../../contexts/ThemeContext';
 const NotesForm = ({ onChangeNotes }) => {
 	const{isDarkMode} = useTheme();
 	const imageInputRef = useRef(null);
-	const videoInputRef = useRef(null);
-	const webglInputRef = useRef(null);
 	const [html, setHtml] = useState('');
 	const [mediaFiles, setMediaFiles] = useState(null);
 	const editorRef = useRef(null);
-	const [selectedLanguage, setSelectedLanguage] = useState('javascript');
+    const [activeTools, setActiveTools] = useState({
+        bold: false,
+        italic: false,
+        underline: false,
+    });
+    const [currentFont, setCurrentFont] = useState('');
+    const [currentFontSize, setCurrentFontSize] = useState('');
 	const [showModal, setShowModal] = useState(false);
 	const savedSelection = useRef(null); // Save selection here
 
@@ -37,7 +41,19 @@ const NotesForm = ({ onChangeNotes }) => {
 
 	const exec = (command, value = null) => {
 		document.execCommand(command, false, value);
-		setHtml(editorRef.current.innerHTML);
+        setHtml(editorRef.current.innerHTML);
+
+        // Update active tools
+        if (['bold', 'italic', 'underline'].includes(command)) {
+            setActiveTools((prev) => ({
+                ...prev,
+                [command]: document.queryCommandState(command),
+            }));
+        }
+
+        // Font tracking
+        if (command === 'fontName') setCurrentFont(value);
+        if (command === 'fontSize') setCurrentFontSize(value);
 	};
 
 	useEffect(() => {
@@ -46,23 +62,6 @@ const NotesForm = ({ onChangeNotes }) => {
 		}
 	}, []);
 
-	const handleFileChange = (e) => {
-		const files = Array.from(e.target.files);
-		const type = files[0].type;
-		let contentType = 'file';
-
-		if (type.startsWith('image/')) contentType = 'image';
-		else if (type.startsWith('video/')) contentType = 'video';
-		else if (files[0].name.endsWith('.zip') || files[0].name.toLowerCase().includes('webgl'))
-			contentType = 'webgl';
-
-		setMediaFiles({
-			file: files[0],
-			url: URL.createObjectURL(files[0]),
-			type: contentType,
-			name: files[0].name,
-		});
-	};
 
 	useEffect(() => {
 		onChangeNotes?.(html, mediaFiles);
@@ -71,49 +70,87 @@ const NotesForm = ({ onChangeNotes }) => {
 	const handleEditorInput = () => {
 		setHtml(editorRef.current.innerHTML);
 	};
+    const handleImageUpload = (e) => {
+        const file = e.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const imageUrl = URL.createObjectURL(file);
+
+            // Insert the image
+            restoreSelection();
+            exec('insertImage', imageUrl);
+
+            // Wait for DOM update, then resize the inserted image
+            setTimeout(() => {
+            const images = editorRef.current?.querySelectorAll(`img[src="${imageUrl}"]`);
+            images.forEach(img => {
+                img.style.maxWidth = '150px';  // or '100px'
+                img.style.height = 'auto';
+                img.style.margin = '4px 0';
+                img.style.borderRadius = '6px';
+            });
+            }, 50); // slight delay to ensure execCommand is applied
+
+            // Optional cleanup
+            setTimeout(() => URL.revokeObjectURL(imageUrl), 10000);
+        }
+    };
+
+
 
 	return (
 		<div className='w-full'>
 			{/* Toolbar */}
-			<div className="flex flex-wrap gap-2 mb-4 items-center bg-primary-50 dark:bg-primary-900/20 p-3 rounded-md border border-zinc-600">
+			<div className="flex flex-wrap gap-2 mb-4 items-center bg-white dark:bg-primary-900/20 p-3">
 				<select
-					className="px-3 py-1.5 rounded-md bg-primary-50 dark:bg-primary-900/20 text-gray-800 dark:text-white text-sm border border-gray-300"
-					onChange={(e) => exec("fontName", e.target.value)}
-				>
-					<option value={fontType[0].value}>Font</option>
-					{fontType.map((font, index) => (
-						<option key={index} value={font.value}>
-							{font.label}
-						</option>
-					))}
-				</select>
+                    className={`px-3 py-1.5 rounded-md text-sm border-gray-200 ${
+                        isDarkMode ? 'bg-gray-700 text-white' : 'bg-white text-gray-600'
+                    } ${currentFont && 'ring-1 ring-primary-500'}`}
+                    onChange={(e) => exec("fontName", e.target.value)}
+                    value={currentFont || ''} // Controlled value
+                >
+                        <option value="">Font</option>
+                        {fontType.map((font, index) => (
+                            <option key={index} value={font.value} style={{ fontFamily: font.value }}>
+                                {font.label}
+                            </option>
+                        ))}
+                    </select>
 
-				<select
-					className="px-3 py-1.5 rounded-md bg-primary-50 dark:bg-primary-900/20 text-gray-800 dark:text-white text-sm border border-gray-300"
-					onChange={(e) => exec("fontSize", e.target.value)}
-				>
-					<option value="">Size</option>
-					{postWritingFontSize.map((size, index) => (
-						<option key={index} value={size.value}>
-							{size.label}
-						</option>
-					))}
-				</select>
+				{/* Size Selector */}
+                <select
+                    className={`px-3 py-1.5 rounded-md text-sm border-gray-200 ${
+                        isDarkMode ? 'bg-gray-700 text-white' : 'bg-white text-gray-600'
+                    } ${currentFontSize && 'ring-1 ring-primary-500'}`}
+                    onChange={(e) => exec("fontSize", e.target.value)}
+                    value={currentFontSize || ''}
+                >
+                    <option value="">Size</option>
+                    {postWritingFontSize.map((size, index) => (
+                        <option key={index} value={size.value}>
+                            {size.label}
+                        </option>
+                    ))}
+                </select>
 
 				<div className="flex flex-wrap gap-1 text-gray-800 dark:text-white">
 					{editorInputTool.map((cmd, i) => (
-						<button
-							key={i}
-							onClick={() => exec(cmd.value)}
-							className="px-2.5 py-1 text-sm bg-primary-600 hover:bg-primary-700 text-white rounded-md transition"
-						>
-							{cmd.label}
-						</button>
-					))}
+                        <button
+                            title={cmd.suffix}
+                            key={i}
+                            onClick={() => exec(cmd.value)}
+                            className={`px-2.5 py-1 text-sm rounded-md transition ${
+                                isDarkMode ? 'bg-gray-700 text-white' : 'bg-gray-300 text-gray-600'
+                                } hover:bg-gray-400 ${
+                                activeTools[cmd.value] ? 'ring-2 ring-primary-500 font-semibold' : ''
+                            }`}
+                        >
+                            {cmd.label}
+                        </button>
+                    ))}
 				</div>
 
 				<button
-					className="px-2.5 py-1 text-sm bg-success-600 hover:bg-success-700 text-white rounded-md transition"
+					className="px-2.5 py-1 text-sm text-center bg-gray-300 hover:bg-gray-400 dark:bg-gray-700 text-gray-600 dark:text-white rounded-md transition"
 					onClick={() => {
 						saveSelection(); // Save selection before opening modal
 						setShowModal(true);
@@ -122,16 +159,43 @@ const NotesForm = ({ onChangeNotes }) => {
 				>
 					🔗
 				</button>
+                <button
+                    className="px-2.5 py-1 text-sm text-center bg-gray-300 hover:bg-gray-400 dark:bg-gray-700 text-gray-600 dark:text-white rounded-md transition"
+                    onClick={() => imageInputRef.current.click()}
+                    title="Insert Image"
+                >
+                    📷
+                </button>
+                <input
+                    type="file"
+                    accept="image/*"
+                    ref={imageInputRef}
+                    onChange={handleImageUpload}
+                    className="hidden"
+                />
+
 			</div>
 
 
 			{/* Editable Area */}
-			<div
-				ref={editorRef}
-				contentEditable
-				className="min-h-[200px] w-full bg-primary-50 dark:bg-primary-900/20 p-4 rounded-md border border-gray-300 dark:bg-gray-800 dark:text-white"
-				onInput={handleEditorInput}
-			/>
+			<div className="relative">
+                <div
+                    ref={editorRef}
+                    contentEditable
+                    className="min-h-[200px] w-full bg-white dark:bg-primary-900/20 p-4 rounded-md border border-gray-300 dark:bg-gray-700 dark:text-white focus:outline-none"
+                    onInput={handleEditorInput}
+                    suppressContentEditableWarning={true}
+                />
+
+                {/* Placeholder */}
+                {!html && (
+                    <div
+                        className="absolute top-4 left-4 text-gray-400 dark:text-gray-500 pointer-events-none select-none"
+                    >
+                        Write your notes here...
+                    </div>
+                )}
+            </div>
 
 			{showModal && (
 				<Modal
@@ -141,6 +205,7 @@ const NotesForm = ({ onChangeNotes }) => {
 					onSubmit={handleModalSubmit}
 				/>
 			)}
+            
 		</div>
 	);
 };

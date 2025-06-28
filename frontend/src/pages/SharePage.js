@@ -7,7 +7,7 @@ import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchShareFile, setShareFile } from '../store-slice/upload-slice';
+import { clearError, clearMessage, fetchShareFile, setShareFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -56,6 +56,18 @@ export const SharePage = () => {
 		return () => clearInterval(interval);
 	}, [shareFile?.expiresAt]);
 
+    useEffect(() => {
+        if (!id || isLoading) return;
+
+        // If fetch is complete and shareFile is still null
+        if (shareFile === null || shareFile === undefined) {
+            createCheckToast("error", "Share file not found or expired");
+            const timer = setTimeout(() => {
+                navigate('/upload');
+            }, 3000);
+            return () => clearTimeout(timer);
+        }
+    }, [id, isLoading, shareFile]);
 
 	
 	const fetchShareData = async () => {
@@ -63,20 +75,6 @@ export const SharePage = () => {
 			navigate('/upload');
 			return;
 		}
-        console.log("isLoading: ",isLoading," shareFile: ", shareFile);
-		if (shareFile === null || shareFile === undefined) {
-            if(!isLoading){
-                // Share not found or expired
-                console.log("Share file not found or expired");
-                createCheckToast("error", "Share file not found or expired");
-                setTimeout(() => {
-                    navigate('/upload');
-                }, 3000);
-                return;
-            }
-            return;
-		}
-        
 		// Calculate expiration text
 		const now = new Date();
 		const expiry = new Date(shareFile.expiresAt);
@@ -96,13 +94,33 @@ export const SharePage = () => {
 		}
 	}
 	useEffect(() => {
-        fetchShareData();
+        if(shareFile){
+            fetchShareData();
+        }
 	}, [shareFile]);
 	useEffect(()=>{
 		if(id){
 			dispatch(fetchShareFile(id));
 		}
 	},[id])
+    useEffect(()=>{
+        if(error){
+            createCheckToast("error",error);
+            const timer = setTimeout(() => {
+                dispatch(clearError());
+            }, 3000);
+            return ()=> clearTimeout(timer); 
+        }
+    },[error])
+    useEffect(()=>{
+        if(message){
+            createCheckToast("info",message);
+            const timer = setTimeout(() => {
+                dispatch(clearMessage());
+            }, 3000);
+            return ()=> clearTimeout(timer); 
+        }
+    },[message])
 
 	const handleCopy = async (url) => {
 		try {
@@ -148,6 +166,16 @@ export const SharePage = () => {
 			</div>
 		);
 	}
+    const formatHtmlWithImageResize = (html) => {
+        const container = document.createElement('div');
+        container.innerHTML = html;
+        const images = container.querySelectorAll('img');
+        images.forEach(img => {
+            img.style.maxWidth = '200px';
+            img.style.height = 'auto';
+        });
+        return container.innerHTML;
+    };
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
@@ -270,7 +298,7 @@ export const SharePage = () => {
                                                 Message
                                             </h3>
                                             <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4">
-												<div dangerouslySetInnerHTML={{ __html: shareFile.note }} className="mb-4" />
+												<div className="mb-4" dangerouslySetInnerHTML={{ __html: formatHtmlWithImageResize(shareFile.note) }} />
                                             </div>
                                         </div>
                                     )}

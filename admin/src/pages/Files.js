@@ -69,17 +69,17 @@ export const Files = () => {
 						<Search className="h-5 w-5 text-gray-400" />
 						</div>
 						<input
-						type="text"
-						value={searchTerm}
-						onChange={(e) => setSearchTerm(e.target.value)}
-						className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-						placeholder="Search files by filename or owner"
+                            type="text"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                            placeholder="Search files by filename or owner"
 						/>
 					</div>
 					<div>
 						<button className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-						<Filter className="h-4 w-4 mr-2" />
-						Filters
+                            <Filter className="h-4 w-4 mr-2" />
+                            Filters
 						</button>
 					</div>
 				</div>
@@ -92,25 +92,25 @@ export const Files = () => {
 						<thead className="bg-gray-50">
 						<tr>
 							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							File Name
+							    File Name
 							</th>
 							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							Owner
+							    Owner
 							</th>
 							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							Size
+							    Size
 							</th>
 							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							Shared To
+							    Shared To
 							</th>
 							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							Status
+							    Status
 							</th>
 							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							Expiry
+							    Expiry
 							</th>
 							<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-							Actions
+							    Actions
 							</th>
 						</tr>
 						</thead>
@@ -121,71 +121,71 @@ export const Files = () => {
 									className={`hover:bg-gray-50 ${selectedFile === file._id ? 'bg-indigo-50' : ''}`}
 									onClick={() => setSelectedFile(file.id === selectedFile ? null : file._id)}
 								>
-								<td className="px-6 py-4 whitespace-nowrap">
-									<div className="flex items-center">
-										<div className="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
-											<FileUp className="h-5 w-5" />
-										</div>
-										<div className="ml-4">
-											<div className="text-sm font-medium text-gray-900">{file?.filename}</div>
-											<div className="text-sm text-gray-500">Uploaded on {new Date(file.createdAt).toLocaleString()}</div>
-										</div>
-									</div>
-								</td>
-								<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-									{file?.userId?.email}
-								</td>
-								<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-									{formatBytes(file?.size)}
-								</td>
-								<td className="px-6 py-4 whitespace-nowrap">
-									<div className="flex flex-col">
-										<span className="bg-indigo-100 text-indigo-800 px-2 py-1 rounded-full text-xs inline-flex items-center">
-											{file?.sharedTo?.length} recipients
-										</span>
-										{selectedFile === file._id && (
-											<div className="mt-2 text-xs text-gray-500">
-												{file?.sharedTo?.map((email, idx) => (
-													<div key={idx}>{email}</div>
-												))}
-											</div>
-										)}
-									</div>
-								</td>
-								<td className="px-6 py-4 whitespace-nowrap">
-									<span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-										file.status === 'Active' 
-											? 'bg-green-100 text-green-800' 
-											: 'bg-red-100 text-red-800'
-										}`}>
-										{file?.status}
-									</span>
-								</td>
-								<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-									<div className="flex items-center">
-										<Clock className="h-4 w-4 mr-1 text-gray-400" />
-										{file?.expiresAt && new Date(file.expiresAt).toLocaleString()}
-										{file?.encrypted && (
-											<Lock className="h-4 w-4 ml-2 text-amber-500\" title="Password Protected" />
-										)}
-									</div>
-								</td>
-								<td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-									<div className="flex space-x-2">
-										<button className="text-indigo-600 hover:text-indigo-900">
-											<Eye className="h-5 w-5" />
-										</button>
-										<button className="text-green-600 hover:text-green-900">
-											<Share2 className="h-5 w-5" />
-										</button>
-										<button className="text-blue-600 hover:text-blue-900">
-											<Download className="h-5 w-5" />
-										</button>
-										<button className="text-red-600 hover:text-red-900">
-											<Trash2 className="h-5 w-5" />
-										</button>
-									</div>
-								</td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center">
+                                            <div className="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
+                                                <FileUp className="h-5 w-5" />
+                                            </div>
+                                            <div className="ml-4">
+                                                <div className="text-sm font-medium text-gray-900">{file?.filename}</div>
+                                                <div className="text-sm text-gray-500">Uploaded on {new Date(file.createdAt).toLocaleString()}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        {file?.userId?.email}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        {formatBytes(file?.size)}
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex flex-col">
+                                            <span className="bg-indigo-100 text-indigo-800 px-2 py-1 rounded-full text-xs inline-flex items-center">
+                                                {file?.sharedTo?.length} recipients
+                                            </span>
+                                            {selectedFile === file._id && (
+                                                <div className="mt-2 text-xs text-gray-500">
+                                                    {file?.sharedTo?.map((email, idx) => (
+                                                        <div key={idx}>{email}</div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                            file.status === 'Active' 
+                                                ? 'bg-green-100 text-green-800' 
+                                                : 'bg-red-100 text-red-800'
+                                            }`}>
+                                            {file?.status}
+                                        </span>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <div className="flex items-center">
+                                            <Clock className="h-4 w-4 mr-1 text-gray-400" />
+                                            {file?.expiresAt && new Date(file.expiresAt).toLocaleString()}
+                                            {file?.encrypted && (
+                                                <Lock className="h-4 w-4 ml-2 text-amber-500\" title="Password Protected" />
+                                            )}
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <div className="flex space-x-2">
+                                            <button className="text-indigo-600 hover:text-indigo-900">
+                                                <Eye className="h-5 w-5" />
+                                            </button>
+                                            <button className="text-green-600 hover:text-green-900">
+                                                <Share2 className="h-5 w-5" />
+                                            </button>
+                                            <button className="text-blue-600 hover:text-blue-900">
+                                                <Download className="h-5 w-5" />
+                                            </button>
+                                            <button className="text-red-600 hover:text-red-900">
+                                                <Trash2 className="h-5 w-5" />
+                                            </button>
+                                        </div>
+                                    </td>
 								</tr>
 							))}
 						</tbody>

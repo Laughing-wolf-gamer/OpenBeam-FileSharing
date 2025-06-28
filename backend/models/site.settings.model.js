@@ -2,11 +2,12 @@ import mongoose from "mongoose";
 
 const settingsSchema = new mongoose.Schema({
 	defaultExpiration: { type: String, default:'60m' },
-	maximumUploadSize: { type: Number, default: 53687091200 },
+	maximumUploadSizeRegistered: { type: Number, default: 20 },// gb
+	maximumUploadSizeOffline: { type: Number, default: 7 }, // gb
 	allowPasswordProtection: { type: Boolean, default: false },
 	allowAnonymousUploads: { type: Boolean, default: false },
 	notifyOnDownload: { type: Boolean, default: false },
-	maxLiveShareFileSize:{type: Number, default: 53687091200},
+	maxLiveShareFileSize:{type: Number, default: 7},// gb
 	fileExpiresTime:[
 		{
 			label:{type: String},

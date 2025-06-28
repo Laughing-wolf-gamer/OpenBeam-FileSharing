@@ -8,7 +8,6 @@ const ToastContext = createContext();
 export const ToastProvider = ({ children }) => {
     
     const createCheckToast = (type, message) => {
-		// toast.removeAll();
 		switch (type) {
 			case "success":
 				toast.success(message);

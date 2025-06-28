@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, TextInput, Share, ActivityIndicator, Modal } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Upload, File, Settings, Lock, Clock, QrCode, Share2, X, UploadCloud, Shield, UploadIcon, Eye } from 'lucide-react-native';
+import { Upload, File, Lock, Clock, X, Shield, UploadIcon, Eye } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as DocumentPicker from 'expo-document-picker';
-import Animated, { FadeInUp, SlideInDown } from 'react-native-reanimated';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useToast } from '../../contexts/ToastContext';
 import { fileExpires, formatFileSize, generateId, getExpiresTime } from '../../config';
 import { useUploading } from '../../contexts/UploadingContext';
@@ -61,86 +61,78 @@ export default function UploadScreen() {
             toast('error','Error', 'Failed to pick files');
         }
     };
+    const validateUpload = () => {
+        if (files.length === 0) {
+            toast("error", "Nothing to upload", "No files selected.");
+            return false;
+        }
+
+        const pendingFiles = files.filter(file => file.status === 'pending');
+        if (pendingFiles.length === 0) {
+            toast("info", "All files handled", "Nothing left to upload.");
+            return false;
+        }
+
+        if (isLocked && unlockingDate) {
+            const unlockDate = new Date(unlockingDate);
+            const expiresAt = getExpiresTime(expiration);
+            if (expiresAt <= unlockDate) {
+                toast("error", "Invalid Timing", "Expiration must be after unlock time.");
+                return false;
+            }
+        }
+
+        return true;
+    };
+    const canSubmit = files.length > 0 && !isLoading && !isUploading && !allCompleted;
 
     
-
-    /* const formatFileSize = (bytes) => {
-        if (bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    }; */
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (!validateUpload()) return;
+
         resetAllCanceledFiles();
-        const updateFilesFromCancelledFiles = files.map(file => file.status === 'cancelled'? {...file, status: 'pending',id:generateId() } : file);
-        console.log("files after cancelling ",updateFilesFromCancelledFiles);
-        if (updateFilesFromCancelledFiles.length === 0){
-            toast('error', 'Failed', "No files to upload.");
-            return;
-        }
-        const notUploadedFiles = updateFilesFromCancelledFiles.filter(file => file.status === 'pending');
-        if(notUploadedFiles.length <= 0){
-            toast('error', 'Failed', "No files to upload.");
-            return;
-        }
-        setFiles(updateFilesFromCancelledFiles);
         setIsLoading(true);
 
+        const shareId = generateId();
+        const expiresAt = getExpiresTime(expiration);
+
+        const shareDetails = {
+            id: shareId,
+            sendingEmail,
+            note: note.trim(),
+            createdAt: Date.now(),
+            expiresAt: expiresAt.getTime(),
+            downloadCount: 0,
+            encrypted: isEncrypted,
+            password: isEncrypted ? password : '',
+            isLocked,
+            unlockTime: isLocked ? unlockingDate : null,
+        };
+
+        const uploadingFiles = files.filter(f => f.status === 'pending');
+        const updatedFiles = [...uploadingFiles];
+
         try {
-
-            if (isLocked && unlockingDate) {
-                const unlockDate = new Date(unlockingDate);
-                const expiresAt = getExpiresTime(expiration);
-                if (expiresAt.getTime() <= unlockDate.getTime()) {
-                    toast("error", 'Failed', "Expiration time must be later than the unlock time.");
-                    return;
-                }
-            }
-
-            const shareId = generateId();
-            const expiresAt = getExpiresTime(expiration);
-
-            const shareDetails = {
-                id: shareId,
-                sendingEmail,
-                note: note.trim() || '',
-                createdAt: Date.now(),
-                expiresAt: expiresAt.getTime(),
-                downloadCount: 0,
-                encrypted: isEncrypted,
-                password: isEncrypted ? password : '',
-                isLocked: isLocked,
-                unlockTime: isLocked ? unlockingDate : null,
-            };
-
-            const updatedFiles = [...notUploadedFiles];
-            await uploadMultipleFilesChunked(notUploadedFiles, shareDetails, (fileIndex, chunkIndex, totalChunks, percent,cancelledFileIds) => {
-                console.log("cancelledFileIds ",cancelledFileIds);
-                if (cancelledFileIds.includes(updatedFiles[fileIndex].id)) {
+            await uploadMultipleFilesChunked(uploadingFiles, shareDetails, (fileIndex, _, __, percent, cancelledIds) => {
+                if (cancelledIds.includes(updatedFiles[fileIndex].id)) {
                     updatedFiles[fileIndex].status = 'cancelled';
                     updatedFiles[fileIndex].progress = 0;
-                    setFiles([...updatedFiles]);
-                    return;
+                } else {
+                    updatedFiles[fileIndex].progress = percent;
+                    updatedFiles[fileIndex].status = percent >= 100 ? 'complete' : 'uploading';
                 }
-
-                updatedFiles[fileIndex].progress = percent;
-                updatedFiles[fileIndex].status = percent >= 100 ? 'complete' : 'uploading';
                 setFiles([...updatedFiles]);
-                /* if(updatedFiles){
-                    setAllCompleted(updatedFiles.every(f => f.status === 'complete' || f.status === 'cancelled'));
-                    setIsUploading(updatedFiles.some(f => f.status === 'uploading' && f.status !== 'cancelled'));
-                } */
             });
 
         } catch (error) {
-            console.error('Error processing files:', error);
-            toast('error', 'Upload Failed', error.message);
+            toast('error', 'Upload Failed', error.message || 'Something went wrong');
         } finally {
             setIsLoading(false);
         }
     };
+
     const removeFile = async (file) => {
         await cancelFileUpload(file);
     };
@@ -148,16 +140,19 @@ export default function UploadScreen() {
         setFiles(prev => prev.filter((_,i) => i !== index));
     }
     const toggleEncryption = () => {
-        if(!user){
-            toast('success',"You must be logged in to encrypt files");
+        if (!user) {
+            toast("warning", "Login Required", "You must be logged in to encrypt files.");
             setIsEncrypted(false);
             return;
         }
-        setIsEncrypted(!isEncrypted);
-        if (!isEncrypted && !password) {
-            setPassword(generateRandomPassword());
-        }
+
+        setIsEncrypted((prev) => {
+            const next = !prev;
+            if (next && !password) setPassword(generateRandomPassword());
+            return next;
+        });
     };
+
     const showDateTimePicker = () => {
         setShowPicker(true);
     };
@@ -199,8 +194,25 @@ export default function UploadScreen() {
     useEffect(()=>{
         setFiles([]);
     },[])
-    console.log("files ",files);
-    useEffect(()=>{
+    // console.log("files ",files);
+    useEffect(() => {
+        if (files.length === 0) return;
+
+        const pendingOrCancelled = files.some(f => f.status === 'pending' || f.status === 'cancelled');
+        if (!pendingOrCancelled) resetAllCanceledFiles();
+
+        const allDone = files.every(f => ['complete', 'cancelled'].includes(f.status));
+        setAllCompleted(allDone);
+
+        const anyUploading = files.some(f => f.status === 'uploading');
+        setIsUploading(anyUploading);
+
+        if (allDone && files.length > 0) {
+            toast('success', 'All Uploaded', 'All files were uploaded successfully.');
+        }
+    }, [files]);
+
+    /* useEffect(()=>{
         if(files.length > 0){
             const allPending = files.filter(f => f.status === 'pending' || f.status === 'cancelled');
             if(allPending && allPending.length === 0){
@@ -213,15 +225,13 @@ export default function UploadScreen() {
             setAllCompleted(files.every(f => f.status === 'complete' || f.status === 'cancelled'));
             setIsUploading(files.some(f => f.status === 'uploading' && f.status!== 'cancelled'));
         }
-    },[files])
+    },[files]) */
 
     useEffect(()=>{
         if(allCompleted){
             setIsUploading(false);
             setIsLoading(false);
-            // setFiles([]);
             toast('success', 'Success', "All files uploaded successfully.");
-            // router.push(`/upload`);
         }
     },[allCompleted])
 
@@ -425,9 +435,9 @@ export default function UploadScreen() {
             {/* Upload Button */}
             <View style={styles.actionSection}>
                 <TouchableOpacity
-                    style={[styles.generateButton, (files.length === 0 || isLoading || isUploading || allCompleted) && styles.generateButtonDisabled]}
+                    style={[styles.generateButton, !canSubmit && styles.generateButtonDisabled]}
                     onPress={handleSubmit}
-                    disabled={allCompleted || files.length === 0 || isLoading || allCompleted}
+                    disabled={!canSubmit}
                 >
                     <LinearGradient
                         colors={['#8B5CF6', '#3B82F6']}

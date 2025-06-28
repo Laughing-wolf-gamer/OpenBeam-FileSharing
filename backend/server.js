@@ -17,6 +17,11 @@ import adminAuthRoute from './routes/admin-routes/auth.route.js';
 import adminDashboardRoute from './routes/admin-routes/dashboard.route.js';
 import adminFilesRoute from './routes/admin-routes/files.route.js';
 import settingRoute from './routes/site.settings.route.js';
+import homePageRoute from './routes/homepage.content.route.js';
+import legalRoute from './routes/legal.route.js';
+import contactManagementRoute from './routes/contactManagement.route.js';
+
+
 
 import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
@@ -48,11 +53,11 @@ app.use(session({
 }));
 app.use(passport.initialize());
 app.use(passport.session());
-app.use(express.json({ limit: '10gb' }));
-app.use(express.urlencoded({ limit: '10gb', extended: true }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(helmet({
   	contentSecurityPolicy: false,
-	acion:"sameorigin"
+	action:"sameorigin"
 }));
 
 app.use(cors({
@@ -84,6 +89,11 @@ app.use('/api/auth', authRoute);
 app.use('/api/upload', uploadRoute);
 app.use('/api/subscription', subscribeRoute);
 app.use('/api/settings', settingRoute);
+app.use('/api/homepage', homePageRoute);
+app.use('/api/legal', legalRoute);
+app.use('/api/contact-management',contactManagementRoute)
+
+
 
 app.use('/api/admin/auth', adminAuthRoute);
 app.use('/api/admin/dashboard', adminDashboardRoute);
@@ -94,7 +104,7 @@ app.use('/api/files', express.static(UPLOAD_DIR));
 
 // Error Handler (should be last)
 app.use((err, req, res, next) => {
-	console.error("❗ Server Error:", err);
+	console.error("❗Server Error:", err);
 	res.status(500).json({ success: false, message: err.message || 'Internal Server Error' });
 });
 

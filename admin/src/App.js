@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
@@ -7,19 +7,28 @@ import { Files } from './pages/Files';
 import { Users } from './pages/Users';
 import { Settings } from './pages/Settings';
 import LogInFrom from './components/auth/LogInFrom';
-import { Provider } from 'react-redux'
+import { Provider } from 'react-redux';
 import store from './store';
 import { Register } from './components/auth/RegisterForm';
+import { HomeContent } from './pages/HomeContent';
+import { LegalContent } from './pages/LegalContent';
+import { ContactManagement } from './pages/ContactManagement';
+
 function AppContent() {
-	const [currentPage, setCurrentPage] = useState('dashboard');
-	const { isAuthenticated, isRegistering } = useAuth();
+	const [currentPage, setCurrentPage] = useState(() => {
+		// Load from localStorage or default to 'dashboard'
+		return sessionStorage.getItem('currentPage') || 'dashboard';
+	});
+
+	const { isLoading, isAuthenticated, isRegistering } = useAuth();
+
+	useEffect(() => {
+		sessionStorage.setItem('currentPage', currentPage);
+	}, [currentPage]);
 
 	if (!isAuthenticated) {
 		return isRegistering ? <Register /> : <LogInFrom />;
 	}
-	/* if (!isAuthenticated) {
-		return <LogInFrom />;
-	} */
 
 	return (
 		<div className="flex h-screen bg-gray-50">
@@ -27,9 +36,14 @@ function AppContent() {
 			<div className="flex-1 flex flex-col overflow-hidden">
 				<Header />
 				<main className="flex-1 overflow-y-auto bg-gray-50 p-4">
-					{currentPage === 'dashboard' && <Dashboard />}
+					{currentPage === 'dashboard' && <Dashboard 
+                        moveToView = {(value)=> setCurrentPage(value)} 
+                    />}
 					{currentPage === 'files' && <Files />}
 					{currentPage === 'users' && <Users />}
+					{currentPage === 'home-content' && <HomeContent />}
+                    {currentPage === 'legal-content' && <LegalContent />}
+                    {currentPage === 'contact-management' && <ContactManagement />}
 					{currentPage === 'settings' && <Settings />}
 				</main>
 			</div>

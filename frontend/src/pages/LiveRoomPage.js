@@ -30,9 +30,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { formatBytes, generatePdfThumbnail, generateVideoThumbnail } from '../utils/fileUtils';
 import { useSocket } from '../contexts/SocketContext';
 import { useToast } from '../contexts/ToastingContext';
-import { generateRandomRoomId } from '../config';
+import { generateRandomRoomId, maxFileUploadSize } from '../config';
 
-const maxFileUploadSize = 10 * 1024 * 1024 * 1024;
 const chunkSize = 64 * 1024;
 export const LiveRoomPage = () => {
     const { roomId } = useParams();

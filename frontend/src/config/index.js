@@ -1,15 +1,17 @@
 export const BASE_URL = `${process.env.REACT_APP_BASE_API}/api`;
 export const SOCKET_APP_BASE_API = process.env.REACT_APP_BASE_API;
 export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
+export const maxFileUploadSize = 20 * 1024 * 1024 * 1024;
+
+
 export const headerConfig = ()=>{
 	const parseRememberMe = localStorage.getItem('remember-me')
-    let token = ''
+    let token = 'N/A'
 	if(parseRememberMe === 'true'){
 		token = localStorage.getItem("token");
 	}else{
 		token = sessionStorage.getItem('token')
 	}
-    console.log("Header Token: ",token);
     const headers = {
         withCredentials:true,
         headers: {
@@ -19,6 +21,16 @@ export const headerConfig = ()=>{
     }
     return headers;
 }
+export function getInitials(name) {
+  if (!name) return 'N/A';
+
+  return name
+    .split(' ')                      // Split by spaces
+    .filter(word => word.length > 0) // Remove empty strings
+    .map(word => word[0].toUpperCase()) // Take first letter and capitalize
+    .join('');
+}
+
 export const sortOptions = [
 	{ value: 'date', label: 'Upload Date' },
 	{ value: 'name', label: 'Name' },
@@ -94,7 +106,6 @@ export const editorInputTool =[
 	{ value: 'subscript', label: 'Ss', suffix: 'Subscript' },
 	{ value: 'superscript', label: 'Sup', suffix: 'Superscript' },
 	{ value: 'blockquote', label: '❝', suffix: 'Blockquote' },
-	// { value: 'code', label: '</>', suffix: 'Code Block' },
 ]
 
 export const fontType = [
