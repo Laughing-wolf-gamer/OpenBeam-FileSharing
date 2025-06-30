@@ -28,9 +28,10 @@ import contactManagementRoute from './routes/contactManagement.route.js';
 import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
 import { initSocketServer } from './lib/socket.controller.js';
-import './lib/cleanupExpiredFiles.js';
 import { allowedOrigins, loginLimiter } from './lib/other.utils.js';
 import { checkCorsOrigin, startKeepAlive } from './lib/utils/keepAlive.utils.js.js';
+
+import './lib/cleanupExpiredFiles.js';
 
 
 const app = express();
