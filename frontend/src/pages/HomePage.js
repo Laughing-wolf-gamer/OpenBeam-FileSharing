@@ -198,10 +198,10 @@ export const HomePage = () => {
 				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 					<div className="text-center">
 						<h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-						How It Works
+							How It Works
 						</h2>
 						<p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-						Sharing files has never been easier. Just three simple steps.
+							Sharing files has never been easier. Just three simple steps.
 						</p>
 					</div>
 
@@ -212,7 +212,7 @@ export const HomePage = () => {
 							</div>
 							<div className="relative flex justify-center">
 								<span className="px-3 bg-gray-50 dark:bg-gray-900 text-lg font-medium text-gray-900 dark:text-white">
-								Simple steps
+									Simple steps
 								</span>
 							</div>
 						</div>
@@ -260,26 +260,26 @@ export const HomePage = () => {
 					</h2>
 					<div className="mt-8 flex lg:mt-0 lg:flex-shrink-0">
 						<div className="inline-flex rounded-md shadow">
-						<Link to={HeroContent?.ctaLink || '/upload'}>
-							<Button
-                                size="lg"
-                                className="bg-white text-primary-700 hover:bg-gray-100"
-                                leftIcon={<Upload size={20} />}
-							>
-							    {HeroContent?.ctaText}
-							</Button>
-						</Link>
+							<Link to={HeroContent?.ctaLink || '/upload'}>
+								<Button
+									size="lg"
+									className="bg-white text-primary-700 hover:bg-gray-100"
+									leftIcon={<Upload size={20} />}
+								>
+									{HeroContent?.ctaText}
+								</Button>
+							</Link>
 						</div>
 						<div className="ml-3 inline-flex rounded-md shadow">
-						<Link to="/signup">
-							<Button
-								variant="outline"
-								size="lg"
-								className="border-white text-white hover:bg-primary-600"
-							>
-								Sign Up Free
-							</Button>
-						</Link>
+							<Link to="/signup">
+								<Button
+									variant="outline"
+									size="lg"
+									className="border-white text-white hover:bg-primary-600"
+								>
+									Sign Up Free
+								</Button>
+							</Link>
 						</div>
 					</div>
 				</div>

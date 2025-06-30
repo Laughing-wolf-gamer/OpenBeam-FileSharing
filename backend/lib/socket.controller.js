@@ -78,7 +78,8 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			io.to(roomId).emit('file-end', { fileId });
             console.log('File meta received:', { roomId,platform, fileId});
 		}); */
-        socket.on('file-meta', ({ roomId, fileId, ...meta }) => {
+        
+		socket.on('file-meta', ({ roomId, fileId, ...meta }) => {
             // Notify other users (not the uploader) in the room
             io.to(roomId).emit('file-meta', { fileId, ...meta });
             console.log('📁 Meta received:', { roomId, fileId, ...meta });
