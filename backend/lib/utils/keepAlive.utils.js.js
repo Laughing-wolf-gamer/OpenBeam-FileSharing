@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-import { allowedOrigins } from '../other.utils';
+import { allowedOrigins } from '../other.utils.js';
 dotenv.config()
 
 export function startKeepAlive(url) {
