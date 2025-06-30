@@ -9,13 +9,15 @@ import helmet from 'helmet';
 import session from 'express-session';
 import passport from 'passport';
 import './lib/auth.config.js'; // import the config
-
+/* General Routes */
 import authRoute from './routes/auth.route.js';
 import uploadRoute from './routes/uploading.route.js';
 import subscribeRoute from './routes/subscribe.route.js';
+/* Admin Routes */
 import adminAuthRoute from './routes/admin-routes/auth.route.js';
 import adminDashboardRoute from './routes/admin-routes/dashboard.route.js';
 import adminFilesRoute from './routes/admin-routes/files.route.js';
+/* Common routes */
 import settingRoute from './routes/site.settings.route.js';
 import homePageRoute from './routes/homepage.content.route.js';
 import legalRoute from './routes/legal.route.js';
@@ -27,18 +29,14 @@ import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import './lib/cleanupExpiredFiles.js';
-import { loginLimiter } from './lib/other.utils.js';
+import { allowedOrigins, loginLimiter } from './lib/other.utils.js';
+import { checkCorsOrigin, startKeepAlive } from './lib/utils/keepAlive.utils.js.js';
 
 
 const app = express();
 const server = http.createServer(app);
 const PORT = process.env.PORT || 5000;
 
-const allowedOrigins = [
-	process.env.API_URL,
-	process.env.CLIENT_URL,
-	process.env.ADMIN_CLIENT_URL,
-];
 
 // Middleware
 app.use(session({
@@ -61,13 +59,7 @@ app.use(helmet({
 }));
 
 app.use(cors({
-	origin: (origin, callback) => {
-		if (!origin || allowedOrigins.includes(origin)) {
-			return callback(null, true);
-		}
-		console.warn("❌ CORS Blocked Origin:", origin);
-		return callback(new Error('Not allowed by CORS'));
-	},
+	origin: checkCorsOrigin,
 	methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
 	allowedHeaders: [
 		'Content-Type',
@@ -85,7 +77,7 @@ app.use(cors({
 }));
 
 // Routes
-app.use('/api/auth', authRoute);
+app.use('/api/auth',loginLimiter, authRoute);
 app.use('/api/upload', uploadRoute);
 app.use('/api/subscription', subscribeRoute);
 app.use('/api/settings', settingRoute);
@@ -101,7 +93,11 @@ app.use('/api/admin/files', adminFilesRoute);
 
 // Serve uploaded files
 app.use('/api/files', express.static(UPLOAD_DIR));
-
+app.get('/api/health-check',(req,res)=>{
+    res.status(200).json({
+        message: "Server is running"
+    })
+})
 // Error Handler (should be last)
 app.use((err, req, res, next) => {
 	console.error("❗Server Error:", err);
@@ -116,6 +112,7 @@ const startServer = async () => {
 		server.listen(PORT, () => {
 			console.log(`🚀 Server & Socket.IO is running on http://localhost:${PORT}`);
 		});
+        startKeepAlive(`${process.env.API_URL}/api/health-check`)
 	} catch (err) {
 		console.error("🔥 Failed to start server:", err);
 		process.exit(1);

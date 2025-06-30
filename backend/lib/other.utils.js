@@ -1,8 +1,9 @@
 import { generateKeyPairSync } from 'crypto';
+import dotenv from 'dotenv';
 import Settings from '../models/site.settings.model.js';
-
-
 import rateLimit from 'express-rate-limit';
+
+dotenv.config();
 
 // Limit to 5 requests per 15 minutes
 export const loginLimiter = rateLimit({
@@ -34,13 +35,14 @@ export function generateUserKeyPair() {
 	return { publicKey, privateKey };
 }
 export function fillTemplate(template, data) {
-  return template.replace(/{(\w+)}/g, (_, key) => data[key] || '');
+    return template.replace(/{(\w+)}/g, (_, key) => data[key] || '');
 }
 
 export const getSettings = async()=>{
 	const settings = await Settings.findOne({}).select("-__v -_id");
 	return settings.emailTemplate;
 }
+
 export const getExpiresTime = (expiration) => {
 	const expiresAt = new Date();
 	switch(expiration){
@@ -65,3 +67,9 @@ export const getExpiresTime = (expiration) => {
 	}
 	return expiresAt;
 }
+
+export const allowedOrigins = [
+    process.env.API_URL,
+    process.env.CLIENT_URL,
+    process.env.ADMIN_CLIENT_URL,
+];
