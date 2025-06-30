@@ -158,13 +158,19 @@ export const UploadingProvider = ({ children }) => {
 
     // === Zip and Merge Handler ===
     const handleMerge = async (selectedFiles) => {
+        setUploading(true);
+        setMergeProgress(1);
         try {
+            console.log("Merging");
             const mergedFile = await streamZipLargeFiles(selectedFiles, setMergeProgress);
             return mergedFile;
         } catch (err) {
+            console.log("mergin!");
             const message = err?.message || "Failed to merge files";
             createCheckToast("error", message);
             setError(message);
+            setUploading(false);
+            setMergeProgress(0);
             return null;
         }
     };

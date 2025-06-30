@@ -2,6 +2,7 @@ import express from 'express';
 import passport from 'passport';
 import { authenticateGithub, getGithubUser, getUser, logInUser, registerUser, updatePassword, updateUser } from '../controllers/auth.controller.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
+import { loginLimiter } from '../lib/other.utils.js';
 
 const router = express.Router();
 function ensureAuth(req, res, next) {
@@ -10,8 +11,8 @@ function ensureAuth(req, res, next) {
 	}
 	res.status(401).json({	success: false, message: 'Not authenticated' });
 }
-router.post('/register',registerUser);
-router.post('/login',logInUser);
+router.post('/register',loginLimiter,registerUser);
+router.post('/login',loginLimiter,logInUser);
 
 router.get('/github', passport.authenticate('github', { scope: ['user:email'] }));
 router.get('/github/callback', passport.authenticate('github', {

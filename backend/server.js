@@ -79,7 +79,7 @@ app.use(cors({
 }));
 
 // Routes
-app.use('/api/auth',loginLimiter, authRoute);
+app.use('/api/auth', authRoute);
 app.use('/api/upload', uploadRoute);
 app.use('/api/subscription', subscribeRoute);
 app.use('/api/settings', settingRoute);
