@@ -7,7 +7,7 @@ dotenv.config();
 
 // Limit to 5 requests per 15 minutes
 export const loginLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
+    windowMs: 2 * 60 * 1000, // 15 minutes
     max: Number(process.env.MAX_ATTEMPTS), // limit each IP to 5 login requests per windowMs
     message: {
         success: false,
