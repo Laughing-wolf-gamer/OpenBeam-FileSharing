@@ -50,6 +50,7 @@ app.use(session({
 		sameSite: 'lax',
 	},
 }));
+app.set('trust proxy', true);
 app.use(passport.initialize());
 app.use(passport.session());
 app.use(express.json({ limit: '50mb' }));
