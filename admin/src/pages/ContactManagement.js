@@ -225,6 +225,7 @@ export const ContactManagement = () => {
         setSubmissions(submissions.map((s,i) => s._id === id ? { ...s, notes } : s));
         setSelectedSubmission({...selectedSubmission,notes});
     };
+    
     const handleSaveForm = ()=>{
         switch(activeTab){
             case "form-builder":
@@ -447,8 +448,7 @@ export const ContactManagement = () => {
                                 </div>
                             )}
                         </div>
-                    )} 
-                
+                    )}
                 />
             </div>
         </div>
