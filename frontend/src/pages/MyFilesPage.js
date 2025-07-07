@@ -45,7 +45,6 @@ export const MyFilesPage = () => {
 	const [selectedFiles, setSelectedFiles] = useState(null);
 	const[page,setPage] = useState(1);
 	const[searchParams, setSearchParams] = useSearchParams();
-    // const{downloadingFile} = useSelector(state => state.uploads);
 
 	useEffect(()=>{
 		if(!user && !isLoading){
