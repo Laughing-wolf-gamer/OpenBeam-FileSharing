@@ -7,11 +7,13 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../contexts/ToastingContext';
+import CaptchaInput from '../components/layouts/CaptchaInput';
 
 
 export const LoginPage = () => {
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
+	const [captchaVerified, setCaptchaVerified] = useState(false);
 	const { login,authUsingGithub,user, isLoading,error } = useAuth();
 	const [rememberMe, setRememberMe] = useState(false);
 	const navigate = useNavigate();
@@ -57,64 +59,66 @@ export const LoginPage = () => {
 							</CardDescription>
 						</CardHeader>
 						<CardContent>
-							<form onSubmit={handleSubmit} className="space-y-4">
-							{error && (
-								<div className="p-3 bg-error-100 dark:bg-error-900 text-error-800 dark:text-error-200 text-sm rounded-md">
-									{error}
-								</div>
-							)}
-							
-							<Input
-								label="Email"
-								type="email"
-								value={email}
-								onChange={(e) => setEmail(e.target.value)}
-								placeholder="Enter your email"
-								leftIcon={<Mail className="h-4 w-4" />}
-								required
-							/>
-							
-							<Input
-								label="Password"
-								type="password"
-								value={password}
-								onChange={(e) => setPassword(e.target.value)}
-								placeholder="Enter your password"
-								leftIcon={<Lock className="h-4 w-4" />}
-								required
-							/>
-							
-							<div className="flex items-center justify-between">
-								<div className="flex items-center">
-									<input
-										checked = {rememberMe}
-										id="remember-me"
-										name="remember-me"
-										type="checkbox"
-										defaultChecked = {true}
-										onChange={handleChangeRememberMe}
-										className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-									/>
-									<label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
-										Remember me
-									</label>
+							<form onSubmit={handleSubmit} aria-disabled = {isLoading || !captchaVerified} className="space-y-4">
+								{error && (
+									<div className="p-3 bg-error-100 dark:bg-error-900 text-error-800 dark:text-error-200 text-sm rounded-md">
+										{error}
+									</div>
+								)}
+								
+								<Input
+									label="Email"
+									type="email"
+									value={email}
+									onChange={(e) => setEmail(e.target.value)}
+									placeholder="Enter your email"
+									leftIcon={<Mail className="h-4 w-4" />}
+									required
+								/>
+								
+								<Input
+									label="Password"
+									type="password"
+									value={password}
+									onChange={(e) => setPassword(e.target.value)}
+									placeholder="Enter your password"
+									leftIcon={<Lock className="h-4 w-4" />}
+									required
+								/>
+								<CaptchaInput isVerifyied={captchaVerified} onVerify={setCaptchaVerified} />
+								
+								<div className="flex items-center justify-between">
+									<div className="flex items-center">
+										<input
+											checked = {rememberMe}
+											id="remember-me"
+											name="remember-me"
+											type="checkbox"
+											defaultChecked = {true}
+											onChange={handleChangeRememberMe}
+											className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+										/>
+										<label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+											Remember me
+										</label>
+									</div>
+									
+									<div className="text-sm">
+										<Link to="/forgot-password" className="font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400">
+											Forgot your password?
+										</Link>
+									</div>
 								</div>
 								
-								<div className="text-sm">
-									<Link to="/forgot-password" className="font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400">
-										Forgot your password?
-									</Link>
-								</div>
-							</div>
-							
-							<Button
-								type="submit"
-								fullWidth
-								isLoading={isLoading}
-								leftIcon={<LogIn className="h-5 w-5" />}
-							>
-								Log in
-							</Button>
+								<Button
+									type="submit"
+									fullWidth
+									disabled={!captchaVerified}
+									isLoading={isLoading}
+									leftIcon={<LogIn className="h-5 w-5" />}
+								>
+									Log in
+								</Button>
 							</form>
 							
 							<div className="mt-6">
@@ -170,6 +174,10 @@ export const LoginPage = () => {
 
 export const SignUpPage = () => {
 	const [email, setEmail] = useState('');
+	const{
+		createCheckToast
+	} = useToast();
+	const [captchaVerified, setCaptchaVerified] = useState(false);
 	const [password, setPassword] = useState('');
 	const [displayName, setDisplayName] = useState('');
 	const [rememberMe, setRememberMe] = useState(false);
@@ -179,6 +187,10 @@ export const SignUpPage = () => {
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		if (!email || !password || !displayName) {
+			return;
+		}
+		if (!captchaVerified) {
+			createCheckToast('warning', 'Please verify CAPTCHA');
 			return;
 		}
 		
@@ -212,11 +224,11 @@ export const SignUpPage = () => {
 					<CardHeader>
 						<CardTitle className="text-2xl">Create an account</CardTitle>
 						<CardDescription>
-						Sign up to unlock all BeamDrop features.
+							Sign up to unlock all BeamDrop features.
 						</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<form onSubmit={handleSubmit} className="space-y-4">
+						<form onSubmit={handleSubmit} aria-disabled={isLoading || captchaVerified === false} className="space-y-4">
 							{error && (
 								<div className="p-3 bg-error-100 dark:bg-error-900 text-error-800 dark:text-error-200 text-sm rounded-md">
 									{error}
@@ -253,6 +265,7 @@ export const SignUpPage = () => {
 								helperText="Must be at least 8 characters"
 								required
 							/>
+							<CaptchaInput isVerifyied={captchaVerified} onVerify={setCaptchaVerified} />
 							<div className="flex items-center">
 								<input
 									checked = {rememberMe}
@@ -291,7 +304,7 @@ export const SignUpPage = () => {
 							<Button
 								type="submit"
 								fullWidth
-								isLoading={isLoading}
+								isLoading={isLoading || captchaVerified === false}
 								leftIcon={<UserPlus className="h-5 w-5" />}
 							>
 								Sign up

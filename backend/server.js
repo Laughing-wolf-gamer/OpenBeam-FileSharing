@@ -9,10 +9,14 @@ import helmet from 'helmet';
 import session from 'express-session';
 import passport from 'passport';
 import './lib/auth.config.js'; // import the config
+
+
+
 /* General Routes */
 import authRoute from './routes/auth.route.js';
 import uploadRoute from './routes/uploading.route.js';
 import subscribeRoute from './routes/subscribe.route.js';
+import captchRoute from './routes/captcha.route.js';
 /* Admin Routes */
 import adminAuthRoute from './routes/admin-routes/auth.route.js';
 import adminDashboardRoute from './routes/admin-routes/dashboard.route.js';
@@ -45,9 +49,10 @@ app.use(session({
 	resave: false,
 	saveUninitialized: false,
 	cookie: {
+		maxAge: 5 * 60 * 1000, // 5 minutes
 		httpOnly: true,
-		secure: process.env.NODE_ENV === 'production',
 		sameSite: 'lax',
+		secure: process.env.NODE_ENV === 'production',
 	},
 }));
 app.set('trust proxy', true);
@@ -86,7 +91,7 @@ app.use('/api/settings', settingRoute);
 app.use('/api/homepage', homePageRoute);
 app.use('/api/legal', legalRoute);
 app.use('/api/contact-management',contactManagementRoute)
-
+app.use('/api/captcha', captchRoute);
 
 
 app.use('/api/admin/auth', adminAuthRoute);

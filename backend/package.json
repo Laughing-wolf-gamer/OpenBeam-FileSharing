@@ -4,7 +4,7 @@
   "main": "server.js",
   "scripts": {
     "test": "node --watch --watch-ignore logs,node_modules server.js",
-    "dev":"nodemon server.js",
+    "dev": "nodemon server.js",
     "start": "node server.js"
   },
   "keywords": [],
@@ -16,6 +16,7 @@
     "archiver": "^7.0.1",
     "axios": "^1.9.0",
     "bcryptjs": "^3.0.2",
+    "canvas": "^3.1.2",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
@@ -35,6 +36,7 @@
     "passport-google-oauth20": "^2.0.0",
     "promisify": "^0.0.3",
     "socket.io": "^4.8.1",
+    "svg-captcha": "^1.4.0",
     "unzipper": "^0.12.3"
   },
   "devDependencies": {
