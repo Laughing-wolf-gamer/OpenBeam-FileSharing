@@ -17,17 +17,38 @@ const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must b
 const IV_LENGTH = 16;
 /* Folder Uploading..... */
 const cleanupFolderChunks = async (folderId) => {
-	const chunkDir = path.join(UPLOAD_DIR, folderId);
-	try {
-		if (await fsExtra.pathExists(chunkDir)) {
-			await fsExtra.remove(chunkDir);
-			console.log(`Cleaned folder chunks: ${folderId}`);
+	const parentDir = path.join(UPLOAD_DIR, folderId);
+
+	const removeChunkDirsRecursively = async (dirPath) => {
+		if (!(await fsExtra.pathExists(dirPath))) return;
+
+		const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
+
+		for (const entry of entries) {
+			const fullPath = path.join(dirPath, entry.name);
+
+			if (entry.isDirectory()) {
+				if (entry.name.endsWith('_chunks')) {
+					await fsExtra.remove(fullPath);
+					console.log(`🧹 Removed chunk folder: ${fullPath}`);
+				} else {
+					// Recurse into subdirectories
+					await removeChunkDirsRecursively(fullPath);
+				}
+			}
 		}
+	};
+
+	try {
+		await removeChunkDirsRecursively(parentDir);
+		console.log(`✅ All chunk folders cleaned under: ${parentDir}`);
 	} catch (err) {
-		console.error(`Cleanup failed for folder: ${folderId}`, err);
-		throw new Error('Folder cleanup failed');
+		console.error(`❌ Cleanup failed for folder: ${folderId}`, err);
+		throw new Error('Folder chunk cleanup failed');
 	}
 };
+
+
 function sanitizePath(p) {
 	return p.replace(/[^\w\s\-./]/g, '').replace(/\.\.[/\\]/g, '').replace(/^[/\\]/, '');
 }
@@ -74,7 +95,7 @@ export const uploadFolderChunk = async (req, res) => {
 
 export const mergeFolderChunks = async (req, res) => {
 	const { folderId, files, userId, encrypted, sendingEmail } = req.body;
-
+	console.log("File Details: ",req.body);
 	if (!folderId || !Array.isArray(files) || files.length === 0) {
 		return res.status(400).json({ error: 'Invalid folder upload data' });
 	}
@@ -145,6 +166,7 @@ export const mergeFolderChunks = async (req, res) => {
 			expiresAt: expireTime ? new Date(expireTime) : null,
 			isLocked: !!isLocked,
 			unlockTime: unlockTime || null,
+			fileType: 'folder',
 		});
 
 		uploadedFiles.push(savedFile);
@@ -190,6 +212,113 @@ export const mergeFolderChunks = async (req, res) => {
 		downloadUrl: `${process.env.CLIENT_URL}/d/${folderId}`,
 		fileCount: uploadedFiles.length,
 	});
+};
+
+export const downloadFolderById = async (req, res) => {
+	const { folderId } = req.params;
+
+	if (!folderId) {
+		return res.status(400).json({ error: 'Missing folderId' });
+	}
+
+	// Fetch all files linked to this folderId from DB
+	const files = await File.find({ fileId: folderId });
+
+	if (!files || files.length === 0) {
+		return res.status(404).json({ error: 'No files found for this folder' });
+	}
+
+	try {
+		res.setHeader('Content-Type', 'application/zip');
+		res.setHeader('Content-Disposition', `attachment; filename="${folderId}.zip"`);
+
+		const archive = archiver('zip', { zlib: { level: 9 } });
+		archive.on('error', (err) => {
+			console.error('❌ Archive error:', err);
+			res.status(500).end();
+		});
+
+		archive.pipe(res);
+
+		// Add each file from chunks manually
+		for (const fileMeta of files) {
+			const { folderPath, filename, originalName = filename } = fileMeta;
+			const chunksDir = path.join(UPLOAD_DIR, folderId, folderPath + '_chunks');
+			const filePathInZip = folderPath.replace(/\\/g, '/'); // for cross-platform zip path
+
+			if (!fs.existsSync(chunksDir)) {
+				console.warn(`❌ Skipped: Missing chunks dir ${chunksDir}`);
+				continue;
+			}
+
+			const chunkFiles = (await fs.promises.readdir(chunksDir)).sort((a, b) => Number(a) - Number(b));
+			const passThroughStream = new fs.PassThrough();
+
+			archive.append(passThroughStream, { name: filePathInZip });
+
+			for (const chunkName of chunkFiles) {
+				const chunkPath = path.join(chunksDir, chunkName);
+				await new Promise((resolve, reject) => {
+					const stream = fs.createReadStream(chunkPath);
+					stream.on('error', reject);
+					stream.on('end', resolve);
+					stream.pipe(passThroughStream, { end: false });
+				});
+			}
+			passThroughStream.end();
+			console.log(`✅ Added ${filePathInZip} to zip`);
+		}
+
+		await archive.finalize();
+		console.log(`📦 Folder ${folderId} streamed as zip`);
+	} catch (err) {
+		console.error('❌ Failed to stream folder zip', err);
+		res.status(500).json({ error: 'Download failed' });
+	}
+};
+export const getFolderTree = async (req, res) => {
+	try {
+		const { folderId } = req.params;
+
+		if (!folderId) return res.status(400).json({ error: 'Missing folderId' });
+
+		const files = await File.find({ fileId: folderId });
+
+		// Build tree from folderPath
+		const tree = {};
+
+		files.forEach(file => {
+			const parts = file.folderPath.split('/');
+			let current = tree;
+
+			for (let i = 0; i < parts.length; i++) {
+				const part = parts[i];
+
+				if (i === parts.length - 1) {
+					// It's the file
+					if (!current.files) current.files = [];
+					current.files.push({
+						name: part,
+						id: file._id,
+						filename: file.filename,
+						size: file.size,
+						note: file.note,
+						uploadedAt: file.uploadedAt,
+						url: file.fileUrl,
+					});
+				} else {
+					// It's a folder
+					if (!current[part]) current[part] = {};
+					current = current[part];
+				}
+			}
+		});
+
+		res.json({ folderId, tree });
+	} catch (err) {
+		console.error('Failed to get folder tree', err);
+		res.status(500).json({ error: 'Failed to get folder tree' });
+	}
 };
 
 
@@ -281,6 +410,7 @@ export const mergeChunks = async (req, res) => {
 		expiresAt: expiresAt ? new Date(expiresAt) : null,
 		isLocked: req.body.isLocked || false,
 		unlockTime: req.body.unlockTime || null,
+		fileType: 'file',
 	});
 
 	if (userId) {

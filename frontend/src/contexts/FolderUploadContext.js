@@ -8,7 +8,7 @@ export const useFolderUpload = () => useContext(FolderUploadContext);
 const CHUNK_SIZE = 1 * 1024 * 1024; // 1MB
 
 export const FolderUploadProvider = ({ children }) => {
-	const [uploads, setUploads] = useState([]);
+	const [uploads, setUploads] = useState(null);
 
 	const uploadFolder = useCallback(async (files, options = {}, onProgress) => {
 		const folderId = uuidv4(); // Used as both folderId and fileId
@@ -57,7 +57,7 @@ export const FolderUploadProvider = ({ children }) => {
 
 				uploadedBytes += chunk.size;
 				if (typeof onProgress === 'function') {
-					onProgress(uploadedBytes / totalBytes);
+					onProgress((uploadedBytes / totalBytes) * 100);
 				}
 			}
 
@@ -66,15 +66,15 @@ export const FolderUploadProvider = ({ children }) => {
 				relativePath,
 				size: file.size,
 				createdAt: new Date().toISOString(),
-				note: options.note || '',
-				expiresAt: options.expiresAt || null,
-				password: options.password || '',
-				isLocked: options.isLocked || false,
-				unlockTime: options.unlockTime || null,
+				note: options?.note || '',
+				expiresAt: options?.expiresAt || null,
+				password: options?.password || '',
+				isLocked: options?.isLocked || false,
+				unlockTime: options?.unlockTime || null,
 			});
 		}
 
-		await fetch(`${BASE_URL}/upload/folder-merge`, {
+		const response = await fetch(`${BASE_URL}/upload/folder-merge`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
@@ -88,12 +88,22 @@ export const FolderUploadProvider = ({ children }) => {
 			}),
 		});
 
-		setUploads(prev => [...prev, { folderId, files: uploadItems }]);
+		// console.log("res: ",res);
+		if (!response.ok) {
+			const errorData = await response.json();
+			throw new Error(errorData.message || "Merge failed");
+		}
+		const data = await response.json();
+		setUploads(data);
 	}, []);
+
+	const clearUpload = ()=>{
+		setUploads(null);
+	}
 
 
 	return (
-		<FolderUploadContext.Provider value={{ uploadFolder, uploads }}>
+		<FolderUploadContext.Provider value={{ uploadFolder,clearUpload, uploads }}>
 			{children}
 		</FolderUploadContext.Provider>
 	);

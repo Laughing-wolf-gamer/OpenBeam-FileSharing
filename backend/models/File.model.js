@@ -11,6 +11,7 @@ const fileSchema = new mongoose.Schema({
 	size:{type:Number},
 	filePath:{type:String,required:true},
 	fileUrl:{type:String,required:true},
+	folderPath:{type:String,default:""},
 	note:{type:String,},
 	uploadedAt: { type: Date, default: Date.now },
 	expiresAt: { type: Date },
@@ -23,6 +24,7 @@ const fileSchema = new mongoose.Schema({
 	iv: { type: String },
     unlockTime: { type: Date, default: null},
     isLocked: { type: Boolean, default: false },
+	fileType:{type:String,default:"file",enum:["file","folder"]},
 },{timestamps:true});
 const File = mongoose.model('File', fileSchema);
 
