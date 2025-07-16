@@ -1,5 +1,5 @@
 import express from 'express'
-import { cancelUpload, deleteFile, downloadChunkedFile, downloadChunkFiles, getDownloadUrl, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, setShareFiles, tryDecryptFile, uploadChunk } from '../controllers/upload.controller.js';
+import { cancelUpload, deleteFile, downloadChunkedFile, downloadChunkFiles, getDownloadUrl, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk } from '../controllers/upload.controller.js';
 import { upload } from '../lib/multer.utils.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
@@ -17,9 +17,19 @@ router.get('/chunked/:fileId',downloadChunkedFile)
 router.get('/decrypt/:id',tryDecryptFile)
 router.get('/download-chunk/:id/:chunkIndex',downloadChunkFiles)
 
+router.post('/folder-chunk', upload.single('chunk'), uploadFolderChunk);
+
+// ✅ Route to merge uploaded folder chunks
+router.post('/folder-merge', mergeFolderChunks);
+
+
+
 router.use(verifyLoginToken);
 router.get('/get-uploads-user',getUsersShareFiles)
 router.get('/get-recent-uploads',getRecentUploads)
 router.delete('/delete/:id',deleteFile)
+
+
+
 
 export default router;

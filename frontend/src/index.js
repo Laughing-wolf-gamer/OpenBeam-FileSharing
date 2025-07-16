@@ -13,6 +13,7 @@ import { UploadingProvider } from './contexts/UploadingContext';
 import { SocketProvider } from './contexts/SocketContext';
 import { ToastContainer } from "react-fox-toast"
 import { SettingsProvider } from './contexts/SettingContext';
+import { FolderUploadProvider } from './contexts/FolderUploadContext';
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <StrictMode>
@@ -23,9 +24,11 @@ root.render(
 						<ThemeProvider>
 							<AuthProvider>
 								<UploadingProvider>
-									<SocketProvider>
-										<App />
-									</SocketProvider>
+									<FolderUploadProvider>
+										<SocketProvider>
+											<App />
+										</SocketProvider>
+									</FolderUploadProvider>
 								</UploadingProvider>
 							</AuthProvider>
 						</ThemeProvider>

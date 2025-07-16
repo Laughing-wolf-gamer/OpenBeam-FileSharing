@@ -78,6 +78,8 @@ app.use(cors({
 		'total-chunks',
 		'chunk-number',
 		'file-id',
+		'folder-id',
+		'file-path',
 		'x-cancel',
 	],
 	credentials: true,

@@ -1,0 +1,100 @@
+import React, { createContext, useContext, useState, useCallback } from 'react';
+import { v4 as uuidv4 } from 'uuid';
+import { BASE_URL } from '../config';
+
+const FolderUploadContext = createContext();
+export const useFolderUpload = () => useContext(FolderUploadContext);
+
+const CHUNK_SIZE = 1 * 1024 * 1024; // 1MB
+
+export const FolderUploadProvider = ({ children }) => {
+	const [uploads, setUploads] = useState([]);
+
+	const uploadFolder = useCallback(async (files, options = {}, onProgress) => {
+		const folderId = uuidv4(); // Used as both folderId and fileId
+		const uploadItems = [];
+
+		let totalBytes = files.reduce((acc, f) => acc + f.size, 0);
+		let uploadedBytes = 0;
+
+		for (const file of files) {
+			const relativePath = file.webkitRelativePath || file.name;
+			const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+
+			for (let i = 0; i < totalChunks; i++) {
+				const start = i * CHUNK_SIZE;
+				const end = Math.min(file.size, start + CHUNK_SIZE);
+				const chunk = file.slice(start, end);
+
+				const formData = new FormData();
+				formData.append('chunk', chunk);
+
+				try {
+					await fetch(`${BASE_URL}/upload/folder-chunk`, {
+						method: 'POST',
+						body: formData,
+						headers: {
+							'file-id': folderId, // ✅ use folderId as file-id
+							'chunk-number': i.toString(),
+							'file-path': relativePath, // raw, backend will sanitize
+						},
+					});
+				} catch (err) {
+					console.error(`Chunk upload failed for ${relativePath} chunk ${i}`, err);
+
+					// Optional: Notify backend to cancel
+					await fetch(`${BASE_URL}/upload/folder-chunk`, {
+						method: 'POST',
+						headers: {
+							'file-id': folderId,
+							'file-path': relativePath,
+							'x-cancel': 'true',
+						},
+					});
+
+					throw new Error(`Failed to upload chunk ${i} of ${relativePath}`);
+				}
+
+				uploadedBytes += chunk.size;
+				if (typeof onProgress === 'function') {
+					onProgress(uploadedBytes / totalBytes);
+				}
+			}
+
+			uploadItems.push({
+				originalName: file.name,
+				relativePath,
+				size: file.size,
+				createdAt: new Date().toISOString(),
+				note: options.note || '',
+				expiresAt: options.expiresAt || null,
+				password: options.password || '',
+				isLocked: options.isLocked || false,
+				unlockTime: options.unlockTime || null,
+			});
+		}
+
+		await fetch(`${BASE_URL}/upload/folder-merge`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			body: JSON.stringify({
+				folderId,
+				files: uploadItems,
+				userId: options.userId || null,
+				encrypted: options.encrypted || false,
+				sendingEmail: options.sendingEmail || [],
+			}),
+		});
+
+		setUploads(prev => [...prev, { folderId, files: uploadItems }]);
+	}, []);
+
+
+	return (
+		<FolderUploadContext.Provider value={{ uploadFolder, uploads }}>
+			{children}
+		</FolderUploadContext.Provider>
+	);
+};

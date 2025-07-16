@@ -8,13 +8,193 @@ import { sendEmail } from '../lib/email.controller.js';
 import bcrypt from 'bcryptjs';
 import fs, { createReadStream } from 'fs';
 import { promises as prm } from 'fs';
-import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
+import { createDecipheriv } from 'crypto';
 import { pipeline } from 'stream/promises';
 import { fillTemplate, getExpiresTime, getSettings } from '../lib/other.utils.js';
 
 const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must be 32 bytes
 const IV_LENGTH = 16;
+/* Folder Uploading..... */
+const cleanupFolderChunks = async (folderId) => {
+	const chunkDir = path.join(UPLOAD_DIR, folderId);
+	try {
+		if (await fsExtra.pathExists(chunkDir)) {
+			await fsExtra.remove(chunkDir);
+			console.log(`Cleaned folder chunks: ${folderId}`);
+		}
+	} catch (err) {
+		console.error(`Cleanup failed for folder: ${folderId}`, err);
+		throw new Error('Folder cleanup failed');
+	}
+};
+function sanitizePath(p) {
+	return p.replace(/[^\w\s\-./]/g, '').replace(/\.\.[/\\]/g, '').replace(/^[/\\]/, '');
+}
+
+
+export const uploadFolderChunk = async (req, res) => {
+	const fileId = req.headers['file-id'];
+	const chunkNumber = req.headers['chunk-number'];
+	const filePath = req.headers['file-path'];
+	const canceled = req.headers['x-cancel'] === 'true';
+
+	if (!fileId || !chunkNumber || !filePath) {
+		console.warn('❌ Missing required headers', { fileId, chunkNumber, filePath });
+		return res.status(400).json({ error: 'Missing required headers' });
+	}
+
+	const safePath = sanitizePath(filePath);
+	const chunkDir = path.join(UPLOAD_DIR, fileId, safePath + '_chunks');
+	const chunkPath = path.join(chunkDir, chunkNumber);
+
+	if (canceled) {
+		await fsExtra.remove(path.join(UPLOAD_DIR, fileId));
+		console.log(`🛑 Upload cancelled for folder: ${fileId}`);
+		return res.sendStatus(200);
+	}
+
+	try {
+		if (!req.file || !req.file.buffer) {
+			console.error('❌ req.file or req.file.buffer missing');
+			return res.status(400).json({ error: 'Missing chunk data' });
+		}
+
+		await fsExtra.ensureDir(chunkDir);
+		await fs.promises.writeFile(chunkPath, req.file.buffer);
+
+		console.log(`✅ Chunk saved: ${chunkPath}`);
+		res.sendStatus(200);
+	} catch (err) {
+		console.error('❌ Failed to save chunk', err);
+		res.status(500).json({ error: 'Failed to save chunk' });
+	}
+};
+
+
+export const mergeFolderChunks = async (req, res) => {
+	const { folderId, files, userId, encrypted, sendingEmail } = req.body;
+
+	if (!folderId || !Array.isArray(files) || files.length === 0) {
+		return res.status(400).json({ error: 'Invalid folder upload data' });
+	}
+
+	const uploadedFiles = [];
+
+	for (const file of files) {
+		const {
+			relativePath,
+			originalName,
+			size,
+			createdAt,
+			expiresAt,
+			isLocked,
+			unlockTime,
+			password,
+			note,
+		} = file;
+
+		const safeRelativePath = sanitizePath(relativePath);
+		const chunkFolder = path.join(UPLOAD_DIR, folderId, safeRelativePath + '_chunks');
+		const finalFilename = `${Date.now()}-${originalName}`;
+		const finalFilePath = path.join(UPLOAD_DIR, folderId, safeRelativePath);
+
+		if (!(await fsExtra.pathExists(chunkFolder))) {
+			console.warn(`❌ Missing chunk folder: ${chunkFolder}`);
+			continue;
+		}
+
+		await fsExtra.ensureDir(path.dirname(finalFilePath));
+
+		const chunkFiles = (await fs.promises.readdir(chunkFolder)).sort((a, b) => Number(a) - Number(b));
+		const writeStream = fsExtra.createWriteStream(finalFilePath);
+
+		for (const chunk of chunkFiles) {
+			const chunkPath = path.join(chunkFolder, chunk);
+			await pipeline(createReadStream(chunkPath), writeStream, { end: false });
+		}
+
+		writeStream.end();
+
+		await new Promise((resolve, reject) => {
+			writeStream.on('finish', resolve);
+			writeStream.on('error', reject);
+		});
+
+		console.log(`✅ Merged file created: ${finalFilePath}`);
+
+		// Save to DB
+		const hashedPassword = password ? bcrypt.hashSync(password, bcrypt.genSaltSync(10)) : '';
+		const expireTime = getExpiresTime(expiresAt || '30m');
+
+		const savedFile = await File.create({
+			fileId: folderId,
+			filename: finalFilename,
+			filePath: finalFilePath,
+			folderPath: safeRelativePath,
+			size: size || 0,
+			shareUrl: `${process.env.CLIENT_URL}/d/${folderId}`,
+			fileUrl: `${process.env.API_URL}/api/files/${finalFilename}`,
+			downloadCount: 0,
+			encrypted: !!encrypted,
+			password: hashedPassword,
+			userId: userId || null,
+			note: note || '',
+			sendingEmail: sendingEmail?.length > 0 ? sendingEmail : [],
+			uploadedAt: createdAt ? new Date(createdAt) : new Date(),
+			expiresAt: expireTime ? new Date(expireTime) : null,
+			isLocked: !!isLocked,
+			unlockTime: unlockTime || null,
+		});
+
+		uploadedFiles.push(savedFile);
+
+		if (userId) {
+			try {
+				const user = await User.findById(userId);
+				if (user) {
+					user.currentUploadedSize += size || 0;
+					user.totalUploads += 1;
+					await user.save();
+				}
+			} catch (err) {
+				console.error('Error updating user upload size:', err);
+			}
+		}
+	}
+
+	// ✅ Cleanup after writing final files
+	await cleanupFolderChunks(folderId);
+
+	// ✅ Email notifications
+	if (sendingEmail?.length > 0) {
+		try {
+			const { downloadNotificationEmail } = await getSettings();
+			const sendTasks = sendingEmail.map(email => {
+				const data = {
+					filename: `${uploadedFiles.length} file(s) in folder`,
+					link: `${process.env.CLIENT_URL}/d/${folderId}`,
+					note: uploadedFiles[0]?.note || '',
+				};
+				const html = fillTemplate(downloadNotificationEmail, data);
+				return sendEmail(email, 'Your folder is ready', '', html);
+			});
+			await Promise.all(sendTasks);
+		} catch (err) {
+			console.error('Error sending email notifications:', err);
+		}
+	}
+
+	res.status(200).json({
+		folderId,
+		downloadUrl: `${process.env.CLIENT_URL}/d/${folderId}`,
+		fileCount: uploadedFiles.length,
+	});
+};
+
+
+
+
 const cleanupChunks = async (fileId) => {
     const chunkDir = path.join(UPLOAD_DIR, fileId);
     try {
@@ -28,140 +208,6 @@ const cleanupChunks = async (fileId) => {
         throw new Error('Cleanup failed');
     }
 };
-
-/* export const uploadChunk = async (req, res) => {
-    try {
-        const fileId = req.headers['file-id'];
-        const chunkNumber = req.headers['chunk-number'];
-        const canceled = req.headers['x-cancel'] === 'true';
-
-        const chunkDir = path.join(UPLOAD_DIR, fileId);
-
-        if (canceled) {
-            await cleanupChunks(fileId);
-            return res.sendStatus(200);
-        }
-
-        await ensureDir(chunkDir);
-        const chunkPath = path.join(chunkDir, chunkNumber);
-        await writeFile(chunkPath, req.file.buffer);
-
-        res.sendStatus(200);
-    } catch (err) {
-        console.error('Error uploading chunk:', err);
-        res.status(500).json({ message: 'Failed to upload chunk' });
-    }
-};
-export const mergeChunks = async (req, res) => {
-    const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
-
-    try {
-        console.log("File Details: ", req.body);
-        const chunkDir = path.join(UPLOAD_DIR, fileId);
-
-        if (canceled) {
-            await cleanupChunks(fileId);
-            return res.status(200).json({ fileUrl: '', fileId: '' });
-        }
-
-        const finalFilename = `${Date.now()}-${filename}`;
-        const finalFilePath = path.join(UPLOAD_DIR, finalFilename);
-        const chunkFiles = (await readdir(chunkDir)).sort((a, b) => Number(a) - Number(b));
-
-        const iv = randomBytes(IV_LENGTH);
-        const cipher = createCipheriv('aes-256-cbc', ENCRYPTION_KEY, iv);
-        const writeStream = createWriteStream(finalFilePath);
-
-        // Prepend IV to the file
-        writeStream.write(iv);
-
-        for (const chunk of chunkFiles) {
-            const chunkPath = path.join(chunkDir, chunk);
-            const chunkBuffer = await readFile(chunkPath);
-            const encryptedBuffer = Buffer.concat([cipher.update(chunkBuffer)]);
-            writeStream.write(encryptedBuffer);
-        }
-
-        const finalEncrypted = cipher.final();
-        writeStream.write(finalEncrypted);
-        writeStream.end();
-
-        await new Promise((resolve, reject) => {
-            writeStream.on('finish', resolve);
-            writeStream.on('error', reject);
-        });
-
-        await remove(chunkDir);
-
-        const hashedPassword = req.body.password
-            ? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
-            : '';
-
-        const fileRecord = await File.create({
-            fileId,
-            filename: finalFilename,
-            filePath: finalFilePath,
-            size,
-            shareUrl: `${process.env.CLIENT_URL}/d/${fileId}`,
-            fileUrl: `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`,
-            downloadCount: 0,
-            encrypted: encrypted, // always true now
-            encryptionIv: iv.toString('hex'),
-            password: hashedPassword,
-            userId: userId || null,
-            note: req.body.note || '',
-            sendingEmail: sendingEmail || '',
-            uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
-            expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
-            isLocked: req.body.isLocked || false,
-            unlockTime: req.body.unlockTime || null,
-        });
-
-        if (userId) {
-            try {
-                const user = await User.findById(userId);
-                if (user) {
-                    user.currentUploadedSize += size;
-                    user.totalUploads += 1;
-                    await user.save();
-                }
-            } catch (err) {
-                console.error('Error updating user:', err);
-            }
-        }
-
-        if (sendingEmail) {
-            try {
-                const html = `
-                    <div style="font-family: Arial; color: #333; max-width: 600px; margin: auto;">
-                        <h2 style="color: #4f46e5;">File Uploaded Successfully</h2>
-                        <p>Your file <strong>${fileRecord.filename}</strong> is ready.</p>
-                        <a href="${process.env.CLIENT_URL}/d/${fileId}" 
-                           style="background: #4f46e5; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none;">
-                            Download File
-                        </a>
-                        <p style="font-size: 12px; color: #888;">If you didn’t request this, just ignore this email.</p>
-                    </div>
-                `;
-                await sendEmail(fileRecord.sendingEmail, 'Your file is ready', '', html);
-            } catch (err) {
-                console.error('Error sending email:', err);
-            }
-        }
-
-        res.status(200).json({
-            fileUrl: fileRecord.fileUrl,
-            fileId: fileRecord.fileId,
-            filePath: finalFilePath,
-            downloadUrl: fileRecord.shareUrl,
-        });
-
-    } catch (err) {
-        console.error('Error merging chunks:', err);
-        res.status(500).json({ message: 'Internal server error' });
-    }
-}; */
-
 export const uploadChunk = async (req, res) => {
 	const fileId = req.headers['file-id'];
 	const chunkNumber = req.headers['chunk-number'];
@@ -287,6 +333,8 @@ export const mergeChunks = async (req, res) => {
 		downloadUrl: fileRecord.shareUrl,
 	});
 };
+
+
 
 
 export const mergeFilesIntoZip = async (req, res) => {

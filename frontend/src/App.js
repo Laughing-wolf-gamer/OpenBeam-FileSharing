@@ -18,6 +18,8 @@ import AboutPage from './pages/AboutPage';
 import { LiveSharePage } from './pages/LiveSharePage';
 import { LiveRoomPage } from './pages/LiveRoomPage';
 import { GitHubCallbackPage } from './pages/GitHubCallbackPage';
+import { FolderUploadPage } from './pages/FolderUploadPage';
+import { FolderHistoryPage } from './pages/FolderHistoryPage';
 
 
 // Protected route component
@@ -63,6 +65,23 @@ function App() {
 						<MyFilesPage />
 					</ProtectedRoute>
 				} />
+				<Route path="/folder-upload" element={
+					<ProtectedRoute>
+						<FolderUploadPage />
+					</ProtectedRoute>
+				} />
+				{/* Folder History and Preview Routes */}
+				<Route path="/folder-history" element={
+					<ProtectedRoute>
+						<FolderHistoryPage />
+					</ProtectedRoute>
+				} />
+				
+				{/* <Route path="/folder-preview/:folderId" element={
+					<ProtectedRoute>
+						<FolderPreviewPage />
+					</ProtectedRoute>
+				} /> */}
 				<Route path="/inbox" element={
 					<ProtectedRoute>
 						<MyInboxPage />
