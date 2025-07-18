@@ -8,6 +8,7 @@ import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { useToast } from '../contexts/ToastingContext';
 import CaptchaInput from '../components/layouts/CaptchaInput';
+import { BASE_URL } from '../config';
 
 
 export const LoginPage = () => {
@@ -135,7 +136,7 @@ export const LoginPage = () => {
 								
 								<div className="mt-6 grid grid-cols-2 gap-3">
 									<Button
-										onClick = {authUsingGithub}
+										onClick = {()=> window.location.href = `${BASE_URL}/auth/github`}
 										type="button"
 										variant="outline"
 										fullWidth

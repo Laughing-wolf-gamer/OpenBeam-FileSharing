@@ -1,29 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useCallback, useEffect, useState } from 'react';
 import {
-  FolderOpen,
-  File as FileIcon,
-  Upload,
-  X,
-  Folder,
-  ChevronRight,
-  ChevronDown,
-  Download,
-  Share2,
-  Trash2,
-  Eye,
-  Archive,
-  AlertCircle,
-  CheckCircle,
-  Pause,
-  Play,
-  RotateCcw,
-  Clock,
-  Shield,
-  Lock
+	FolderOpen,
+	File as FileIcon,
+	Upload,
+	Folder,
+	Clock,
+	Shield,
+	Lock
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
+import { CardContent } from '../components/ui/Card';
 import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { useNavigate } from 'react-router-dom';
@@ -177,8 +163,8 @@ export const FolderUploadPage = () => {
 			unlockTime: isLocked ? unlockTime : null,
 		};
 		uploadFolder(uploadingFolder,options,(progress)=>{
-			console.log("progress",progress);
-			setProgress(progress);
+			console.log("progress",Math.round(progress));
+			setProgress(Math.round(progress));
 		});
 	}
 	const FileTree = ({ nodes }) => {
@@ -214,198 +200,200 @@ export const FolderUploadPage = () => {
 	},[uploads])
 
 	return (
-		<div className="py-12 max-w-4xl mx-auto px-4">
-			<h1 className="text-3xl font-bold mb-4">Folder Upload</h1>
+		<div className='bg-gray-50 dark:bg-gray-900'>
+			<div className="py-12 max-w-4xl mx-auto px-4">
+				<h1 className="text-3xl dark:text-white font-bold mb-4">Folder Upload</h1>
 
-			<div className="mb-6">
-				<input
-					type="file"
-					webkitdirectory=""
-					directory=""
-					multiple
-					onChange={handleFolderInput}
-					className="hidden"
-					id="folderUploadInput"
-				/>
-				<label htmlFor="folderUploadInput" className="cursor-pointer border-2 border-dashed p-8 text-center block rounded-lg">
-					<FolderOpen className="mx-auto h-12 w-12 text-gray-500 mb-2" />
-					<p className="text-lg font-semibold">Click to select folders</p>
-					<p className="text-sm text-gray-500">Drag-and-drop not supported. Use this to preserve folder structure.</p>
-				</label>
-			</div>
+				<div className="mb-6">
+					<input
+						type="file"
+						webkitdirectory=""
+						directory=""
+						multiple
+						onChange={handleFolderInput}
+						className="hidden"
+						id="folderUploadInput"
+					/>
+					<label htmlFor="folderUploadInput" className="cursor-pointer border-2 border-dashed p-8 text-center block rounded-lg">
+						<FolderOpen className="mx-auto h-12 w-12 text-gray-500 mb-2" />
+						<p className="text-lg dark:text-white font-semibold">Click to select folders</p>
+						<p className="text-sm text-gray-500">Drag-and-drop not supported. Use this to preserve folder structure.</p>
+					</label>
+				</div>
 
-			{folders.map((folder,index) => (
-				<CardContent key={index}>
-					<div className="mb-2 text-sm text-gray-600">
-						{folder.uploadedFiles} of {folder.totalFiles} uploaded
-					</div>
-					<div className="w-full bg-gray-200 rounded-full h-2 mb-3">
-						<div
-							className="bg-blue-500 h-2 rounded-full"
-							style={{ width: `${(folder.uploadedFiles / folder.totalFiles) * 100}%` }}
+				{folders.map((folder,index) => (
+					<CardContent key={index}>
+						<div className="mb-2 text-sm text-gray-600">
+							{folder.uploadedFiles} of {folder.totalFiles} uploaded
+						</div>
+						<div className="w-full bg-gray-200 rounded-full h-2 mb-3">
+							<div
+								className="bg-blue-500 h-2 rounded-full"
+								style={{ width: `${(folder.uploadedFiles / folder.totalFiles) * 100}%` }}
+							/>
+						</div>
+						<FileTree nodes={folder.tree} />
+					</CardContent>
+				))}
+				<div className="mt-6 space-y-4">
+					<div>
+						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+							Add a Message (Optional)
+						</label>
+						<NotesForm
+							onChangeNotes={(value,files) => {
+								console.log("Notes Form: ",value,files);
+								setNote(value);
+							}}
 						/>
 					</div>
-					<FileTree nodes={folder.tree} />
-				</CardContent>
-			))}
-			<div className="mt-6 space-y-4">
-				<div>
-					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-						Add a Message (Optional)
-					</label>
-					<NotesForm
-						onChangeNotes={(value,files) => {
-							console.log("Notes Form: ",value,files);
-							setNote(value);
-						}}
-					/>
-				</div>
-				<div>
-					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-						Add Recipient Email (Optional)
-					</label>
-					<TagInputForm
-						isEditing
-						placeholder='Add the recipient email...'
-						className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
-						onChange={(value) => setSendingEmails(value)}
-					/>
-				</div>
-
-				<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 					<div>
-						<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-							<Clock className="h-4 w-4 mr-1" />
-							Set Expiration
+						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+							Add Recipient Email (Optional)
 						</label>
-						<select
-							value={expiration}
-							onChange={(e) => setExpiration(e.target.value)}
-							className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-						>
-							{
-								Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
-									let locked = false;
-									if(expire?.requiredLogin){
-										if(!user){
-											locked = true
-										}else{
-											locked = false
+						<TagInputForm
+							isEditing
+							placeholder='Add the recipient email...'
+							className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
+							onChange={(value) => setSendingEmails(value)}
+						/>
+					</div>
+
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+						<div>
+							<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+								<Clock className="h-4 w-4 mr-1" />
+								Set Expiration
+							</label>
+							<select
+								value={expiration}
+								onChange={(e) => setExpiration(e.target.value)}
+								className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+							>
+								{
+									Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
+										let locked = false;
+										if(expire?.requiredLogin){
+											if(!user){
+												locked = true
+											}else{
+												locked = false
+											}
 										}
-									}
-									return(
-										<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && "🔒(Locked for Guest)"}</option>
-									)
-								})
-							}
-						</select>
-					</div>
-					<div>
-						<div className="flex items-center mb-2">
-							<button
-								type="button"
-								disabled = {!user}
-								onClick={() => setIsLocked(!isLocked)}
-								className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
-									isLocked ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
-								}`}
-								role="switch"
-								aria-checked={isLocked}
-							>
-								<span
-									className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${
-										isLocked ? 'translate-x-5' : 'translate-x-0'
-									}`}
-								></span>
-							</button>
-							<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-								<Clock className="h-4 w-4 inline-block mr-1" />
-								Set Unloack Time
-							</span>
+										return(
+											<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && "🔒(Locked for Guest)"}</option>
+										)
+									})
+								}
+							</select>
 						</div>
-						{isLocked && (
-							<div className="space-y-1">
-								<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+						<div>
+							<div className="flex items-center mb-2">
+								<button
+									type="button"
+									disabled = {!user}
+									onClick={() => setIsLocked(!isLocked)}
+									className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
+										isLocked ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
+									}`}
+									role="switch"
+									aria-checked={isLocked}
+								>
+									<span
+										className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${
+											isLocked ? 'translate-x-5' : 'translate-x-0'
+										}`}
+									></span>
+								</button>
+								<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
 									<Clock className="h-4 w-4 inline-block mr-1" />
-									Unlock Time
-								</label>
-								<div className="relative">
-									<span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-										<Clock className="h-5 w-5 text-gray-400 dark:text-gray-500" />
-									</span>
-									<Input
-										type="datetime-local"
-										value={unlockTime}
-										onChange={(e) => setUnlockTime(e.target.value)}
-										className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-									/>
-								</div>
+									Set Unloack Time
+								</span>
 							</div>
-						)}
+							{isLocked && (
+								<div className="space-y-1">
+									<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+										<Clock className="h-4 w-4 inline-block mr-1" />
+										Unlock Time
+									</label>
+									<div className="relative">
+										<span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+											<Clock className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+										</span>
+										<Input
+											type="datetime-local"
+											value={unlockTime}
+											onChange={(e) => setUnlockTime(e.target.value)}
+											className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+										/>
+									</div>
+								</div>
+							)}
 
-					</div>
-
-					<div>
-						<div className="flex items-center mb-2">
-							<button
-								type="button"
-								disabled = {!user}
-								onClick={toggleEncryption}
-								className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
-								isEncrypted ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
-								}`}
-								role="switch"
-								aria-checked={isEncrypted}
-							>
-								<span
-									className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${
-										isEncrypted ? 'translate-x-5' : 'translate-x-0'
-									}`}
-								></span>
-							</button>
-							<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-								<Shield className="h-4 w-4 inline-block mr-1" />
-								Enable Encryption
-							</span>
 						</div>
-						
-						{isEncrypted && (
-							<div className="space-y-1">
-								<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+
+						<div>
+							<div className="flex items-center mb-2">
+								<button
+									type="button"
+									disabled = {!user}
+									onClick={toggleEncryption}
+									className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
+									isEncrypted ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
+									}`}
+									role="switch"
+									aria-checked={isEncrypted}
+								>
+									<span
+										className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${
+											isEncrypted ? 'translate-x-5' : 'translate-x-0'
+										}`}
+									></span>
+								</button>
+								<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
 									<Shield className="h-4 w-4 inline-block mr-1" />
-									Encryption Password
-								</label>
-								<div className="relative">
-									<Input
-										type="text"
-										value={password}
-										onChange={(e) => setPassword(e.target.value)}
-										placeholder="Password for encryption"
-										leftIcon={<Lock className="h-4 w-4" />}
-										className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-									/>
-								</div>
+									Enable Encryption
+								</span>
 							</div>
-						)}
+							
+							{isEncrypted && (
+								<div className="space-y-1">
+									<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+										<Shield className="h-4 w-4 inline-block mr-1" />
+										Encryption Password
+									</label>
+									<div className="relative">
+										<Input
+											type="text"
+											value={password}
+											onChange={(e) => setPassword(e.target.value)}
+											placeholder="Password for encryption"
+											leftIcon={<Lock className="h-4 w-4" />}
+											className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+										/>
+									</div>
+								</div>
+							)}
+						</div>
 					</div>
 				</div>
-			</div>
-			<div className="mt-6 relative gap-4 flex w-full">
-				<Button
-					onClick={handleStartUpload}
-					fullWidth
-					size="lg"
-					isLoading={isUploading}
-					disabled={uploadingFolder.length === 0 || isUploading}
-					leftIcon={<Upload className="h-5 w-5" />}
-				>
-					Upload & Generate Link {progress > 0 && `(${progress}%)`}
-				</Button>
-				{
-					(progress > 0 && progress < 100) ? (
-						<ProgressBar value={progress} />
-					) : null
-				}
+				<div className="mt-6 relative gap-4 flex flex-col justify-center items-center w-full">
+					<Button
+						onClick={handleStartUpload}
+						fullWidth
+						size="lg"
+						isLoading={isUploading}
+						disabled={uploadingFolder.length === 0 || isUploading}
+						leftIcon={<Upload className="h-5 w-5" />}
+					>
+						Upload & Generate Link {progress > 0 && `(${progress}%)`}
+					</Button>
+					{
+						(progress > 0 && progress < 100) ? (
+							<ProgressBar value={progress} />
+						) : null
+					}
+				</div>
 			</div>
 		</div>
 	);

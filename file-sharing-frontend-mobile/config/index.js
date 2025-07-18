@@ -127,29 +127,40 @@ export const fileExpires = [
 	},
 ]
 export const getExpiresTime = (expiration) => {
-	const expiresAt = new Date();
-	switch(expiration){
-		case "1m":
-			expiresAt.setMinutes(expiresAt.getMinutes() + 1);
-			break;
-		case "2m":
-			expiresAt.setMinutes(expiresAt.getMinutes() + 2);
-			break;
-		case "10m":
-			expiresAt.setMinutes(expiresAt.getMinutes() + 10);
-			break;
-		case "30m":
-			expiresAt.setMinutes(expiresAt.getMinutes() + 30);
-			break;
-		case '60m':
-			expiresAt.setMinutes(expiresAt.getMinutes() + 60);
-			break;
-		default:
-			expiresAt.setDate(expiresAt.getDate() + parseInt(expiration));
-			break
+	const addTime = (date, amount, unit) => {
+		const newDate = new Date(date);
+		switch (unit) {
+			case 's':
+				newDate.setSeconds(newDate.getSeconds() + amount);
+				break;
+			case 'm':
+				newDate.setMinutes(newDate.getMinutes() + amount);
+				break;
+			case 'h':
+				newDate.setHours(newDate.getHours() + amount);
+				break;
+			case 'd':
+				newDate.setDate(newDate.getDate() + amount);
+				break;
+			default:
+				throw new Error(`Unsupported time unit: ${unit}`);
+		}
+		return newDate;
+	};
+
+	const now = new Date();
+
+	// Match pattern like "10s", "5m", "3d", etc.
+	const match = /^(\d+)([smhd])$/.exec(expiration);
+	if (match) {
+		const value = parseInt(match[1], 10);
+		const unit = match[2];
+		return addTime(now, value, unit);
 	}
-	return expiresAt;
-}
+
+	throw new Error(`Invalid expiration format: ${expiration}`);
+};
+
 
 export const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunk size
 export const MAX_RETRIES = 3;

@@ -33,7 +33,7 @@ import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import { allowedOrigins, loginLimiter } from './lib/other.utils.js';
-import { checkCorsOrigin, startKeepAlive } from './lib/utils/keepAlive.utils.js.js';
+import { checkCorsOrigin, startKeepAlive } from './lib/utils/keepAlive.utils.js';
 
 import './lib/cleanupExpiredFiles.js';
 
@@ -49,7 +49,7 @@ app.use(session({
 	resave: false,
 	saveUninitialized: false,
 	cookie: {
-		maxAge: 5 * 60 * 1000, // 5 minutes
+		maxAge: 24 * 60 * 60 * 1000, // 1 day
 		httpOnly: true,
 		sameSite: 'lax',
 		secure: process.env.NODE_ENV === 'production',

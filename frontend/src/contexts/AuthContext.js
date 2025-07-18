@@ -1,6 +1,6 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearError, clearMessage, getUser, getUserGithub, logInGithub, loginUser, logOutUser, registerUser, updatePassword, updateUser } from '../store-slice/auth-slice';
+import { clearError, clearMessage, getUser, logInWithTokenGithub, loginUser, logOutUser, registerUser, updatePassword, updateUser } from '../store-slice/auth-slice';
 import { useToast } from './ToastingContext';
 import { BASE_URL } from '../config';
 
@@ -17,9 +17,11 @@ export const AuthProvider = ({ children }) => {
 		dispatch(loginUser(data));
 	}
 	const authUsingGithub = ()=>{
-		// dispatch(logInGithub());
 		window.location.href = `${BASE_URL}/auth/github`;
 	}
+	const loginWithToken = async (token) => {
+		dispatch(logInWithTokenGithub(token))
+	};
 	const logout = ()=>{
 		dispatch(logOutUser());
 	}
@@ -54,7 +56,7 @@ export const AuthProvider = ({ children }) => {
 	},[message])
 	console.log("User: ",user);
 	return (
-		<AuthContext.Provider value={{ user, isLoading, error, message, login, register,authUsingGithub, logout,UpdatePassword,UpdateUser }}>
+		<AuthContext.Provider value={{ user, isLoading, error,loginWithToken, message, login, register,authUsingGithub, logout,UpdatePassword,UpdateUser }}>
 			{children}
 		</AuthContext.Provider>
 	);

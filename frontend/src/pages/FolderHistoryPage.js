@@ -18,12 +18,10 @@ import {
   Clock,
   ChevronDown,
   X,
-  MoreVertical,
-  RotateCcw
-} from 'lucide-react';
+  MoreVertical} from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
+import { Card, CardContent } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchAllFolders } from '../store-slice/upload-slice';
@@ -32,7 +30,6 @@ import { fetchAllFolders } from '../store-slice/upload-slice';
 export const FolderHistoryPage = () => {
 	const{
 		isLoading,
-
 		folderTree
 	} = useSelector(state=> state.uploads)
 	const dispatch = useDispatch();
@@ -70,74 +67,74 @@ export const FolderHistoryPage = () => {
 			lastAccessed: '2024-02-21T14:20:00Z'
 		},
 		{
-		id: 'folder2',
-		name: 'Design Assets Collection',
-		totalFiles: 89,
-		totalSize: 156700000, // ~156MB
-		uploadedAt: '2024-02-19T15:45:00Z',
-		status: 'completed',
-		thumbnail: 'https://images.pexels.com/photos/196644/pexels-photo-196644.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
-		description: 'UI/UX design files and graphics',
-		tags: ['design', 'ui', 'graphics'],
-		downloadCount: 8,
-		shareCount: 5,
-		lastAccessed: '2024-02-20T09:15:00Z'
+			id: 'folder2',
+			name: 'Design Assets Collection',
+			totalFiles: 89,
+			totalSize: 156700000, // ~156MB
+			uploadedAt: '2024-02-19T15:45:00Z',
+			status: 'completed',
+			thumbnail: 'https://images.pexels.com/photos/196644/pexels-photo-196644.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
+			description: 'UI/UX design files and graphics',
+			tags: ['design', 'ui', 'graphics'],
+			downloadCount: 8,
+			shareCount: 5,
+			lastAccessed: '2024-02-20T09:15:00Z'
 		},
 		{
-		id: 'folder3',
-		name: 'Development Source Code',
-		totalFiles: 234,
-		totalSize: 23400000, // ~23MB
-		uploadedAt: '2024-02-18T09:20:00Z',
-		status: 'completed',
-		thumbnail: 'https://images.pexels.com/photos/1181263/pexels-photo-1181263.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
-		description: 'Complete source code repository',
-		tags: ['code', 'development', 'source'],
-		downloadCount: 15,
-		shareCount: 2,
-		lastAccessed: '2024-02-19T16:30:00Z'
+			id: 'folder3',
+			name: 'Development Source Code',
+			totalFiles: 234,
+			totalSize: 23400000, // ~23MB
+			uploadedAt: '2024-02-18T09:20:00Z',
+			status: 'completed',
+			thumbnail: 'https://images.pexels.com/photos/1181263/pexels-photo-1181263.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
+			description: 'Complete source code repository',
+			tags: ['code', 'development', 'source'],
+			downloadCount: 15,
+			shareCount: 2,
+			lastAccessed: '2024-02-19T16:30:00Z'
 		},
 		{
-		id: 'folder4',
-		name: 'Marketing Materials',
-		totalFiles: 67,
-		totalSize: 89300000, // ~89MB
-		uploadedAt: '2024-02-17T14:15:00Z',
-		status: 'partial',
-		thumbnail: 'https://images.pexels.com/photos/1181406/pexels-photo-1181406.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
-		description: 'Brochures, presentations, and media files',
-		tags: ['marketing', 'media', 'presentations'],
-		downloadCount: 6,
-		shareCount: 4,
-		lastAccessed: '2024-02-18T11:45:00Z'
+			id: 'folder4',
+			name: 'Marketing Materials',
+			totalFiles: 67,
+			totalSize: 89300000, // ~89MB
+			uploadedAt: '2024-02-17T14:15:00Z',
+			status: 'partial',
+			thumbnail: 'https://images.pexels.com/photos/1181406/pexels-photo-1181406.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
+			description: 'Brochures, presentations, and media files',
+			tags: ['marketing', 'media', 'presentations'],
+			downloadCount: 6,
+			shareCount: 4,
+			lastAccessed: '2024-02-18T11:45:00Z'
 		},
 		{
-		id: 'folder5',
-		name: 'Client Resources',
-		totalFiles: 156,
-		totalSize: 78900000, // ~78MB
-		uploadedAt: '2024-02-16T11:30:00Z',
-		status: 'completed',
-		thumbnail: 'https://images.pexels.com/photos/1181354/pexels-photo-1181354.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
-		description: 'Resources and documentation for clients',
-		tags: ['client', 'resources', 'documentation'],
-		downloadCount: 9,
-		shareCount: 7,
-		lastAccessed: '2024-02-17T13:20:00Z'
+			id: 'folder5',
+			name: 'Client Resources',
+			totalFiles: 156,
+			totalSize: 78900000, // ~78MB
+			uploadedAt: '2024-02-16T11:30:00Z',
+			status: 'completed',
+			thumbnail: 'https://images.pexels.com/photos/1181354/pexels-photo-1181354.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
+			description: 'Resources and documentation for clients',
+			tags: ['client', 'resources', 'documentation'],
+			downloadCount: 9,
+			shareCount: 7,
+			lastAccessed: '2024-02-17T13:20:00Z'
 		},
 		{
-		id: 'folder6',
-		name: 'Archive Backup 2024',
-		totalFiles: 445,
-		totalSize: 234500000, // ~234MB
-		uploadedAt: '2024-02-15T16:45:00Z',
-		status: 'completed',
-		thumbnail: 'https://images.pexels.com/photos/1181298/pexels-photo-1181298.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
-		description: 'Complete system backup archive',
-		tags: ['backup', 'archive', 'system'],
-		downloadCount: 3,
-		shareCount: 1,
-		lastAccessed: '2024-02-16T08:10:00Z'
+			id: 'folder6',
+			name: 'Archive Backup 2024',
+			totalFiles: 445,
+			totalSize: 234500000, // ~234MB
+			uploadedAt: '2024-02-15T16:45:00Z',
+			status: 'completed',
+			thumbnail: 'https://images.pexels.com/photos/1181298/pexels-photo-1181298.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
+			description: 'Complete system backup archive',
+			tags: ['backup', 'archive', 'system'],
+			downloadCount: 3,
+			shareCount: 1,
+			lastAccessed: '2024-02-16T08:10:00Z'
 		}
 	]);
 
@@ -151,26 +148,26 @@ export const FolderHistoryPage = () => {
 
 	const handleSortChange = (newSortBy) => {
 		if (sortBy === newSortBy) {
-		setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+			setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
 		} else {
-		setSortBy(newSortBy);
-		setSortDirection('desc');
+			setSortBy(newSortBy);
+			setSortDirection('desc');
 		}
 	};
 
 	const handleFilterChange = (key, value) => {
 		setFilters(prev => ({
-		...prev,
-		[key]: value
+			...prev,
+			[key]: value
 		}));
 	};
 
 	const clearFilters = () => {
 		setFilters({
-		dateRange: { start: '', end: '' },
-		status: '',
-		sizeRange: { min: '', max: '' },
-		tags: []
+			dateRange: { start: '', end: '' },
+			status: '',
+			sizeRange: { min: '', max: '' },
+			tags: []
 		});
 	};
 
@@ -287,7 +284,7 @@ export const FolderHistoryPage = () => {
 			<div>
 				<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Uploaded Folders</h1>
 				<p className="mt-1 text-lg text-gray-600 dark:text-gray-400">
-					View and manage your uploaded folder structures ({filteredAndSortedFolders.length} folders)
+					View and manage your uploaded folder structures ({folderTree.length} folders)
 				</p>
 			</div>
 			<div className="mt-4 md:mt-0">
@@ -547,149 +544,149 @@ export const FolderHistoryPage = () => {
 		)}
 
 		{/* Folders Display */}
-		{filteredAndSortedFolders.length === 0 ? (
+		{folderTree.length === 0 ? (
 			<Card>
-			<CardContent className="p-12 text-center">
-				<FolderOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-				<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-				No folders found
-				</h3>
-				<p className="text-gray-500 dark:text-gray-400">
-				{hasActiveFilters() 
-					? 'Try adjusting your filters or search terms.'
-					: 'Upload some folders to get started!'
-				}
-				</p>
-				{hasActiveFilters() && (
-				<Button
-					variant="outline"
-					className="mt-4"
-					onClick={clearFilters}
-				>
-					Clear All Filters
-				</Button>
-				)}
-			</CardContent>
+				<CardContent className="p-12 text-center">
+					<FolderOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+					<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+						No folders found
+					</h3>
+					<p className="text-gray-500 dark:text-gray-400">
+						{hasActiveFilters() 
+							? 'Try adjusting your filters or search terms.'
+							: 'Upload some folders to get started!'
+						}
+					</p>
+					{hasActiveFilters() && (
+						<Button
+							variant="outline"
+							className="mt-4"
+							onClick={clearFilters}
+						>
+							Clear All Filters
+						</Button>
+					)}
+				</CardContent>
 			</Card>
 		) : viewMode === 'grid' ? (
 			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-			{filteredAndSortedFolders.map((folder, index) => (
-				<motion.div
-				key={folder.id}
-				initial={{ opacity: 0, scale: 0.9 }}
-				animate={{ opacity: 1, scale: 1 }}
-				transition={{ duration: 0.2, delay: index * 0.05 }}
-				>
-				<Card className={`cursor-pointer transition-all hover:shadow-lg ${
-					selectedFolders.includes(folder.id) ? 'ring-2 ring-primary-500' : ''
-				}`}>
-					<div
-					className="relative aspect-video"
-					onClick={() => toggleFolderSelection(folder.id)}
+				{folderTree && folderTree.length > 0 && folderTree.map((folder, index) => (
+					<motion.div
+						key={folder?.folderId}
+						initial={{ opacity: 0, scale: 0.9 }}
+						animate={{ opacity: 1, scale: 1 }}
+						transition={{ duration: 0.2, delay: index * 0.05 }}
 					>
-					{folder.thumbnail ? (
-						<img
-						src={folder.thumbnail}
-						alt={folder.name}
-						className="w-full h-full object-cover rounded-t-lg"
-						/>
-					) : (
-						<div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-t-lg">
-						<FolderOpen className="h-16 w-16 text-gray-400" />
-						</div>
-					)}
-					<div className="absolute top-2 right-2">
-						<span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(folder.status)}`}>
-						{folder.status}
-						</span>
-					</div>
-					</div>
-					<CardContent className="p-4">
-					<div className="flex items-start justify-between mb-2">
-						<div className="flex-1 min-w-0">
-						<h3 className="text-lg font-medium text-gray-900 dark:text-white truncate">
-							{folder.name}
-						</h3>
-						<p className="text-sm text-gray-500 dark:text-gray-400 truncate">
-							{folder.description}
-						</p>
-						</div>
-						<Button
-						variant="ghost"
-						size="sm"
-						className="ml-2"
-						>
-						<MoreVertical className="h-4 w-4" />
-						</Button>
-					</div>
-					
-					<div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-						<div className="flex items-center justify-between">
-						<span className="flex items-center">
-							<FileText className="h-4 w-4 mr-1" />
-							{folder.totalFiles} files
-						</span>
-						<span className="flex items-center">
-							<HardDrive className="h-4 w-4 mr-1" />
-							{formatBytes(folder.totalSize)}
-						</span>
-						</div>
-						<div className="flex items-center justify-between">
-						<span className="flex items-center">
-							<Download className="h-4 w-4 mr-1" />
-							{folder.downloadCount} downloads
-						</span>
-						<span className="flex items-center">
-							<Share2 className="h-4 w-4 mr-1" />
-							{folder.shareCount} shares
-						</span>
-						</div>
-						<div className="flex items-center text-xs">
-						<Clock className="h-3 w-3 mr-1" />
-						Uploaded {new Date(folder.uploadedAt).toLocaleDateString()}
-						</div>
-					</div>
-
-					{folder.tags.length > 0 && (
-						<div className="mt-3 flex flex-wrap gap-1">
-						{folder.tags.slice(0, 3).map((tag, tagIndex) => (
-							<span
-							key={tagIndex}
-							className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs rounded-full"
+						<Card className={`cursor-pointer transition-all hover:shadow-lg ${
+							selectedFolders.includes(folder?.folderId) ? 'ring-2 ring-primary-500' : ''
+						}`}>
+							<div
+								className="relative aspect-video"
+								onClick={() => toggleFolderSelection(folder.folderId)}
 							>
-							{tag}
-							</span>
-						))}
-						{folder.tags.length > 3 && (
-							<span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs rounded-full">
-							+{folder.tags.length - 3}
-							</span>
-						)}
-						</div>
-					)}
+								{folder.thumbnail ? (
+									<img
+										src={folder.thumbnail}
+										alt={folder.name}
+										className="w-full h-full object-cover rounded-t-lg"
+									/>
+								) : (
+									<div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-t-lg">
+										<FolderOpen className="h-16 w-16 text-gray-400" />
+									</div>
+								)}
+								{/* <div className="absolute top-2 right-2">
+									<span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(folder.status)}`}>
+										{folder?.status}
+									</span>
+								</div> */}
+							</div>
+							<CardContent className="p-4">
+								<div className="flex items-start justify-between mb-2">
+									<div className="flex-1 min-w-0">
+										<h3 className="text-lg font-medium text-gray-900 dark:text-white truncate">
+											{folder?.name}
+										</h3>
+										<p className="text-sm text-gray-500 dark:text-gray-400 truncate">
+											{folder?.description}
+										</p>
+									</div>
+									<Button
+										variant="ghost"
+										size="sm"
+										className="ml-2"
+									>
+									<MoreVertical className="h-4 w-4" />
+									</Button>
+								</div>
+								
+								<div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+									<div className="flex items-center justify-between">
+										<span className="flex items-center">
+											<FileText className="h-4 w-4 mr-1" />
+											{folder.totalFiles} files
+										</span>
+										<span className="flex items-center">
+											<HardDrive className="h-4 w-4 mr-1" />
+											{formatBytes(folder?.totalFolderSize)}
+										</span>
+									</div>
+									<div className="flex items-center justify-between">
+										<span className="flex items-center">
+											<Download className="h-4 w-4 mr-1" />
+											{folder.downloadCount} downloads
+										</span>
+										<span className="flex items-center">
+											<Share2 className="h-4 w-4 mr-1" />
+											{folder.shareCount} shares
+										</span>
+									</div>
+									<div className="flex items-center text-xs">
+										<Clock className="h-3 w-3 mr-1" />
+										Uploaded {new Date(folder.createdAt).toLocaleDateString()}
+									</div>
+								</div>
 
-					<div className="mt-4 flex space-x-2">
-						<Button
-						variant="outline"
-						size="sm"
-						fullWidth
-						onClick={() => handlePreviewFolder(folder.id)}
-						leftIcon={<Eye className="h-4 w-4" />}
-						>
-						Preview
-						</Button>
-						<Button
-						variant="ghost"
-						size="sm"
-						leftIcon={<Download className="h-4 w-4" />}
-						>
-						Download
-						</Button>
-					</div>
-					</CardContent>
-				</Card>
-				</motion.div>
-			))}
+								{/* {folder.tags.length > 0 && (
+									<div className="mt-3 flex flex-wrap gap-1">
+									{folder.tags.slice(0, 3).map((tag, tagIndex) => (
+										<span
+											key={tagIndex}
+											className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs rounded-full"
+										>
+										{tag}
+										</span>
+									))}
+										{folder.tags.length > 3 && (
+											<span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs rounded-full">
+											+{folder.tags.length - 3}
+											</span>
+										)}
+									</div>
+								)} */}
+
+								<div className="mt-4 flex space-x-2">
+									<Button
+										variant="outline"
+										size="sm"
+										fullWidth
+										onClick={() => handlePreviewFolder(folder.folderId)}
+										leftIcon={<Eye className="h-4 w-4" />}
+									>
+										Preview
+									</Button>
+									<Button
+										variant="ghost"
+										size="sm"
+										leftIcon={<Download className="h-4 w-4" />}
+									>
+										Download
+									</Button>
+								</div>
+							</CardContent>
+						</Card>
+					</motion.div>
+				))}
 			</div>
 		) : (
 			<Card>

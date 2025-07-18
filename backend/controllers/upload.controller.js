@@ -6,12 +6,13 @@ import User from '../models/user.model.js';
 import archiver from 'archiver';
 import { sendEmail } from '../lib/email.controller.js';
 import bcrypt from 'bcryptjs';
+import mime from 'mime-types';
 import fs, { createReadStream } from 'fs';
 import { promises as prm } from 'fs';
 import { createDecipheriv } from 'crypto';
 import { pipeline } from 'stream/promises';
+import { v4 as uuidv4 } from 'uuid'; // install with: npm install uuid
 import { fillTemplate, getExpiresTime, getSettings } from '../lib/other.utils.js';
-
 const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must be 32 bytes
 const IV_LENGTH = 16;
@@ -95,7 +96,7 @@ export const uploadFolderChunk = async (req, res) => {
 
 export const mergeFolderChunks = async (req, res) => {
 	const { folderId, files, userId, encrypted, sendingEmail } = req.body;
-	console.log("File Details: ",req.body);
+	// console.log("File Details: ",req.body);
 	if (!folderId || !Array.isArray(files) || files.length === 0) {
 		return res.status(400).json({ error: 'Invalid folder upload data' });
 	}
@@ -213,6 +214,87 @@ export const mergeFolderChunks = async (req, res) => {
 		fileCount: uploadedFiles.length,
 	});
 };
+export const downloadMultipleFiles = async (req, res) => {
+	try {
+		const { fileIds } = req.body;
+
+		if (!fileIds || !Array.isArray(fileIds)) {
+			return res.status(400).json({ error: 'fileIds array required' });
+		}
+
+		const files = await File.find({ _id: { $in: fileIds } });
+
+		if (!files || files.length === 0) {
+			return res.status(404).json({ error: 'No files found' });
+		}
+
+		// Set response headers before piping archive
+		res.setHeader('Content-Type', 'application/zip');
+		res.setHeader('Content-Disposition', 'attachment; filename=files.zip');
+
+		const archive = archiver('zip', { zlib: { level: 9 } });
+
+		// Attach error handler to avoid silent failures
+		archive.on('error', (err) => {
+			console.error('Archiving error:', err);
+			res.status(500).end();
+		});
+
+		// Pipe archive to response
+		archive.pipe(res);
+
+		for (const file of files) {
+			// Construct absolute path to the uploaded file
+			const filePath = path.join(UPLOAD_DIR,file.fileId, file.folderPath);
+			console.log("filePath", filePath)
+			if (fs.existsSync(filePath)) {
+				archive.file(filePath, { name: file.filename });
+			} else {
+				console.warn('File not found on disk:', filePath);
+			}
+		}
+
+		// Finalize the archive and ensure it's sent
+		await archive.finalize();
+	} catch (err) {
+		console.error('ZIP download failed:', err);
+		if (!res.headersSent) {
+			res.status(500).json({ error: 'Download failed' });
+		}
+	}
+};
+export const downloadFolderFileById = async (req, res) => {
+	const { folderId, fileId } = req.params;
+
+	if (!folderId || !fileId) {
+		return res.status(400).json({ error: 'Missing folderId or fileId' });
+	}
+
+	// You can still use folderId if needed to scope the search
+	const file = await File.findOne({ _id: fileId });
+	if (!file) {
+		return res.status(404).json({ error: 'File not found' });
+	}
+
+	const filePath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
+
+	if (!fs.existsSync(filePath)) {
+		return res.status(404).json({ error: 'File not found on disk' });
+	}
+
+	// ✅ Infer MIME type from filename extension
+	const mimeType = mime.lookup(file.filename) || 'application/octet-stream';
+
+	// ✅ Set headers
+	res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.filename)}"`);
+	res.setHeader('Content-Type', mimeType);
+
+	// ✅ Stream the file
+	const stream = fs.createReadStream(filePath);
+	stream.pipe(res);
+};
+
+
 
 export const downloadFolderById = async (req, res) => {
 	const { folderId } = req.params;
@@ -277,15 +359,13 @@ export const downloadFolderById = async (req, res) => {
 	}
 };
 
-export const getAllFolders = async(req,res)=>{
-	const userId  = req.user.id;
+export const getAllFolders = async (req, res) => {
+	const userId = req.user.id;
 	if (!userId) return res.status(400).json({ error: 'User ID is required' });
 
 	try {
-		// Fetch all files uploaded by this user
-		const allUserFiles = await File.find({userId}).lean();
+		const allUserFiles = await File.find({ userId }).lean();
 
-		// Group files by folderId
 		const folderGroups = new Map();
 
 		for (const file of allUserFiles) {
@@ -300,6 +380,7 @@ export const getAllFolders = async(req,res)=>{
 		function buildTree(files) {
 			const root = [];
 			const pathMap = new Map();
+			let totalSize = 0;
 
 			const sortedFiles = files.sort((a, b) =>
 				a.folderPath.localeCompare(b.folderPath)
@@ -322,6 +403,10 @@ export const getAllFolders = async(req,res)=>{
 						};
 						pathMap.set(currentPath, node);
 						currentParent.push(node);
+
+						if (isLast && file.size) {
+							totalSize += file.size;
+						}
 					}
 
 					if (!isLast) {
@@ -330,27 +415,27 @@ export const getAllFolders = async(req,res)=>{
 				});
 			}
 
-			return root;
+			return { tree: root, totalSize };
 		}
 
 		for (const [folderId, files] of folderGroups.entries()) {
 			const sample = files[0];
 
-			const tree = buildTree(files);
-			const size = files.reduce((acc, file) => acc + (file.size || 0), 0);
+			const { tree, totalSize } = buildTree(files);
 
 			response.push({
 				folderId,
 				name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
-				size,
+				size: totalSize,
 				filesCount: files.length,
 				shareWith: sample.sendingEmail || [],
 				shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
 				createdAt: sample.uploadedAt || sample.createdAt,
-				tree
+				tree,
+				totalFolderSize: totalSize // ✅ New field added
 			});
 		}
-		console.log("response",response);
+
 		return res.status(200).json({
 			success: true,
 			message: 'All folders fetched successfully',
@@ -360,55 +445,124 @@ export const getAllFolders = async(req,res)=>{
 		console.error('Error in getAllFolders:', err);
 		return res.status(500).json({ error: 'Failed to fetch folders' });
 	}
+};
 
-}
 
 export const getFolderTree = async (req, res) => {
-	const userId = req.user.id;
 	const { folderId } = req.params;
 
 	if (!folderId) return res.status(400).json({ error: 'Missing folderId' });
 
-	const files = await File.find({ fileId: folderId ,userId});
+	const files = await File.find({ fileId: folderId });
+	// console.log("File Details: ",files);
+	const status = {
+		images: 0,
+		videos: 0,
+		documents: 0,
+		audio: 0,
+		archives: 0,
+		code: 0,
+		other: 0
+	};
 
-	// Build tree from folderPath
-	const tree = {};
+	function getFileCategory(filename) {
+		const ext = filename.split('.').pop().toLowerCase();
 
-	files.forEach(file => {
-		const parts = file.folderPath.split('/');
-		let current = tree;
+		const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp'];
+		const videoExts = ['mp4', 'mov', 'avi', 'wmv', 'mkv', 'webm'];
+		const docExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md'];
+		const audioExts = ['mp3', 'wav', 'aac', 'ogg', 'flac'];
+		const archiveExts = ['zip', 'rar', '7z', 'tar', 'gz'];
+		const codeExts = ['js', 'ts', 'html', 'css', 'py', 'cpp', 'java', 'json', 'xml'];
 
-		for (let i = 0; i < parts.length; i++) {
-			const part = parts[i];
+		if (imageExts.includes(ext)) return 'images';
+		if (videoExts.includes(ext)) return 'videos';
+		if (docExts.includes(ext)) return 'documents';
+		if (audioExts.includes(ext)) return 'audio';
+		if (archiveExts.includes(ext)) return 'archives';
+		if (codeExts.includes(ext)) return 'code';
+		return 'other';
+	}
 
-			if (i === parts.length - 1) {
-				// It's the file
-				if (!current.files) current.files = [];
-				current.files.push({
-					name: part,
-					id: file._id,
-					filename: file.filename,
-					size: file.size,
-					note: file.note,
-					uploadedAt: file.uploadedAt,
-					url: file.fileUrl,
-				});
-			} else {
-				// It's a folder
-				if (!current[part]) current[part] = {};
-				current = current[part];
-			}
+	function buildTree(files) {
+		const root = [];
+		const pathMap = new Map();
+		let totalSize = 0;
+
+		const sortedFiles = files.sort((a, b) =>
+			a.folderPath.localeCompare(b.folderPath)
+		);
+
+		for (const file of sortedFiles) {
+			const pathParts = file.folderPath.split('/');
+			let currentPath = '';
+			let currentParent = root;
+
+			pathParts.forEach((part, index) => {
+				const isLast = index === pathParts.length - 1;
+				currentPath = currentPath ? `${currentPath}/${part}` : part;
+
+				if (!pathMap.has(currentPath)) {
+					const node = {
+						type: isLast ? 'file' : 'folder',
+						id:uuidv4(), // generate unique ID
+						isExpanded: true,
+						name: part,
+						...(isLast ? {
+							size: file.size,
+							id: file._id,
+							path: file.folderPath,
+							filename: file.filename,
+							url: file.fileUrl,
+							note: file.note,
+							uploadedAt: file.uploadedAt
+						} : { children: [] })
+					};
+
+					pathMap.set(currentPath, node);
+					currentParent.push(node);
+
+					if (isLast && file.size) {
+						totalSize += file.size;
+						const category = getFileCategory(file.filename || '');
+						status[category]++;
+					}
+				}
+
+				if (!isLast) {
+					currentParent = pathMap.get(currentPath).children;
+				}
+			});
 		}
-	});
+
+		return { tree: root, totalSize };
+	}
+
+	const { tree, totalSize } = buildTree(files);
+	const sample = files[0] || {};
 
 	res.status(200).json({
-		success:true,
-		message:"Folder tree fetched successfully",
-		folderTree:tree
+		success: true,
+		message: "Folder tree fetched successfully",
+		metaData: {
+			folderId,
+			name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
+			notes: sample.note,
+			size: totalSize,
+			downloadCount: sample.downloadCount ?? 0,
+			shareCount: sample.shareCount ?? 0,
+			filesCount: files.length,
+			shareWith: sample.sendingEmail || [],
+			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+			createdAt: sample.uploadedAt || sample.createdAt,
+			tree,
+			totalFolderSize: totalSize,
+			stats:status, // ✅ File type count breakdown
+			createdAt: sample.createdAt,
+			updatedAt: sample.updatedAt
+		}
 	});
 };
-
-
 
 
 const cleanupChunks = async (fileId) => {
@@ -447,7 +601,7 @@ export const uploadChunk = async (req, res) => {
 export const mergeChunks = async (req, res) => {
     const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
 
-	console.log("File Details: ",req.body);
+	// console.log("File Details: ",req.body);
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
 
 	if (canceled) {

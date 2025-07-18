@@ -9,6 +9,7 @@ const initialState = {
 	Pagination:null,
 	RecentUploads:[],
 	folderTree:[],
+	selectedFolderTree:null,
 	downloadingFile:null,
 	shareFile:null,
 }
@@ -25,7 +26,10 @@ const uploadsSlice = createSlice({
 		},
         clearDownloadingFile: (state, action) => {
             state.downloadingFile = null;
-        }
+        },
+		clearSelectedFolder:(state,action)=>{
+			state.selectedFolderTree = null;
+		}
 	},
 	extraReducers: (builder) => {
 		builder.addCase(fetchAllUploads.pending, (state, action) => {
@@ -93,6 +97,22 @@ const uploadsSlice = createSlice({
 			state.error = null;
 			state.message = action.payload?.message;
 			state.folderTree = action.payload?.folders
+		})
+		.addCase(fetchFolderById.pending, (state, action) => {
+			state.isLoading = true;
+			state.error = null;
+			state.message = null;
+		})
+		.addCase(fetchFolderById.rejected, (state, action) => {
+			console.log("Error Occurred: ",action.payload);
+			state.error = action.payload?.message;
+			state.isLoading = false;
+		})
+		.addCase(fetchFolderById.fulfilled, (state,action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
+			state.selectedFolderTree = action.payload?.metaData
 		})
 	},
 });
@@ -206,6 +226,20 @@ export const fetchAllFolders = createAsyncThunk(
 )
 
 
+export const fetchFolderById = createAsyncThunk(
+	'/uploads/folder', // Action type
+	async (id, { rejectWithValue }) => {
+		try {
+			const response = await axios.get(`${BASE_URL}/upload/folders/folder/${id}`, headerConfig());
+			return response.data; // On success, return the response data (user details, token, etc.)
+		} catch (error) {
+			// If an error occurs, reject the action with error response data
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}	
+)
 
-export const{clearError,clearMessage,clearDownloadingFile} = uploadsSlice.actions
+
+
+export const{clearError,clearMessage,clearDownloadingFile,clearSelectedFolder} = uploadsSlice.actions
 export default uploadsSlice.reducer

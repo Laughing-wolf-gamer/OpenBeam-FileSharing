@@ -1,5 +1,5 @@
 import express from 'express'
-import { cancelUpload, deleteFile, downloadChunkedFile, downloadChunkFiles, downloadFolderById, getAllFolders, getDownloadUrl, getFolderTree, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk } from '../controllers/upload.controller.js';
+import { cancelUpload, deleteFile, downloadChunkedFile, downloadChunkFiles, downloadFolderById, downloadFolderFileById, downloadMultipleFiles as downloadAllFolderFiles, getAllFolders, getDownloadUrl, getFolderTree, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk } from '../controllers/upload.controller.js';
 import { upload } from '../lib/multer.utils.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
@@ -20,9 +20,11 @@ router.get('/download-chunk/:id/:chunkIndex',downloadChunkFiles)
 router.post('/folder-chunk', upload.single('chunk'), uploadFolderChunk);
 
 // ✅ Route to merge uploaded folder chunks
+router.post("/folders/download-all",downloadAllFolderFiles)
+router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
 router.post('/folder-merge', mergeFolderChunks);
-
 router.get('/folder-chunk/:id/:chunkIndex', downloadFolderById);
+router.get('/folders/folder/:folderId', getFolderTree);
 
 
 

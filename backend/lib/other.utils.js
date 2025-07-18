@@ -44,29 +44,52 @@ export const getSettings = async()=>{
 }
 
 export const getExpiresTime = (expiration) => {
-	const expiresAt = new Date();
-	switch(expiration){
-		case "1m":
-			expiresAt.setMinutes(expiresAt.getMinutes() + 1);
-			break;
-		case "2m":
-			expiresAt.setMinutes(expiresAt.getMinutes() + 2);
-			break;
-		case "10m":
-			expiresAt.setMinutes(expiresAt.getMinutes() + 10);
-			break;
-		case "30m":
-			expiresAt.setMinutes(expiresAt.getMinutes() + 30);
-			break;
-		case '60m':
-			expiresAt.setMinutes(expiresAt.getMinutes() + 60);
-			break;
-		default:
-			expiresAt.setDate(expiresAt.getDate() + parseInt(expiration));
-			break
+	const addSeconds = (date, seconds) => {
+		const newDate = new Date(date);
+		newDate.setSeconds(newDate.getSeconds() + seconds);
+		return newDate;
 	}
-	return expiresAt;
-}
+	const addMinutes = (date, minutes) => {
+		const newDate = new Date(date);
+		newDate.setMinutes(newDate.getMinutes() + minutes);
+		return newDate;
+	};
+
+	const addDays = (date, days) => {
+		const newDate = new Date(date);
+		newDate.setDate(newDate.getDate() + days);
+		return newDate;
+	};
+	const now = new Date();
+	const secondsMap = {
+		'1s': 1,
+		'2s': 2,
+		'10s': 10,
+		'30s': 30,
+		'60s': 60,
+	};
+	if (secondsMap.hasOwnProperty(expiration)) {
+		return addSeconds(now, secondsMap[expiration]);
+	}
+	const minuteMap = {
+		'1m': 1,
+		'2m': 2,
+		'10m': 10,
+		'30m': 30,
+		'60m': 60,
+	};
+
+	if (minuteMap.hasOwnProperty(expiration)) {
+		return addMinutes(now, minuteMap[expiration]);
+	}
+
+	const days = parseInt(expiration);
+	if (!isNaN(days)) {
+		return addDays(now, days);
+	}
+
+	throw new Error(`Invalid expiration value: ${expiration}`);
+};
 
 export const allowedOrigins = [
     process.env.API_URL,

@@ -11,7 +11,30 @@ const initialState = {
 	error: null,
 	message: null
 }
-
+const setPending = (state) => {
+	state.isLoading = true;
+	state.error = null;
+	state.message = null;
+}
+const setRejected = (state, action) => {
+	state.error = action.payload?.message;
+	state.message = null;
+	state.isLoading = false;
+}
+const setFulfilled = (state, action) => {
+	state.isLoading = false;
+	state.error = null;
+	state.message = action.payload?.message;
+	state.isAuthenticated = true
+	state.user = action.payload.user
+	state.token = action.payload.token
+	const parseRememberMe = localStorage.getItem('remember-me')
+	if(parseRememberMe  === 'true'){
+		localStorage.setItem('token',action.payload.token)
+	}else{
+		sessionStorage.setItem('token',action.payload.token)
+	}
+}
 const authSlice = createSlice({
 	name: 'auth',
 	initialState,
@@ -32,123 +55,40 @@ const authSlice = createSlice({
 			}else{
 				sessionStorage.removeItem('token')
 			}
-			// localStorage.removeItem('token');
 		}
 	},
 	extraReducers: (builder) => {
-		builder.addCase(registerUser.pending, (state, action) => {
-			state.isLoading = true;
-			state.isAuthenticated = false;
-			state.user = null;
-			state.token = null;
-			state.error = null;
-		})
-		.addCase(registerUser.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		})
-		.addCase(registerUser.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.isAuthenticated = true
-			state.message = action.payload?.message;
-			state.user = action.payload.user
-			state.token = action.payload.token
-			localStorage.setItem('token',action.payload.token)
-		}).addCase(loginUser.pending, (state, action) => {
-			state.isLoading = true;
-			state.isAuthenticated = false;
-			state.user = null;
-			state.token = null;
-			state.error = null;
-		}).addCase(loginUser.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		}).addCase(loginUser.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.isAuthenticated = true
-			state.message = action.payload?.message;
-			state.user = action.payload.user
-			state.token = action.payload.token
-			const parseRememberMe = localStorage.getItem('remember-me')
-			if(parseRememberMe  === 'true'){
-				localStorage.setItem('token',action.payload.token)
-			}else{
-				sessionStorage.setItem('token',action.payload.token)
-			}
-		}).addCase(getUser.pending, (state, action) => {
-			state.isLoading = true;
-			state.isAuthenticated = false;
-			state.user = null;
-			state.token = null;
-			state.error = null;
-		}).addCase(getUser.rejected, (state, action) => {
-			state.isLoading = false;
-			console.log("Error Occurred: ",action.payload);
-			state.error = action.payload?.message;
-		}).addCase(getUser.fulfilled, (state,action) => {
+		builder.addCase(registerUser.pending, setPending)
+		.addCase(registerUser.rejected, setRejected)
+		.addCase(registerUser.fulfilled, setFulfilled)
+		.addCase(loginUser.pending, setPending)
+		.addCase(loginUser.rejected, setRejected)
+		.addCase(loginUser.fulfilled, setFulfilled)
+		.addCase(getUser.pending, setPending)
+		.addCase(getUser.rejected, setRejected)
+		.addCase(getUser.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.isAuthenticated = true
 			state.error = null;
-			state.message = action.payload?.message;
+			state.message = null;
 			state.user = action.payload?.user ?? null;
-		}).addCase(updateUser.pending, (state) => {
-			state.isLoading = true;
-			state.isAuthenticated = false;
-			state.user = null;
-			state.error = null;
-		}).addCase(updateUser.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		}).addCase(updateUser.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.isAuthenticated = true
-			state.message = action.payload?.message;
-			state.user = action.payload?.user
-			const parseRememberMe = localStorage.getItem('remember-me')
-			if(parseRememberMe  === 'true'){
-				localStorage.setItem('token')
-			}else{
-				sessionStorage.setItem('token')
-			}
-		}).addCase(updatePassword.pending, (state, action) => {
-			state.isLoading = true;
-			state.error = null;
-		}).addCase(updatePassword.rejected, (state, action) => {
-			state.isLoading = false;
-			state.error = action.payload?.message;
-		}).addCase(updatePassword.fulfilled, (state,action) => {
+		}).addCase(updateUser.pending, setPending)
+		.addCase(updateUser.rejected, setRejected)
+		.addCase(updateUser.fulfilled, setFulfilled)
+		.addCase(updatePassword.pending, setPending)
+		.addCase(updatePassword.rejected, setRejected)
+		.addCase(updatePassword.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
-		}).addCase(logInGithub.pending,(state)=>{
-			state.isLoading = true;
-			state.error = null;
-		}).addCase(logInGithub.rejected,(state,action)=>{
-			state.isLoading = false;
-			state.error = action.payload?.message;
-		}).addCase(logInGithub.fulfilled,(state,action)=>{
+		})
+		.addCase(logInWithTokenGithub.pending,setPending)
+		.addCase(logInWithTokenGithub.rejected,setRejected)
+		.addCase(logInWithTokenGithub.fulfilled,(state,action)=>{
 			state.isLoading = false;
 			state.error = null;
 			console.log("logInGithub",action.payload);
-			// state.message = action.payload?.message;
-			// state.user = action.payload?.user
-		}).addCase(getUserGithub.pending,(state)=>{
-			state.isLoading = true;
-			state.error = null;
-		}).addCase(getUserGithub.rejected,(state,action)=>{
-			state.isLoading = false;
-			state.error = action.payload?.message;
-		}).addCase(getUserGithub.fulfilled,(state,action)=>{
-			state.isLoading = false;
-			state.error = null;
-			state.isAuthenticated = action.payload?.success
-			state.message = action.payload?.message;
+			state.isAuthenticated = true;
 			state.user = action.payload?.user
 		})
 	},
@@ -175,9 +115,16 @@ export const loginUser = createAsyncThunk('/authentication/login', async (data,{
 	}
 })
 
-export const logInGithub = createAsyncThunk('/authentication/github/login', async (data,{rejectWithValue}) => {
+
+export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me', async (token,{rejectWithValue}) => {
 	try {
-		const response = await axios.post(`${BASE_URL}/auth/github`, data);
+		const parseRememberMe = localStorage.getItem('remember-me')
+		if(parseRememberMe  === 'true'){
+			localStorage.setItem('token', token);
+		}else{
+			sessionStorage.setItem('token', token);
+		}
+		const response = await axios.get(`${BASE_URL}/auth/github/me`, headerConfig());
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response.data || 'An error occurred');
@@ -187,16 +134,6 @@ export const logInGithub = createAsyncThunk('/authentication/github/login', asyn
 export const getUser = createAsyncThunk('/authentication/get-user', async (_,{rejectWithValue}) => {
 	try {
 		const response = await axios.get(`${BASE_URL}/auth/get-user`,headerConfig());
-		return response.data
-	} catch (error) {
-		return rejectWithValue(error.response.data || 'An error occurred');
-	}
-})
-export const getUserGithub = createAsyncThunk('/authentication/github/get-user', async (_,{rejectWithValue}) => {
-	try {
-		const response = await axios.get(`${BASE_URL}/auth/github/get-user`,{
-			credentials: 'include', // critical for cookies/session
-		});
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response.data || 'An error occurred');
