@@ -19,7 +19,7 @@ export const getCaptcha = (req, res) => {
 		expiresAt: Date.now() + 5 * 60 * 1000 // optional: expire in 5 mins
 	};
 
-	return res.status(200).json({ 
+	res.status(200).json({ 
 		id,
 		data: captcha.data 
 	});
