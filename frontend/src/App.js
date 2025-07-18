@@ -20,6 +20,7 @@ import { LiveRoomPage } from './pages/LiveRoomPage';
 import { GitHubCallbackPage } from './pages/GitHubCallbackPage';
 import { FolderUploadPage } from './pages/FolderUploadPage';
 import { FolderHistoryPage } from './pages/FolderHistoryPage';
+import { FolderPreviewPage } from './pages/FolderPreviewPage';
 
 
 // Protected route component
@@ -77,11 +78,11 @@ function App() {
 					</ProtectedRoute>
 				} />
 				
-				{/* <Route path="/folder-preview/:folderId" element={
+				<Route path="/folder-preview/:folderId" element={
 					<ProtectedRoute>
 						<FolderPreviewPage />
 					</ProtectedRoute>
-				} /> */}
+				} />
 				<Route path="/inbox" element={
 					<ProtectedRoute>
 						<MyInboxPage />

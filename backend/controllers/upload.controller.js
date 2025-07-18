@@ -276,49 +276,136 @@ export const downloadFolderById = async (req, res) => {
 		res.status(500).json({ error: 'Download failed' });
 	}
 };
-export const getFolderTree = async (req, res) => {
+
+export const getAllFolders = async(req,res)=>{
+	const userId  = req.user.id;
+	if (!userId) return res.status(400).json({ error: 'User ID is required' });
+
 	try {
-		const { folderId } = req.params;
+		// Fetch all files uploaded by this user
+		const allUserFiles = await File.find({userId}).lean();
 
-		if (!folderId) return res.status(400).json({ error: 'Missing folderId' });
+		// Group files by folderId
+		const folderGroups = new Map();
 
-		const files = await File.find({ fileId: folderId });
-
-		// Build tree from folderPath
-		const tree = {};
-
-		files.forEach(file => {
-			const parts = file.folderPath.split('/');
-			let current = tree;
-
-			for (let i = 0; i < parts.length; i++) {
-				const part = parts[i];
-
-				if (i === parts.length - 1) {
-					// It's the file
-					if (!current.files) current.files = [];
-					current.files.push({
-						name: part,
-						id: file._id,
-						filename: file.filename,
-						size: file.size,
-						note: file.note,
-						uploadedAt: file.uploadedAt,
-						url: file.fileUrl,
-					});
-				} else {
-					// It's a folder
-					if (!current[part]) current[part] = {};
-					current = current[part];
-				}
+		for (const file of allUserFiles) {
+			if (!folderGroups.has(file.fileId)) {
+				folderGroups.set(file.fileId, []);
 			}
-		});
+			folderGroups.get(file.fileId).push(file);
+		}
 
-		res.json({ folderId, tree });
+		const response = [];
+
+		function buildTree(files) {
+			const root = [];
+			const pathMap = new Map();
+
+			const sortedFiles = files.sort((a, b) =>
+				a.folderPath.localeCompare(b.folderPath)
+			);
+
+			for (const file of sortedFiles) {
+				const pathParts = file.folderPath.split('/');
+				let currentPath = '';
+				let currentParent = root;
+
+				pathParts.forEach((part, index) => {
+					const isLast = index === pathParts.length - 1;
+					currentPath = currentPath ? `${currentPath}/${part}` : part;
+
+					if (!pathMap.has(currentPath)) {
+						const node = {
+							type: isLast ? 'file' : 'folder',
+							name: part,
+							...(isLast ? { size: file.size } : { children: [] })
+						};
+						pathMap.set(currentPath, node);
+						currentParent.push(node);
+					}
+
+					if (!isLast) {
+						currentParent = pathMap.get(currentPath).children;
+					}
+				});
+			}
+
+			return root;
+		}
+
+		for (const [folderId, files] of folderGroups.entries()) {
+			const sample = files[0];
+
+			const tree = buildTree(files);
+			const size = files.reduce((acc, file) => acc + (file.size || 0), 0);
+
+			response.push({
+				folderId,
+				name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
+				size,
+				filesCount: files.length,
+				shareWith: sample.sendingEmail || [],
+				shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+				createdAt: sample.uploadedAt || sample.createdAt,
+				tree
+			});
+		}
+		console.log("response",response);
+		return res.status(200).json({
+			success: true,
+			message: 'All folders fetched successfully',
+			folders: response
+		});
 	} catch (err) {
-		console.error('Failed to get folder tree', err);
-		res.status(500).json({ error: 'Failed to get folder tree' });
+		console.error('Error in getAllFolders:', err);
+		return res.status(500).json({ error: 'Failed to fetch folders' });
 	}
+
+}
+
+export const getFolderTree = async (req, res) => {
+	const userId = req.user.id;
+	const { folderId } = req.params;
+
+	if (!folderId) return res.status(400).json({ error: 'Missing folderId' });
+
+	const files = await File.find({ fileId: folderId ,userId});
+
+	// Build tree from folderPath
+	const tree = {};
+
+	files.forEach(file => {
+		const parts = file.folderPath.split('/');
+		let current = tree;
+
+		for (let i = 0; i < parts.length; i++) {
+			const part = parts[i];
+
+			if (i === parts.length - 1) {
+				// It's the file
+				if (!current.files) current.files = [];
+				current.files.push({
+					name: part,
+					id: file._id,
+					filename: file.filename,
+					size: file.size,
+					note: file.note,
+					uploadedAt: file.uploadedAt,
+					url: file.fileUrl,
+				});
+			} else {
+				// It's a folder
+				if (!current[part]) current[part] = {};
+				current = current[part];
+			}
+		}
+	});
+
+	res.status(200).json({
+		success:true,
+		message:"Folder tree fetched successfully",
+		folderTree:tree
+	});
 };
 
 

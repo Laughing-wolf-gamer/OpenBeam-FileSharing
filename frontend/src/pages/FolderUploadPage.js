@@ -390,32 +390,22 @@ export const FolderUploadPage = () => {
 					</div>
 				</div>
 			</div>
-			<div className="flex w-full mt-6">
-				{/* <Button
+			<div className="mt-6 relative gap-4 flex w-full">
+				<Button
 					onClick={handleStartUpload}
-					disabled={isUploading}
-					className="bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded"
+					fullWidth
+					size="lg"
+					isLoading={isUploading}
+					disabled={uploadingFolder.length === 0 || isUploading}
+					leftIcon={<Upload className="h-5 w-5" />}
 				>
-					<Upload className="w-4 h-4 mr-2" />
-					{isUploading ? 'Uploading...' : 'Start Upload'}
-				</Button> */}
-				<div className="mt-6 relative gap-4">
-					<Button
-						onClick={handleStartUpload}
-						fullWidth
-						size="lg"
-						isLoading={isUploading}
-						disabled={uploadingFolder.length === 0 || isUploading}
-						leftIcon={<Upload className="h-5 w-5" />}
-					>
-						Upload & Generate Link {progress > 0 && `(${progress}%)`}
-					</Button>
-					{
-						(progress > 0 && progress < 100) ? (
-							<ProgressBar value={progress} />
-						) : null
-					}
-				</div>
+					Upload & Generate Link {progress > 0 && `(${progress}%)`}
+				</Button>
+				{
+					(progress > 0 && progress < 100) ? (
+						<ProgressBar value={progress} />
+					) : null
+				}
 			</div>
 		</div>
 	);

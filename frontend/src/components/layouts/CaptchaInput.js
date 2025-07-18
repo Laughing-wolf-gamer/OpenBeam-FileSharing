@@ -5,6 +5,7 @@ import { BASE_URL } from '../../config';
 
 const CaptchaInput = ({ isVerifyied = false, onVerify }) => {
 	const [svg, setSvg] = useState('');
+	const [captchaId, setCaptchaId] = useState('');
 	const [input, setInput] = useState('');
 	const [error, setError] = useState('');
 	const [isVerifying, setIsVerifying] = useState(false);
@@ -12,15 +13,16 @@ const CaptchaInput = ({ isVerifyied = false, onVerify }) => {
 	const fetchCaptcha = async () => {
 		try {
 			const res = await axios.get(`${BASE_URL}/captcha/get-captcha`, {
-				headers: { Accept: 'image/svg+xml' },
-				responseType: 'text',
 				withCredentials: true,
 			});
-			setSvg(res.data);
+
+			setSvg(res.data.data);
+			setCaptchaId(res.data.id);
 			setInput('');
 			setError('');
 			onVerify?.(false);
-		} catch {
+		} catch (err) {
+			console.error(err);
 			setError('❌ Failed to load CAPTCHA');
 		}
 	};
@@ -39,7 +41,7 @@ const CaptchaInput = ({ isVerifyied = false, onVerify }) => {
 		try {
 			const res = await axios.post(
 				`${BASE_URL}/captcha/verify-captcha`,
-				{ captcha: input.trim() },
+				{ captcha: input.trim(), id: captchaId },
 				{ withCredentials: true }
 			);
 
@@ -47,7 +49,7 @@ const CaptchaInput = ({ isVerifyied = false, onVerify }) => {
 				onVerify?.(true);
 				setError('');
 			} else {
-				setError('Incorrect CAPTCHA');
+				setError(res.data.message || 'Incorrect CAPTCHA');
 				onVerify?.(false);
 				fetchCaptcha();
 			}

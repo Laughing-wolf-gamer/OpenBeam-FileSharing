@@ -1,5 +1,5 @@
 import express from 'express'
-import { cancelUpload, deleteFile, downloadChunkedFile, downloadChunkFiles, downloadFolderById, getDownloadUrl, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk } from '../controllers/upload.controller.js';
+import { cancelUpload, deleteFile, downloadChunkedFile, downloadChunkFiles, downloadFolderById, getAllFolders, getDownloadUrl, getFolderTree, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk } from '../controllers/upload.controller.js';
 import { upload } from '../lib/multer.utils.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
@@ -27,6 +27,7 @@ router.get('/folder-chunk/:id/:chunkIndex', downloadFolderById);
 
 
 router.use(verifyLoginToken);
+router.get('/folders/all-folders',getAllFolders);
 router.get('/get-uploads-user',getUsersShareFiles)
 router.get('/get-recent-uploads',getRecentUploads)
 router.delete('/delete/:id',deleteFile)

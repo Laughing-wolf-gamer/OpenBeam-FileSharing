@@ -8,6 +8,7 @@ const initialState = {
 	files:[],
 	Pagination:null,
 	RecentUploads:[],
+	folderTree:[],
 	downloadingFile:null,
 	shareFile:null,
 }
@@ -78,6 +79,20 @@ const uploadsSlice = createSlice({
 			state.error = null;
 			state.message = action.payload?.message;
 			state.shareFile = action.payload
+		})
+		.addCase(fetchAllFolders.pending, (state, action) => {
+			state.isLoading = true;
+		})
+		.addCase(fetchAllFolders.rejected, (state, action) => {
+			console.log("Error Occurred: ",action.payload);
+			state.error = action.payload?.message;
+			state.isLoading = false;
+		})
+		.addCase(fetchAllFolders.fulfilled, (state,action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
+			state.folderTree = action.payload?.folders
 		})
 	},
 });
@@ -175,6 +190,19 @@ export const setShareFile = createAsyncThunk(
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 		}
 	}
+)
+
+export const fetchAllFolders = createAsyncThunk(
+	'/uploads/folders/all', // Action type
+	async(_, { rejectWithValue }) => {
+		try {
+			const response = await axios.get(`${BASE_URL}/upload/folders/all-folders`, headerConfig());
+			return response.data; // On success, return the response data (user details, token, etc.)
+		} catch (error) {
+			// If an error occurs, reject the action with error response data
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}	
 )
 
 

@@ -4,11 +4,10 @@ import User from '../models/user.model.js';
 const verifyLoginToken = (req, res, next)=>{
 	const header = req.headers['authorization'];
     if(!header){
-        console.log("No headers provided");
+        console.error("No headers provided");
         return res.status(403).json({success:false,message:"No headers provided"});
     }
     const token = header && header.split(' ')[1];
-	console.log("Token: ",token);
     if (!token) {
         console.log("No token provided");
         return res.status(403).json({success:false,message:"User token has been expired or not been generated"});

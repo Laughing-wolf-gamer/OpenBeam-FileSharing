@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { BASE_URL } from '../config';
+import { useAuth } from './AuthContext';
 
 const FolderUploadContext = createContext();
 export const useFolderUpload = () => useContext(FolderUploadContext);
@@ -9,7 +10,7 @@ const CHUNK_SIZE = 1 * 1024 * 1024; // 1MB
 
 export const FolderUploadProvider = ({ children }) => {
 	const [uploads, setUploads] = useState(null);
-
+	const { user } = useAuth();
 	const uploadFolder = useCallback(async (files, options = {}, onProgress) => {
 		const folderId = uuidv4(); // Used as both folderId and fileId
 		const uploadItems = [];
@@ -65,15 +66,22 @@ export const FolderUploadProvider = ({ children }) => {
 				originalName: file.name,
 				relativePath,
 				size: file.size,
+				userId: user?._id ?? "",
 				createdAt: new Date().toISOString(),
 				note: options?.note || '',
 				expiresAt: options?.expiresAt || null,
 				password: options?.password || '',
 				isLocked: options?.isLocked || false,
 				unlockTime: options?.unlockTime || null,
+				sendingEmail: options?.sendingEmail || [],
+				downloadCount:0,
+				encrypted: options?.encrypted || false,
+				password: options?.password || '',
+				isLocked: options?.isLocked || false,
+				unlockTime: options?.unlockTime || null,
 			});
 		}
-
+		console.log("user: ",user);
 		const response = await fetch(`${BASE_URL}/upload/folder-merge`, {
 			method: 'POST',
 			headers: {
@@ -82,9 +90,21 @@ export const FolderUploadProvider = ({ children }) => {
 			body: JSON.stringify({
 				folderId,
 				files: uploadItems,
-				userId: options.userId || null,
 				encrypted: options.encrypted || false,
 				sendingEmail: options.sendingEmail || [],
+				userId: user?._id ?? "",
+				createdAt: new Date().toISOString(),
+				note: options?.note || '',
+				expiresAt: options?.expiresAt || null,
+				password: options?.password || '',
+				isLocked: options?.isLocked || false,
+				unlockTime: options?.unlockTime || null,
+				sendingEmail: options?.sendingEmail || [],
+				downloadCount:0,
+				encrypted: options?.encrypted || false,
+				password: options?.password || '',
+				isLocked: options?.isLocked || false,
+				unlockTime: options?.unlockTime || null,
 			}),
 		});
 
@@ -95,12 +115,12 @@ export const FolderUploadProvider = ({ children }) => {
 		}
 		const data = await response.json();
 		setUploads(data);
-	}, []);
+	}, [user]);
 
 	const clearUpload = ()=>{
 		setUploads(null);
 	}
-
+	// console.log("User: ",user);
 
 	return (
 		<FolderUploadContext.Provider value={{ uploadFolder,clearUpload, uploads }}>

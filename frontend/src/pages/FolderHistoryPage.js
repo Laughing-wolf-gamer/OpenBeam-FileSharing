@@ -18,15 +18,27 @@ import {
   Clock,
   ChevronDown,
   X,
-  MoreVertical
+  MoreVertical,
+  RotateCcw
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchAllFolders } from '../store-slice/upload-slice';
 
 
 export const FolderHistoryPage = () => {
+	const{
+		isLoading,
+
+		folderTree
+	} = useSelector(state=> state.uploads)
+	const dispatch = useDispatch();
+
+
+	
 	const navigate = useNavigate();
 	const [viewMode, setViewMode] = useState('grid');
 	const [searchQuery, setSearchQuery] = useState('');
@@ -44,18 +56,18 @@ export const FolderHistoryPage = () => {
 	// Mock data for uploaded folders
 	const [folders] = useState([
 		{
-		id: 'folder1',
-		name: 'Project Alpha Documents',
-		totalFiles: 127,
-		totalSize: 45600000, // ~45MB
-		uploadedAt: '2024-02-20T10:30:00Z',
-		status: 'completed',
-		thumbnail: 'https://images.pexels.com/photos/1181467/pexels-photo-1181467.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
-		description: 'Complete project documentation and assets',
-		tags: ['project', 'documents', 'work'],
-		downloadCount: 12,
-		shareCount: 3,
-		lastAccessed: '2024-02-21T14:20:00Z'
+			id: 'folder1',
+			name: 'Project Alpha Documents',
+			totalFiles: 127,
+			totalSize: 45600000, // ~45MB
+			uploadedAt: '2024-02-20T10:30:00Z',
+			status: 'completed',
+			thumbnail: 'https://images.pexels.com/photos/1181467/pexels-photo-1181467.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=1',
+			description: 'Complete project documentation and assets',
+			tags: ['project', 'documents', 'work'],
+			downloadCount: 12,
+			shareCount: 3,
+			lastAccessed: '2024-02-21T14:20:00Z'
 		},
 		{
 		id: 'folder2',
@@ -167,67 +179,70 @@ export const FolderHistoryPage = () => {
 			filters.status || filters.sizeRange.min || filters.sizeRange.max ||
 			filters.tags.length > 0;
 	};
+	useEffect(()=>{
+		dispatch(fetchAllFolders());
+	},[])
 
 	const filteredAndSortedFolders = React.useMemo(() => {
 		let filtered = folders.filter(folder => {
-		// Search query filter
-		if (searchQuery && !folder.name.toLowerCase().includes(searchQuery.toLowerCase())) {
-			return false;
-		}
-
-		// Date range filter
-		if (filters.dateRange.start || filters.dateRange.end) {
-			const folderDate = new Date(folder.uploadedAt);
-			if (filters.dateRange.start && folderDate < new Date(filters.dateRange.start)) {
-			return false;
+			// Search query filter
+			if (searchQuery && !folder.name.toLowerCase().includes(searchQuery.toLowerCase())) {
+				return false;
 			}
-			if (filters.dateRange.end && folderDate > new Date(filters.dateRange.end + 'T23:59:59')) {
-			return false;
+
+			// Date range filter
+			if (filters.dateRange.start || filters.dateRange.end) {
+				const folderDate = new Date(folder.uploadedAt);
+				if (filters.dateRange.start && folderDate < new Date(filters.dateRange.start)) {
+					return false;
+				}
+				if (filters.dateRange.end && folderDate > new Date(filters.dateRange.end + 'T23:59:59')) {
+					return false;
+				}
 			}
-		}
 
-		// Status filter
-		if (filters.status && folder.status !== filters.status) {
-			return false;
-		}
-
-		// Size range filter
-		if (filters.sizeRange.min || filters.sizeRange.max) {
-			const minSize = filters.sizeRange.min ? parseInt(filters.sizeRange.min) * 1024 * 1024 : 0;
-			const maxSize = filters.sizeRange.max ? parseInt(filters.sizeRange.max) * 1024 * 1024 : Infinity;
-			if (folder.totalSize < minSize || folder.totalSize > maxSize) {
-			return false;
+			// Status filter
+			if (filters.status && folder.status !== filters.status) {
+				return false;
 			}
-		}
 
-		return true;
+			// Size range filter
+			if (filters.sizeRange.min || filters.sizeRange.max) {
+				const minSize = filters.sizeRange.min ? parseInt(filters.sizeRange.min) * 1024 * 1024 : 0;
+				const maxSize = filters.sizeRange.max ? parseInt(filters.sizeRange.max) * 1024 * 1024 : Infinity;
+				if (folder.totalSize < minSize || folder.totalSize > maxSize) {
+					return false;
+				}
+			}
+
+			return true;
 		});
 
 		// Sort folders
 		filtered.sort((a, b) => {
-		let comparison = 0;
-		
-		switch (sortBy) {
-			case 'name':
-			comparison = a.name.localeCompare(b.name);
-			break;
-			case 'size':
-			comparison = a.totalSize - b.totalSize;
-			break;
-			case 'date':
-			comparison = new Date(a.uploadedAt).getTime() - new Date(b.uploadedAt).getTime();
-			break;
-			case 'files':
-			comparison = a.totalFiles - b.totalFiles;
-			break;
-			case 'downloads':
-			comparison = a.downloadCount - b.downloadCount;
-			break;
-			default:
-			comparison = 0;
-		}
+			let comparison = 0;
+			
+			switch (sortBy) {
+				case 'name':
+					comparison = a.name.localeCompare(b.name);
+				break;
+				case 'size':
+					comparison = a.totalSize - b.totalSize;
+				break;
+				case 'date':
+					comparison = new Date(a.uploadedAt).getTime() - new Date(b.uploadedAt).getTime();
+				break;
+				case 'files':
+					comparison = a.totalFiles - b.totalFiles;
+				break;
+				case 'downloads':
+					comparison = a.downloadCount - b.downloadCount;
+				break;
+				default:
+					comparison = 0;
+			}
 
-		return sortDirection === 'asc' ? comparison : -comparison;
+			return sortDirection === 'asc' ? comparison : -comparison;
 		});
 
 		return filtered;
@@ -264,23 +279,24 @@ export const FolderHistoryPage = () => {
 	const handlePreviewFolder = (folderId) => {
 		navigate(`/folder-preview/${folderId}`);
 	};
+	console.log("Folder Tree: ",folderTree);
 
 	return (
 		<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 		<div className="md:flex md:items-center md:justify-between mb-8">
 			<div>
-			<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Uploaded Folders</h1>
-			<p className="mt-1 text-lg text-gray-600 dark:text-gray-400">
-				View and manage your uploaded folder structures ({filteredAndSortedFolders.length} folders)
-			</p>
+				<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Uploaded Folders</h1>
+				<p className="mt-1 text-lg text-gray-600 dark:text-gray-400">
+					View and manage your uploaded folder structures ({filteredAndSortedFolders.length} folders)
+				</p>
 			</div>
 			<div className="mt-4 md:mt-0">
-			<Button
-				leftIcon={<FolderOpen className="h-5 w-5" />}
-				onClick={() => navigate('/folder-upload')}
-			>
-				Upload New Folder
-			</Button>
+				<Button
+					leftIcon={<FolderOpen className="h-5 w-5" />}
+					onClick={() => navigate('/folder-upload')}
+				>
+					Upload New Folder
+				</Button>
 			</div>
 		</div>
 

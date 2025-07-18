@@ -93,8 +93,8 @@ const authSlice = createSlice({
 			state.isLoading = false;
 			state.isAuthenticated = true
 			state.error = null;
-			// state.message = action.payload?.message;
-			state.user = action.payload.user
+			state.message = action.payload?.message;
+			state.user = action.payload?.user ?? null;
 		}).addCase(updateUser.pending, (state) => {
 			state.isLoading = true;
 			state.isAuthenticated = false;
@@ -186,7 +186,6 @@ export const logInGithub = createAsyncThunk('/authentication/github/login', asyn
 
 export const getUser = createAsyncThunk('/authentication/get-user', async (_,{rejectWithValue}) => {
 	try {
-		console.log("headerConfig: ",headerConfig());
 		const response = await axios.get(`${BASE_URL}/auth/get-user`,headerConfig());
 		return response.data
 	} catch (error) {
