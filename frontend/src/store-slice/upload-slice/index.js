@@ -214,9 +214,12 @@ export const setShareFile = createAsyncThunk(
 
 export const fetchAllFolders = createAsyncThunk(
 	'/uploads/folders/all', // Action type
-	async(_, { rejectWithValue }) => {
+	async({page = 1,limit = 5}, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/upload/folders/all-folders`, headerConfig());
+			let url = window.location.href
+			console.log("url: ",url);
+			let link = url.includes('?') ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`
+			const response = await axios.get(`${BASE_URL}/upload/folders/all-folders${link}`, headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data

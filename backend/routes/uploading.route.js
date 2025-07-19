@@ -23,7 +23,7 @@ router.post('/folder-chunk', upload.single('chunk'), uploadFolderChunk);
 router.post("/folders/download-all",downloadAllFolderFiles)
 router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
 router.post('/folder-merge', mergeFolderChunks);
-router.get('/folder-chunk/:id/:chunkIndex', downloadFolderById);
+// router.get('/folder-chunk/:id/:chunkIndex', downloadFolderById);
 router.get('/folders/folder/:folderId', getFolderTree);
 
 

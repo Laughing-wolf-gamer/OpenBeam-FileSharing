@@ -25,27 +25,7 @@ export const HomeContent = () => {
     // Stats Section
     const [stats, setStats] = useState([]);
 
-    const[howItWorks,setHowItWorks] = useState([
-        {
-            title: 'Choose Files',
-            description: 'Upload your files securely',
-            icon: 'FolderPlus',
-            order: 1
-        },
-        {
-            title: 'Share Files',
-            description: 'Share your files with your team or clients',
-            icon: 'Zap',
-            order: 2
-        },
-        {
-            title: 'Download Files',
-            description: 'Access your files securely and easily',
-            icon: 'Download',
-            order: 3
-        }
-
-    ])
+    const[howItWorks,setHowItWorks] = useState([])
     
     const tabs = [
         { id: 'hero', name: 'Hero Section', icon: Globe },
@@ -227,8 +207,8 @@ export const HomeContent = () => {
                     onClick={addTestimonial}
                     className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
                 >
-                <Plus className="h-4 w-4 mr-2" />
-                Add Testimonial
+					<Plus className="h-4 w-4 mr-2" />
+					Add Testimonial
                 </button>
             </div>
 
@@ -262,33 +242,33 @@ export const HomeContent = () => {
                             {isEditing === index ? (
                                 <div className="grid grid-cols-1 gap-4">
                                     <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-                                        <input
-                                        type="text"
-                                        value={testimonial.name}
-                                        onChange={(e) => updateTestimonial(index, { name: e.target.value })}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                        />
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+											<input
+												type="text"
+												value={testimonial.name}
+												onChange={(e) => updateTestimonial(index, { name: e.target.value })}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+											/>
+										</div>
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+											<input
+												type="text"
+												value={testimonial.role}
+												onChange={(e) => updateTestimonial(index, { role: e.target.value })}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+											/>
+										</div>
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
-                                        <input
-                                        type="text"
-                                        value={testimonial.role}
-                                        onChange={(e) => updateTestimonial(index, { role: e.target.value })}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                        />
-                                    </div>
-                                    </div>
-                                    <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1">Company</label>
-                                    <input
-                                        type="text"
-                                        value={testimonial.company}
-                                        onChange={(e) => updateTestimonial(index, { company: e.target.value })}
-                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                    />
+										<label className="block text-sm font-medium text-gray-700 mb-1">Company</label>
+										<input
+											type="text"
+											value={testimonial.company}
+											onChange={(e) => updateTestimonial(index, { company: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
                                     </div>
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 mb-1">Testimonial Content</label>
@@ -303,13 +283,13 @@ export const HomeContent = () => {
                                         <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-1">Rating (1-5)</label>
                                             <select
-                                            value={testimonial.rating}
-                                            onChange={(e) => updateTestimonial(index, { rating: parseInt(e.target.value) })}
-                                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+												value={testimonial.rating}
+												onChange={(e) => updateTestimonial(index, { rating: parseInt(e.target.value) })}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                             >
-                                            {[1, 2, 3, 4, 5].map(num => (
-                                                <option key={num} value={num}>{num} Star{num > 1 ? 's' : ''}</option>
-                                            ))}
+												{[1, 2, 3, 4, 5].map(num => (
+													<option key={num} value={num}>{num} Star{num > 1 ? 's' : ''}</option>
+												))}
                                             </select>
                                         </div>
                                         <div>
