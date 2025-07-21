@@ -11,8 +11,8 @@ import { Provider } from 'react-redux';
 import store from './store';
 import { Register } from './components/auth/RegisterForm';
 import { HomeContent } from './pages/HomeContent';
-import { LegalContent } from './pages/LegalContent';
 import { ContactManagement } from './pages/ContactManagement';
+import { WebsitePages } from './pages/WebsitePages';
 
 function AppContent() {
 	const [currentPage, setCurrentPage] = useState(() => {
@@ -42,8 +42,8 @@ function AppContent() {
 					{currentPage === 'files' && <Files />}
 					{currentPage === 'users' && <Users />}
 					{currentPage === 'home-content' && <HomeContent />}
-                    {currentPage === 'legal-content' && <LegalContent />}
                     {currentPage === 'contact-management' && <ContactManagement />}
+					{currentPage === 'website-pages' && <WebsitePages />}
 					{currentPage === 'settings' && <Settings />}
 				</main>
 			</div>

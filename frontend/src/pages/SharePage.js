@@ -127,12 +127,11 @@ export const SharePage = () => {
 			await navigator.clipboard.writeText(url);
 			let userId = '';
 			if(user){
-				userId = user.id
+				userId = user._id
 			}
 			dispatch(setShareFile({id:shareFile?.fileId,userId}))
 			createCheckToast('success',"Link Copied!");
 			setCopied(true);
-			
 		} catch (error) {
 			createCheckToast("error","Copy failed");
 			setCopied(false);
@@ -215,7 +214,11 @@ export const SharePage = () => {
                                             {shareUrl}
                                         </code>
                                         <Button
-                                            onClick={()=> handleCopy(shareUrl)}
+                                            onClick={(e)=>{
+												e.preventDefault();
+												e.stopPropagation();
+												handleCopy(shareUrl)
+											}}
                                             variant="ghost"
                                             className="ml-2 flex-shrink-0"
                                             aria-label="Copy link"

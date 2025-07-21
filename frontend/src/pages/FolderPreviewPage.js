@@ -76,8 +76,6 @@ export const FolderPreviewPage = () => {
 			setExpandedNodes(initialExpanded);
 		}
 	},[selectedFolderTree])
-	console.log("selectedFolderTree: ",selectedFolderTree);
-
 	const getFileIcon = (mimeType, type) => {
 		if (type === 'folder') return FolderOpen;
 		if (!mimeType) return FileIcon;
@@ -315,351 +313,353 @@ export const FolderPreviewPage = () => {
 	}
 
 	return (
-		<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			{/* Header */}
-			<div className="mb-8">
-				<div className="flex items-center mb-4">
-					<Button
-						variant="ghost"
-						onClick={() => navigate('/folder-history')}
-						leftIcon={<ArrowLeft className="h-5 w-5" />}
-					>
-						Back to Folders
-					</Button>
-				</div>
-				
-				<div className="md:flex md:items-start md:justify-between">
-					<div className="flex-1">
-						<h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-							{selectedFolderTree?.name}
-						</h1>
-						<p className="text-lg text-gray-600 dark:text-gray-400 mb-4">
-							{selectedFolderTree?.notes}
-						</p>
-						
-						{/* Stats */}
-						<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-							<div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-								<div className="flex items-center">
-									<FileText className="h-5 w-5 text-primary-600 mr-2" />
-									<div>
-										<p className="text-sm text-gray-600 dark:text-gray-400">Total Files</p>
-										<p className="text-lg font-semibold text-gray-900 dark:text-white">
-											{selectedFolderTree?.filesCount}
-										</p>
-									</div>
-								</div>
-							</div>
-							
-							<div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-								<div className="flex items-center">
-									<HardDrive className="h-5 w-5 text-primary-600 mr-2" />
-									<div>
-										<p className="text-sm text-gray-600 dark:text-gray-400">Total Size</p>
-										<p className="text-lg font-semibold text-gray-900 dark:text-white">
-											{formatBytes(selectedFolderTree?.totalFolderSize || 0)}
-										</p>
-									</div>
-								</div>
-							</div>
-							
-							<div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-								<div className="flex items-center">
-									<Download className="h-5 w-5 text-primary-600 mr-2" />
-									<div>
-										<p className="text-sm text-gray-600 dark:text-gray-400">Downloads</p>
-										<p className="text-lg font-semibold text-gray-900 dark:text-white">
-											{selectedFolderTree.downloadCount ?? 0}
-										</p>
-									</div>
-								</div>
-							</div>
-							
-							<div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-								<div className="flex items-center">
-									<Share2 className="h-5 w-5 text-primary-600 mr-2" />
-									<div>
-										<p className="text-sm text-gray-600 dark:text-gray-400">Shares</p>
-										<p className="text-lg font-semibold text-gray-900 dark:text-white">
-											{selectedFolderTree.shareCount ?? 0}
-										</p>
-									</div>
-								</div>
-							</div>
-						</div>
+		<div className='bg-gray-50 dark:bg-gray-900'>
+			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+				{/* Header */}
+				<div className="mb-8">
+					<div className="flex items-center mb-4">
+						<Button
+							variant="ghost"
+							onClick={() => navigate('/folder-history')}
+							leftIcon={<ArrowLeft className="h-5 w-5" />}
+						>
+							Back to Folders
+						</Button>
 					</div>
 					
-					<div className="mt-4 md:mt-0 md:ml-6">
-						<div className="flex space-x-2">
-							<Button
-								onClick={handleDownloadAll}
-								leftIcon={<Download className="h-5 w-5" />}
-							>
-								Download All
-							</Button>
-							<Button
-								variant="outline"
-								leftIcon={<Share2 className="h-5 w-5" />}
-							>
-								Share Folder
-							</Button>
-							<Button
-								variant="ghost"
-								leftIcon={<ExternalLink className="h-5 w-5" />}
-							>
-								Open Original
-							</Button>
+					<div className="md:flex md:items-start md:justify-between">
+						<div className="flex-1">
+							<h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+								{selectedFolderTree?.name}
+							</h1>
+							<p className="text-lg text-gray-600 dark:text-gray-400 mb-4">
+								{selectedFolderTree?.notes}
+							</p>
+							
+							{/* Stats */}
+							<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+								<div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+									<div className="flex items-center">
+										<FileText className="h-5 w-5 text-primary-600 mr-2" />
+										<div>
+											<p className="text-sm text-gray-600 dark:text-gray-400">Total Files</p>
+											<p className="text-lg font-semibold text-gray-900 dark:text-white">
+												{selectedFolderTree?.filesCount}
+											</p>
+										</div>
+									</div>
+								</div>
+								
+								<div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+									<div className="flex items-center">
+										<HardDrive className="h-5 w-5 text-primary-600 mr-2" />
+										<div>
+											<p className="text-sm text-gray-600 dark:text-gray-400">Total Size</p>
+											<p className="text-lg font-semibold text-gray-900 dark:text-white">
+												{formatBytes(selectedFolderTree?.totalFolderSize || 0)}
+											</p>
+										</div>
+									</div>
+								</div>
+								
+								<div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+									<div className="flex items-center">
+										<Download className="h-5 w-5 text-primary-600 mr-2" />
+										<div>
+											<p className="text-sm text-gray-600 dark:text-gray-400">Downloads</p>
+											<p className="text-lg font-semibold text-gray-900 dark:text-white">
+												{selectedFolderTree.downloadCount ?? 0}
+											</p>
+										</div>
+									</div>
+								</div>
+								
+								<div className="bg-white dark:bg-gray-800 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+									<div className="flex items-center">
+										<Share2 className="h-5 w-5 text-primary-600 mr-2" />
+										<div>
+											<p className="text-sm text-gray-600 dark:text-gray-400">Shares</p>
+											<p className="text-lg font-semibold text-gray-900 dark:text-white">
+												{selectedFolderTree.shareCount ?? 0}
+											</p>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+						
+						<div className="mt-4 md:mt-0 md:ml-6">
+							<div className="flex space-x-2">
+								<Button
+									onClick={handleDownloadAll}
+									leftIcon={<Download className="h-5 w-5" />}
+								>
+									Download All
+								</Button>
+								<Button
+									variant="outline"
+									leftIcon={<Share2 className="h-5 w-5" />}
+								>
+									Share Folder
+								</Button>
+								<Button
+									variant="ghost"
+									leftIcon={<ExternalLink className="h-5 w-5" />}
+								>
+									Open Original
+								</Button>
+							</div>
 						</div>
 					</div>
 				</div>
-			</div>
 
-			{/* File Type Statistics */}
-			<Card className="mb-8">
-				<CardHeader>
-					<CardTitle>File Type Distribution</CardTitle>
-				</CardHeader>
-				<CardContent>
-					<div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
-						{Object.entries(selectedFolderTree.stats).map(([type, count]) => {
-							const icons = {
-								images: Image,
-								videos: Video,
-								documents: FileText,
-								audio: Music,
-								archives: Archive,
-								code: Code,
-								other: FileIcon
-							};
-							const Icon = icons[type];
-							
-							return (
-								<div key={type} className="text-center">
-									<div className="flex items-center justify-center mb-2">
-										<Icon className="h-6 w-6 text-primary-600" />
+				{/* File Type Statistics */}
+				<Card className="mb-8">
+					<CardHeader>
+						<CardTitle>File Type Distribution</CardTitle>
+					</CardHeader>
+					<CardContent>
+						<div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+							{Object.entries(selectedFolderTree.stats).map(([type, count]) => {
+								const icons = {
+									images: Image,
+									videos: Video,
+									documents: FileText,
+									audio: Music,
+									archives: Archive,
+									code: Code,
+									other: FileIcon
+								};
+								const Icon = icons[type];
+								
+								return (
+									<div key={type} className="text-center">
+										<div className="flex items-center justify-center mb-2">
+											<Icon className="h-6 w-6 text-primary-600" />
+										</div>
+										<p className="text-sm font-medium text-gray-900 dark:text-white capitalize">
+											{type}
+										</p>
+										<p className="text-lg font-bold text-primary-600">
+											{count}
+										</p>
 									</div>
-									<p className="text-sm font-medium text-gray-900 dark:text-white capitalize">
-										{type}
-									</p>
-									<p className="text-lg font-bold text-primary-600">
-										{count}
-									</p>
-								</div>
-							);
-						})}
-					</div>
-				</CardContent>
-			</Card>
-
-			{/* Controls */}
-			<Card className="mb-8">
-				<CardContent className="p-6">
-					<div className="flex flex-col lg:flex-row gap-4">
-						<div className="flex-1">
-							<Input
-								type="text"
-								placeholder="Search files and folders..."
-								value={searchQuery}
-								onChange={(e) => setSearchQuery(e.target.value)}
-								leftIcon={<Search className="h-5 w-5" />}
-								fullWidth
-							/>
+								);
+							})}
 						</div>
-						
-						<div className="flex gap-2">
-							<Button
-								variant={viewMode === 'tree' ? 'primary' : 'outline'}
-								onClick={() => setViewMode('tree')}
-								leftIcon={<FolderOpen className="h-5 w-5" />}
-							>
-								Tree
-							</Button>
-							<Button
-								variant={viewMode === 'grid' ? 'primary' : 'outline'}
-								onClick={() => setViewMode('grid')}
-								leftIcon={<Grid className="h-5 w-5" />}
-							>
-								Grid
-							</Button>
-							<Button
-								variant={viewMode === 'list' ? 'primary' : 'outline'}
-								onClick={() => setViewMode('list')}
-								leftIcon={<List className="h-5 w-5" />}
-							>
-								List
-							</Button>
-						</div>
-					</div>
-				</CardContent>
-			</Card>
+					</CardContent>
+				</Card>
 
-			{/* Content Display */}
-			<div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-				{/* Main Content */}
-				<div className="lg:col-span-3">
-					<Card>
-						<CardHeader>
-							<CardTitle>
-								{viewMode === 'tree' ? 'Folder Structure' : 
-								searchQuery ? `Search Results (${filteredNodes.length})` : 
-								'All Files'}
-							</CardTitle>
-						</CardHeader>
-						<CardContent>
-							{viewMode === 'tree' ? (
-								<div className="max-h-96 overflow-y-auto">
-									{selectedFolderTree?.tree.map(node => renderTreeNode(node))}
-								</div>
-							) : viewMode === 'grid' ? (
-								<div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-									{filteredNodes.map((node, index) => {
-										const Icon = getFileIcon(node.mimeType, node.type);
-										return (
-											<motion.div
-												key={index}
-												initial={{ opacity: 0, scale: 0.9 }}
-												animate={{ opacity: 1, scale: 1 }}
-												transition={{ delay: index * 0.05 }}
-												className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
-												onClick={() => selectNode(node.path)}
-											>
-												<div className="text-center">
-													{node.thumbnail ? (
-														<img
-															src={node.thumbnail}
-															alt={node.name}
-															className="w-16 h-16 object-cover rounded mx-auto mb-2"
-														/>
-													) : (
-														<Icon className={`h-16 w-16 mx-auto mb-2 ${
-															node.type === 'folder' ? 'text-blue-500' : 'text-gray-500'
-														}`} />
-													)}
-													<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-														{node.name}
-													</p>
-													{node.size && (
-														<p className="text-xs text-gray-500 mt-1">
-															{formatBytes(node.size)}
-														</p>
-													)}
-												</div>
-											</motion.div>
-										);
-									})}
-								</div>
-							) : (
-								<div className="space-y-2">
-									{filteredNodes.map((node, index) => {
-										const Icon = getFileIcon(node.mimeType, node.type);
-										return (
-											<motion.div
-												key={index}
-												initial={{ opacity: 0, x: -20 }}
-												animate={{ opacity: 1, x: 0 }}
-												transition={{ delay: index * 0.02 }}
-												className="flex items-center p-3 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg cursor-pointer"
-												onClick={() => selectNode(node.path)}
-											>
-												<Icon className={`h-5 w-5 mr-3 ${
-													node.type === 'folder' ? 'text-blue-500' : 'text-gray-500'
-												}`} />
-													<div className="flex-1 min-w-0">
+				{/* Controls */}
+				<Card className="mb-8">
+					<CardContent className="p-6">
+						<div className="flex flex-col lg:flex-row gap-4">
+							<div className="flex-1">
+								<Input
+									type="text"
+									placeholder="Search files and folders..."
+									value={searchQuery}
+									onChange={(e) => setSearchQuery(e.target.value)}
+									leftIcon={<Search className="h-5 w-5" />}
+									fullWidth
+								/>
+							</div>
+							
+							<div className="flex gap-2">
+								<Button
+									variant={viewMode === 'tree' ? 'primary' : 'outline'}
+									onClick={() => setViewMode('tree')}
+									leftIcon={<FolderOpen className="h-5 w-5" />}
+								>
+									Tree
+								</Button>
+								<Button
+									variant={viewMode === 'grid' ? 'primary' : 'outline'}
+									onClick={() => setViewMode('grid')}
+									leftIcon={<Grid className="h-5 w-5" />}
+								>
+									Grid
+								</Button>
+								<Button
+									variant={viewMode === 'list' ? 'primary' : 'outline'}
+									onClick={() => setViewMode('list')}
+									leftIcon={<List className="h-5 w-5" />}
+								>
+									List
+								</Button>
+							</div>
+						</div>
+					</CardContent>
+				</Card>
+
+				{/* Content Display */}
+				<div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+					{/* Main Content */}
+					<div className="lg:col-span-3">
+						<Card>
+							<CardHeader>
+								<CardTitle>
+									{viewMode === 'tree' ? 'Folder Structure' : 
+									searchQuery ? `Search Results (${filteredNodes.length})` : 
+									'All Files'}
+								</CardTitle>
+							</CardHeader>
+							<CardContent>
+								{viewMode === 'tree' ? (
+									<div className="max-h-96 overflow-y-auto">
+										{selectedFolderTree?.tree.map(node => renderTreeNode(node))}
+									</div>
+								) : viewMode === 'grid' ? (
+									<div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+										{filteredNodes.map((node, index) => {
+											const Icon = getFileIcon(node.mimeType, node.type);
+											return (
+												<motion.div
+													key={index}
+													initial={{ opacity: 0, scale: 0.9 }}
+													animate={{ opacity: 1, scale: 1 }}
+													transition={{ delay: index * 0.05 }}
+													className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+													onClick={() => selectNode(node.path)}
+												>
+													<div className="text-center">
+														{node.thumbnail ? (
+															<img
+																src={node.thumbnail}
+																alt={node.name}
+																className="w-16 h-16 object-cover rounded mx-auto mb-2"
+															/>
+														) : (
+															<Icon className={`h-16 w-16 mx-auto mb-2 ${
+																node.type === 'folder' ? 'text-blue-500' : 'text-gray-500'
+															}`} />
+														)}
 														<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
 															{node.name}
 														</p>
-														<p className="text-xs text-gray-500 truncate">
-															{node.path}
-														</p>
+														{node.size && (
+															<p className="text-xs text-gray-500 mt-1">
+																{formatBytes(node.size)}
+															</p>
+														)}
 													</div>
-													{node.size && (
-														<span className="text-sm text-gray-500 mr-4">
-															{formatBytes(node.size)}
-														</span>
-													)}
-												<div className="flex space-x-1">
-													<Button variant="ghost" size="sm">
-														<Eye className="h-4 w-4" />
-													</Button>
-													<Button variant="ghost" size="sm">
-														<Download className="h-4 w-4" />
-													</Button>
-												</div>
-											</motion.div>
-										);
-									})}
-								</div>
-							)}
-						</CardContent>
-					</Card>
-				</div>
-
-				{/* Sidebar */}
-				<div className="space-y-6">
-					{/* Selected File Info */}
-					{selectedPath && (
-						<Card>
-							<CardHeader>
-								<CardTitle>File Details</CardTitle>
-							</CardHeader>
-							<CardContent>
-								<div className="space-y-3">
-								<div>
-									<p className="text-sm font-medium text-gray-500 dark:text-gray-400">Path</p>
-									<p className="text-sm text-gray-900 dark:text-white break-all">
-										{selectedPath}
-									</p>
-								</div>
-								{/* Add more file details here */}
-								</div>
+												</motion.div>
+											);
+										})}
+									</div>
+								) : (
+									<div className="space-y-2">
+										{filteredNodes.map((node, index) => {
+											const Icon = getFileIcon(node.mimeType, node.type);
+											return (
+												<motion.div
+													key={index}
+													initial={{ opacity: 0, x: -20 }}
+													animate={{ opacity: 1, x: 0 }}
+													transition={{ delay: index * 0.02 }}
+													className="flex items-center p-3 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg cursor-pointer"
+													onClick={() => selectNode(node.path)}
+												>
+													<Icon className={`h-5 w-5 mr-3 ${
+														node.type === 'folder' ? 'text-blue-500' : 'text-gray-500'
+													}`} />
+														<div className="flex-1 min-w-0">
+															<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+																{node.name}
+															</p>
+															<p className="text-xs text-gray-500 truncate">
+																{node.path}
+															</p>
+														</div>
+														{node.size && (
+															<span className="text-sm text-gray-500 mr-4">
+																{formatBytes(node.size)}
+															</span>
+														)}
+													<div className="flex space-x-1">
+														<Button variant="ghost" size="sm">
+															<Eye className="h-4 w-4" />
+														</Button>
+														<Button variant="ghost" size="sm">
+															<Download className="h-4 w-4" />
+														</Button>
+													</div>
+												</motion.div>
+											);
+										})}
+									</div>
+								)}
 							</CardContent>
 						</Card>
-					)}
+					</div>
 
-					{/* Folder Info */}
-					<Card>
-						<CardHeader>
-							<CardTitle>Folder Info</CardTitle>
-						</CardHeader>
-						<CardContent>
-							<div className="space-y-3 text-sm">
-								<div className="flex items-center">
-									<Calendar className="h-4 w-4 mr-2 text-gray-400" />
+					{/* Sidebar */}
+					<div className="space-y-6">
+						{/* Selected File Info */}
+						{selectedPath && (
+							<Card>
+								<CardHeader>
+									<CardTitle>File Details</CardTitle>
+								</CardHeader>
+								<CardContent>
+									<div className="space-y-3">
 									<div>
-										<p className="text-gray-500 dark:text-gray-400">Uploaded</p>
-										<p className="text-gray-900 dark:text-white">
-											{new Date(selectedFolderTree.createdAt).toLocaleDateString()}
+										<p className="text-sm font-medium text-gray-500 dark:text-gray-400">Path</p>
+										<p className="text-sm text-gray-900 dark:text-white break-all">
+											{selectedPath}
 										</p>
 									</div>
-								</div>
-								<div className="flex items-center">
-									<Clock className="h-4 w-4 mr-2 text-gray-400" />
-									<div>
-										<p className="text-gray-500 dark:text-gray-400">Last Accessed</p>
-										<p className="text-gray-900 dark:text-white">
-											{new Date(selectedFolderTree.updatedAt).toLocaleDateString()}
-										</p>
+									{/* Add more file details here */}
+									</div>
+								</CardContent>
+							</Card>
+						)}
+
+						{/* Folder Info */}
+						<Card>
+							<CardHeader>
+								<CardTitle>Folder Info</CardTitle>
+							</CardHeader>
+							<CardContent>
+								<div className="space-y-3 text-sm">
+									<div className="flex items-center">
+										<Calendar className="h-4 w-4 mr-2 text-gray-400" />
+										<div>
+											<p className="text-gray-500 dark:text-gray-400">Uploaded</p>
+											<p className="text-gray-900 dark:text-white">
+												{new Date(selectedFolderTree.createdAt).toLocaleDateString()}
+											</p>
+										</div>
+									</div>
+									<div className="flex items-center">
+										<Clock className="h-4 w-4 mr-2 text-gray-400" />
+										<div>
+											<p className="text-gray-500 dark:text-gray-400">Last Accessed</p>
+											<p className="text-gray-900 dark:text-white">
+												{new Date(selectedFolderTree.updatedAt).toLocaleDateString()}
+											</p>
+										</div>
 									</div>
 								</div>
-							</div>
-							
-							{/* {folder.tags.length > 0 && (
-								<div className="mt-4">
-									<p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Tags</p>
-									<div className="flex flex-wrap gap-1">
-										{folder.tags.map((tag, index) => (
-											<span
-												key={index}
-												className="px-2 py-1 bg-primary-100 dark:bg-primary-900 text-primary-800 dark:text-primary-200 text-xs rounded-full"
-											>
-												{tag}
-											</span>
-										))}
+								
+								{/* {folder.tags.length > 0 && (
+									<div className="mt-4">
+										<p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Tags</p>
+										<div className="flex flex-wrap gap-1">
+											{folder.tags.map((tag, index) => (
+												<span
+													key={index}
+													className="px-2 py-1 bg-primary-100 dark:bg-primary-900 text-primary-800 dark:text-primary-200 text-xs rounded-full"
+												>
+													{tag}
+												</span>
+											))}
+										</div>
 									</div>
-								</div>
-							)} */}
-						</CardContent>
-					</Card>
+								)} */}
+							</CardContent>
+						</Card>
+					</div>
 				</div>
 			</div>
 		</div>

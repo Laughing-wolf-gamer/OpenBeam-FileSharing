@@ -20,7 +20,7 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
 		{ id: 'files', name: 'Files', icon: Files },
 		{ id: 'users', name: 'Users', icon: Users },
         { id: 'home-content', name: 'Home Content', icon: Globe },
-		{ id: 'legal-content', name: 'Legal & Support', icon: Scale },
+		{ id: 'website-pages', name: 'Website Pages', icon: Scale },
 		{ id: 'settings', name: 'Settings', icon: Settings },
 		{ id: 'contact-management', name: 'Contact Management', icon: Phone },
 	];

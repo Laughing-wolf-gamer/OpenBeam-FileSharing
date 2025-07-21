@@ -39,6 +39,83 @@ export const FolderUploadPage = () => {
 	const [isEncrypted, setIsEncrypted] = useState(false);
 	const [password, setPassword] = useState('');
 	const [expiration, setExpiration] = useState('60m'); // days
+
+	const getFilesFromDataTransferItems = async (items) => {
+		const files = [];
+
+		const traverseFileTree = (item, path = '') => {
+			return new Promise((resolve) => {
+				if (item.isFile) {
+					item.file((file) => {
+						file.fullPath = path + file.name;
+						resolve([file]);
+					});
+				} else if (item.isDirectory) {
+					const dirReader = item.createReader();
+					const entries = [];
+
+					const readEntries = () => {
+						dirReader.readEntries(async (batch) => {
+							if (!batch.length) {
+								const promises = entries.map((entry) => traverseFileTree(entry, path + item.name + '/'));
+								const nestedFiles = await Promise.all(promises);
+								resolve(nestedFiles.flat());
+							} else {
+								entries.push(...batch);
+								readEntries();
+							}
+						});
+					};
+
+					readEntries();
+				}
+			});
+		};
+
+		const entries = Array.from(items)
+			.map(item => item.webkitGetAsEntry())
+			.filter(entry => entry); // Filter nulls
+
+		const filePromises = entries.map(entry => traverseFileTree(entry));
+		const results = await Promise.all(filePromises);
+		return results.flat();
+	};
+
+	const processFiles = (acceptedFiles) => {
+		const folderGroups = new Map();
+		acceptedFiles.forEach(file => {
+			const rootFolder = file.fullPath?.split('/')[0] || file.webkitRelativePath.split('/')[0];
+			if (!folderGroups.has(rootFolder)) {
+				folderGroups.set(rootFolder, []);
+			}
+			folderGroups.get(rootFolder).push(file);
+		});
+
+		const newFolders = [];
+		folderGroups.forEach((files, folderName) => {
+			const tree = buildFileTree(files);
+			const { totalFiles, totalSize } = calculateFolderStats(tree);
+
+			const folderStructure = {
+				id: `folder_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+				name: folderName,
+				totalFiles,
+				totalSize,
+				uploadedFiles: 0,
+				uploadedSize: 0,
+				status: 'pending',
+				tree,
+				createdAt: new Date().toISOString()
+			};
+
+			newFolders.push(folderStructure);
+		});
+
+		setFolders(prev => [...prev, ...newFolders]);
+		setUploadFolder(acceptedFiles);
+	};
+
+
 	const buildFileTree = (files) => {
 		const tree = [];
 		const pathMap = new Map();
@@ -82,24 +159,24 @@ export const FolderUploadPage = () => {
 		return tree;
 	};
 
-  const calculateFolderStats = (tree) => {
-	let totalFiles = 0;
-	let totalSize = 0;
+	const calculateFolderStats = (tree) => {
+		let totalFiles = 0;
+		let totalSize = 0;
 
-	const traverse = (nodes) => {
-		nodes.forEach(node => {
-			if (node.type === 'file') {
-			totalFiles++;
-			totalSize += node.size || 0;
-			} else if (node.children) {
-				traverse(node.children);
-			}
-		});
+		const traverse = (nodes) => {
+			nodes.forEach(node => {
+				if (node.type === 'file') {
+				totalFiles++;
+				totalSize += node.size || 0;
+				} else if (node.children) {
+					traverse(node.children);
+				}
+			});
+		};
+
+		traverse(tree);
+		return { totalFiles, totalSize };
 	};
-
-	traverse(tree);
-	return { totalFiles, totalSize };
-  };
 
   	const handleFolderInput = (event) => {
 		const acceptedFiles = Array.from(event.target.files);
@@ -204,22 +281,39 @@ export const FolderUploadPage = () => {
 			<div className="py-12 max-w-4xl mx-auto px-4">
 				<h1 className="text-3xl dark:text-white font-bold mb-4">Folder Upload</h1>
 
-				<div className="mb-6">
+				<div
+					className="cursor-pointer border-2 border-dashed p-8 text-center block rounded-lg relative"
+					onDrop={async (e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						const items = e.dataTransfer.items;
+						if (items) {
+							const files = await getFilesFromDataTransferItems(items);
+							processFiles(files);
+						}
+					}}
+					onDragOver={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						e.dataTransfer.dropEffect = 'copy';
+					}}
+				>
 					<input
 						type="file"
 						webkitdirectory=""
 						directory=""
 						multiple
-						onChange={handleFolderInput}
+						onChange={(e) => processFiles(Array.from(e.target.files))}
 						className="hidden"
 						id="folderUploadInput"
 					/>
-					<label htmlFor="folderUploadInput" className="cursor-pointer border-2 border-dashed p-8 text-center block rounded-lg">
+					<label htmlFor="folderUploadInput">
 						<FolderOpen className="mx-auto h-12 w-12 text-gray-500 mb-2" />
-						<p className="text-lg dark:text-white font-semibold">Click to select folders</p>
-						<p className="text-sm text-gray-500">Drag-and-drop not supported. Use this to preserve folder structure.</p>
+						<p className="text-lg dark:text-white font-semibold">Click or Drag Folder to Upload</p>
+						<p className="text-sm text-gray-500">Drag-and-drop folders supported. Folder structure preserved.</p>
 					</label>
 				</div>
+
 
 				{folders.map((folder,index) => (
 					<CardContent key={index}>
@@ -242,7 +336,6 @@ export const FolderUploadPage = () => {
 						</label>
 						<NotesForm
 							onChangeNotes={(value,files) => {
-								console.log("Notes Form: ",value,files);
 								setNote(value);
 							}}
 						/>

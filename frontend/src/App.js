@@ -11,9 +11,6 @@ import { MyFilesPage } from './pages/MyFilesPage';
 import { MyInboxPage } from './pages/MyInboxPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PricingPage } from './pages/PricingPage';
-import ContactUs from './pages/ContactUs';
-import TermsAndConditions from './pages/TermsAndConditions';
-import PrivacyPolicy from './pages/PrivacyPolicy';
 import AboutPage from './pages/AboutPage';
 import { LiveSharePage } from './pages/LiveSharePage';
 import { LiveRoomPage } from './pages/LiveRoomPage';
@@ -21,6 +18,10 @@ import { GitHubCallbackPage } from './pages/GitHubCallbackPage';
 import { FolderUploadPage } from './pages/FolderUploadPage';
 import { FolderHistoryPage } from './pages/FolderHistoryPage';
 import { FolderPreviewPage } from './pages/FolderPreviewPage';
+import { FAQPage } from './pages/FAQPages';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
+import { TermsPage } from './pages/TermsPage';
+import { ContactUsPage } from './pages/ContactUsPage';
 
 
 // Protected route component
@@ -107,11 +108,10 @@ function App() {
 				} />
                 
                 <Route path="/about" element={<AboutPage />} />
-                <Route path="/contact" element={<ContactUs />} />
-				<Route path="/about" element={<AboutPage />} />
-				<Route path="/contact" element={<ContactUs />} />
-				<Route path="/terms" element={<TermsAndConditions />} />
-				<Route path="/privacy" element={<PrivacyPolicy />} />
+                <Route path="/faq" element={<FAQPage />} />
+                <Route path="/contact" element={<ContactUsPage />} />
+				<Route path="/terms" element={<TermsPage />} />
+				<Route path="/privacy" element={<PrivacyPolicyPage />} />
 				{/* Catch all route */}
 				<Route path="*" element={<Navigate to="/" replace />} />
 			</Routes>
