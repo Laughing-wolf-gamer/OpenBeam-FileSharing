@@ -21,15 +21,17 @@ import { fetchLegalSettings } from '../store-slice/legal-slice';
 
 export const PrivacyPolicyPage = () => {
 	const{
+		isLoading,
 		LegalSettings
 	} = useSelector(state=> state.legalSetting);
 	const dispatch = useDispatch();
-	const [privacyPolicy, setPrivacyPolicy] = useState(null);
+	const [privacyPolicyMeta,setPrivacyPolicyMeta] = useState(null);
+	const [privacyPolicy, setPrivacyPolicy] = useState([]);
 	const [activeSection, setActiveSection] = useState('');
-	const [loading, setLoading] = useState(true);
+	// const [loading, setLoading] = useState(true);
 
 	// Mock API call to fetch privacy policy
-	useEffect(() => {
+	/* useEffect(() => {
 		const fetchPrivacyPolicy = async () => {
 			setLoading(true);
 			
@@ -142,26 +144,26 @@ export const PrivacyPolicyPage = () => {
 					icon: 'Lock',
 					lastUpdated: '2024-02-12T11:45:00Z',
 					subsections: [
-					{
-						id: 'encryption',
-						title: 'Encryption',
-						content: 'All files are encrypted using AES-256 encryption before storage. Data in transit is protected using TLS encryption. Encryption keys are managed securely and separately from encrypted data.'
-					},
-					{
-						id: 'access-controls',
-						title: 'Access Controls',
-						content: 'We implement strict access controls to limit who can access your data. Our employees undergo background checks and are trained on data protection practices.'
-					},
-					{
-						id: 'infrastructure',
-						title: 'Infrastructure Security',
-						content: 'Our infrastructure is hosted on secure, SOC 2 compliant cloud platforms with regular security audits, monitoring, and incident response procedures.'
-					},
-					{
-						id: 'data-retention',
-						title: 'Data Retention',
-						content: 'We retain your personal information only as long as necessary to provide our services and comply with legal obligations. Files are automatically deleted according to your chosen retention period.'
-					}
+						{
+							id: 'encryption',
+							title: 'Encryption',
+							content: 'All files are encrypted using AES-256 encryption before storage. Data in transit is protected using TLS encryption. Encryption keys are managed securely and separately from encrypted data.'
+						},
+						{
+							id: 'access-controls',
+							title: 'Access Controls',
+							content: 'We implement strict access controls to limit who can access your data. Our employees undergo background checks and are trained on data protection practices.'
+						},
+						{
+							id: 'infrastructure',
+							title: 'Infrastructure Security',
+							content: 'Our infrastructure is hosted on secure, SOC 2 compliant cloud platforms with regular security audits, monitoring, and incident response procedures.'
+						},
+						{
+							id: 'data-retention',
+							title: 'Data Retention',
+							content: 'We retain your personal information only as long as necessary to provide our services and comply with legal obligations. Files are automatically deleted according to your chosen retention period.'
+						}
 					]
 				},
 				{
@@ -171,26 +173,26 @@ export const PrivacyPolicyPage = () => {
 					icon: 'FileText',
 					lastUpdated: '2024-02-01T13:30:00Z',
 					subsections: [
-					{
-						id: 'access-update',
-						title: 'Access and Update',
-						content: 'You can access and update your account information at any time through your account settings. You can also request a copy of your personal data.'
-					},
-					{
-						id: 'deletion',
-						title: 'Data Deletion',
-						content: 'You can delete your account and associated data at any time. Upon deletion, your files and personal information will be permanently removed from our systems.'
-					},
-					{
-						id: 'portability',
-						title: 'Data Portability',
-						content: 'You have the right to export your data in a commonly used format. You can download your files and account information from your dashboard.'
-					},
-					{
-						id: 'marketing',
-						title: 'Marketing Communications',
-						content: 'You can opt out of marketing communications at any time by clicking the unsubscribe link in emails or updating your preferences in your account settings.'
-					}
+						{
+							id: 'access-update',
+							title: 'Access and Update',
+							content: 'You can access and update your account information at any time through your account settings. You can also request a copy of your personal data.'
+						},
+						{
+							id: 'deletion',
+							title: 'Data Deletion',
+							content: 'You can delete your account and associated data at any time. Upon deletion, your files and personal information will be permanently removed from our systems.'
+						},
+						{
+							id: 'portability',
+							title: 'Data Portability',
+							content: 'You have the right to export your data in a commonly used format. You can download your files and account information from your dashboard.'
+						},
+						{
+							id: 'marketing',
+							title: 'Marketing Communications',
+							content: 'You can opt out of marketing communications at any time by clicking the unsubscribe link in emails or updating your preferences in your account settings.'
+						}
 					]
 				},
 				{
@@ -254,7 +256,7 @@ export const PrivacyPolicyPage = () => {
 		};
 
 		fetchPrivacyPolicy();
-	}, []);
+	}, []); */
 
 	const getIcon = (iconName) => {
 		const icons = {
@@ -282,9 +284,15 @@ export const PrivacyPolicyPage = () => {
 	useEffect(()=>{
 		dispatch(fetchLegalSettings());
 	},[dispatch])
-	console.log("Legal Settings: ",LegalSettings);
+	useEffect(()=>{
+		if(LegalSettings){
+			setPrivacyPolicy(LegalSettings.privacyPolicySections);
+			setPrivacyPolicyMeta(LegalSettings.privacyPolicyMeta);
+		}
+	},[LegalSettings])
+	console.log("privacyPolicy: ",privacyPolicy);
 
-	if (loading) {
+	if (isLoading) {
 		return (
 			<div className="flex items-center justify-center min-h-screen">
 				<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
@@ -292,168 +300,168 @@ export const PrivacyPolicyPage = () => {
 		);
 	}
 
-	if (!privacyPolicy) {
+	if (!privacyPolicy || !privacyPolicyMeta) {
 		return (
-		<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-			<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Privacy Policy Not Available</h1>
-			<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
-			We're unable to load the privacy policy at this time. Please try again later.
-			</p>
-		</div>
+			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+				<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Privacy Policy Not Available</h1>
+				<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
+					We're unable to load the privacy policy at this time. Please try again later.
+				</p>
+			</div>
 		);
 	}
 
 	return (
 		<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-		{/* Header */}
-		<div className="text-center mb-12">
-			<motion.h1
-			initial={{ opacity: 0, y: 20 }}
-			animate={{ opacity: 1, y: 0 }}
-			className="text-4xl font-bold text-gray-900 dark:text-white sm:text-5xl"
-			>
-			Privacy Policy
-			</motion.h1>
-			<motion.div
-			initial={{ opacity: 0, y: 20 }}
-			animate={{ opacity: 1, y: 0 }}
-			transition={{ delay: 0.1 }}
-			className="mt-4 space-y-2"
-			>
-			<p className="text-xl text-gray-600 dark:text-gray-300">
-				How we collect, use, and protect your information
-			</p>
-			<div className="flex items-center justify-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
-				<span>Version {privacyPolicy.version}</span>
-				<span>•</span>
-				<span>Effective: {new Date(privacyPolicy.effectiveDate).toLocaleDateString()}</span>
-				<span>•</span>
-				<span>Last Updated: {new Date(privacyPolicy.lastUpdated).toLocaleDateString()}</span>
-			</div>
-			</motion.div>
-		</div>
-
-		<div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-			{/* Table of Contents */}
-			<div className="lg:col-span-1">
-			<div className="sticky top-8">
-				<Card>
-				<CardHeader>
-					<CardTitle className="text-lg">Table of Contents</CardTitle>
-				</CardHeader>
-				<CardContent>
-					<nav className="space-y-2">
-					{privacyPolicy.sections.map((section, index) => {
-						const Icon = getIcon(section.icon);
-						return (
-						<button
-							key={section.id}
-							onClick={() => scrollToSection(section.id)}
-							className={`w-full flex items-center p-2 rounded-lg text-left transition-colors ${
-							activeSection === section.id
-								? 'bg-primary-100 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
-								: 'hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
-							}`}
-						>
-							<Icon className="h-4 w-4 mr-2 flex-shrink-0" />
-							<span className="text-sm truncate">{section.title}</span>
-							<ChevronRight className="h-3 w-3 ml-auto flex-shrink-0" />
-						</button>
-						);
-					})}
-					</nav>
-				</CardContent>
-				</Card>
-			</div>
-			</div>
-
-			{/* Content */}
-			<div className="lg:col-span-3">
-			<div className="space-y-8">
-				{privacyPolicy.sections.map((section, index) => {
-				const Icon = getIcon(section.icon);
-				return (
-					<motion.div
-					key={section.id}
+			{/* Header */}
+			<div className="text-center mb-12">
+				<motion.h1
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
-					transition={{ delay: index * 0.1 }}
-					id={section.id}
-					className="scroll-mt-8"
-					>
-					<Card>
-						<CardHeader>
-						<CardTitle className="flex items-center text-xl">
-							<Icon className="h-6 w-6 mr-3 text-primary-600" />
-							{section.title}
-						</CardTitle>
-						</CardHeader>
-						<CardContent>
-						<div className="prose prose-gray dark:prose-invert max-w-none">
-							<p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-							{section.content}
-							</p>
-
-							{section.subsections && (
-							<div className="mt-6 space-y-6">
-								{section.subsections.map((subsection) => (
-								<div key={subsection.id}>
-									<h4 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-									{subsection.title}
-									</h4>
-									<p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-									{subsection.content}
-									</p>
-								</div>
-								))}
-							</div>
-							)}
-
-							<div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-							<p className="text-xs text-gray-500 dark:text-gray-400">
-								Last updated: {new Date(section.lastUpdated).toLocaleDateString()}
-							</p>
-							</div>
-						</div>
-						</CardContent>
-					</Card>
-					</motion.div>
-				);
-				})}
-			</div>
-
-			{/* Contact Section */}
-			<div className="mt-12">
-				<Card>
-				<CardHeader>
-					<CardTitle>Questions About Privacy?</CardTitle>
-				</CardHeader>
-				<CardContent>
-					<p className="text-gray-600 dark:text-gray-300 mb-6">
-					If you have any questions about this Privacy Policy or our privacy practices, 
-					we're here to help.
+					className="text-4xl font-bold text-gray-900 dark:text-white sm:text-5xl"
+				>
+					Privacy Policy
+				</motion.h1>
+				<motion.div
+					initial={{ opacity: 0, y: 20 }}
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ delay: 0.1 }}
+					className="mt-4 space-y-2"
+				>
+					<p className="text-xl text-gray-600 dark:text-gray-300">
+						How we collect, use, and protect your information
 					</p>
-					<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-					<Button
-						variant="outline"
-						fullWidth
-						leftIcon={<Mail className="h-5 w-5" />}
-					>
-						Email Privacy Team
-					</Button>
-					<Button
-						variant="outline"
-						fullWidth
-						leftIcon={<FileText className="h-5 w-5" />}
-					>
-						Download PDF
-					</Button>
+					<div className="flex items-center justify-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+						<span>Version {privacyPolicyMeta?.version}</span>
+						<span>•</span>
+						<span>Effective: {new Date(privacyPolicyMeta?.effectiveDate).toLocaleDateString()}</span>
+						<span>•</span>
+						<span>Last Updated: {new Date(privacyPolicyMeta?.lastUpdated).toLocaleDateString()}</span>
 					</div>
-				</CardContent>
-				</Card>
+				</motion.div>
 			</div>
+
+			<div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+				{/* Table of Contents */}
+				<div className="lg:col-span-1">
+					<div className="sticky top-8">
+						<Card>
+							<CardHeader>
+								<CardTitle className="text-lg">Table of Contents</CardTitle>
+							</CardHeader>
+							<CardContent>
+								<nav className="space-y-2">
+									{privacyPolicy && privacyPolicy.length > 0 && privacyPolicy.map((section, index) => {
+										const Icon = getIcon(section.icon);
+										return (
+											<button
+												key={section._id}
+												onClick={() => scrollToSection(section._id)}
+												className={`w-full flex items-center p-2 rounded-lg text-left transition-colors ${
+												activeSection === section._id
+													? 'bg-primary-100 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
+													: 'hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
+												}`}
+											>
+												<Icon className="h-4 w-4 mr-2 flex-shrink-0" />
+												<span className="text-sm truncate">{section.title}</span>
+												<ChevronRight className="h-3 w-3 ml-auto flex-shrink-0" />
+											</button>
+										);
+									})}
+								</nav>
+							</CardContent>
+						</Card>
+					</div>
+				</div>
+
+				{/* Content */}
+				<div className="lg:col-span-3">
+					<div className="space-y-8">
+						{privacyPolicy && privacyPolicy.length > 0 && privacyPolicy.map((section, index) => {
+							const Icon = getIcon(section.icon);
+							return (
+								<motion.div
+									key={section._id}
+									initial={{ opacity: 0, y: 20 }}
+									animate={{ opacity: 1, y: 0 }}
+									transition={{ delay: index * 0.1 }}
+									id={section._id}
+									className="scroll-mt-8"
+								>
+									<Card>
+										<CardHeader>
+											<CardTitle className="flex items-center text-xl">
+												<Icon className="h-6 w-6 mr-3 text-primary-600" />
+												{section.title}
+											</CardTitle>
+										</CardHeader>
+										<CardContent>
+											<div className="prose prose-gray dark:prose-invert max-w-none">
+												<p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+													{section.content}
+												</p>
+
+												{section.subsections && (
+													<div className="mt-6 space-y-6">
+														{section.subsections.map((subsection) => (
+															<div key={subsection._id}>
+																<h4 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+																	{subsection.title}
+																</h4>
+																<p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+																	{subsection.content}
+																</p>
+															</div>
+														))}
+													</div>
+												)}
+
+												<div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+													<p className="text-xs text-gray-500 dark:text-gray-400">
+														Last updated: {new Date(section.lastUpdated).toLocaleDateString()}
+													</p>
+												</div>
+											</div>
+										</CardContent>
+									</Card>
+								</motion.div>
+							);
+						})}
+					</div>
+
+					{/* Contact Section */}
+					<div className="mt-12">
+						<Card>
+							<CardHeader>
+								<CardTitle>Questions About Privacy?</CardTitle>
+							</CardHeader>
+							<CardContent>
+								<p className="text-gray-600 dark:text-gray-300 mb-6">
+									If you have any questions about this Privacy Policy or our privacy practices, 
+									we're here to help.
+								</p>
+								<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+									<Button
+										variant="outline"
+										fullWidth
+										leftIcon={<Mail className="h-5 w-5" />}
+									>
+										Email Privacy Team
+									</Button>
+									<Button
+										variant="outline"
+										fullWidth
+										leftIcon={<FileText className="h-5 w-5" />}
+									>
+										Download PDF
+									</Button>
+								</div>
+							</CardContent>
+						</Card>
+					</div>
+				</div>
 			</div>
-		</div>
 		</div>
 	);
 };

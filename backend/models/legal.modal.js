@@ -10,8 +10,15 @@ const legalDocumentsSchema = new mongoose.Schema({
 	privacyPolicySections:[
         {
             title: {type: String, default: ''},
+			icon:{type:String,default:''},
             content: {type: String, default: ''},
-            visible:{type:Boolean,default:true}
+            visible:{type:Boolean,default:true},
+			lastUpdated:{type:Date,default:new Date()},
+			subsections:[{
+				title: {type: String, default: ''},
+				content: {type: String, default: ''},
+				visible:{type:Boolean,default:true}
+			}]
         }
     ],
 	termsMeta:{
@@ -23,8 +30,15 @@ const legalDocumentsSchema = new mongoose.Schema({
 	termsSections:[
         {
             title: {type: String, default: ''},
+			icon:{type:String,default:''},
             content: {type: String, default: ''},
-			visible:{type:Boolean,default:true}
+			visible:{type:Boolean,default:true},
+			lastUpdated:{type:Date,default:new Date()},
+			subsections:[{
+				title: {type: String, default: ''},
+				content: {type: String, default: ''},
+				visible:{type:Boolean,default:true}
+			}]
         }
     ],
 	faqsMeta:{
@@ -51,7 +65,8 @@ const legalDocumentsSchema = new mongoose.Schema({
 		{
 			title: {type: String, default: ''},
 			content: {type: String, default: ''},
-			visible:{type:Boolean,default:true}
+			visible:{type:Boolean,default:true},
+			
 		}
 	],
     contactMeta:{
