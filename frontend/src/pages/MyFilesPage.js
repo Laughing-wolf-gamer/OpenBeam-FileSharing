@@ -602,7 +602,7 @@ const GridFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,dow
                                 Share
                             </Button>
                             <Button
-                                onClick={() => OnDelete(file?._id)}
+                                onClick={() => OnDelete(file?.fileId)}
                                 variant="outline"
                                 size="sm"
                                 leftIcon={<Trash2 className="h-4 w-4" />}
@@ -762,7 +762,7 @@ const RowFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,down
                     Share
                 </Button>
                 <Button
-                    onClick={() => OnDelete(file?._id)}
+                    onClick={() => OnDelete(file?.fileId)}
                     variant="outline"
                     size="sm"
                     leftIcon={<Trash2 className="h-4 w-4" />}

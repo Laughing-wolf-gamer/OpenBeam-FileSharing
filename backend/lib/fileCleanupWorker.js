@@ -68,7 +68,8 @@ const cleanupExpiredFiles = async () => {
 		}
 
 
-
+		// await removeOrphanedFolders(); // ✅ also clean folders without any DB reference
+		// await removeStaleUploadFolders();     // Incomplete upload folders by fileId
 		await mongoose.disconnect();
 		console.log('[WORKER] Disconnected from MongoDB');
 		parentPort.postMessage('done');
@@ -91,9 +92,39 @@ const removeOrphanedFolders = async () => {
 		}
 	}
 };
+const STALE_UPLOAD_TIMEOUT_SEC = 30;
+
+const removeStaleUploadFolders = async () => {
+	const pathExisted = await pathExists(UPLOAD_DIR);
+	console.log("Upload Dir: ",UPLOAD_DIR,pathExisted);
+	if (!pathExisted) return;
+
+	const dirs = await fs.readdir(UPLOAD_DIR);
+	const now = Date.now();
+
+	for (const dir of dirs) {
+		const fullPath = path.join(UPLOAD_DIR, dir);
+		const stat = await fs.lstat(fullPath);
+		console.log("Full Path: ",fullPath,stat);
+		if (stat.isDirectory()) {
+			const fileExists = await File.exists({ fileId: dir });
+
+			if (!fileExists) {
+				const ageInSeconds = (now - stat.mtimeMs) / 1000;
+				if (ageInSeconds > STALE_UPLOAD_TIMEOUT_SEC) {
+					await remove(fullPath);
+					console.log(`[WORKER][INCOMPLETE UPLOAD DELETED] Folder: ${fullPath}`);
+				}
+			}
+		}
+	}
+};
+
 
 parentPort.on('message', (msg) => {
 	if (msg === 'runCleanup') {
+		console.log("Clean Up Called")
 		cleanupExpiredFiles();
+		parentPort.postMessage('done');
 	}
 });
