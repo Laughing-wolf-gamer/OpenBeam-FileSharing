@@ -13,6 +13,9 @@ import { createDecipheriv } from 'crypto';
 import { pipeline } from 'stream/promises';
 import { v4 as uuidv4 } from 'uuid'; // install with: npm install uuid
 import { fillTemplate, getExpiresTime, getSettings } from '../lib/other.utils.js';
+import logger from '../lib/winston.utils.js';
+
+
 const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must be 32 bytes
 const IV_LENGTH = 16;
@@ -31,7 +34,7 @@ const cleanupFolderChunks = async (folderId) => {
 			if (entry.isDirectory()) {
 				if (entry.name.endsWith('_chunks')) {
 					await fsExtra.remove(fullPath);
-					console.log(`🧹 Removed chunk folder: ${fullPath}`);
+					logger.info(`🧹 Removed chunk folder: ${fullPath}`);
 				} else {
 					// Recurse into subdirectories
 					await removeChunkDirsRecursively(fullPath);
@@ -42,10 +45,9 @@ const cleanupFolderChunks = async (folderId) => {
 
 	try {
 		await removeChunkDirsRecursively(parentDir);
-		console.log(`✅ All chunk folders cleaned under: ${parentDir}`);
+		logger.info(`✅ All chunk folders cleaned under: ${parentDir}`);
 	} catch (err) {
-		console.error(`❌ Cleanup failed for folder: ${folderId}`, err);
-		throw new Error('Folder chunk cleanup failed');
+		throw new Error(`❌ Cleanup failed for folder: ${folderId}`);
 	}
 };
 
@@ -62,7 +64,7 @@ export const uploadFolderChunk = async (req, res) => {
 	const canceled = req.headers['x-cancel'] === 'true';
 
 	if (!fileId || !chunkNumber || !filePath) {
-		console.warn('❌ Missing required headers', { fileId, chunkNumber, filePath });
+		logger.warn(`❌ Missing required headers: ${JSON.stringify({ fileId, chunkNumber, filePath })}`);
 		return res.status(400).json({ error: 'Missing required headers' });
 	}
 
@@ -72,23 +74,23 @@ export const uploadFolderChunk = async (req, res) => {
 
 	if (canceled) {
 		await fsExtra.remove(path.join(UPLOAD_DIR, fileId));
-		console.log(`🛑 Upload cancelled for folder: ${fileId}`);
+		logger.error(`🛑 Upload cancelled for folder: ${fileId}`);
 		return res.sendStatus(200);
 	}
 
 	try {
 		if (!req.file || !req.file.buffer) {
-			console.error('❌ req.file or req.file.buffer missing');
+			logger.error('❌ req.file or req.file.buffer missing');
 			return res.status(400).json({ error: 'Missing chunk data' });
 		}
 
 		await fsExtra.ensureDir(chunkDir);
 		await fs.promises.writeFile(chunkPath, req.file.buffer);
 
-		console.log(`✅ Chunk saved: ${chunkPath}`);
+		logger.info(`✅ Chunk saved: ${chunkPath}`);
 		res.sendStatus(200);
 	} catch (err) {
-		console.error('❌ Failed to save chunk', err);
+		logger.error(`❌ Failed to save chunk: ${chunkPath}`);
 		res.status(500).json({ error: 'Failed to save chunk' });
 	}
 };
@@ -96,7 +98,6 @@ export const uploadFolderChunk = async (req, res) => {
 
 export const mergeFolderChunks = async (req, res) => {
 	const { folderId, files, userId, encrypted, sendingEmail } = req.body;
-	// console.log("File Details: ",req.body);
 	if (!folderId || !Array.isArray(files) || files.length === 0) {
 		return res.status(400).json({ error: 'Invalid folder upload data' });
 	}
@@ -122,7 +123,7 @@ export const mergeFolderChunks = async (req, res) => {
 		const finalFilePath = path.join(UPLOAD_DIR, folderId, safeRelativePath);
 
 		if (!(await fsExtra.pathExists(chunkFolder))) {
-			console.warn(`❌ Missing chunk folder: ${chunkFolder}`);
+			logger.warn(`❌ Missing chunk folder: ${chunkFolder}`);
 			continue;
 		}
 
@@ -143,7 +144,7 @@ export const mergeFolderChunks = async (req, res) => {
 			writeStream.on('error', reject);
 		});
 
-		console.log(`✅ Merged file created: ${finalFilePath}`);
+		logger.info(`✅ Merged file created: ${finalFilePath}`);
 
 		// Save to DB
 		const hashedPassword = password ? bcrypt.hashSync(password, bcrypt.genSaltSync(10)) : '';
@@ -181,7 +182,7 @@ export const mergeFolderChunks = async (req, res) => {
 					await user.save();
 				}
 			} catch (err) {
-				console.error('Error updating user upload size:', err);
+				logger.error(`Error updating user upload size: ${err.message}`);
 			}
 		}
 	}
@@ -204,7 +205,7 @@ export const mergeFolderChunks = async (req, res) => {
 			});
 			await Promise.all(sendTasks);
 		} catch (err) {
-			console.error('Error sending email notifications:', err);
+			logger.error('Error sending email notifications:' + err.message);
 		}
 	}
 
@@ -236,7 +237,7 @@ export const downloadMultipleFiles = async (req, res) => {
 
 		// Attach error handler to avoid silent failures
 		archive.on('error', (err) => {
-			console.error('Archiving error:', err);
+			logger.error(`Archiving error: ${err.message}`);
 			res.status(500).end();
 		});
 
@@ -246,18 +247,18 @@ export const downloadMultipleFiles = async (req, res) => {
 		for (const file of files) {
 			// Construct absolute path to the uploaded file
 			const filePath = path.join(UPLOAD_DIR,file.fileId, file.folderPath);
-			console.log("filePath", filePath)
+			logger.info(`Downloading file: ${filePath}`);
 			if (fs.existsSync(filePath)) {
 				archive.file(filePath, { name: file.filename });
 			} else {
-				console.warn('File not found on disk:', filePath);
+				logger.warn(`File not found on disk: ${filePath}`);
 			}
 		}
 
 		// Finalize the archive and ensure it's sent
 		await archive.finalize();
 	} catch (err) {
-		console.error('ZIP download failed:', err);
+		logger.error(`ZIP download failed: ${err.message}`);
 		if (!res.headersSent) {
 			res.status(500).json({ error: 'Download failed' });
 		}
@@ -316,7 +317,7 @@ export const downloadFolderById = async (req, res) => {
 
 		const archive = archiver('zip', { zlib: { level: 9 } });
 		archive.on('error', (err) => {
-			console.error('❌ Archive error:', err);
+			logger.error(`Archiving error: ${err.message}`);
 			res.status(500).end();
 		});
 
@@ -329,7 +330,7 @@ export const downloadFolderById = async (req, res) => {
 			const filePathInZip = folderPath.replace(/\\/g, '/'); // for cross-platform zip path
 
 			if (!fs.existsSync(chunksDir)) {
-				console.warn(`❌ Skipped: Missing chunks dir ${chunksDir}`);
+				logger.warn(`❌ Skipped: Missing chunks dir ${chunksDir}`);
 				continue;
 			}
 
@@ -348,13 +349,13 @@ export const downloadFolderById = async (req, res) => {
 				});
 			}
 			passThroughStream.end();
-			console.log(`✅ Added ${filePathInZip} to zip`);
+			logger.info(`✅ Added ${filePathInZip} to zip`);
 		}
 
 		await archive.finalize();
-		console.log(`📦 Folder ${folderId} streamed as zip`);
+		logger.info(`📦 Folder ${folderId} streamed as zip`);
 	} catch (err) {
-		console.error('❌ Failed to stream folder zip', err);
+		logger.error('❌ Failed to stream folder zip ' + err.message);
 		res.status(500).json({ error: 'Download failed' });
 	}
 };
@@ -442,7 +443,7 @@ export const getAllFolders = async (req, res) => {
 			folders: response
 		});
 	} catch (err) {
-		console.error('Error in getAllFolders:', err);
+		logger.error('Error in getAllFolders:' + err.message);
 		return res.status(500).json({ error: 'Failed to fetch folders' });
 	}
 };
@@ -454,7 +455,6 @@ export const getFolderTree = async (req, res) => {
 	if (!folderId) return res.status(400).json({ error: 'Missing folderId' });
 
 	const files = await File.find({ fileId: folderId });
-	// console.log("File Details: ",files);
 	const status = {
 		images: 0,
 		videos: 0,
@@ -571,10 +571,10 @@ const cleanupChunks = async (fileId) => {
         const exists = await fsExtra.pathExists(chunkDir);
         if (exists) {
             await fsExtra.remove(chunkDir);
-            console.log(`Cleaned up chunks for fileId: ${fileId}`);
+            logger.info(`Cleaned up chunks for fileId: ${fileId}`);
         }
     } catch (err) {
-        console.error(`Failed to cleanup chunks for fileId: ${fileId}`, err);
+        logger.error(`Failed to cleanup chunks for fileId: ${fileId}: Error: ${err.message}`);
         throw new Error('Cleanup failed');
     }
 };
@@ -600,8 +600,6 @@ export const uploadChunk = async (req, res) => {
 
 export const mergeChunks = async (req, res) => {
     const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
-
-	// console.log("File Details: ",req.body);
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
 
 	if (canceled) {
@@ -629,7 +627,6 @@ export const mergeChunks = async (req, res) => {
 
 	await remove(chunkDir);
     const expiresAt = getExpiresTime(req.body.expiresAt);
-    console.log("file ExpirationTime ",expiresAt);
 	const hashedPassword = req.body.password
 		? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
 		: '';
@@ -663,7 +660,7 @@ export const mergeChunks = async (req, res) => {
 				await user.save();
 			}
 		} catch (err) {
-			console.error('Error updating user:', err);
+			logger.error('Error updating user:' + err.message);
 		}
 	}
 
@@ -679,7 +676,7 @@ export const mergeChunks = async (req, res) => {
 				const template = fillTemplate(downloadNotificationEmail, data);
 				sendEmail(email, 'Your file is ready', '', template);
 			} catch (err) {
-				console.error('Error sending email:', err);
+				logger.error('Error sending email:' + err.message);
 			}
 		})
 		Promise.all(sendingEmailPromise);
@@ -693,7 +690,7 @@ export const mergeChunks = async (req, res) => {
 			const template = fillTemplate(downloadNotificationEmail, data);
 			sendEmail(fileRecord.sendingEmail, 'Your file is ready', '', template);
 		} catch (err) {
-			console.error('Error sending email:', err);
+			logger.error('Error sending email:', err);
 		} */
 	}
 
@@ -725,7 +722,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 	});
 
 	archive.on('error', (err) => {
-		console.error('Archiving error:', err);
+		logger.error('Archiving error:' + err.message);
 		res.status(500).json({ error: 'Failed to create zip' });
 	});
 
@@ -743,7 +740,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 
 export const cancelUpload = async (req, res) => {
     const { fileId } = req.body;
-    console.log("cancel upload for fileId: ", fileId);
 
     if (!fileId) {
         return res.status(400).json({ error: 'fileId is required' });
@@ -765,7 +761,6 @@ export const deleteFile = async (req, res) => {
 	const fileId = req.params.id;
 	if(!fileId) return res.status(400).json({ message: 'File not found' });
 	const file = await File.findOneAndDelete({fileId});
-	console.log("Delete: ",fileId,file);
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
@@ -783,7 +778,6 @@ export const deleteFile = async (req, res) => {
 	res.status(200).json({ message: 'File deleted successfully' });
 }
 export const getDownloadUrl = async(req,res)=>{
-    console.log("Fetching download URL for fileId: ", req.params.id);
 	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
 	const file = await File.findOne({ fileId: req.params.id }).populate('userId','_id name email');
 	if(!file){
@@ -870,7 +864,7 @@ export const downloadFile = async (req, res) => {
 	});
 
 	fileStream.on('error', (err) => {
-		console.error('File stream error:', err);
+		logger.error('File stream error:' + err.message);
 		res.status(500).json({ message: 'Error reading the file' });
 	});
 };
@@ -1009,8 +1003,6 @@ export const setShareFiles = async(req,res)=>{
 
 
 export const getUsersShareFiles = async(req,res)=>{
-    // console.log("fetch all shared files for user id : ",req.user.id)
-	// console.log("query: ",req.query);
 	const {
 		page = 1,
 		limit = 10,
@@ -1034,8 +1026,6 @@ export const getUsersShareFiles = async(req,res)=>{
 	}
 	if (keyword && keyword?.trim()) {
 		const currentKeyword = keyword.trim();
-		console.log("Keyword:", keyword);
-
 		filter.$or = [
 			{ filename: { $regex: currentKeyword, $options: 'i' } },
 			{ 'userId.email': { $regex: currentKeyword, $options: 'i' } },
@@ -1097,7 +1087,7 @@ export const getRecentUploads = async(req,res)=>{
 
 export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
-	console.log(`Downloading chunk ${chunkIndex} for file ${id}`);
+	logger.info(`Downloading chunk ${chunkIndex} for file ${id}`);
 
 	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
 	if (!file) return res.status(404).json({ message: 'File not found' });
@@ -1137,7 +1127,7 @@ export const downloadChunkFiles = async (req, res) => {
 
 	const stream = fs.createReadStream(filePath, { start, end });
 	stream.on('error', (err) => {
-		console.error('Stream error:', err);
+		logger.error('Stream error:', err);
 		res.status(500).end('Error reading file');
 	});
 

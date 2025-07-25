@@ -14,7 +14,6 @@ export const Users = () => {
 	const nextPage = () => {
 		if (page < AllUser?.pagination?.totalPages) {
 			setPage(AllUser?.pagination?.page + 1);
-			console.log("page: ",AllUser?.pagination?.page + 1);
 		}
 	};
 
@@ -37,7 +36,6 @@ export const Users = () => {
 			setFilteredUsers(AllUser?.users);
 		}
 	}, [AllUser, searchTerm]);
-	console.log("All User: ",AllUser);
 	return (
 		<div className="space-y-6">
 			<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">

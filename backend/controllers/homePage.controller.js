@@ -9,7 +9,6 @@ export const updateHomePageContent = async (req, res) => {
         statistics,
         howItWorks
     } = req.body;
-    console.log("Home Page Content: ",req.body);
     let homePageData = await HomePageContent.findOne({});
     if(!homePageData){
         homePageData = new HomePageContent({

@@ -80,7 +80,6 @@ export const Dashboard = ({moveToView}) => {
 			setStats(prev => prev.map(stat => stat.name === 'Total Files' ? TotalFiles : stat))
 		}
 	},[AverageExpiresTime,AverageUser,AverageFiles])
-	console.log("AverageFiles: ",AverageFiles);
 	useEffect(()=>{
 		dispatch(getDashboardChart(`?chartType=${range}`));
 	},[range])

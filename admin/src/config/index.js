@@ -2,7 +2,6 @@ export const BASE_URL = `${process.env.REACT_APP_BASE_API}/api`;
 export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
 export const headerConfig = ()=>{
     const token = localStorage.getItem("token");
-    // console.log("Header Token: ",token);
     const headers = {
         withCredentials:true,
         headers: {

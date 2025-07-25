@@ -25,7 +25,6 @@ export const Files = () => {
 	const nextPage = () => {
 		if (page < pagination?.totalPages) {
 			setPage(pagination?.page + 1);
-			console.log("page: ",pagination?.page + 1);
 		}
 	};
 
@@ -50,7 +49,6 @@ export const Files = () => {
 		}
 	}, [files, searchTerm]);
 
-	console.log("files: ",files,);
 	return (
 		<div className="space-y-6">
 			<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">

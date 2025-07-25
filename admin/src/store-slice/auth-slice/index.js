@@ -38,7 +38,6 @@ const authSlice = createSlice({
 			state.error = null;
 		})
 		.addCase(registerUser.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		})
@@ -57,7 +56,6 @@ const authSlice = createSlice({
 			state.token = null;
 			state.error = null;
 		}).addCase(loginUser.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		}).addCase(loginUser.fulfilled, (state,action) => {
@@ -75,7 +73,6 @@ const authSlice = createSlice({
 			state.token = null;
 			state.error = null;
 		}).addCase(getUser.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 			state.isAuthenticated = false
@@ -91,7 +88,6 @@ const authSlice = createSlice({
 			state.user = null;
 			state.error = null;
 		}).addCase(updateUser.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		}).addCase(updateUser.fulfilled, (state,action) => {

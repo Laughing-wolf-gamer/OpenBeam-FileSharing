@@ -55,7 +55,6 @@ export const submitContactUsByUser = async(req,res)=>{
         data: restData,
     });
 
-    // console.log("Submission:", newSubmission);
     const updated = await ContactManagementModel.findOneAndUpdate(
         {},
         { $push: { submissions: newSubmission._id } },

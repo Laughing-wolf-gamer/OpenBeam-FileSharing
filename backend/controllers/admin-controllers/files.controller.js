@@ -26,7 +26,6 @@ export const getAllFiles = async(req,res)=>{
 	}
 	if (keyWord?.trim()) {
 		const keyword = keyWord.trim();
-		console.log("Keyword:", keyword);
 
 		filter.$or = [
 			{ filename: { $regex: keyword, $options: 'i' } },

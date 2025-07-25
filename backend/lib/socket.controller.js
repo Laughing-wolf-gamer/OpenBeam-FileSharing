@@ -1,6 +1,7 @@
 import { Server } from 'socket.io';
 import dotenv from 'dotenv';
 import { InMemoryDB } from './inMemoryDB.js';
+import logger from './winston.utils.js';
 dotenv.config();
 
 
@@ -17,7 +18,6 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 	});
 
 	io.on('connection', (socket) => {
-		console.log('🟢 User connected:', socket.id);
 
 		socket.on('join-room', (data) => {
 			const {
@@ -82,13 +82,13 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		socket.on('file-meta', ({ roomId, fileId, ...meta }) => {
             // Notify other users (not the uploader) in the room
             io.to(roomId).emit('file-meta', { fileId, ...meta });
-            console.log('📁 Meta received:', { roomId, fileId, ...meta });
+            logger.error(`📁 Meta received: ${JSON.stringify({ roomId, fileId, ...meta })}`);
         });
 
         socket.on('file-chunk', ({ roomId, fileId, chunk }, ack) => {
             // console.log('Chunk received:', { roomId, fileId, chunk });
             // Forward the chunk to others in the room
-            io.to(roomId).emit('file-chunk', { fileId, chunk });
+            io.to(roomId).emit(`file-chunk ${JSON.stringify({ fileId, chunk })}`);
 
             // Send ack back to sender
             if (typeof ack === 'function') {
@@ -98,7 +98,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 
         socket.on('file-end', ({ roomId, platform, fileId }) => {
             io.to(roomId).emit('file-end', { fileId, platform });
-            console.log('✅ File transfer complete:', { roomId, fileId, platform });
+            logger.info(`✅ File transfer complete: ${JSON.stringify({ roomId, platform, fileId })}`);
         });
 
 		socket.on('room-list', () => {
@@ -108,7 +108,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		socket.on('verify-password', (data) => {
 			const { roomId, password } = data;
 			const room = db.getRoom(roomId)?.meta;
-			console.log("DB Room: ", { ...room, roomId }, password);
+			logger.info(`DB Room: ${JSON.stringify({ ...room, roomId })} + Password: ${password}`);
 			if (room) {
 				if (room.isPasswordProtected) {
 					if (room.password === password) {
@@ -141,10 +141,10 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 				// Removed sendFilesList(roomId); no files replay
 			});
 			io.emit('room-list', db.getRoomList());
-			console.log('🔴 User disconnected:', socket.id);
+			logger.info(`🔴 User disconnected: ${socket.id}`);
 		});
 
-		console.log('Socket connected:', socket.id, db.getRoomList().length);
+		logger.info(`🟢 User connected: ${socket.id} , ${db.getRoomList().length} rooms in DB`);
 		io.emit('room-list', db.getRoomList());
 	});
 };

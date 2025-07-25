@@ -41,7 +41,7 @@ export const registerUser = async(req,res)=>{
 }
 
 export const authenticateGithub = async (req, res) => {
-    console.log("Github Authenticated", req.user);
+    // console.log("Github Authenticated", req.user);
 
     if (!req.user || !req.user._json?.email) {
         return res.redirect(`${process.env.CLIENT_URL}/github/callback?error=EmailNotFound`);
@@ -147,7 +147,7 @@ export const getUser = async(req,res)=>{
 }
 
 export const getGithubUser = async (req, res) => {
-	console.log("req.user",req.user);
+	// console.log("req.user",req.user);
 	const user = req.user;
 	const foundUser = await User.findOne({email:user._json.email, provider:"github"}).select("-password -__v -privateKey");
 	res.json({success:true, message: 'You are logged in', user: foundUser });
@@ -189,7 +189,7 @@ export const updateUser = async(req,res)=>{
 }
 export const updatePassword = async (req, res) => {
 	const { currentPassword, newPassword } = req.body;
-	console.log("Password Details: ", req.body);
+	// console.log("Password Details: ", req.body);
 
 	const user = await User.findById(req.user.id);
 	if (!user) {

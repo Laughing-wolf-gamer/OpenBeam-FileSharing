@@ -12,7 +12,6 @@ export const updateStaticSettings = async(req,res)=>{
 		fileExpiresTime
 	} = req.body;
 
-	console.log("Received Settings Update:", req.body);
 
 	// Find existing settings document (assuming singleton settings)
 	let settings = await Settings.findOne();
@@ -34,7 +33,6 @@ export const updateStaticSettings = async(req,res)=>{
 	// Save changes
 	const updatedSettings = await settings.save();
 
-	console.log("Updated Settings:", updatedSettings);
 
 	res.status(200).json({
 		success: true,
@@ -51,7 +49,6 @@ export const updateEmailTemplates = async(req,res)=>{
 		someoneDownloadingNotificationEmail
 	} = req.body;
 
-	console.log("Email Template Update Request:", req.body);
 
 	// Find the singleton settings document
 	let settings = await Settings.findOne();

@@ -157,40 +157,39 @@ export const WebsitePages = () => {
 		]
 		},
 		{
-		id: '3',
-		title: 'User Responsibilities',
-		content: 'Users are responsible for the content they upload and share. You must not upload files that contain malware, violate intellectual property rights, or are illegal in nature.',
-		order: 3,
-		visible: true,
-		subsections: []
+			id: '3',
+			title: 'User Responsibilities',
+			content: 'Users are responsible for the content they upload and share. You must not upload files that contain malware, violate intellectual property rights, or are illegal in nature.',
+			order: 3,
+			visible: true,
+			subsections: []
 		},
 		{
-		id: '4',
-		title: 'File Storage and Sharing',
-		content: 'Files are stored securely on our servers for the duration specified during upload. Users can set expiration dates, password protection, and access controls for their shared files.',
-		order: 4,
-		visible: true,
-		subsections: []
+			id: '4',
+			title: 'File Storage and Sharing',
+			content: 'Files are stored securely on our servers for the duration specified during upload. Users can set expiration dates, password protection, and access controls for their shared files.',
+			order: 4,
+			visible: true,
+			subsections: []
 		},
 		{
-		id: '5',
-		title: 'Prohibited Uses',
-		content: 'You may not use our service for any unlawful purpose, to transmit harmful content, or to violate any applicable laws or regulations. We reserve the right to terminate accounts that violate these terms.',
-		order: 5,
-		visible: true,
-		subsections: []
+			id: '5',
+			title: 'Prohibited Uses',
+			content: 'You may not use our service for any unlawful purpose, to transmit harmful content, or to violate any applicable laws or regulations. We reserve the right to terminate accounts that violate these terms.',
+			order: 5,
+			visible: true,
+			subsections: []
 		},
 		{
-		id: '6',
-		title: 'Limitation of Liability',
-		content: 'FileShare shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of the service.',
-		order: 6,
-		visible: true,
-		subsections: []
+			id: '6',
+			title: 'Limitation of Liability',
+			content: 'FileShare shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of the service.',
+			order: 6,
+			visible: true,
+			subsections: []
 		}
 	]);
 
-	console.log("termsSections ",termsSections);
 
 	// FAQs
 	const [faqsMeta, setFaqsMeta] = useState({
@@ -752,7 +751,6 @@ export const WebsitePages = () => {
 	useEffect(()=>{
 		dispatch(fetchLegalSettings());
 	},[])
-	console.log("Legal Settings: ",LegalSettings);
 
 	// Render page meta editor
 	const renderPageMeta = (meta, setMeta) => (

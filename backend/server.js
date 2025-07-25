@@ -36,6 +36,7 @@ import { allowedOrigins, loginLimiter } from './lib/other.utils.js';
 import { checkCorsOrigin, startKeepAlive } from './lib/utils/keepAlive.utils.js';
 
 import './lib/cleanupExpiredFiles.js';
+import logger from './lib/winston.utils.js';
 
 
 const app = express();
@@ -109,7 +110,7 @@ app.get('/api/health-check',(req,res)=>{
 })
 // Error Handler (should be last)
 app.use((err, req, res, next) => {
-	console.error("❗Server Error:", err);
+	logger.error("❗Server Error:" + err.message);
 	res.status(500).json({ success: false, message: err.message || 'Internal Server Error' });
 });
 
@@ -119,11 +120,12 @@ const startServer = async () => {
 		await connectToDb();
 		initSocketServer(server, allowedOrigins);
 		server.listen(PORT, () => {
-			console.log(`🚀 Server & Socket.IO is running on http://localhost:${PORT}`);
+			logger.info(`🚀 Server & Socket.IO is running on ${process.env.API_URL}`);
 		});
         startKeepAlive(`${process.env.API_URL}/api/health-check`)
 	} catch (err) {
-		console.error("🔥 Failed to start server:", err);
+		// console.error("🔥 Failed to start server:", err);
+		logger.error("🔥 Failed to start server:" + err.message);
 		process.exit(1);
 	}
 };

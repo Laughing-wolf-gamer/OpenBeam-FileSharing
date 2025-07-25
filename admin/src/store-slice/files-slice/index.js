@@ -28,7 +28,6 @@ const authSlice = createSlice({
 			state.error = null;
 		})
 		.addCase(fetchAllFilesByQuery.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		})

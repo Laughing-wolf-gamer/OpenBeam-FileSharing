@@ -1,5 +1,6 @@
 import { parentPort } from 'worker_threads';
 import { inMemoryDB } from './inMemoryDB.js';
+import logger from './winston.utils.js';
 
 parentPort.on('message', (msg) => {
 	const { type, roomId, fileId, meta, chunk } = msg;
@@ -30,6 +31,6 @@ parentPort.on('message', (msg) => {
 			break;
 
 		default:
-			console.warn('Unknown message type:', type);
+			logger.info('Unknown message type:' + type);
 	}
 });

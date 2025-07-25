@@ -1,5 +1,6 @@
 import path, { extname } from 'path';
 import { db } from './firebaseAdmin.js';
+import logger from './lib/winston.utils.js';
 
 export const processUploadFirebase = async (req, res) => {
     const file = req.file;
@@ -33,7 +34,7 @@ export const processUploadFirebase = async (req, res) => {
             url: `/uploads/${folderName}/${file.filename}`,
         });
     } catch (err) {
-        console.error('Upload error:', err);
+		logger.error('Upload error:' + err.message);
         res.status(500).json({ success: false, message: 'Server error during file processing.' });
     }
 };

@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { promisify } from 'util';
+import logger from './winston.utils.js';
 
 // Setup nodemailer transport
 const transporter = nodemailer.createTransport({
@@ -25,10 +26,10 @@ export const sendEmail = async (to, subject, text, html = '') => {
     };
     try {
         const response = await sendMailAsync(mailOptions);
-		console.log("Email Sent Response: ",response);
+		logger.info("Email Sent Response: ",response);
         return true;
     } catch (error) {
-        console.error('Error sending email:', error.message);
+        logger.error('Error sending email:', error.message);
         return false;
     }
 };

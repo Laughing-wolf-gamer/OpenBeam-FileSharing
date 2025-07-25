@@ -31,7 +31,6 @@ const dashboardSlice = createSlice({
 			state.error = null;
 		})
 		.addCase(getDashboardData.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		})
@@ -44,7 +43,6 @@ const dashboardSlice = createSlice({
 			state.isLoading = true;
 			state.error = null;
 		}).addCase(getDashboardChart.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		}).addCase(getDashboardChart.fulfilled, (state,action) => {
@@ -56,7 +54,6 @@ const dashboardSlice = createSlice({
 			state.isLoading = true;
 			state.error = null;
 		}).addCase(getDashboardUser.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		}).addCase(getDashboardUser.fulfilled, (state,action) => {
@@ -68,7 +65,6 @@ const dashboardSlice = createSlice({
 			state.isLoading = true;
 			state.error = null;
 		}).addCase(getAverageUser.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		}).addCase(getAverageUser.fulfilled, (state,action) => {
@@ -80,7 +76,6 @@ const dashboardSlice = createSlice({
 			state.isLoading = true;
 			state.error = null;
 		}).addCase(getAverageFiles.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		}).addCase(getAverageFiles.fulfilled, (state,action) => {

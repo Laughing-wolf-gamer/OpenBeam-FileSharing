@@ -26,7 +26,6 @@ const settingSlice = createSlice({
 			state.error = null;
 		})
 		.addCase(updateStaticValues.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		})
@@ -40,7 +39,6 @@ const settingSlice = createSlice({
 			state.error = null;
 		})
 		.addCase(updateEmailTemplates.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		})
@@ -54,7 +52,6 @@ const settingSlice = createSlice({
 			state.error = null;
 		})
 		.addCase(fetchFullSettings.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		})

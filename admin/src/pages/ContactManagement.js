@@ -221,7 +221,6 @@ export const ContactManagement = () => {
     };
 
     const updateSubmissionNotes = (id, notes) => {
-        console.log("Id: ",id,notes)
         setSubmissions(submissions.map((s,i) => s._id === id ? { ...s, notes } : s));
         setSelectedSubmission({...selectedSubmission,notes});
     };

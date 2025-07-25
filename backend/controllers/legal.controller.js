@@ -18,7 +18,6 @@ export const updateLegalSettings = async (req, res) => {
 		contactFormMeta,
 		contactFormFields
     } = req.body;
-    console.log("Legal settings Update",req.body);
     let legalSettings = await LegalSettings.findOne();
     if(!legalSettings){
         legalSettings = new LegalSettings({

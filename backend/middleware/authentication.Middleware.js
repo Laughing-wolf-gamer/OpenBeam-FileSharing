@@ -1,20 +1,21 @@
 import jwt from 'jsonwebtoken'
 import User from '../models/user.model.js';
+import logger from '../lib/winston.utils.js';
 
 const verifyLoginToken = (req, res, next)=>{
 	const header = req.headers['authorization'];
     if(!header){
-        console.error("No headers provided");
+        logger.error("No headers provided");
         return res.status(403).json({success:false,message:"No headers provided"});
     }
     const token = header && header.split(' ')[1];
     if (!token) {
-        console.log("No token provided");
+        logger.error("No token provided");
         return res.status(403).json({success:false,message:"User token has been expired or not been generated"});
     }
     jwt.verify(token, process.env.JWT_SECRET,(err, data) => {
         if(err) {
-            console.error("Your LogIn Sessesion has been expired: "+ err.message);
+            logger.error("Your LogIn Sessesion has been expired: "+ err.message);
             return res.status(401).json({success:false, message:`Your LogIn Sessesion has been expired`});
         }
         req.user = data;

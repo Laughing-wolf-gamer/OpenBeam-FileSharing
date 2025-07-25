@@ -5,7 +5,6 @@ import { generateUserKeyPair } from "../../lib/other.utils.js";
 
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
-	// console.log("User Details: ",req.body);
 	let user = await User.findOne({email})
 	if(user){
 		return res.status(400).json({
@@ -99,7 +98,6 @@ export const getUser = async(req,res)=>{
 }
 
 export const updateUser = async(req,res)=>{
-	// console.log("User Details: ",req.body);
 	const user = await User.findByIdAndUpdate(req.user.id,req.body,{new:true}).select("-password -__v");
 	const token = generateToken(user);
 	res.status(200).json({
@@ -111,7 +109,6 @@ export const updateUser = async(req,res)=>{
 }
 export const updatePassword = async(req,res)=> {
 	const{currentPassword,newPassword} = req.body
-	console.log("Password Details: ",req.body);
 	const user = await User.findById(req.user.id);
 	const isMatch = bcrypt.compare(currentPassword,user.password || '');
 	if(!isMatch){
