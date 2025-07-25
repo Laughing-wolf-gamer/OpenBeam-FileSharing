@@ -14,9 +14,9 @@ const __dirname = dirname(__filename);
 
 // 🔍 Adjust path to your worker file
 const workerPath = path.resolve(__dirname, './fileCleanupWorker.js');
-
+const cronTimeOut = process.env.CRON_TIME || "*/2 * * * *";
 // 🕒 Runs every 15 seconds (*/15 * * * * *)
-cron.schedule('*/2 * * * *', () => {
+cron.schedule(cronTimeOut, () => {
 	const timestamp = new Date().toISOString();
 	console.log(`[CRON] [${timestamp}] Triggering cleanup worker...`);
 

@@ -16,9 +16,9 @@ const cleanupExpiredFiles = async () => {
 	console.log('[WORKER] Connecting to MongoDB...');
 
 	try {
+		
 		await mongoose.connect(MONGO_URI);
 		console.log('[WORKER] Connected to MongoDB');
-
 		const now = new Date();
 		const expiredFiles = await File.find({ expiresAt: { $lte: now } });
 		console.log(`[WORKER] Found ${expiredFiles.length} expired files to delete.`);
@@ -68,8 +68,8 @@ const cleanupExpiredFiles = async () => {
 		}
 
 
-		// await removeOrphanedFolders(); // ✅ also clean folders without any DB reference
-		// await removeStaleUploadFolders();     // Incomplete upload folders by fileId
+		await removeOrphanedFolders(); // ✅ also clean folders without any DB reference
+		await removeStaleUploadFolders();
 		await mongoose.disconnect();
 		console.log('[WORKER] Disconnected from MongoDB');
 		parentPort.postMessage('done');
@@ -95,36 +95,46 @@ const removeOrphanedFolders = async () => {
 const STALE_UPLOAD_TIMEOUT_SEC = 30;
 
 const removeStaleUploadFolders = async () => {
-	const pathExisted = await pathExists(UPLOAD_DIR);
-	console.log("Upload Dir: ",UPLOAD_DIR,pathExisted);
-	if (!pathExisted) return;
+	console.log("[WORKER] Running removeStaleUploadFolders...");
 
-	const dirs = await fs.readdir(UPLOAD_DIR);
-	const now = Date.now();
+	try {
+		const pathExisted = await pathExists(UPLOAD_DIR);
+		console.log("Upload Dir: ", UPLOAD_DIR, pathExisted);
+		if (!pathExisted) return;
 
-	for (const dir of dirs) {
-		const fullPath = path.join(UPLOAD_DIR, dir);
-		const stat = await fs.lstat(fullPath);
-		console.log("Full Path: ",fullPath,stat);
-		if (stat.isDirectory()) {
-			const fileExists = await File.exists({ fileId: dir });
+		const dirs = await fs.readdir(UPLOAD_DIR);
+		const now = Date.now();
 
-			if (!fileExists) {
-				const ageInSeconds = (now - stat.mtimeMs) / 1000;
-				if (ageInSeconds > STALE_UPLOAD_TIMEOUT_SEC) {
-					await remove(fullPath);
-					console.log(`[WORKER][INCOMPLETE UPLOAD DELETED] Folder: ${fullPath}`);
+		for (const dir of dirs) {
+			const fullPath = path.join(UPLOAD_DIR, dir);
+			const stat = await fs.lstat(fullPath);
+			console.log("Checking Dir: ", fullPath);
+
+			if (stat.isDirectory()) {
+				const fileExists = await File.exists({ fileId: dir });
+
+				if (!fileExists) {
+					const ageInSeconds = (now - stat.mtimeMs) / 1000;
+
+					if (ageInSeconds > STALE_UPLOAD_TIMEOUT_SEC) {
+						await remove(fullPath);
+						console.log(`[WORKER][INCOMPLETE UPLOAD DELETED] Folder: ${fullPath}`);
+					}
 				}
 			}
 		}
+	} catch (err) {
+		console.error("[WORKER][ERROR] in removeStaleUploadFolders:", err);
 	}
 };
 
 
+
 parentPort.on('message', (msg) => {
 	if (msg === 'runCleanup') {
-		console.log("Clean Up Called")
-		cleanupExpiredFiles();
-		parentPort.postMessage('done');
+		cleanupExpiredFiles()
+		.then(() => console.log("[WORKER] Cleanup finished"))
+		.catch(err => console.error("[WORKER] Cleanup failed", err));
+		// parentPort.postMessage('done');
 	}
 });
