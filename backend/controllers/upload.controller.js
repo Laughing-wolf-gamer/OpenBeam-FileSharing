@@ -1087,7 +1087,7 @@ export const getRecentUploads = async(req,res)=>{
 
 export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
-	logger.info(`Downloading chunk ${chunkIndex} for file ${id}`);
+	// logger.info(`Downloading chunk ${chunkIndex} for file ${id}`);
 
 	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
 	if (!file) return res.status(404).json({ message: 'File not found' });
@@ -1096,7 +1096,8 @@ export const downloadChunkFiles = async (req, res) => {
 	if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
 		return res.status(410).json({ message: 'This file has expired.' }); // 410 Gone
 	}
-	if(file.userId){
+
+	/* if(file.userId){
 		if(file.userId.email){
 			const {someoneDownloadingNotificationEmail} = await getSettings();
 			const data ={
@@ -1108,7 +1109,7 @@ export const downloadChunkFiles = async (req, res) => {
 			const template = fillTemplate(someoneDownloadingNotificationEmail, data);
 			sendEmail(file.userId.email, 'Your file is Downloaded', '', template);
 		}
-	}
+	} */
 
 	const chunkSize = 1024 * 1024; // 1MB
 	const index = parseInt(chunkIndex);

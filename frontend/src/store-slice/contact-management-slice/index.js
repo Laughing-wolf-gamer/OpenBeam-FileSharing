@@ -42,7 +42,7 @@ export const fetchContactUsFormData = createAsyncThunk(
 	'/contact-management/form', // Action type
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/contact-management/contact-form`,headerConfig());
+			const response = await axios.get(`${BASE_URL}/contact-management/contact-form`);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
@@ -54,7 +54,7 @@ export const createNewSubmission = createAsyncThunk(
 	'/contact-management/submission', // Action type
 	async (data, { rejectWithValue }) => {
 		try {
-			const response = await axios.post(`${BASE_URL}/contact-management/submit-new-form`,data,headerConfig());
+			const response = await axios.post(`${BASE_URL}/contact-management/submit-new-form`,data);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data

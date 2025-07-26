@@ -1,24 +1,38 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Save, Plus, Trash2, Edit3, Eye, Globe, FileText, Shield, HelpCircle, Users, Phone, EyeOff, Contact } from 'lucide-react';
+import { Save, Plus, Trash2, Edit3, Eye, Globe, FileText, Shield, HelpCircle, Users, Phone, EyeOff, Contact, Database, Settings, Share2, ShieldCheck, Clock, CheckCircle, AlertTriangle, Scale, Handshake, UserCheck, FolderOpen, Ban, ShieldX } from 'lucide-react';
 import { fetchLegalSettings, updateLegalSettingContent } from '../store-slice/legal-slice';
 import { SortableList } from '../components/helpers/SortableList';
-
+import Spinner from '../components/helpers/Spinner';
+const iconOptions = [
+	{ name: 'Database', icon: <Database className="w-5 h-5" /> },
+	{ name: 'Settings', icon: <Settings className="w-5 h-5" /> },
+	{ name: 'Share2', icon: <Share2 className="w-5 h-5" /> },
+	{ name: 'ShieldCheck', icon: <ShieldCheck className="w-5 h-5" /> },
+	{ name: 'Clock', icon: <Clock className="w-5 h-5" /> },
+	{ name: 'CheckCircle', icon: <CheckCircle className="w-5 h-5" /> },
+	{ name: 'FileText', icon: <FileText className="w-5 h-5" /> },
+	{ name: 'Scale', icon: <Scale className="w-5 h-5" /> },
+	{ name: 'Shield', icon: <Shield className="w-5 h-5" /> },
+	{ name: 'AlertTriangle', icon: <AlertTriangle className="w-5 h-5" /> },
+	{ name: 'Handshake', icon: <Handshake className="w-5 h-5" /> },
+	{ name: 'UserCheck', icon: <UserCheck className="w-5 h-5" /> },
+	{ name: 'FolderOpen', icon: <FolderOpen className="w-5 h-5" /> },
+	{ name: 'Ban', icon: <Ban className="w-5 h-5" /> },
+	{ name: 'ShieldX', icon: <ShieldX className="w-5 h-5" /> },
+];
 export const WebsitePages = () => {
 	const{
+		isLoading,
 		LegalSettings
 	} = useSelector(state => state.legalSetting)
 	const dispatch = useDispatch();
 	const [activeTab, setActiveTab] = useState('privacy-policy');
 	const [isEditing, setIsEditing] = useState(null);
+	const [isSubEditing, setSubIsEditing] = useState(null);
 
 	// Privacy Policy Sections
-	const [privacyPolicyMeta, setPrivacyPolicyMeta] = useState({
-		title: 'Privacy Policy - FileShare',
-		description: 'Learn how FileShare protects your privacy and handles your personal data.',
-		keywords: 'privacy policy, data protection, file sharing, security',
-		lastUpdated: '2025-01-20'
-	});
+	const [privacyPolicyMeta, setPrivacyPolicyMeta] = useState(null);
 
 	const [privacyPolicySections, setPrivacyPolicySections] = useState([
 		{
@@ -106,12 +120,7 @@ export const WebsitePages = () => {
 	]);
 
 	// Terms and Conditions Sections
-	const [termsMeta, setTermsMeta] = useState({
-		title: 'Terms and Conditions - FileShare',
-		description: 'Terms of service and conditions for using FileShare platform.',
-		keywords: 'terms of service, conditions, file sharing, legal',
-		lastUpdated: '2025-01-20'
-	});
+	const [termsMeta, setTermsMeta] = useState(null);
 
 	const [termsSections, setTermsSections] = useState([
 		{
@@ -251,222 +260,21 @@ export const WebsitePages = () => {
 	]);
 
 	// About Page Content
-	const [aboutMeta, setAboutMeta] = useState({
-		title: 'About Us - FileShare',
-		description: 'Learn about FileShare mission, team, and commitment to secure file sharing.',
-		keywords: 'about us, team, mission, file sharing, company',
-		lastUpdated: '2025-01-20'
-	});
+	const [aboutMeta, setAboutMeta] = useState({});
 
-	const [aboutSections, setAboutSections] = useState([
-		{
-		id: '1',
-		title: 'Our Mission',
-		content: 'At FileShare, we believe that sharing files should be simple, secure, and reliable. Our mission is to provide businesses and individuals with a professional file sharing platform that prioritizes security without sacrificing ease of use.',
-		order: 1,
-		visible: true
-		},
-		{
-		id: '2',
-		title: 'Our Story',
-		content: 'Founded in 2023, FileShare was born from the frustration of using unreliable file sharing services. Our team of security experts and developers came together to create a platform that businesses can trust with their most important files.',
-		order: 2,
-		visible: true
-		},
-		{
-		id: '3',
-		title: 'Our Values',
-		content: 'Security First: Every feature is built with security as the top priority. User Privacy: We never access your files or share your data. Reliability: 99.9% uptime guarantee with enterprise-grade infrastructure. Simplicity: Powerful features that are easy to use.',
-		order: 3,
-		visible: true
-		},
-		{
-		id: '4',
-		title: 'Why Choose FileShare',
-		content: 'Unlike other file sharing services, FileShare is built specifically for professional use. We offer advanced features like password protection, custom expiration dates, download tracking, and branded sharing pages.',
-		order: 4,
-		visible: true
-		}
-	]);
+	const [aboutSections, setAboutSections] = useState([]);
 
-	const [teamMembers, setTeamMembers] = useState([
-		{
-			id: '1',
-			name: 'Sarah Johnson',
-			role: 'CEO & Founder',
-			bio: 'Former cybersecurity expert with 10+ years experience in data protection and enterprise security solutions.',
-			image: 'https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg',
-			email: 'sarah@fileshare.com',
-			linkedin: 'https://linkedin.com/in/sarahjohnson',
-			order: 1,
-			icon: 'Mail',
-			visible: true
-		},
-		{
-			id: '2',
-			name: 'Michael Chen',
-			role: 'CTO',
-			bio: 'Full-stack developer and cloud architecture specialist. Previously led engineering teams at major tech companies.',
-			image: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg',
-			email: 'michael@fileshare.com',
-			linkedin: 'https://linkedin.com/in/michaelchen',
-			order: 2,
-			visible: true
-		},
-		{
-			id: '3',
-			name: 'Emily Rodriguez',
-			role: 'Head of Security',
-			bio: 'Cybersecurity expert specializing in encryption and secure file transfer protocols. Certified ethical hacker.',
-			image: 'https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg',
-			email: 'emily@fileshare.com',
-			linkedin: 'https://linkedin.com/in/emilyrodriguez',
-			order: 3,
-			visible: true
-		}
-	]);
+	const [teamMembers, setTeamMembers] = useState([]);
 
 	// Contact Page Content
-	const [contactMeta, setContactMeta] = useState({
-		title: 'Contact Us - FileShare',
-		description: 'Get in touch with FileShare team for support, sales, or partnership inquiries.',
-		keywords: 'contact, support, sales, help, file sharing',
-		lastUpdated: '2025-01-20'
-	});
-
-	const [contactInfo, setContactInfo] = useState([
-	]);
-	const [contactFormMeta, setContactFormMeta] = useState({
-		title: 'Contact Form Configuration',
-		description: 'Configure the contact form fields that appear on your website.',
-		keywords: 'contact form, fields, configuration',
-		lastUpdated: '2025-01-20'
-	});
-	const [contactFormFields, setContactFormFields] = useState([
-		{
-			id: '1',
-			name: 'name',
-			label: 'Full Name',
-			type: 'text',
-			placeholder: 'Enter your full name',
-			required: true,
-			visible: true,
-			order: 1,
-			validation: {
-				minLength: 2,
-				maxLength: 50
-			}
-		},
-		{
-			id: '2',
-			name: 'email',
-			label: 'Email Address',
-			type: 'email',
-			placeholder: 'your.email@example.com',
-			required: true,
-			visible: true,
-			order: 2
-		},
-		{
-			id: '3',
-			name: 'phone',
-			label: 'Phone Number',
-			type: 'tel',
-			placeholder: '+1 (555) 123-4567',
-			required: false,
-			visible: true,
-			order: 3
-		},
-		{
-			id: '4',
-			name: 'company',
-			label: 'Company Name',
-			type: 'text',
-			placeholder: 'Your company name',
-			required: false,
-			visible: true,
-			order: 4
-		},
-		{
-			id: '5',
-			name: 'subject',
-			label: 'Subject',
-			type: 'select',
-			placeholder: 'Select a subject',
-			required: true,
-			visible: true,
-			options: ['General Inquiry', 'Technical Support', 'Sales Question', 'Feature Request', 'Bug Report', 'Partnership', 'Other'],
-			order: 5
-		},
-		{
-			id: '6',
-			name: 'budget',
-			label: 'Project Budget',
-			type: 'select',
-			placeholder: 'Select budget range',
-			required: false,
-			visible: false,
-			options: ['Under $1,000', '$1,000 - $5,000', '$5,000 - $10,000', '$10,000 - $25,000', '$25,000+'],
-			order: 6
-		},
-		{
-			id: '7',
-			name: 'message',
-			label: 'Message',
-			type: 'textarea',
-			placeholder: 'Please describe your inquiry in detail...',
-			required: true,
-			visible: true,
-			order: 7,
-			validation: {
-				minLength: 10,
-				maxLength: 1000
-			}
-		},
-		{
-			id: '8',
-			name: 'newsletter',
-			label: 'Subscribe to Newsletter',
-			type: 'checkbox',
-			placeholder: '',
-			required: false,
-			visible: true,
-			order: 8
-		},
-		{
-			id: '9',
-			name: 'website',
-			label: 'Website URL',
-			type: 'url',
-			placeholder: 'https://yourwebsite.com',
-			required: false,
-			visible: false,
-			order: 9
-		},
-		{
-			id: '10',
-			name: 'employees',
-			label: 'Number of Employees',
-			type: 'number',
-			placeholder: 'Enter number of employees',
-			required: false,
-			visible: false,
-			order: 10,
-			validation: {
-				minLength: 1,
-				maxLength: 10000
-			}
-		}
-	]);
-
+	const [contactFormMeta, setContactFormMeta] = useState({});
 
 	const tabs = [
 		{ id: 'privacy-policy', name: 'Privacy Policy', icon: Shield },
 		{ id: 'terms-conditions', name: 'Terms & Conditions', icon: FileText },
 		{ id: 'faqs', name: 'FAQs', icon: HelpCircle },
 		{ id: 'about', name: 'About Us', icon: Users },
-		{ id: 'contact', name: 'Contact Page', icon: Phone },
-		{ id: 'contact-form', name: 'Contact Form', icon: Contact }
+		{ id: 'contact-form', name: 'Contact Form', icon: Phone }
 	];
 
 	// Generic functions for managing sections
@@ -494,7 +302,7 @@ export const WebsitePages = () => {
 	};
 
 
-		// Terms section functions
+	// Terms section functions
 	const updateTermsSection = (index, updates) => {
 		setTermsSections(termsSections.map((s,i) => i === index ? { ...s, ...updates } : s));
 	};
@@ -514,7 +322,7 @@ export const WebsitePages = () => {
 			? { ...section, subsections: [...(section.subsections || []), newSubsection] }
 			: section
 		));
-		setIsEditing(termsSections.length + 1);
+		setSubIsEditing(termsSections.length + 1);
 	};
 
 	const updateTermsSubsection = (sectionId, subsectionId, updates) => {
@@ -569,7 +377,7 @@ export const WebsitePages = () => {
 			? { ...section, subsections: [...(section.subsections || []), newSubsection] }
 			: section
 		));
-		setIsEditing(privacyPolicySections.length + 1);
+		setSubIsEditing(privacyPolicySections.length + 1);
 	};
 
 	const updatePrivacySubsection = (index, subsectionIndex, updates) => {
@@ -632,7 +440,6 @@ export const WebsitePages = () => {
 	// Team member functions
 	const addTeamMember = () => {
 		const newMember = {
-			id: Date.now().toString(),
 			name: '',
 			role: '',
 			bio: '',
@@ -656,62 +463,34 @@ export const WebsitePages = () => {
 	const toggleTeamMemberVisibility = (index) => {
 		setTeamMembers(teamMembers.map((m,i) => i === index ? { ...m, visible: !m.visible } : m));
 	};
-
-	// Contact info functions
-	const addContactInfo = () => {
-		const newContact = {
-			_id: Date.now().toString(),
-			type: 'email',
-			label: '',
-			value: '',
-			icon: 'Mail',
-			visible: true
-		};
-		setContactInfo([...contactInfo, newContact]);
-		setIsEditing(contactInfo.length + 1);
-	};
-
-	const updateContactInfo = (index, updates) => {
-		setContactInfo(contactInfo.map((c,i) => i === index ? { ...c, ...updates } : c));
-	};
-
-	const deleteContactInfo = (index) => {
-		setContactInfo(contactInfo.filter((c,i) => i !== index));
-	};
-
-	const toggleContactVisibility = (index) => {
-		setContactInfo(contactInfo.map((c,i) => i === index ? { ...c, visible: !c.visible } : c));
-	};
-
 	// Contact form field functions
-	const addContactFormField = () => {
+	const addContactFormInfo = () => {
 		const newField = {
 			id: Date.now().toString(),
-			name: '',
-			label: '',
-			type: 'text',
-			placeholder: '',
-			required: false,
-			visible: true,
-			order: contactFormFields.length + 1
+			type:'text',
+			label:'',
+			value:'',
+			icon:'',
+			link:'',
+			description:'',
+			visible:true,
+			order: contactFormMeta.contactInfo.length + 1
 		};
-		setContactFormFields([...contactFormFields, newField]);
-		setIsEditing(newField.id);
+		setContactFormMeta({...contactFormMeta,contactInfo:[...contactFormMeta.contactInfo, newField]});
+		setIsEditing(contactFormMeta.contactInfo.length + 1);
 	};
 
-	const updateContactFormField = (index, updates) => {
-		setContactFormFields(contactFormFields.map((f,i) => i === index ? { ...f, ...updates } : f));
+	const updateContactFormInfo = (index, updates) => {
+		setContactFormMeta({...contactFormMeta,contactInfo:contactFormMeta.contactInfo.map((f,i) => i === index ? { ...f, ...updates } : f)});
 	};
 
-	const deleteContactFormField = (index) => {
-		setContactFormFields(contactFormFields.filter((f,i) => i !== index));
+	const deleteContactFormInfo = (index) => {
+		setContactFormMeta({...contactFormMeta,contactInfo:contactFormMeta.contactInfo.filter((f,i) => i !== index)});
 	};
 
-	const toggleContactFormFieldVisibility = (index) => {
-		setContactFormFields(contactFormFields.map((f,i) => i === index ? { ...f, visible: !f.visible } : f));
+	const toggleContactFormInfoVisibility = (index) => {
+		setContactFormMeta({...contactFormMeta,contactInfo:contactFormMeta.contactInfo.map((f,i) => i === index ? { ...f, visible: !f.visible } : f)});
 	};
-
-
 
 	// backend connnection...
 	const handleSaveLegalSettings = async()=>{
@@ -724,11 +503,8 @@ export const WebsitePages = () => {
 			faqs,
 			aboutMeta,
 			aboutSections,
-			contactMeta,
-			contactInfo,
 			teamMembers,
 			contactFormMeta,
-			contactFormFields,
 		}))
 	}
 	useEffect(() => {
@@ -741,11 +517,7 @@ export const WebsitePages = () => {
 			setFaqs(LegalSettings.faqs);
 			setAboutMeta(LegalSettings.aboutMeta);
 			setAboutSections(LegalSettings.aboutSections);
-			setContactMeta(LegalSettings.contactMeta);
-			setContactInfo(LegalSettings.contactInfo);
 			setTeamMembers(LegalSettings.teamMembers);
-			setContactFormMeta(LegalSettings.contactFormMeta);
-			setContactFormFields(LegalSettings.contactFormFields);
 		}
 	},[LegalSettings])
 	useEffect(()=>{
@@ -761,7 +533,7 @@ export const WebsitePages = () => {
 					<label className="block text-sm font-medium text-gray-700 mb-1">Page Title</label>
 					<input
 						type="text"
-						value={meta.title}
+						value={meta?.title}
 						onChange={(e) => setMeta({ ...meta, title: e.target.value })}
 						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 					/>
@@ -770,7 +542,7 @@ export const WebsitePages = () => {
 					<label className="block text-sm font-medium text-gray-700 mb-1">Last Updated</label>
 					<input
 						type="date"
-						value={meta.lastUpdated}
+						value={meta?.lastUpdated}
 						onChange={(e) => setMeta({ ...meta, lastUpdated: e.target.value })}
 						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 					/>
@@ -779,7 +551,7 @@ export const WebsitePages = () => {
 					<label className="block text-sm font-medium text-gray-700 mb-1">Meta Description</label>
 					<textarea
 						rows={2}
-						value={meta.description}
+						value={meta?.description}
 						onChange={(e) => setMeta({ ...meta, description: e.target.value })}
 						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 					/>
@@ -788,7 +560,7 @@ export const WebsitePages = () => {
 					<label className="block text-sm font-medium text-gray-700 mb-1">Keywords (comma separated)</label>
 					<input
 						type="text"
-						value={meta.keywords}
+						value={meta?.keywords}
 						onChange={(e) => setMeta({ ...meta, keywords: e.target.value })}
 						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 					/>
@@ -914,13 +686,6 @@ export const WebsitePages = () => {
 			</div>
 		</div>
 	);
-
-	/* const renderPrivacyPolicy = () => (
-		<div className="space-y-6">
-			{renderPageMeta(privacyPolicyMeta, setPrivacyPolicyMeta)}
-			{renderSectionsEditor(privacyPolicySections, setPrivacyPolicySections, 'Privacy Policy Sections')}
-		</div>
-	); */
 	const renderPrivacyPolicy = () => (
 		<div className="space-y-6">
 			{renderPageMeta(privacyPolicyMeta, setPrivacyPolicyMeta)}
@@ -937,214 +702,234 @@ export const WebsitePages = () => {
 			</div>
 
 			<div className="space-y-4">
-				{privacyPolicySections.map((section,index) => (
-					<div key={index} className={`bg-white shadow rounded-lg p-6 border-l-4 ${section.visible ? 'border-green-400' : 'border-gray-300'}`}>
-						<div className="flex justify-between items-start mb-4">
-							<div className="flex items-center space-x-3">
-								<h4 className="text-md font-medium text-gray-900">
-								{section.title || 'New Section'}
-								</h4>
-								<button
-								onClick={() => togglePrivacySectionVisibility(index)}
-								className={`p-1 rounded ${section.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
-								title={section.visible ? 'Hide section' : 'Show section'}
-								>
-								{section.visible ? <Eye className="h-4 w-4" /> : <Eye className="h-4 w-4 opacity-50" />}
-								</button>
-								<span className={`px-2 py-1 text-xs font-medium rounded-full ${section.visible ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-								{section.visible ? 'Visible' : 'Hidden'}
-								</span>
-							</div>
-							<div className="flex space-x-2">
-								<button
-								onClick={() => setIsEditing(isEditing === index ? null : index)}
-								className="text-indigo-600 hover:text-indigo-900"
-								>
-								<Edit3 className="h-4 w-4" />
-								</button>
-								<button
-								onClick={() => deletePrivacySection(index)}
-								className="text-red-600 hover:text-red-900"
-								>
-								<Trash2 className="h-4 w-4" />
-								</button>
-							</div>
-						</div>
-
-						{isEditing === index ? (
-							<div className="space-y-4">
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Section Title</label>
-									<input
-										type="text"
-										value={section.title}
-										onChange={(e) => updatePrivacySection(index, { title: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									/>
-								</div>
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Section Icon</label>
-									<input
-										type="text"
-										value={section.icon}
-										onChange={(e) => updatePrivacySection(index, { icon: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									/>
-								</div>
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Content</label>
-									<textarea
-										rows={6}
-										value={section.content}
-										onChange={(e) => updatePrivacySection(index, { content: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									/>
-								</div>
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
-									<input
-										type="number"
-										value={section.order}
-										onChange={(e) => updatePrivacySection(index, { order: parseInt(e.target.value) })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									/>
-								</div>
-							</div>
-						) : (
-							<div className="space-y-2">
-								<p className="text-sm text-gray-700">{section.content}</p>
-								<div className="text-xs text-gray-500">Order: {section.order}</div>
-							</div>
-						)}
-
-						{/* Subsections */}
-						{section.subsections && section.subsections.length > 0 && (
-							<div className="mt-6 pl-6 border-l-2 border-gray-200">
-								<div className="flex justify-between items-center mb-4">
-									<h5 className="text-sm font-medium text-gray-700">Subsections</h5>
+				<SortableList
+					items={privacyPolicySections}
+					onReorder={(newList) => setPrivacyPolicySections(newList)}
+					getId={(item) => item._id || item.title || `Item-${Math.random()}`}
+					renderItem={((section,parentIndex) => (
+						<div key={parentIndex} className={`bg-white shadow rounded-lg p-6 border-l-4 ${section.visible ? 'border-green-400' : 'border-gray-300'}`}>
+							<div className="flex justify-between items-start mb-4">
+								<div className="flex items-center space-x-3">
+									<h4 className="text-md font-medium text-gray-900">
+										{section.title || 'New Section'}
+									</h4>
 									<button
-										onClick={() => addPrivacySubsection(index)}
-										className="inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded text-indigo-600 bg-indigo-100 hover:bg-indigo-200"
+										onClick={() => togglePrivacySectionVisibility(parentIndex)}
+										className={`p-1 rounded ${section.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
+										title={section.visible ? 'Hide section' : 'Show section'}
+									>
+										{section.visible ? <Eye className="h-4 w-4" /> : <Eye className="h-4 w-4 opacity-50" />}
+									</button>
+									<span className={`px-2 py-1 text-xs font-medium rounded-full ${section.visible ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
+										{section.visible ? 'Visible' : 'Hidden'}
+									</span>
+								</div>
+								<div className="flex space-x-2">
+									<button
+										onClick={() => setIsEditing(isEditing === parentIndex ? null : parentIndex)}
+										className="text-indigo-600 hover:text-indigo-900"
+									>
+										<Edit3 className="h-4 w-4" />
+									</button>
+									<button
+										onClick={() => deletePrivacySection(parentIndex)}
+										className="text-red-600 hover:text-red-900"
+									>
+										<Trash2 className="h-4 w-4" />
+									</button>
+								</div>
+							</div>
+
+							{isEditing === parentIndex ? (
+								<div className="space-y-4">
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Section Title</label>
+										<input
+											type="text"
+											value={section.title}
+											onChange={(e) => updatePrivacySection(parentIndex, { title: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+									
+									<div className="mb-4">
+										<label className="block text-sm font-medium text-gray-700 mb-1">Section Icon</label>
+										<div className="grid grid-cols-3 gap-3 p-2 bg-white border border-gray-300 rounded-md">
+											{iconOptions.map((option) => (
+												<button
+													key={option.name}
+													onClick={() => updatePrivacySection(parentIndex, { icon: option.name })}
+													className={`flex items-center space-x-2 p-2 border rounded-md hover:border-indigo-500 ${
+													section.icon === option.name ? 'border-indigo-600 bg-indigo-50' : 'border-gray-200'
+													}`}
+												>
+													{option.icon}
+													<span className="text-xs text-gray-700">{option.name}</span>
+												</button>
+											))}
+										</div>
+									</div>
+
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Content</label>
+										<textarea
+											rows={6}
+											value={section.content}
+											onChange={(e) => updatePrivacySection(parentIndex, { content: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
+										<input
+											type="number"
+											value={section.order}
+											onChange={(e) => updatePrivacySection(parentIndex, { order: parseInt(e.target.value) })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+								</div>
+							) : (
+								<div className="space-y-2">
+									<p className="text-sm text-gray-700">{section.content}</p>
+								</div>
+							)}
+
+							{/* Subsections */}
+							{section.subsections && section.subsections.length > 0 && (
+								<div className="mt-6 pl-6 border-l-2 border-gray-200">
+									<div className="flex justify-between items-center mb-4">
+										<h5 className="text-sm font-medium text-gray-700">Subsections</h5>
+										<button
+											onClick={() => addPrivacySubsection(parentIndex)}
+											className="inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded text-indigo-600 bg-indigo-100 hover:bg-indigo-200"
+										>
+											<Plus className="h-3 w-3 mr-1" />
+											Add Subsection
+										</button>
+									</div>
+									
+									<div className="space-y-3">
+										<SortableList
+											items={section.subsections}
+											onReorder={(newList) => updatePrivacySection(parentIndex, { subsections: newList })}
+											getId={(item) => item._id || item.title || `Item-${Math.random()}`}
+											renderItem={((subsection,subIndex) => (
+												<div key={subIndex} className={`bg-gray-50 rounded-lg p-4 border-l-4 ${subsection.visible ? 'border-green-400' : 'border-gray-300'}`}>
+													<div className="flex justify-between items-start mb-2">
+														<div className="flex items-center space-x-2">
+															<div className='w-1/2 mr-2 flex-col space-y-1'>
+																<h6 className="text-sm font-medium text-gray-900">
+																	{subsection.title || 'New Subsection'}
+																</h6>
+																<h6 className="text-sm font-normal text-gray-600">
+																	{subsection.content || 'New Subsection'}
+																</h6>
+																<h6 className="text-sm font-normal text-gray-800">
+																	{subsection.icon || 'Subsection Icon'}
+																</h6>
+															</div>
+															<button
+																onClick={() => updatePrivacySubsection(parentIndex, subIndex, { visible: !subsection.visible })}
+																className={`p-1 rounded ${subsection.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
+															>
+																{subsection.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+															</button>
+														</div>
+														<div className="flex space-x-1">
+															<button
+																onClick={() => setSubIsEditing(isSubEditing === subIndex ? null : subIndex)}
+																className="text-indigo-600 hover:text-indigo-900"
+															>
+																<Edit3 className="h-3 w-3" />
+															</button>
+															<button
+																onClick={() => deletePrivacySubsection(parentIndex, subIndex)}
+																className="text-red-600 hover:text-red-900"
+															>
+																<Trash2 className="h-3 w-3" />
+															</button>
+														</div>
+													</div>
+
+													{isSubEditing === subIndex  ? (
+														<div className="space-y-3">
+															<div>
+																<label className="block text-xs font-medium text-gray-700 mb-1">Subsection Title</label>
+																<input
+																	type="text"
+																	value={subsection.title}
+																	onChange={(e) => updatePrivacySubsection(parentIndex, subIndex, { title: e.target.value })}
+																	className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
+																/>
+															</div>
+															<div className="mb-4">
+																<label className="block text-sm font-medium text-gray-700 mb-1">Subsection Icon</label>
+																<div className="grid grid-cols-3 gap-3 p-2 bg-white border border-gray-300 rounded-md">
+																	{iconOptions.map((option) => (
+																		<button
+																			key={option.name}
+																			onClick={() => updatePrivacySubsection(parentIndex, subIndex, { icon: option.name })}
+																			className={`flex items-center space-x-2 p-2 border rounded-md hover:border-indigo-500 ${
+																				subsection.icon === option.name ? 'border-indigo-600 bg-indigo-50' : 'border-gray-200'
+																			}`}
+																		>
+																			{option.icon}
+																			<span className="text-xs text-gray-700">{option.name}</span>
+																		</button>
+																	))}
+																</div>
+															</div>
+															<div>
+																<label className="block text-xs font-medium text-gray-700 mb-1">Content</label>
+																<textarea
+																	rows={3}
+																	value={subsection.content}
+																	onChange={(e) => updatePrivacySubsection(parentIndex, subIndex, { content: e.target.value })}
+																	className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
+																/>
+															</div>
+															<div>
+																<label className="block text-xs font-medium text-gray-700 mb-1">Order</label>
+																<input
+																	type="number"
+																	value={subsection.order}
+																	onChange={(e) => updatePrivacySubsection(parentIndex, subIndex, { order: parseInt(e.target.value) })}
+																	className="w-20 px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
+																/>
+															</div>
+														</div>
+													) : (
+														<div className="space-y-1">
+															<p className="text-xs text-gray-700">{subsection.content}</p>
+														</div>
+													)}
+												</div>
+											))}
+										/>
+									</div>
+								</div>
+							)}
+
+							{/* Add Subsection Button for sections without subsections */}
+							{(!section.subsections || section.subsections.length === 0) && (
+								<div className="mt-4 pt-4 border-t border-gray-200">
+									<button
+										onClick={() => addPrivacySubsection(parentIndex)}
+										className="inline-flex items-center px-3 py-1 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50"
 									>
 										<Plus className="h-3 w-3 mr-1" />
 										Add Subsection
 									</button>
 								</div>
-								
-								<div className="space-y-3">
-									{section.subsections.map((subsection,subIndex) => (
-										<div key={subIndex} className={`bg-gray-50 rounded-lg p-4 border-l-4 ${subsection.visible ? 'border-green-400' : 'border-gray-300'}`}>
-											<div className="flex justify-between items-start mb-2">
-												<div className="flex items-center space-x-2">
-													<div className='w-1/2 mr-2 flex-col space-y-1'>
-														<h6 className="text-sm font-medium text-gray-900">
-															{subsection.title || 'New Subsection'}
-														</h6>
-														<h6 className="text-sm font-normal text-gray-600">
-															{subsection.content || 'New Subsection'}
-														</h6>
-														<h6 className="text-sm font-normal text-gray-800">
-															{subsection.icon || 'Subsection Icon'}
-														</h6>
-													</div>
-													<button
-														onClick={() => updatePrivacySubsection(index, subIndex, { visible: !subsection.visible })}
-														className={`p-1 rounded ${subsection.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
-													>
-														{subsection.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-													</button>
-												</div>
-												<div className="flex space-x-1">
-													<button
-														onClick={() => setIsEditing(isEditing === subIndex ? null : subIndex)}
-														className="text-indigo-600 hover:text-indigo-900"
-													>
-														<Edit3 className="h-3 w-3" />
-													</button>
-													<button
-														onClick={() => deletePrivacySubsection(index, subIndex)}
-														className="text-red-600 hover:text-red-900"
-													>
-														<Trash2 className="h-3 w-3" />
-													</button>
-												</div>
-											</div>
-
-											{isEditing === subIndex ? (
-												<div className="space-y-3">
-												<div>
-													<label className="block text-xs font-medium text-gray-700 mb-1">Subsection Title</label>
-													<input
-													type="text"
-													value={subsection.title}
-													onChange={(e) => updatePrivacySubsection(index, subIndex, { title: e.target.value })}
-													className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
-													/>
-												</div>
-												<div>
-													<label className="block text-xs font-medium text-gray-700 mb-1">Subsection Icon</label>
-													<input
-														type="text"
-														value={subsection.icon}
-														onChange={(e) => updatePrivacySubsection(index, subIndex, { icon: e.target.value })}
-														className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
-													/>
-												</div>
-												<div>
-													<label className="block text-xs font-medium text-gray-700 mb-1">Content</label>
-													<textarea
-													rows={3}
-													value={subsection.content}
-													onChange={(e) => updatePrivacySubsection(index, subIndex, { content: e.target.value })}
-													className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
-													/>
-												</div>
-												<div>
-													<label className="block text-xs font-medium text-gray-700 mb-1">Order</label>
-													<input
-													type="number"
-													value={subsection.order}
-													onChange={(e) => updatePrivacySubsection(index, subIndex, { order: parseInt(e.target.value) })}
-													className="w-20 px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
-													/>
-												</div>
-												</div>
-											) : (
-												<div className="space-y-1">
-													<p className="text-xs text-gray-700">{subsection.content}</p>
-													<div className="text-xs text-gray-500">Order: {subsection.order}</div>
-												</div>
-											)}
-										</div>
-									))}
-								</div>
-							</div>
-						)}
-
-						{/* Add Subsection Button for sections without subsections */}
-						{(!section.subsections || section.subsections.length === 0) && (
-							<div className="mt-4 pt-4 border-t border-gray-200">
-								<button
-									onClick={() => addPrivacySubsection(index)}
-									className="inline-flex items-center px-3 py-1 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50"
-								>
-									<Plus className="h-3 w-3 mr-1" />
-									Add Subsection
-								</button>
-							</div>
-						)}
-					</div>
-				))}
+							)}
+						</div>
+					))}
+				
+				/>
 			</div>
 		</div>
 	);
-
-	/* const renderTermsConditions = () => (
-		<div className="space-y-6">
-			{renderPageMeta(termsMeta, setTermsMeta)}
-			{renderSectionsEditor(termsSections, setTermsSections, 'Terms & Conditions Sections')}
-		</div>
-	); */
 	const renderTermsConditions = () => (
 		<div className="space-y-6">
 			{renderPageMeta(termsMeta, setTermsMeta)}
@@ -1161,195 +946,241 @@ export const WebsitePages = () => {
 			</div>
 
 			<div className="space-y-4">
-				{termsSections.map((section,parentIndex) => (
-					<div key={parentIndex} className={`bg-white shadow rounded-lg p-6 border-l-4 ${section.visible ? 'border-green-400' : 'border-gray-300'}`}>
-						<div className="flex justify-between items-start mb-4">
-							<div className="flex items-center space-x-3">
-								<h4 className="text-md font-medium text-gray-900">
-									{section.title || 'New Section'}
-								</h4>
-								<button
-									onClick={() => toggleTermsSectionVisibility(parentIndex)}
-									className={`p-1 rounded ${section.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
-									title={section.visible ? 'Hide section' : 'Show section'}
-								>
-									{section.visible ? <Eye className="h-4 w-4" /> : <Eye className="h-4 w-4 opacity-50" />}
-								</button>
-								<span className={`px-2 py-1 text-xs font-medium rounded-full ${section.visible ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-									{section.visible ? 'Visible' : 'Hidden'}
-								</span>
-							</div>
-							<div className="flex space-x-2">
-								<button
-									onClick={() => setIsEditing(isEditing === parentIndex ? null : parentIndex)}
-									className="text-indigo-600 hover:text-indigo-900"
-								>
-									<Edit3 className="h-4 w-4" />
-								</button>
-								<button
-									onClick={() => deleteTermsSection(parentIndex)}
-									className="text-red-600 hover:text-red-900"
-								>
-									<Trash2 className="h-4 w-4" />
-								</button>
-							</div>
-						</div>
-
-						{isEditing === parentIndex ? (
-							<div className="space-y-4">
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Section Title</label>
-									<input
-										type="text"
-										value={section.title}
-										onChange={(e) => updateTermsSection(parentIndex, { title: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									/>
-								</div>
-								<div>
-								<label className="block text-sm font-medium text-gray-700 mb-1">Content</label>
-								<textarea
-									rows={6}
-									value={section.content}
-									onChange={(e) => updateTermsSection(parentIndex, { content: e.target.value })}
-									className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-								/>
-								</div>
-								<div>
-								<label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
-								<input
-									type="number"
-									value={section.order}
-									onChange={(e) => updateTermsSection(parentIndex, { order: parseInt(e.target.value) })}
-									className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-								/>
-								</div>
-							</div>
-						) : (
-							<div className="space-y-2">
-								<p className="text-sm text-gray-700">{section.content}</p>
-								<div className="text-xs text-gray-500">Order: {section.order}</div>
-							</div>
-						)}
-
-						{/* Subsections */}
-						{section.subsections && section.subsections.length > 0 && (
-							<div className="mt-6 pl-6 border-l-2 border-gray-200">
-								<div className="flex justify-between items-center mb-4">
-									<h5 className="text-sm font-medium text-gray-700">Subsections</h5>
+				<SortableList
+					items={termsSections}
+					onReorder={(newList) => setTermsSections(newList)}
+					getId={(item) => item._id || item.title || `Item-${Math.random()}`}
+					renderItem={((section,parentIndex) => (
+						<div key={parentIndex} className={`bg-white shadow rounded-lg p-6 border-l-4 ${section.visible ? 'border-green-400' : 'border-gray-300'}`}>
+							<div className="flex justify-between items-start mb-4">
+								<div className="flex items-center space-x-3">
+									<h4 className="text-md font-medium text-gray-900">
+										{section.title || 'New Section'}
+									</h4>
 									<button
-										onClick={() => addTermsSubsection(parentIndex)}
-										className="inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded text-indigo-600 bg-indigo-100 hover:bg-indigo-200"
+										onClick={() => toggleTermsSectionVisibility(parentIndex)}
+										className={`p-1 rounded ${section.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
+										title={section.visible ? 'Hide section' : 'Show section'}
 									>
-										<Plus className="h-3 w-3 mr-1" />
-										Add Subsection
+										{section.visible ? <Eye className="h-4 w-4" /> : <Eye className="h-4 w-4 opacity-50" />}
+									</button>
+									<span className={`px-2 py-1 text-xs font-medium rounded-full ${section.visible ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
+										{section.visible ? 'Visible' : 'Hidden'}
+									</span>
+								</div>
+								<div className="flex space-x-2">
+									<button
+										onClick={() => setIsEditing(isEditing === parentIndex ? null : parentIndex)}
+										className="text-indigo-600 hover:text-indigo-900"
+									>
+										<Edit3 className="h-4 w-4" />
+									</button>
+									<button
+										onClick={() => deleteTermsSection(parentIndex)}
+										className="text-red-600 hover:text-red-900"
+									>
+										<Trash2 className="h-4 w-4" />
 									</button>
 								</div>
-								
-								<div className="space-y-3">
-									{section.subsections.map((subsection,subIndex) => (
-										<div key={subIndex} className={`bg-gray-50 rounded-lg p-4 border-l-4 ${subsection.visible ? 'border-green-400' : 'border-gray-300'}`}>
-											<div className="flex justify-between items-start mb-2">
-												<div className="flex items-center space-x-2">
-													<div className='w-1/2 mr-2 flex-col space-y-1'>
-														<h6 className="text-sm font-medium text-gray-900">
-															{subsection.title || 'New Subsection'}
-														</h6>
-														<h6 className="text-sm font-normal text-gray-600">
-															{subsection.content || 'New Subsection'}
-														</h6>
-														<h6 className="text-sm font-normal text-gray-800">
-															{subsection.icon || 'Subsection Icon'}
-														</h6>
-													</div>
-													<button
-														onClick={() => updateTermsSubsection(parentIndex, subIndex, { visible: !subsection.visible })}
-														className={`p-1 rounded ${subsection.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
-													>
-														{subsection.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-													</button>
-												</div>
-												<div className="flex space-x-1">
-													<button
-														onClick={() => setIsEditing(isEditing === subIndex ? null : subIndex)}
-														className="text-indigo-600 hover:text-indigo-900"
-													>
-														<Edit3 className="h-3 w-3" />
-													</button>
-													<button
-														onClick={() => deleteTermsSubsection(parentIndex, subIndex)}
-														className="text-red-600 hover:text-red-900"
-													>
-														<Trash2 className="h-3 w-3" />
-													</button>
-												</div>
-											</div>
+							</div>
 
-											{isEditing === subIndex ? (
-												<div className="space-y-3">
-													<div>
-														<label className="block text-xs font-medium text-gray-700 mb-1">Subsection Title</label>
-														<input
-															type="text"
-															value={subsection.title}
-															onChange={(e) => updateTermsSubsection(parentIndex, subIndex, { title: e.target.value })}
-															className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
-														/>
-													</div>
-													<div>
-														<label className="block text-xs font-medium text-gray-700 mb-1">Subsection Icon</label>
-														<input
-															type="text"
-															value={subsection.icon}
-															onChange={(e) => updateTermsSubsection(parentIndex, subIndex, { icon: e.target.value })}
-															className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
-														/>
-													</div>
-													<div>
-														<label className="block text-xs font-medium text-gray-700 mb-1">Content</label>
-														<textarea
-														rows={3}
-														value={subsection.content}
-														onChange={(e) => updateTermsSubsection(parentIndex, subIndex, { content: e.target.value })}
-														className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
-														/>
-													</div>
-													<div>
-														<label className="block text-xs font-medium text-gray-700 mb-1">Order</label>
-														<input
-														type="number"
-														value={subsection.order}
-														onChange={(e) => updateTermsSubsection(parentIndex, subIndex, { order: parseInt(e.target.value) })}
-														className="w-20 px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
-														/>
-													</div>
-												</div>
-											) : (
-												<div className="space-y-1">
-													<p className="text-xs text-gray-700">{subsection.content}</p>
-													<div className="text-xs text-gray-500">Order: {subsection.order}</div>
-												</div>
-											)}
+							{isEditing === parentIndex ? (
+								<div className="space-y-4">
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Section Title</label>
+										<input
+											type="text"
+											value={section.title}
+											onChange={(e) => updateTermsSection(parentIndex, { title: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+									<div className="mb-4">
+										<label className="block text-sm font-medium text-gray-700 mb-1">Section Icon</label>
+										<div className="grid grid-cols-3 gap-3 p-2 bg-white border border-gray-300 rounded-md">
+											{iconOptions.map((option) => (
+												<button
+													key={option.name}
+													onClick={() => updateTermsSection(parentIndex, { icon: option.name })}
+													className={`flex items-center space-x-2 p-2 border rounded-md hover:border-indigo-500 ${
+														section.icon === option.name ? 'border-indigo-600 bg-indigo-50' : 'border-gray-200'
+													}`}
+												>
+													{option.icon}
+													<span className="text-xs text-gray-700">{option.name}</span>
+												</button>
+											))}
 										</div>
-									))}
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Section Icon</label>
+										<input
+											type="text"
+											value={section.icon}
+											onChange={(e) => updateTermsSection(parentIndex, { icon: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Content</label>
+										<textarea
+											rows={6}
+											value={section.content}
+											onChange={(e) => updateTermsSection(parentIndex, { content: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
+										<input
+											type="number"
+											value={section.order}
+											onChange={(e) => updateTermsSection(parentIndex, { order: parseInt(e.target.value) })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
 								</div>
-							</div>
-						)}
+							) : (
+								<div className="space-y-2">
+									<p className="text-sm text-gray-700">{section.content}</p>
+									<div className="text-xs text-gray-500">Icon: {section.icon}</div>
+								</div>
+							)}
 
-						{/* Add Subsection Button for sections without subsections */}
-						{(!section.subsections || section.subsections.length === 0) && (
-							<div className="mt-4 pt-4 border-t border-gray-200">
-								<button
-								onClick={() => addTermsSubsection(parentIndex)}
-								className="inline-flex items-center px-3 py-1 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50"
-								>
-								<Plus className="h-3 w-3 mr-1" />
-								Add Subsection
-								</button>
-							</div>
-						)}
-					</div>
-				))}
+							{/* Subsections */}
+							{section.subsections && section.subsections.length > 0 && (
+								<div className="mt-6 pl-6 border-l-2 border-gray-200">
+									<div className="flex justify-between items-center mb-4">
+										<h5 className="text-sm font-medium text-gray-700">Subsections</h5>
+										<button
+											onClick={() => addTermsSubsection(parentIndex)}
+											className="inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded text-indigo-600 bg-indigo-100 hover:bg-indigo-200"
+										>
+											<Plus className="h-3 w-3 mr-1" />
+											Add Subsection
+										</button>
+									</div>
+									
+									<div className="space-y-3">
+										<SortableList
+											items={section.subsections}
+											getId={(item) => item._id || item.title || `Item-${Math.random()}`}
+											onReorder={(newList) => updateTermsSection(parentIndex, { subsections: newList })}
+											renderItem={((subsection,subIndex) => (
+												<div key={subIndex} className={`bg-gray-50 rounded-lg p-4 border-l-4 ${subsection.visible ? 'border-green-400' : 'border-gray-300'}`}>
+													<div className="flex justify-between items-start mb-2">
+														<div className="flex items-center space-x-2">
+															<div className='w-1/2 mr-2 flex-col space-y-1'>
+																<h6 className="text-sm font-medium text-gray-900">
+																	{subsection.title || 'New Subsection'}
+																</h6>
+																<h6 className="text-sm font-normal text-gray-600">
+																	{subsection.content || 'New Subsection'}
+																</h6>
+																<h6 className="text-sm font-normal text-gray-800">
+																	{subsection.icon || 'Subsection Icon'}
+																</h6>
+															</div>
+															<button
+																onClick={() => updateTermsSubsection(parentIndex, subIndex, { visible: !subsection.visible })}
+																className={`p-1 rounded ${subsection.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
+															>
+																{subsection.visible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+															</button>
+														</div>
+														<div className="flex space-x-1">
+															<button
+																onClick={() => setSubIsEditing(isSubEditing === subIndex ? null : subIndex)}
+																className="text-indigo-600 hover:text-indigo-900"
+															>
+																<Edit3 className="h-3 w-3" />
+															</button>
+															<button
+																onClick={() => deleteTermsSubsection(parentIndex, subIndex)}
+																className="text-red-600 hover:text-red-900"
+															>
+																<Trash2 className="h-3 w-3" />
+															</button>
+														</div>
+													</div>
+
+													{isSubEditing === subIndex ? (
+														<div className="space-y-3">
+															<div>
+																<label className="block text-xs font-medium text-gray-700 mb-1">Subsection Title</label>
+																<input
+																	type="text"
+																	value={subsection.title}
+																	onChange={(e) => updateTermsSubsection(parentIndex, subIndex, { title: e.target.value })}
+																	className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
+																/>
+															</div>
+															<div className="mb-4">
+																<label className="block text-sm font-medium text-gray-700 mb-1">Subsection Icon</label>
+																<div className="grid grid-cols-3 gap-3 p-2 bg-white border border-gray-300 rounded-md">
+																	{iconOptions.map((option) => (
+																		<button
+																			key={option.name}
+																			onClick={() => updateTermsSubsection(parentIndex, subIndex, { icon: option.name })}
+																			className={`flex items-center space-x-2 p-2 border rounded-md hover:border-indigo-500 ${
+																				subsection.icon === option.name ? 'border-indigo-600 bg-indigo-50' : 'border-gray-200'
+																			}`}
+																		>
+																			{option.icon}
+																			<span className="text-xs text-gray-700">{option.name}</span>
+																		</button>
+																	))}
+																</div>
+															</div>
+															<div>
+																<label className="block text-xs font-medium text-gray-700 mb-1">Subsection Icon</label>
+																<input
+																	type="text"
+																	disabled
+																	value={subsection.icon}
+																	className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
+																/>
+															</div>
+															<div>
+																<label className="block text-xs font-medium text-gray-700 mb-1">Content</label>
+																<textarea
+																	rows={3}
+																	value={subsection.content}
+																	onChange={(e) => updateTermsSubsection(parentIndex, subIndex, { content: e.target.value })}
+																	className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
+																/>
+															</div>
+														</div>
+													) : (
+														<div className="space-y-1">
+															<p className="text-xs text-gray-700">{subsection.content}</p>
+															<p className="text-lg text-gray-600">{subsection.icon}</p>
+														</div>
+													)}
+												</div>
+											))}
+										/>
+									</div>
+								</div>
+							)}
+
+							{/* Add Subsection Button for sections without subsections */}
+							{(!section.subsections || section.subsections.length === 0) && (
+								<div className="mt-4 pt-4 border-t border-gray-200">
+									<button
+									onClick={() => addTermsSubsection(parentIndex)}
+									className="inline-flex items-center px-3 py-1 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50"
+									>
+									<Plus className="h-3 w-3 mr-1" />
+									Add Subsection
+									</button>
+								</div>
+							)}
+						</div>
+					))}
+					
+				
+				/>
 			</div>
 		</div>
 	);
@@ -1370,7 +1201,11 @@ export const WebsitePages = () => {
 			</div>
 
 			<div className="space-y-4">
-				{faqs.map((faq,index) => (
+				<SortableList
+					items={faqs}
+					onReorder={(newList) => setFaqs(newList)}
+					getId={(item) => item._id || item.question || `Item-${Math.random()}`}
+					renderItem={((faq,index) => (
 					<div key={index} className={`bg-white shadow rounded-lg p-6 border-l-4 ${faq.visible ? 'border-green-400' : 'border-gray-300'}`}>
 						<div className="flex justify-between items-start mb-4">
 							<div className="flex items-center space-x-3">
@@ -1461,6 +1296,8 @@ export const WebsitePages = () => {
 						)}
 					</div>
 				))}
+				
+				/>
 			</div>
 		</div>
 	);
@@ -1603,147 +1440,35 @@ export const WebsitePages = () => {
 			</div>
 		</div>
 	);
-
-	const renderContactPage = () => (
-		<div className="space-y-6">
-			{renderPageMeta(contactMeta, setContactMeta)}
-			
-			<div className="flex justify-between items-center">
-				<h3 className="text-lg font-medium text-gray-900">Contact Information</h3>
-				<button
-					onClick={addContactInfo}
-					className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
-				>
-					<Plus className="h-4 w-4 mr-2" />
-					Add Contact Info
-				</button>
-			</div>
-
-			<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-				{contactInfo.map((contact,index) => (
-					<div key={index} className={`bg-white shadow rounded-lg p-6 border-l-4 ${contact.visible ? 'border-green-400' : 'border-gray-300'}`}>
-						<div className="flex justify-between items-start mb-4">
-							<div className="flex items-center space-x-3">
-								<h4 className="text-md font-medium text-gray-900">
-								{contact.label || 'New Contact Info'}
-								</h4>
-								<button
-									onClick={() => toggleContactVisibility(index)}
-									className={`p-1 rounded ${contact.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
-								>
-									{contact.visible ? <Eye className="h-4 w-4" /> : <Eye className="h-4 w-4 opacity-50" />}
-								</button>
-								<span className={`px-2 py-1 text-xs font-medium rounded-full ${contact.visible ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-									{contact.visible ? 'Visible' : 'Hidden'}
-								</span>
-							</div>
-							<div className="flex space-x-2">
-								<button
-									onClick={() => setIsEditing(isEditing === index ? null : index)}
-									className="text-indigo-600 hover:text-indigo-900"
-								>
-								<Edit3 className="h-4 w-4" />
-								</button>
-								<button
-									onClick={() => deleteContactInfo(index)}
-									className="text-red-600 hover:text-red-900"
-								>
-									<Trash2 className="h-4 w-4" />
-								</button>
-							</div>
-						</div>
-
-						{isEditing === index ? (
-							<div className="space-y-4">
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Label</label>
-									<input
-										type="text"
-										value={contact.label}
-										onChange={(e) => updateContactInfo(index, { label: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									/>
-								</div>
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-									<select
-										value={contact.type}
-										onChange={(e) => updateContactInfo(index, { type: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									>
-										<option value="email">Email</option>
-										<option value="phone">Phone</option>
-										<option value="address">Address</option>
-										<option value="hours">Business Hours</option>
-										<option value="social">Social Media</option>
-									</select>
-								</div>
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Value</label>
-									<textarea
-										rows={3}
-										value={contact.value}
-										onChange={(e) => updateContactInfo(contact.id, { value: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									/>
-								</div>
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Icon Name</label>
-									<input
-										type="text"
-										value={contact.icon}
-										onChange={(e) => updateContactInfo(contact.id, { icon: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-										placeholder="Mail, Phone, MapPin, Clock, etc."
-									/>
-								</div>
-							</div>
-						) : (
-							<div className="space-y-2">
-								<div className="flex items-start space-x-3">
-									<div className="flex-shrink-0 w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center">
-										<span className="text-indigo-600 text-sm font-medium">
-										{contact.icon.charAt(0)}
-										</span>
-									</div>
-									<div className="flex-1">
-										<p className="text-sm text-gray-700 whitespace-pre-line">{contact.value}</p>
-										<p className="text-xs text-gray-500 mt-1">Type: {contact.type}</p>
-									</div>
-								</div>
-							</div>
-						)}
-					</div>
-				))}
-			</div>
-			
-		</div>
-	);
 	const renderContactForm = () => (
 		<div className="space-y-6">
 			{renderPageMeta(contactFormMeta, setContactFormMeta)}
 			
 			<div className="flex justify-between items-center">
-				<h3 className="text-lg font-medium text-gray-900">Contact Form Fields</h3>
+				<h3 className="text-lg font-medium text-gray-900">Contact Form Info</h3>
 				<button
-					onClick={addContactFormField}
+					onClick={addContactFormInfo}
 					className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
 				>
 					<Plus className="h-4 w-4 mr-2" />
-					Add Field
+					Add Info
 				</button>
 			</div>
 
 			<div className="space-y-4">
-				{contactFormFields.map((field,index) => (
+				<SortableList
+					items={contactFormMeta.contactInfo}
+					onReorder={(newList)=> setContactFormMeta({...contactFormMeta, contactInfo: newList})}
+					getId={(item) => item._id || item.label || `item-${Math.random()}`}
+					renderItem={((field,index) => (
 					<div key={index} className={`bg-white shadow rounded-lg p-6 border-l-4 ${field.visible ? 'border-green-400' : 'border-gray-300'}`}>
 						<div className="flex justify-between items-start mb-4">
 							<div className="flex items-center space-x-3">
 								<h4 className="text-md font-medium text-gray-900">
-									{field.label || 'New Field'}
+									{field.label || 'New Info'}
 								</h4>
 								<button
-									onClick={() => toggleContactFormFieldVisibility(index)}
+									onClick={() => toggleContactFormInfoVisibility(index)}
 									className={`p-1 rounded ${field.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
 									title={field.visible ? 'Hide field' : 'Show field'}
 								>
@@ -1752,11 +1477,6 @@ export const WebsitePages = () => {
 								<span className={`px-2 py-1 text-xs font-medium rounded-full ${field.visible ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
 									{field.visible ? 'Visible' : 'Hidden'}
 								</span>
-								{field.required && (
-									<span className="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">
-										Required
-									</span>
-								)}
 								<span className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800">
 									{field.type}
 								</span>
@@ -1769,7 +1489,7 @@ export const WebsitePages = () => {
 									<Edit3 className="h-4 w-4" />
 								</button>
 								<button
-									onClick={() => deleteContactFormField(index)}
+									onClick={() => deleteContactFormInfo(index)}
 									className="text-red-600 hover:text-red-900"
 								>
 									<Trash2 className="h-4 w-4" />
@@ -1783,8 +1503,8 @@ export const WebsitePages = () => {
 									<label className="block text-sm font-medium text-gray-700 mb-1">Field Name</label>
 									<input
 										type="text"
-										value={field.name}
-										onChange={(e) => updateContactFormField(index, { name: e.target.value })}
+										value={field.icon}
+										onChange={(e) => updateContactFormInfo(index, { icon: e.target.value })}
 										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 										placeholder="fieldName (no spaces)"
 									/>
@@ -1794,7 +1514,7 @@ export const WebsitePages = () => {
 									<input
 										type="text"
 										value={field.label}
-										onChange={(e) => updateContactFormField(index, { label: e.target.value })}
+										onChange={(e) => updateContactFormInfo(index, { label: e.target.value })}
 										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 										placeholder="Field Label"
 									/>
@@ -1803,7 +1523,7 @@ export const WebsitePages = () => {
 									<label className="block text-sm font-medium text-gray-700 mb-1">Field Type</label>
 									<select
 										value={field.type}
-										onChange={(e) => updateContactFormField(index, { type: e.target.value})}
+										onChange={(e) => updateContactFormInfo(index, { type: e.target.value})}
 										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 									>
 										<option value="text">Text</option>
@@ -1817,177 +1537,39 @@ export const WebsitePages = () => {
 									</select>
 								</div>
 								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
-									<input
-										type="number"
-										value={field.order}
-										onChange={(e) => updateContactFormField(index, { order: parseInt(e.target.value) })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									/>
-								</div>
-								<div className="md:col-span-2">
-									<label className="block text-sm font-medium text-gray-700 mb-1">Placeholder</label>
+									<label className="block text-sm font-medium text-gray-700 mb-1">Link</label>
 									<input
 										type="text"
-										value={field.placeholder}
-										onChange={(e) => updateContactFormField(index, { placeholder: e.target.value })}
+										value={field.link}
+										onChange={(e) => updateContactFormInfo(index, { link: e.target.value })}
 										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-										placeholder="Enter placeholder text"
 									/>
 								</div>
-								{field.type === 'select' && (
-									<div className="md:col-span-2">
-										<label className="block text-sm font-medium text-gray-700 mb-1">Options (one per line)</label>
-										<textarea
-											rows={4}
-											value={field.options?.join('\n') || ''}
-											onChange={(e) => updateContactFormField(index, { options: e.target.value.split('\n').filter(o => o.trim()) })}
-											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-											placeholder="Option 1&#10;Option 2&#10;Option 3"
-										/>
-									</div>
-								)}
-								{(field.type === 'text' || field.type === 'textarea' || field.type === 'number') && (
-								<div className="md:col-span-2">
-									<label className="block text-sm font-medium text-gray-700 mb-1">Validation</label>
-									<div className="grid grid-cols-2 gap-4">
-										<div>
-											<label className="block text-xs text-gray-600 mb-1">Min Length</label>
-											<input
-												type="number"
-												value={field.validation?.minLength || ''}
-												onChange={(e) => updateContactFormField(index, { 
-													validation: { ...field.validation, minLength: e.target.value ? parseInt(e.target.value) : undefined }
-												})}
-												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-												placeholder="Min"
-											/>
-										</div>
-										<div>
-											<label className="block text-xs text-gray-600 mb-1">Max Length</label>
-											<input
-												type="number"
-												value={field.validation?.maxLength || ''}
-												onChange={(e) => updateContactFormField(index, { 
-													validation: { ...field.validation, maxLength: e.target.value ? parseInt(e.target.value) : undefined }
-												})}
-												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-												placeholder="Max"
-											/>
-										</div>
-									</div>
-								</div>
-								)}
-								<div className="md:col-span-2 flex items-center space-x-6">
-									<div className="flex items-center">
-										<input
-											type="checkbox"
-											id={`required-${index}`}
-											checked={field.required}
-											onChange={(e) => updateContactFormField(index, { required: e.target.checked })}
-											className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
-										/>
-										<label htmlFor={`required-${index}`} className="ml-2 text-sm text-gray-700">
-											Required Field
-										</label>
-									</div>
-									<div className="flex items-center">
-										<input
-											type="checkbox"
-											id={`visible-${index}`}
-											checked={field.visible}
-											onChange={(e) => updateContactFormField(index, { visible: e.target.checked })}
-											className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
-										/>
-										<label htmlFor={`visible-${index}`} className="ml-2 text-sm text-gray-700">
-											Visible on Form
-										</label>
-									</div>
+								<div>
+									<label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+									<textarea
+										rows={4}
+										value={field.description || ''}
+										onChange={(e) => updateContactFormInfo(index, { description: e.target.value.split('\n').filter(o => o.trim()) })}
+										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										placeholder="Description"
+									/>
 								</div>
 							</div>
 						) : (
 							<div className="space-y-2">
 								<div className="flex items-center space-x-4 text-sm text-gray-600">
-									<span><strong>Name:</strong> {field.name}</span>
-									<span><strong>Order:</strong> {field.order}</span>
-									{field.validation?.minLength && (
-										<span><strong>Min:</strong> {field.validation.minLength}</span>
-									)}
-									{field.validation?.maxLength && (
-										<span><strong>Max:</strong> {field.validation.maxLength}</span>
-									)}
+									<span><strong>Label:</strong> {field.label}</span>
+									<span><strong>Type:</strong> {field.type}</span>
+									<span><strong>Value:</strong> {field.value}</span>
+									<span><strong>Icon:</strong> {field.icon}</span>
+									<span><strong>Description:</strong> {field.description}</span>
 								</div>
-								<p className="text-sm text-gray-700">{field.placeholder}</p>
-								{field.options && (
-									<div className="text-sm text-gray-600">
-										<strong>Options:</strong> {field.options.join(', ')}
-									</div>
-								)}
 							</div>
 						)}
 					</div>
 				))}
-			</div>
-
-			{/* Form Preview */}
-			<div className="border-t pt-6">
-				<h4 className="text-lg font-medium text-gray-900 mb-4">Form Preview</h4>
-				<div className="bg-gray-50 p-6 rounded-lg">
-					<div className="max-w-2xl mx-auto bg-white p-6 rounded-lg shadow">
-						<h3 className="text-xl font-bold text-gray-900 mb-6">Contact Us</h3>
-						<div className="space-y-4">
-							{contactFormFields.filter(f => f.visible).map((field,index) => (
-								<div key={index}>
-										<label className="block text-sm font-medium text-gray-700 mb-1">
-											{field.label}
-											{field.required && <span className="text-red-500 ml-1">*</span>}
-										</label>
-									{field.type === 'textarea' ? (
-										<textarea
-											rows={4}
-											placeholder={field.placeholder}
-											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-											disabled
-										/>
-									) : field.type === 'select' ? (
-										<select
-											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-											disabled
-										>
-											<option value="">{field.placeholder}</option>
-											{field.options?.map((option, idx) => (
-												<option key={idx} value={option}>{option}</option>
-											))}
-										</select>
-									) : field.type === 'checkbox' ? (
-										<div className="flex items-center">
-											<input
-												type="checkbox"
-												className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
-												disabled
-											/>
-											<span className="ml-2 text-sm text-gray-700">{field.label}</span>
-										</div>
-									) : (
-										<input
-											type={field.type}
-											placeholder={field.placeholder}
-											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-											disabled
-										/>
-									)}
-								</div>
-								))}
-							<button
-								type="button"
-								className="w-full bg-indigo-600 text-white py-2 px-4 rounded-md font-medium hover:bg-indigo-700 transition-colors cursor-not-allowed opacity-75"
-								disabled
-							>
-								Send Message
-							</button>
-						</div>
-					</div>
-				</div>
+				/>
 			</div>
 		</div>
 	);
@@ -2002,7 +1584,11 @@ export const WebsitePages = () => {
 					</button>
 					<button 
 						onClick={handleSaveLegalSettings}
-						className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+						className="inline-flex gap-2 items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+					>
+						{
+							isLoading && <Spinner className='mr-2' />
+						}
 						<Save className="h-4 w-4 mr-2" />
 						Publish Changes
 					</button>
@@ -2012,24 +1598,24 @@ export const WebsitePages = () => {
 			{/* Tab Navigation */}
 			<div className="bg-white shadow rounded-lg">
 				<div className="border-b border-gray-200">
-				<nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
-					{tabs.map((tab) => {
-						const Icon = tab.icon;
-						return (
-							<button
-								key={tab.id}
-								onClick={() => setActiveTab(tab.id)}
-								className={`${
-									activeTab === tab.id
-									? 'border-indigo-500 text-indigo-600'
-									: 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-								} whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
-							>
-								<Icon className="h-4 w-4 mr-2" />
-								{tab.name}
-							</button>
-						);
-					})}
+					<nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
+						{tabs.map((tab) => {
+							const Icon = tab.icon;
+							return (
+								<button
+									key={tab.id}
+									onClick={() => setActiveTab(tab.id)}
+									className={`${
+										activeTab === tab.id
+										? 'border-indigo-500 text-indigo-600'
+										: 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+									} whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
+								>
+									<Icon className="h-4 w-4 mr-2" />
+									{tab.name}
+								</button>
+							);
+						})}
 				</nav>
 				</div>
 
@@ -2038,7 +1624,6 @@ export const WebsitePages = () => {
 					{activeTab === 'terms-conditions' && renderTermsConditions()}
 					{activeTab === 'faqs' && renderFAQs()}
 					{activeTab === 'about' && renderAboutUs()}
-					{activeTab === 'contact' && renderContactPage()}
 					{activeTab === 'contact-form' && renderContactForm()}
 				</div>
 			</div>

@@ -14,116 +14,43 @@ export const ContactManagement = () => {
     } = useSelector(state=> state.contactManage);
     const dispatch = useDispatch();
     // Form Fields Configuration
-    const [formFields, setFormFields] = useState([
-        {
-            id: '1',
-            name: 'name',
-            label: 'Full Name',
-            type: 'text',
-            placeholder: 'Enter your full name',
-            required: true,
-            visible: true,
-            order: 1
-        },
-        {
-            id: '2',
-            name: 'email',
-            label: 'Email Address',
-            type: 'email',
-            placeholder: 'your.email@example.com',
-            required: true,
-            visible: true,
-            order: 2
-        },
-        {
-            id: '3',
-            name: 'phone',
-            label: 'Phone Number',
-            type: 'tel',
-            placeholder: '+1 (555) 123-4567',
-            required: false,
-            visible: true,
-            order: 3
-        },
-        {
-            id: '5',
-            name: 'subject',
-            label: 'Subject',
-            type: 'select',
-            placeholder: 'Select a subject',
-            required: true,
-            visible: true,
-            options: ['General Inquiry', 'Technical Support', 'Sales Question', 'Feature Request', 'Bug Report', 'Partnership', 'Other'],
-            order: 5
-        },
-        {
-            id: '6',
-            name: 'message',
-            label: 'Message',
-            type: 'textarea',
-            placeholder: 'Please describe your inquiry in detail...',
-            required: true,
-            visible: true,
-            order: 6
-        },
-        {
-            id: '7',
-            name: 'newsletter',
-            label: 'Subscribe to Newsletter',
-            type: 'checkbox',
-            placeholder: '',
-            required: false,
-            visible: true,
-            order: 7
-        },
-        {
-            id: '8',
-            name: 'budget',
-            label: 'Project Budget',
-            type: 'select',
-            placeholder: 'Select budget range',
-            required: false,
-            visible: false,
-            options: ['Under $1,000', '$1,000 - $5,000', '$5,000 - $10,000', '$10,000 - $25,000', '$25,000+'],
-            order: 8
-        }
-    ]);
+    const [formFields, setFormFields] = useState([]);
 
     // Contact Submissions
     const [submissions, setSubmissions] = useState([
         {
-        id: '1',
-        submittedAt: '2025-01-20 14:30:00',
-        status: 'new',
-        priority: 'medium',
-        data: {
-            name: 'John Smith',
-            email: 'john.smith@example.com',
-            phone: '+1 (555) 123-4567',
-            company: 'Tech Solutions Inc.',
-            subject: 'Technical Support',
-            message: 'We are experiencing issues with file uploads larger than 2GB. The upload seems to fail after reaching 80% completion. This is affecting our daily operations.',
-            newsletter: true
-        },
-        notes: '',
-        assignedTo: 'Support Team'
+			id: '1',
+			submittedAt: '2025-01-20 14:30:00',
+			status: 'new',
+			priority: 'medium',
+			data: {
+				name: 'John Smith',
+				email: 'john.smith@example.com',
+				phone: '+1 (555) 123-4567',
+				company: 'Tech Solutions Inc.',
+				subject: 'Technical Support',
+				message: 'We are experiencing issues with file uploads larger than 2GB. The upload seems to fail after reaching 80% completion. This is affecting our daily operations.',
+				newsletter: true
+			},
+			notes: '',
+			assignedTo: 'Support Team'
         },
         {
-        id: '2',
-        submittedAt: '2025-01-20 11:15:00',
-        status: 'in-progress',
-        priority: 'high',
-        data: {
-            name: 'Sarah Johnson',
-            email: 'sarah.j@marketing-pro.com',
-            phone: '+1 (555) 987-6543',
-            company: 'Marketing Pro Agency',
-            subject: 'Sales Question',
-            message: 'Hi, we are interested in your enterprise plan for our team of 50+ users. Could you provide detailed pricing and feature comparison?',
-            newsletter: false
-        },
-        notes: 'Sent initial pricing information. Scheduled follow-up call for tomorrow.',
-        assignedTo: 'Sales Team'
+			id: '2',
+			submittedAt: '2025-01-20 11:15:00',
+			status: 'in-progress',
+			priority: 'high',
+			data: {
+				name: 'Sarah Johnson',
+				email: 'sarah.j@marketing-pro.com',
+				phone: '+1 (555) 987-6543',
+				company: 'Marketing Pro Agency',
+				subject: 'Sales Question',
+				message: 'Hi, we are interested in your enterprise plan for our team of 50+ users. Could you provide detailed pricing and feature comparison?',
+				newsletter: false
+			},
+			notes: 'Sent initial pricing information. Scheduled follow-up call for tomorrow.',
+			assignedTo: 'Sales Team'
         },
         {
         id: '3',
@@ -191,7 +118,6 @@ export const ContactManagement = () => {
             placeholder: '',
             required: false,
             visible: true,
-            order: formFields.length + 1
         };
         setFormFields([...formFields, newField]);
         setIsEditing(formFields.length + 1);
@@ -210,18 +136,18 @@ export const ContactManagement = () => {
     };
 
     // Submission Functions
-    const updateSubmissionStatus = (id, status) => {
-        setSubmissions(submissions.map((s) => s._id === id ? { ...s, status } : s));
+    const updateSubmissionStatus = (index, status) => {
+        setSubmissions(submissions.map((s,i) => i === index ? { ...s, status } : s));
         setSelectedSubmission({...selectedSubmission,status});
     };
 
-    const updateSubmissionPriority = (id, priority) => {
-        setSubmissions(submissions.map((s,i) => s._id === id ? { ...s, priority } : s));
+    const updateSubmissionPriority = (index, priority) => {
+        setSubmissions(submissions.map((s,i) => i === index ? { ...s, priority } : s));
         setSelectedSubmission({...selectedSubmission,priority});
     };
 
-    const updateSubmissionNotes = (id, notes) => {
-        setSubmissions(submissions.map((s,i) => s._id === id ? { ...s, notes } : s));
+    const updateSubmissionNotes = (index, notes) => {
+        setSubmissions(submissions.map((s,i) => i === index ? { ...s, notes } : s));
         setSelectedSubmission({...selectedSubmission,notes});
     };
     
@@ -373,15 +299,6 @@ export const ContactManagement = () => {
                                             <option value="checkbox">Checkbox</option>
                                         </select>
                                     </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
-                                        <input
-                                            type="number"
-                                            value={field.order}
-                                            onChange={(e) => updateFormField(index, { order: parseInt(e.target.value) })}
-                                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                        />
-                                    </div>
                                     <div className="md:col-span-2">
                                         <label className="block text-sm font-medium text-gray-700 mb-1">Placeholder</label>
                                         <input
@@ -436,7 +353,6 @@ export const ContactManagement = () => {
                                     <div className="flex items-center space-x-4 text-sm text-gray-600">
                                         <span><strong>Type:</strong> {field.type}</span>
                                         <span><strong>Name:</strong> {field.name}</span>
-                                        <span><strong>Order:</strong> {field.order}</span>
                                     </div>
                                     <p className="text-sm text-gray-700">{field.placeholder}</p>
                                     {field.options && (
@@ -482,7 +398,7 @@ export const ContactManagement = () => {
                         <div
                             key={index}
                             className={`bg-white shadow rounded-lg p-6 cursor-pointer transition-all hover:shadow-md ${
-                                selectedSubmission === submission._id ? 'ring-2 ring-indigo-500' : ''
+                                selectedSubmission === index ? 'ring-2 ring-indigo-500' : ''
                             }`}
                             onClick={() => setSelectedSubmission(submission)}
                         >
@@ -610,7 +526,7 @@ export const ContactManagement = () => {
     );
 
     const renderFormPreview = () => {
-        const visibleFields = formFields.filter(f => f.visible).sort((a, b) => a.order - b.order);
+        const visibleFields = formFields.filter(f => f.visible);
         
         return (
             <div className="space-y-6">

@@ -11,7 +11,8 @@ import passport from 'passport';
 import './lib/auth.config.js'; // import the config
 
 
-
+/* Utils Route */
+import frontendLogRoutes from './routes/utils.routes/frontend.logs.route.js';
 /* General Routes */
 import authRoute from './routes/auth.route.js';
 import uploadRoute from './routes/uploading.route.js';
@@ -96,6 +97,9 @@ app.use('/api/legal', legalRoute);
 app.use('/api/contact-management',contactManagementRoute)
 app.use('/api/captcha', captchRoute);
 
+
+/* Utils Route */
+app.use('/api/v1/logs',frontendLogRoutes)
 
 app.use('/api/admin/auth', adminAuthRoute);
 app.use('/api/admin/dashboard', adminDashboardRoute);

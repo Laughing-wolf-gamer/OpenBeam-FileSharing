@@ -1,29 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { 
-	FileText, 
-	Scale, 
-	Shield, 
-	AlertTriangle, 
-	Users, 
-	CreditCard, 
-	Gavel, 
-	Mail,
-	Calendar,
-	ExternalLink,
-	ChevronRight,
-	Download
-} from 'lucide-react';
+import { Save, Plus, Trash2, Edit3, Eye, Globe, FileText, Shield, HelpCircle, Users, Phone, EyeOff, Contact, Database, Settings, Share2, ShieldCheck, Clock, CheckCircle, AlertTriangle, Scale, Handshake, UserCheck, FolderOpen, Ban, ShieldX,ChevronRight,Mail,Download } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchLegalSettings } from '../store-slice/legal-slice';
+import logger from '../config/logger.utils';
 
 
 export const TermsPage = () => {
 	const{
 		isLoading,
-		LegalSettings
+		termsMeta,
+		termsSections,
 	} = useSelector(state=> state.legalSetting);
 	const dispatch = useDispatch();
 	const [termsOfServiceMeta, setTermsOfServiceMeta] = useState(null);
@@ -32,16 +21,21 @@ export const TermsPage = () => {
 
 	const getIcon = (iconName) => {
 		const icons = {
-		FileText,
-		Scale,
-		Shield,
-		AlertTriangle,
-		Users,
-		CreditCard,
-		Gavel,
-		Mail,
-		Calendar,
-		ExternalLink
+			Database,
+			Settings,
+			Share2,
+			ShieldCheck,
+			Clock,
+			CheckCircle,
+			FileText,
+			Scale,
+			Shield,
+			AlertTriangle,
+			Handshake,
+			UserCheck,
+			FolderOpen,
+			Ban,
+			ShieldX,
 		};
 		return icons[iconName] || FileText;
 	};
@@ -55,182 +49,183 @@ export const TermsPage = () => {
 	};
 	useEffect(()=>{
 		dispatch(fetchLegalSettings());
-	},[dispatch])
+	},[])
 	useEffect(()=>{
-		if(LegalSettings){
-			setTermsOfService(LegalSettings.termsSections);
-			setTermsOfServiceMeta(LegalSettings.termsMeta);
+		if(termsSections && termsMeta){
+			setTermsOfServiceMeta(termsMeta);
+			setTermsOfService(termsSections);
 		}
-	},[LegalSettings])
-	// console.log("privacyPolicy: ",LegalSettings);
-
+	},[termsMeta,termsSections])
+	logger.info("TermsOfService",);
 	if (isLoading) {
 		return (
-			<div className="flex items-center justify-center min-h-screen">
-				<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
+			<div className='bg-gray-50 dark:bg-gray-900'>
+				<div className="flex items-center justify-center min-h-screen">
+					<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
+				</div>
 			</div>
 		);
 	}
 
-	if (!termsOfService || !termsOfServiceMeta) {
+	if (!termsOfServiceMeta) {
 		return (
-			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-				<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Terms of Service Not Available</h1>
-				<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
-					We're unable to load the terms of service at this time. Please try again later.
-				</p>
+			<div className='bg-gray-50 dark:bg-gray-900'>
+				<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+					<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Terms of Service Not Available</h1>
+					<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
+						We're unable to load the terms of service at this time. Please try again later.
+					</p>
+				</div>
 			</div>
 		);
 	}
 
 	return (
-		<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			{/* Header */}
-			<div className="text-center mb-12">
-				<motion.h1
-					initial={{ opacity: 0, y: 20 }}
-					animate={{ opacity: 1, y: 0 }}
-					className="text-4xl font-bold text-gray-900 dark:text-white sm:text-5xl"
-				>
-					Terms of Service
-				</motion.h1>
-				<motion.div
-					initial={{ opacity: 0, y: 20 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ delay: 0.1 }}
-					className="mt-4 space-y-2"
-				>
-					<p className="text-xl text-gray-600 dark:text-gray-300">
-						Legal terms and conditions for using BeamDrop
-					</p>
-					<div className="flex items-center justify-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
-						<span>Version {termsOfServiceMeta?.version}</span>
-						<span>•</span>
-						<span>Effective: {new Date(termsOfServiceMeta.effectiveDate).toLocaleDateString()}</span>
-						<span>•</span>
-						<span>Last Updated: {new Date(termsOfServiceMeta.lastUpdated).toLocaleDateString()}</span>
-					</div>
-				</motion.div>
-			</div>
-
-			<div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-				{/* Table of Contents */}
-				<div className="lg:col-span-1">
-					<div className="sticky top-8">
-						<Card>
-							<CardHeader>
-								<CardTitle className="text-lg">Table of Contents</CardTitle>
-							</CardHeader>
-							<CardContent>
-								<nav className="space-y-2">
-									{termsOfService && termsOfService.length > 0 && termsOfService.map((section, index) => {
-										const Icon = getIcon(section.icon);
-										return (
-											<button
-												key={section._id}
-												onClick={() => scrollToSection(section._id)}
-												className={`w-full flex items-center p-2 rounded-lg text-left transition-colors ${
-												activeSection === section._id
-													? 'bg-primary-100 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
-													: 'hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
-												}`}
-											>
-												<Icon className="h-4 w-4 mr-2 flex-shrink-0" />
-												<span className="text-sm truncate">{section.title}</span>
-												<ChevronRight className="h-3 w-3 ml-auto flex-shrink-0" />
-											</button>
-										);
-									})}
-								</nav>
-							</CardContent>
-						</Card>
-					</div>
+		<div className='bg-gray-50 dark:bg-gray-900'>
+			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+				{/* Header */}
+				<div className="text-center mb-12">
+					<motion.h1
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						className="text-4xl font-bold text-gray-900 dark:text-white sm:text-5xl"
+					>
+						Terms of Service
+					</motion.h1>
+					<motion.div
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ delay: 0.1 }}
+						className="mt-4 space-y-2"
+					>
+						<p className="text-xl text-gray-600 dark:text-gray-300">
+							Legal terms and conditions for using BeamDrop
+						</p>
+						<div className="flex items-center justify-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
+							<span>Last Updated: {new Date(termsOfServiceMeta.lastUpdated).toLocaleDateString()}</span>
+						</div>
+					</motion.div>
 				</div>
 
-				{/* Content */}
-				<div className="lg:col-span-3">
-					<div className="space-y-8">
-						{termsOfService && termsOfService.length > 0 && termsOfService.map((section, index) => {
-							const Icon = getIcon(section.icon);
-							return (
-								<motion.div
-									key={section._id}
-									initial={{ opacity: 0, y: 20 }}
-									animate={{ opacity: 1, y: 0 }}
-									transition={{ delay: index * 0.1 }}
-									id={section._id}
-									className="scroll-mt-8"
-								>
-								<Card>
-									<CardHeader>
-									<CardTitle className="flex items-center text-xl">
-										<Icon className="h-6 w-6 mr-3 text-primary-600" />
-										{section.title}
-									</CardTitle>
-									</CardHeader>
-									<CardContent>
-										<div className="prose prose-gray dark:prose-invert max-w-none">
-											<p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-												{section.content}
-											</p>
-
-											{section.subsections && (
-												<div className="mt-6 space-y-6">
-													{section.subsections.map((subsection) => (
-														<div key={subsection._id}>
-															<h4 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-																{subsection.title}
-															</h4>
-															<p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-																{subsection.content}
-															</p>
-														</div>
-													))}
-												</div>
-											)}
-
-											<div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-											<p className="text-xs text-gray-500 dark:text-gray-400">
-												Last updated: {new Date(section.lastUpdated).toLocaleDateString()}
-											</p>
-											</div>
-										</div>
-									</CardContent>
-								</Card>
-								</motion.div>
-							);
-						})}
+				<div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+					{/* Table of Contents */}
+					<div className="lg:col-span-1">
+						<div className="sticky top-8">
+							<Card>
+								<CardHeader>
+									<CardTitle className="text-lg">Table of Contents</CardTitle>
+								</CardHeader>
+								<CardContent>
+									<nav className="space-y-2">
+										{termsOfService && termsOfService.length > 0 && termsOfService.map((section, index) => {
+											const Icon = getIcon(section.icon);
+											return (
+												<button
+													key={section._id}
+													onClick={() => scrollToSection(section._id)}
+													className={`w-full flex items-center p-2 rounded-lg text-left transition-colors ${
+													activeSection === section._id
+														? 'bg-primary-100 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
+														: 'hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
+													}`}
+												>
+													<Icon className="h-4 w-4 mr-2 flex-shrink-0" />
+													<span className="text-sm truncate">{section.title}</span>
+													<ChevronRight className="h-3 w-3 ml-auto flex-shrink-0" />
+												</button>
+											);
+										})}
+									</nav>
+								</CardContent>
+							</Card>
+						</div>
 					</div>
 
-					{/* Contact Section */}
-					<div className="mt-12">
-						<Card>
-							<CardHeader>
-								<CardTitle>Questions About These Terms?</CardTitle>
-							</CardHeader>
-							<CardContent>
-								<p className="text-gray-600 dark:text-gray-300 mb-6">
-									If you have any questions about these Terms of Service or need legal clarification, 
-									please don't hesitate to contact us.
-								</p>
-								<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-									<Button
-										variant="outline"
-										fullWidth
-										leftIcon={<Mail className="h-5 w-5" />}
+					{/* Content */}
+					<div className="lg:col-span-3">
+						<div className="space-y-8">
+							{termsOfService && termsOfService.length > 0 && termsOfService.map((section, index) => {
+								const Icon = getIcon(section.icon);
+								return (
+									<motion.div
+										key={section._id}
+										initial={{ opacity: 0, y: 20 }}
+										animate={{ opacity: 1, y: 0 }}
+										transition={{ delay: index * 0.1 }}
+										id={section._id}
+										className="scroll-mt-8"
 									>
-										Email Legal Team
-									</Button>
-									<Button
-										variant="outline"
-										fullWidth
-										leftIcon={<Download className="h-5 w-5" />}
-									>
-										Download PDF
-									</Button>
-								</div>
-							</CardContent>
-						</Card>
+										<Card>
+											<CardHeader>
+												<CardTitle className="flex items-center text-xl">
+													<Icon className="h-6 w-6 mr-3 text-primary-600" />
+													{section.title}
+												</CardTitle>
+											</CardHeader>
+											<CardContent>
+												<div className="prose prose-gray dark:prose-invert max-w-none">
+													<p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+														{section.content}
+													</p>
+
+													{section.subsections && (
+														<div className="mt-6 space-y-6">
+															{section.subsections.map((subsection) => (
+																<div key={subsection._id}>
+																	<h4 className="text-lg font-medium text-gray-900 dark:text-white mb-1">
+																		{subsection.title}
+																	</h4>
+																	<ul className="list-disc list-inside text-gray-700 dark:text-gray-300 leading-relaxed">
+																		<li>{subsection.content}</li>
+																	</ul>
+																</div>
+															))}
+														</div>
+													)}
+
+													<div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+														<p className="text-xs text-gray-500 dark:text-gray-400">
+															Last updated: {new Date(section.lastUpdated).toLocaleDateString()}
+														</p>
+													</div>
+												</div>
+											</CardContent>
+										</Card>
+									</motion.div>
+								)
+							})}
+						</div>
+
+						{/* Contact Section */}
+						<div className="mt-12">
+							<Card>
+								<CardHeader>
+									<CardTitle>Questions About These Terms?</CardTitle>
+								</CardHeader>
+								<CardContent>
+									<p className="text-gray-600 dark:text-gray-300 mb-6">
+										If you have any questions about these Terms of Service or need legal clarification, 
+										please don't hesitate to contact us.
+									</p>
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<Button
+											variant="outline"
+											fullWidth
+											leftIcon={<Mail className="h-5 w-5" />}
+										>
+											Email Legal Team
+										</Button>
+										<Button
+											variant="outline"
+											fullWidth
+											leftIcon={<Download className="h-5 w-5" />}
+										>
+											Download PDF
+										</Button>
+									</div>
+								</CardContent>
+							</Card>
+						</div>
 					</div>
 				</div>
 			</div>

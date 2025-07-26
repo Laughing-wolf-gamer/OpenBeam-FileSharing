@@ -5,7 +5,7 @@ const router = express.Router();
 
 
 router.patch('/update-legal', updateLegalSettings);
-router.get('/', getLegalSettings);
+router.get('/full-legal-data', getLegalSettings);
 
 export default router;
 

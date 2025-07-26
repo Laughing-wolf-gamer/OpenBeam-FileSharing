@@ -49,7 +49,6 @@ export const updateSubmission = async(req,res)=>{
 
 export const submitContactUsByUser = async(req,res)=>{
     const { userId, ...restData } = req.body;
-
     const newSubmission = await ContactSubmission.create({
         userId: userId ?? null,
         data: restData,
@@ -69,7 +68,7 @@ export const submitContactUsByUser = async(req,res)=>{
 }
 
 export const fetchContactForm = async(req,res)=>{
-    const contactManagement = await ContactManagementModel.findOne();
+    const contactManagement = await ContactManagementModel.findOne({}).select('-_id -__v').lean();
     if(!contactManagement){
         return res.status(404).json({success:false,message:'No contact form Created'});
     }

@@ -9,7 +9,7 @@ const AboutPage = () => (
 		Dropbox, WeTransfer, and ToffeeShare — all in one place.
 		</p>
 		<p className="text-lg leading-relaxed">
-		Our mission is to empower individuals and teams with seamless, secure, and private file transfers — without friction.
+			Our mission is to empower individuals and teams with seamless, secure, and private file transfers — without friction.
 		</p>
 	</div>
 );

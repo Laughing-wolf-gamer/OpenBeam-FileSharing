@@ -52,8 +52,6 @@ const ContactForm = () => {
 	useEffect(() => {
 		dispatch(fetchContactUsFormData());
 	}, [dispatch]);
-    console.log("Form,",form);
-
 	return (
 		<form onSubmit={handleSubmit} className="space-y-4">
 			{visibleFields.map((field,index) => (

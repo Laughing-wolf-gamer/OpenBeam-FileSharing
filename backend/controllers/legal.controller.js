@@ -12,11 +12,8 @@ export const updateLegalSettings = async (req, res) => {
         faqs,
 		aboutMeta,
 		aboutSections,
-		contactMeta,
-		contactInfo,
 		teamMembers,
 		contactFormMeta,
-		contactFormFields
     } = req.body;
     let legalSettings = await LegalSettings.findOne();
     if(!legalSettings){
@@ -29,11 +26,8 @@ export const updateLegalSettings = async (req, res) => {
 			faqs,
 			aboutMeta,
 			aboutSections,
-			contactMeta,
-			contactInfo,
 			teamMembers,
 			contactFormMeta,
-			contactFormFields
         });
         await legalSettings.save();
         return res.status(201).json({
@@ -42,6 +36,7 @@ export const updateLegalSettings = async (req, res) => {
             legalSettings,
         });
     }
+	
     if(privacyPolicyMeta !== undefined) legalSettings.privacyPolicyMeta = privacyPolicyMeta;
     if(privacyPolicySections !== undefined) legalSettings.privacyPolicySections = privacyPolicySections;
     if(termsMeta !== undefined) legalSettings.termsMeta = termsMeta;
@@ -50,23 +45,20 @@ export const updateLegalSettings = async (req, res) => {
     if(faqs !== undefined) legalSettings.faqs = faqs;
     if(aboutMeta !== undefined) legalSettings.aboutMeta = aboutMeta;
     if(aboutSections !== undefined) legalSettings.aboutSections = aboutSections;
-    if(contactMeta !== undefined) legalSettings.contactMeta = contactMeta;
-    if(contactInfo !== undefined) legalSettings.contactInfo = contactInfo;
     if(teamMembers !== undefined) legalSettings.teamMembers = teamMembers;
     if(contactFormMeta !== undefined) legalSettings.contactFormMeta = contactFormMeta;
-    if(contactFormFields !== undefined) legalSettings.contactFormFields = contactFormFields;
 
-    await legalSettings.save();
-
+    const UpdatedLegal = await legalSettings.save();
     res.status(200).json({
         success: true,
         message: "Legal settings updated successfully",
-        legalSettings,
+        legalSettings:UpdatedLegal,
     });
 }
 
 export const getLegalSettings = async(req,res)=>{
-    const legalSettings = await LegalSettings.findOne();
+    const legalSettings = await LegalSettings.findOne({}).select("-_id -__v").lean();
+	console.log("legalSettings",legalSettings);
     if(!legalSettings){
         return res.status(404).json({
             success: false,

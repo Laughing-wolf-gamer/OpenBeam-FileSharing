@@ -6,7 +6,11 @@ const initialState = {
 	isLoading:true,
 	error: null,
 	message: null,
-	LegalSettings:null,
+	privacyPolicyMeta:null,
+	privacyPolicySections:[],
+	termsMeta:null,
+	termsSections:[],
+	contactFormMeta:null,
 }
 
 const homePageSlice = createSlice({
@@ -33,7 +37,18 @@ const homePageSlice = createSlice({
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
-			state.LegalSettings = action.payload?.legalSettings
+			const{
+				privacyPolicyMeta,
+				privacyPolicySections,
+				contactFormMeta,
+				termsMeta,
+				termsSections,
+			} = action.payload?.legalSettings;
+			state.privacyPolicyMeta = privacyPolicyMeta;
+			state.privacyPolicySections = privacyPolicySections;
+			state.termsMeta = termsMeta;
+			state.termsSections = termsSections;
+			state.contactFormMeta = contactFormMeta;
 		})
 	},
 });
@@ -42,7 +57,7 @@ export const fetchLegalSettings = createAsyncThunk(
 	'/legal/all', // Action type
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/legal`,headerConfig());
+			const response = await axios.get(`${BASE_URL}/legal/full-legal-data`);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data

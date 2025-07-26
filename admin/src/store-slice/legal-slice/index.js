@@ -56,7 +56,7 @@ export const fetchLegalSettings = createAsyncThunk(
 	'/legal/all', // Action type
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/legal`,headerConfig());
+			const response = await axios.get(`${BASE_URL}/legal/full-legal-data`,headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
