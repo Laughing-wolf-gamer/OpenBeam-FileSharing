@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { BASE_URL } from '../config';
 import { useAuth } from './AuthContext';
+import logger from '../config/logger.utils';
 
 const FolderUploadContext = createContext();
 export const useFolderUpload = () => useContext(FolderUploadContext);
@@ -41,7 +42,7 @@ export const FolderUploadProvider = ({ children }) => {
 						},
 					});
 				} catch (err) {
-					console.error(`Chunk upload failed for ${relativePath} chunk ${i}`, err);
+					logger.error(`Chunk upload failed for ${relativePath} chunk ${i}`, err);
 
 					// Optional: Notify backend to cancel
 					await fetch(`${BASE_URL}/upload/folder-chunk`, {
@@ -81,7 +82,6 @@ export const FolderUploadProvider = ({ children }) => {
 				unlockTime: options?.unlockTime || null,
 			});
 		}
-		console.log("user: ",user);
 		const response = await fetch(`${BASE_URL}/upload/folder-merge`, {
 			method: 'POST',
 			headers: {
@@ -107,8 +107,6 @@ export const FolderUploadProvider = ({ children }) => {
 				unlockTime: options?.unlockTime || null,
 			}),
 		});
-
-		// console.log("res: ",res);
 		if (!response.ok) {
 			const errorData = await response.json();
 			throw new Error(errorData.message || "Merge failed");
@@ -120,8 +118,6 @@ export const FolderUploadProvider = ({ children }) => {
 	const clearUpload = ()=>{
 		setUploads(null);
 	}
-	// console.log("User: ",user);
-
 	return (
 		<FolderUploadContext.Provider value={{ uploadFolder,clearUpload, uploads }}>
 			{children}

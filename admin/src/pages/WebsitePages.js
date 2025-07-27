@@ -1,6 +1,38 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Save, Plus, Trash2, Edit3, Eye, Globe, FileText, Shield, HelpCircle, Users, Phone, EyeOff, Contact, Database, Settings, Share2, ShieldCheck, Clock, CheckCircle, AlertTriangle, Scale, Handshake, UserCheck, FolderOpen, Ban, ShieldX } from 'lucide-react';
+import { 
+	Save, 
+	Plus, 
+	Trash2, 
+	Edit3, 
+	Eye, 
+	Globe, 
+	FileText, 
+	Shield, 
+	HelpCircle, 
+	Users, 
+	Phone, 
+	EyeOff, 
+	Contact, 
+	Database, 
+	Settings, 
+	Share2, 
+	ShieldCheck, 
+	Clock, 
+	CheckCircle, 
+	AlertTriangle, 
+	Scale, 
+	Handshake, 
+	UserCheck, 
+	FolderOpen, 
+	Ban, 
+	ShieldX,
+	Tag, 
+	UserCircle,
+	CreditCard,
+	FolderUp,
+	Bell
+} from 'lucide-react';
 import { fetchLegalSettings, updateLegalSettingContent } from '../store-slice/legal-slice';
 import { SortableList } from '../components/helpers/SortableList';
 import Spinner from '../components/helpers/Spinner';
@@ -20,6 +52,12 @@ const iconOptions = [
 	{ name: 'FolderOpen', icon: <FolderOpen className="w-5 h-5" /> },
 	{ name: 'Ban', icon: <Ban className="w-5 h-5" /> },
 	{ name: 'ShieldX', icon: <ShieldX className="w-5 h-5" /> },
+	{ name: 'HelpCircle', icon: <HelpCircle className="w-5 h-5" /> },
+	{ name: 'FolderUp', icon: <FolderUp className="w-5 h-5" /> },
+	{ name: 'Bell', icon: <Bell className="w-5 h-5" /> },
+	{ name: 'UserCircle', icon: <UserCircle className="w-5 h-5" /> },
+	{ name: 'CreditCard', icon: <CreditCard className="w-5 h-5" /> },
+
 ];
 export const WebsitePages = () => {
 	const{
@@ -69,53 +107,53 @@ export const WebsitePages = () => {
 		]
 		},
 		{
-		id: '2',
-		title: 'How We Use Your Information',
-		content: 'We use your information to provide our file sharing services, send notifications about your shared files, improve our platform, and communicate with you about updates or support issues.',
-		order: 2,
-		visible: true,
-		subsections: [
-			{
-			id: 'privacy-2-1',
-			title: 'Service Provision',
-			content: 'Your information helps us deliver file sharing services, manage your account, and provide customer support.',
+			id: '2',
+			title: 'How We Use Your Information',
+			content: 'We use your information to provide our file sharing services, send notifications about your shared files, improve our platform, and communicate with you about updates or support issues.',
+			order: 2,
 			visible: true,
-			order: 1,
-			parentSectionId: 'privacy-2'
-			}
-		]
+			subsections: [
+				{
+				id: 'privacy-2-1',
+				title: 'Service Provision',
+				content: 'Your information helps us deliver file sharing services, manage your account, and provide customer support.',
+				visible: true,
+				order: 1,
+				parentSectionId: 'privacy-2'
+				}
+			]
 		},
 		{
-		id: '3',
-		title: 'Information Sharing and Disclosure',
-		content: 'We do not sell or rent your personal information to third parties. We may share your information only in specific circumstances: with your consent, to comply with legal obligations, or to protect our rights and users.',
-		order: 3,
-		visible: true,
-		subsections: []
+			id: '3',
+			title: 'Information Sharing and Disclosure',
+			content: 'We do not sell or rent your personal information to third parties. We may share your information only in specific circumstances: with your consent, to comply with legal obligations, or to protect our rights and users.',
+			order: 3,
+			visible: true,
+			subsections: []
 		},
 		{
-		id: '4',
-		title: 'Data Security',
-		content: 'We implement industry-standard security measures including encryption, secure servers, and regular security audits to protect your personal information and files from unauthorized access.',
-		order: 4,
-		visible: true,
-		subsections: []
+			id: '4',
+			title: 'Data Security',
+			content: 'We implement industry-standard security measures including encryption, secure servers, and regular security audits to protect your personal information and files from unauthorized access.',
+			order: 4,
+			visible: true,
+			subsections: []
 		},
 		{
-		id: '5',
-		title: 'Data Retention',
-		content: 'We retain your personal information for as long as your account is active or as needed to provide services. Files are automatically deleted after their expiration date as set by the sender.',
-		order: 5,
-		visible: true,
-		subsections: []
+			id: '5',
+			title: 'Data Retention',
+			content: 'We retain your personal information for as long as your account is active or as needed to provide services. Files are automatically deleted after their expiration date as set by the sender.',
+			order: 5,
+			visible: true,
+			subsections: []
 		},
 		{
-		id: '6',
-		title: 'Your Rights and Choices',
-		content: 'You have the right to access, update, or delete your personal information. You can also control email notifications and data sharing preferences through your account settings.',
-		order: 6,
-		visible: true,
-		subsections: []
+			id: '6',
+			title: 'Your Rights and Choices',
+			content: 'You have the right to access, update, or delete your personal information. You can also control email notifications and data sharing preferences through your account settings.',
+			order: 6,
+			visible: true,
+			subsections: []
 		}
 	]);
 
@@ -207,6 +245,14 @@ export const WebsitePages = () => {
 		keywords: 'FAQ, help, file sharing, support, questions',
 		lastUpdated: '2025-01-20'
 	});
+	const [faqCategories, setFaqCategories] = useState([
+		{ name: 'General', icon: 'HelpCircle' },
+		{ name: 'File Sharing', icon: 'FolderUp' },
+		{ name: 'Security', icon: 'ShieldCheck' },
+		{ name: 'Notifications', icon: 'Bell' },
+		{ name: 'Account', icon: 'UserCircle' },
+		{ name: 'Billing', icon: 'CreditCard' },
+	]);
 
 	const [faqs, setFaqs] = useState([
 		{
@@ -268,6 +314,7 @@ export const WebsitePages = () => {
 
 	// Contact Page Content
 	const [contactFormMeta, setContactFormMeta] = useState({});
+
 
 	const tabs = [
 		{ id: 'privacy-policy', name: 'Privacy Policy', icon: Shield },
@@ -501,6 +548,7 @@ export const WebsitePages = () => {
 			termsSections,
 			faqsMeta,
 			faqs,
+			faqCategories,
 			aboutMeta,
 			aboutSections,
 			teamMembers,
@@ -518,6 +566,12 @@ export const WebsitePages = () => {
 			setAboutMeta(LegalSettings.aboutMeta);
 			setAboutSections(LegalSettings.aboutSections);
 			setTeamMembers(LegalSettings.teamMembers);
+			if(LegalSettings.faqCategories){
+				setFaqCategories(LegalSettings.faqCategories);
+			}
+			if(LegalSettings.contactFormMeta){
+				setContactFormMeta(LegalSettings.contactFormMeta)
+			}
 		}
 	},[LegalSettings])
 	useEffect(()=>{
@@ -1199,6 +1253,37 @@ export const WebsitePages = () => {
 					Add FAQ
 				</button>
 			</div>
+			{/* FAQ Categories */}
+			<div
+				initial={{ opacity: 0, y: 20 }}
+				animate={{ opacity: 1, y: 0 }}
+				transition={{ delay: 0.1 }}
+				className="rounded-xl p-6 border"
+			>
+				<h2 className="text-xl font-semibold text-white mb-6">FAQ Categories</h2>
+					<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+					{faqCategories && faqCategories.length > 0 && faqCategories.map((category, index) => {
+						const Icon = iconOptions.find(icon => icon.name === category.icon)?.icon;
+						return (
+							<div
+								key={index}
+								initial={{ opacity: 0, scale: 0.9 }}
+								animate={{ opacity: 1, scale: 1 }}
+								transition={{ delay: index * 0.1 }}
+								className="flex items-center justify-between p-4 bg-gray-300 rounded-lg"
+							>
+								<div className="flex items-center space-x-3">
+									{Icon}									
+									<span className="text-gray-600 font-medium">{category.name}</span>
+								</div>
+								<span className={`px-2 py-1 rounded-full text-xs font-medium bg-gray-300/10 text-${category.color} border border-${category.color}/30`}>
+									{faqs.filter(faq => faq.category === category.name && faq.enabled).length}
+								</span>
+							</div>
+						)
+					})}
+				</div>
+			</div>
 
 			<div className="space-y-4">
 				<SortableList
@@ -1265,9 +1350,9 @@ export const WebsitePages = () => {
 									<div>
 										<label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
 										<select
-										value={faq.category}
-										onChange={(e) => updateFAQ(index, { category: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+											value={faq.category}
+											onChange={(e) => updateFAQ(index, { category: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 										>
 											<option value="General">General</option>
 											<option value="File Sharing">File Sharing</option>
@@ -1310,132 +1395,132 @@ export const WebsitePages = () => {
 			{/* Team Members Section */}
 			<div className="border-t pt-6">
 				<div className="flex justify-between items-center mb-6">
-				<h3 className="text-lg font-medium text-gray-900">Team Members</h3>
-				<button
-					onClick={addTeamMember}
-					className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
-				>
-					<Plus className="h-4 w-4 mr-2" />
-					Add Team Member
-				</button>
+					<h3 className="text-lg font-medium text-gray-900">Team Members</h3>
+					<button
+						onClick={addTeamMember}
+						className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+					>
+						<Plus className="h-4 w-4 mr-2" />
+						Add Team Member
+					</button>
 				</div>
 
 				<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-				{teamMembers.map((member,index) => (
-					<div key={index} className={`bg-white shadow rounded-lg p-6 border-l-4 ${member.visible ? 'border-green-400' : 'border-gray-300'}`}>
-					<div className="flex justify-between items-start mb-4">
-						<div className="flex items-center space-x-3">
-							<h4 className="text-md font-medium text-gray-900">
-								{member.name || 'New Team Member'}
-							</h4>
-							<button
-								onClick={() => toggleTeamMemberVisibility(index)}
-								className={`p-1 rounded ${member.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
-							>
-								{member.visible ? <Eye className="h-4 w-4" /> : <Eye className="h-4 w-4 opacity-50" />}
-							</button>
-						</div>
-						<div className="flex space-x-2">
-							<button
-								onClick={() => setIsEditing(isEditing === index ? null : index)}
-								className="text-indigo-600 hover:text-indigo-900"
-							>
-								<Edit3 className="h-4 w-4" />
-							</button>
-							<button
-								onClick={() => deleteTeamMember(index)}
-								className="text-red-600 hover:text-red-900"
-							>
-								<Trash2 className="h-4 w-4" />
-							</button>
-						</div>
-					</div>
-
-					{isEditing === index ? (
-						<div className="space-y-4">
-						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-							<input
-							type="text"
-							value={member.name}
-							onChange={(e) => updateTeamMember(index, { name: e.target.value })}
-							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-							/>
-						</div>
-						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
-							<input
-							type="text"
-							value={member.role}
-							onChange={(e) => updateTeamMember(index, { role: e.target.value })}
-							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-							/>
-						</div>
-						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
-							<textarea
-							rows={3}
-							value={member.bio}
-							onChange={(e) => updateTeamMember(index, { bio: e.target.value })}
-							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-							/>
-						</div>
-						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
-							<input
-							type="url"
-							value={member.image}
-							onChange={(e) => updateTeamMember(index, { image: e.target.value })}
-							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-							/>
-						</div>
-						<div className="grid grid-cols-2 gap-4">
-							<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-							<input
-								type="email"
-								value={member.email}
-								onChange={(e) => updateTeamMember(index, { email: e.target.value })}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-							/>
-							</div>
-							<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">LinkedIn</label>
-							<input
-								type="url"
-								value={member.linkedin}
-								onChange={(e) => updateTeamMember(index, { linkedin: e.target.value })}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-							/>
-							</div>
-						</div>
-						<div>
-							<label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
-							<input
-								type="number"
-								value={member.order}
-								onChange={(e) => updateTeamMember(index, { order: parseInt(e.target.value) })}
-								className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-							/>
-						</div>
-						</div>
-					) : (
-						<div className="space-y-2">
-							<div className="flex items-center space-x-3 mb-3">
-								{member.image && (
-								<img src={member.image} alt={member.name} className="w-12 h-12 rounded-full object-cover" />
-								)}
-								<div>
-								<p className="font-medium text-gray-900">{member.role}</p>
-								<p className="text-sm text-gray-600">{member.email}</p>
+					{teamMembers.map((member,index) => (
+						<div key={index} className={`bg-white shadow rounded-lg p-6 border-l-4 ${member.visible ? 'border-green-400' : 'border-gray-300'}`}>
+							<div className="flex justify-between items-start mb-4">
+								<div className="flex items-center space-x-3">
+									<h4 className="text-md font-medium text-gray-900">
+										{member.name || 'New Team Member'}
+									</h4>
+									<button
+										onClick={() => toggleTeamMemberVisibility(index)}
+										className={`p-1 rounded ${member.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
+									>
+										{member.visible ? <Eye className="h-4 w-4" /> : <Eye className="h-4 w-4 opacity-50" />}
+									</button>
+								</div>
+								<div className="flex space-x-2">
+									<button
+										onClick={() => setIsEditing(isEditing === index ? null : index)}
+										className="text-indigo-600 hover:text-indigo-900"
+									>
+										<Edit3 className="h-4 w-4" />
+									</button>
+									<button
+										onClick={() => deleteTeamMember(index)}
+										className="text-red-600 hover:text-red-900"
+									>
+										<Trash2 className="h-4 w-4" />
+									</button>
 								</div>
 							</div>
-							<p className="text-sm text-gray-700">{member.bio}</p>
-							<div className="text-xs text-gray-500">Order: {member.order}</div>
+
+							{isEditing === index ? (
+								<div className="space-y-4">
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+										<input
+											type="text"
+											value={member.name}
+											onChange={(e) => updateTeamMember(index, { name: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+										<input
+											type="text"
+											value={member.role}
+											onChange={(e) => updateTeamMember(index, { role: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
+										<textarea
+											rows={3}
+											value={member.bio}
+											onChange={(e) => updateTeamMember(index, { bio: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
+										<input
+											type="url"
+											value={member.image}
+											onChange={(e) => updateTeamMember(index, { image: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+									<div className="grid grid-cols-2 gap-4">
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+											<input
+												type="email"
+												value={member.email}
+												onChange={(e) => updateTeamMember(index, { email: e.target.value })}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+											/>
+										</div>
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">LinkedIn</label>
+											<input
+												type="url"
+												value={member.linkedin}
+												onChange={(e) => updateTeamMember(index, { linkedin: e.target.value })}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+											/>
+										</div>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
+										<input
+											type="number"
+											value={member.order}
+											onChange={(e) => updateTeamMember(index, { order: parseInt(e.target.value) })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+								</div>
+							) : (
+								<div className="space-y-2">
+									<div className="flex items-center space-x-3 mb-3">
+										{member.image && (
+										<img src={member.image} alt={member.name} className="w-12 h-12 rounded-full object-cover" />
+										)}
+										<div>
+										<p className="font-medium text-gray-900">{member.role}</p>
+										<p className="text-sm text-gray-600">{member.email}</p>
+										</div>
+									</div>
+									<p className="text-sm text-gray-700">{member.bio}</p>
+									<div className="text-xs text-gray-500">Order: {member.order}</div>
+								</div>
+							)}
 						</div>
-					)}
-					</div>
-				))}
+					))}
 				</div>
 			</div>
 		</div>
@@ -1456,120 +1541,124 @@ export const WebsitePages = () => {
 			</div>
 
 			<div className="space-y-4">
-				<SortableList
-					items={contactFormMeta.contactInfo}
-					onReorder={(newList)=> setContactFormMeta({...contactFormMeta, contactInfo: newList})}
-					getId={(item) => item._id || item.label || `item-${Math.random()}`}
-					renderItem={((field,index) => (
-					<div key={index} className={`bg-white shadow rounded-lg p-6 border-l-4 ${field.visible ? 'border-green-400' : 'border-gray-300'}`}>
-						<div className="flex justify-between items-start mb-4">
-							<div className="flex items-center space-x-3">
-								<h4 className="text-md font-medium text-gray-900">
-									{field.label || 'New Info'}
-								</h4>
-								<button
-									onClick={() => toggleContactFormInfoVisibility(index)}
-									className={`p-1 rounded ${field.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
-									title={field.visible ? 'Hide field' : 'Show field'}
-								>
-									{field.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-								</button>
-								<span className={`px-2 py-1 text-xs font-medium rounded-full ${field.visible ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-									{field.visible ? 'Visible' : 'Hidden'}
-								</span>
-								<span className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800">
-									{field.type}
-								</span>
-							</div>
-							<div className="flex space-x-2">
-								<button
-									onClick={() => setIsEditing(isEditing === index ? null : index)}
-									className="text-indigo-600 hover:text-indigo-900"
-								>
-									<Edit3 className="h-4 w-4" />
-								</button>
-								<button
-									onClick={() => deleteContactFormInfo(index)}
-									className="text-red-600 hover:text-red-900"
-								>
-									<Trash2 className="h-4 w-4" />
-								</button>
-							</div>
-						</div>
+				{
+					contactFormMeta.contactInfo && contactFormMeta.contactInfo.length > 0 && (
+						<SortableList
+							items={contactFormMeta.contactInfo}
+							onReorder={(newList)=> setContactFormMeta({...contactFormMeta, contactInfo: newList})}
+							getId={(item) => item._id || item.label || `item-${Math.random()}`}
+							renderItem={((field,index) => (
+							<div key={index} className={`bg-white shadow rounded-lg p-6 border-l-4 ${field.visible ? 'border-green-400' : 'border-gray-300'}`}>
+								<div className="flex justify-between items-start mb-4">
+									<div className="flex items-center space-x-3">
+										<h4 className="text-md font-medium text-gray-900">
+											{field.label || 'New Info'}
+										</h4>
+										<button
+											onClick={() => toggleContactFormInfoVisibility(index)}
+											className={`p-1 rounded ${field.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
+											title={field.visible ? 'Hide field' : 'Show field'}
+										>
+											{field.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+										</button>
+										<span className={`px-2 py-1 text-xs font-medium rounded-full ${field.visible ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
+											{field.visible ? 'Visible' : 'Hidden'}
+										</span>
+										<span className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800">
+											{field.type}
+										</span>
+									</div>
+									<div className="flex space-x-2">
+										<button
+											onClick={() => setIsEditing(isEditing === index ? null : index)}
+											className="text-indigo-600 hover:text-indigo-900"
+										>
+											<Edit3 className="h-4 w-4" />
+										</button>
+										<button
+											onClick={() => deleteContactFormInfo(index)}
+											className="text-red-600 hover:text-red-900"
+										>
+											<Trash2 className="h-4 w-4" />
+										</button>
+									</div>
+								</div>
 
-						{isEditing === index ? (
-							<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Field Name</label>
-									<input
-										type="text"
-										value={field.icon}
-										onChange={(e) => updateContactFormInfo(index, { icon: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-										placeholder="fieldName (no spaces)"
-									/>
-								</div>
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Label</label>
-									<input
-										type="text"
-										value={field.label}
-										onChange={(e) => updateContactFormInfo(index, { label: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-										placeholder="Field Label"
-									/>
-								</div>
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Field Type</label>
-									<select
-										value={field.type}
-										onChange={(e) => updateContactFormInfo(index, { type: e.target.value})}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									>
-										<option value="text">Text</option>
-										<option value="email">Email</option>
-										<option value="tel">Phone</option>
-										<option value="number">Number</option>
-										<option value="url">URL</option>
-										<option value="textarea">Textarea</option>
-										<option value="select">Select Dropdown</option>
-										<option value="checkbox">Checkbox</option>
-									</select>
-								</div>
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Link</label>
-									<input
-										type="text"
-										value={field.link}
-										onChange={(e) => updateContactFormInfo(index, { link: e.target.value })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-									/>
-								</div>
-								<div>
-									<label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-									<textarea
-										rows={4}
-										value={field.description || ''}
-										onChange={(e) => updateContactFormInfo(index, { description: e.target.value.split('\n').filter(o => o.trim()) })}
-										className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-										placeholder="Description"
-									/>
-								</div>
+								{isEditing === index ? (
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Field Name</label>
+											<input
+												type="text"
+												value={field.icon}
+												onChange={(e) => updateContactFormInfo(index, { icon: e.target.value })}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+												placeholder="fieldName (no spaces)"
+											/>
+										</div>
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Label</label>
+											<input
+												type="text"
+												value={field.label}
+												onChange={(e) => updateContactFormInfo(index, { label: e.target.value })}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+												placeholder="Field Label"
+											/>
+										</div>
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Field Type</label>
+											<select
+												value={field.type}
+												onChange={(e) => updateContactFormInfo(index, { type: e.target.value})}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+											>
+												<option value="text">Text</option>
+												<option value="email">Email</option>
+												<option value="tel">Phone</option>
+												<option value="number">Number</option>
+												<option value="url">URL</option>
+												<option value="textarea">Textarea</option>
+												<option value="select">Select Dropdown</option>
+												<option value="checkbox">Checkbox</option>
+											</select>
+										</div>
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Link</label>
+											<input
+												type="text"
+												value={field.link}
+												onChange={(e) => updateContactFormInfo(index, { link: e.target.value })}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+											/>
+										</div>
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+											<textarea
+												rows={4}
+												value={field.description || ''}
+												onChange={(e) => updateContactFormInfo(index, { description: e.target.value.split('\n').filter(o => o.trim()) })}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+												placeholder="Description"
+											/>
+										</div>
+									</div>
+								) : (
+									<div className="space-y-2">
+										<div className="flex items-center space-x-4 text-sm text-gray-600">
+											<span><strong>Label:</strong> {field.label}</span>
+											<span><strong>Type:</strong> {field.type}</span>
+											<span><strong>Value:</strong> {field.value}</span>
+											<span><strong>Icon:</strong> {field.icon}</span>
+											<span><strong>Description:</strong> {field.description}</span>
+										</div>
+									</div>
+								)}
 							</div>
-						) : (
-							<div className="space-y-2">
-								<div className="flex items-center space-x-4 text-sm text-gray-600">
-									<span><strong>Label:</strong> {field.label}</span>
-									<span><strong>Type:</strong> {field.type}</span>
-									<span><strong>Value:</strong> {field.value}</span>
-									<span><strong>Icon:</strong> {field.icon}</span>
-									<span><strong>Description:</strong> {field.description}</span>
-								</div>
-							</div>
-						)}
-					</div>
-				))}
-				/>
+						))}
+						/>
+					)
+				}
 			</div>
 		</div>
 	);
@@ -1578,10 +1667,6 @@ export const WebsitePages = () => {
 			<div className="flex items-center justify-between">
 				<h1 className="text-2xl font-semibold text-gray-900">Website Pages Management</h1>
 				<div className="flex space-x-3">
-					<button className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
-						<Globe className="h-4 w-4 mr-2" />
-						Preview Website
-					</button>
 					<button 
 						onClick={handleSaveLegalSettings}
 						className="inline-flex gap-2 items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"

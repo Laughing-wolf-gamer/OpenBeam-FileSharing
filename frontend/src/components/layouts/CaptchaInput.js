@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { CheckCircle, RefreshCw, X } from 'lucide-react';
 import { BASE_URL } from '../../config';
+import logger from '../../config/logger.utils';
 
 const CaptchaInput = ({ isVerifyied = false, onVerify }) => {
 	const [svg, setSvg] = useState('');
@@ -22,7 +23,7 @@ const CaptchaInput = ({ isVerifyied = false, onVerify }) => {
 			setError('');
 			onVerify?.(false);
 		} catch (err) {
-			console.error(err);
+			logger.error(err);
 			setError('❌ Failed to load CAPTCHA');
 		}
 	};

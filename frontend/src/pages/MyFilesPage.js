@@ -462,7 +462,6 @@ const GridFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,dow
     const [unlockCountdown, setUnlockCountdown] = useState('');
     useEffect(() => {
         if (file?.isLocked && file?.unlockTime) {
-            console.log("Unlock Time: ", file.unlockTime);
             const unlockDate = new Date(file.unlockTime);
             setUnlockTime(unlockDate);
             let intervalId;
@@ -628,7 +627,6 @@ const RowFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,down
 
     useEffect(() => {
         if (file?.isLocked && file?.unlockTime) {
-            console.log("Unlock Time: ", file.unlockTime);
             const unlockDate = new Date(file.unlockTime);
             setUnlockTime(unlockDate);
             let intervalId;

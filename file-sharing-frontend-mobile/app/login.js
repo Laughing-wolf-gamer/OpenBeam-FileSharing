@@ -15,7 +15,6 @@ export default function LoginScreen() {
     const { login,user, isLoading } = useAuth();
     const{toast} = useToast();
     const handleLogin = async () => {
-        console.log('Logging in', email, password);
         if (!email || !password) {
             toast('error','Field Empty!', 'Please fill in all fields');
             return;

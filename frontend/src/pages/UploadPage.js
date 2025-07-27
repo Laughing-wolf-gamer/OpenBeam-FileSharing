@@ -16,6 +16,7 @@ import { useUploading } from '../contexts/UploadingContext';
 import NotesForm from '../components/layouts/NotesForm';
 import TagInputForm from '../components/layouts/TagInputForm';
 import { useSettings } from '../contexts/SettingContext';
+import logger from '../config/logger.utils';
 
 export const UploadPage = () => {
 	const { uploadFile,uploading, handleMerge, progresses } = useUploading();
@@ -99,7 +100,7 @@ export const UploadPage = () => {
                 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
                 const allEmailsValid = sendingEmails.every(isValidEmail);
                 if (!allEmailsValid) {
-                    console.log('All Emails Are Valid:',allEmailsValid);
+                    logger.log('All Emails Are Valid:',allEmailsValid);
                     createCheckToast("error", "Invalid email addresses");
                     return;
                 }
@@ -127,7 +128,7 @@ export const UploadPage = () => {
                     navigate(`/share/${shareId}`);
                 }
             } catch (error) {
-                console.error('Error processing files:', error);
+                logger.error('Error processing files:', error);
                 createCheckToast('error', error.message || 'Upload failed');
             }
         },
@@ -242,7 +243,6 @@ export const UploadPage = () => {
 										</label>
 										<NotesForm
 											onChangeNotes={(value,files) => {
-												console.log("Notes Form: ",value,files);
 												setNote(value);
 											}}
 										/>

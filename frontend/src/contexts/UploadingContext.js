@@ -3,6 +3,7 @@ import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
 import { streamZipLargeFiles } from "../utils/fileUtils";
 import { BASE_URL, CHUNK_SIZE, MAX_RETRIES } from "../config";
+import logger from "../config/logger.utils";
 
 const UploadingContext = createContext();
 
@@ -58,7 +59,7 @@ export const UploadingProvider = ({ children }) => {
                     setError(message);
                     throw err;
                 }
-                console.warn(`Retrying chunk ${chunkNumber} (attempt ${attempts})`);
+                logger.warn(`Retrying chunk ${chunkNumber} (attempt ${attempts})`);
             }
         }
     };
@@ -142,8 +143,6 @@ export const UploadingProvider = ({ children }) => {
             }
 
             const { fileUrl, downloadUrl } = await response.json();
-            // console.log("Upload complete:", fileUrl);
-            // console.log("Download URL:", downloadUrl);
             return { fileUrl };
         } catch (err) {
             const message = err?.message || "Upload failed";
@@ -161,11 +160,11 @@ export const UploadingProvider = ({ children }) => {
         setUploading(true);
         setMergeProgress(1);
         try {
-            console.log("Merging");
+            logger.log("Merging");
             const mergedFile = await streamZipLargeFiles(selectedFiles, setMergeProgress);
             return mergedFile;
         } catch (err) {
-            console.log("mergin!");
+            logger.log("mergin!");
             const message = err?.message || "Failed to merge files";
             createCheckToast("error", message);
             setError(message);

@@ -1,3 +1,5 @@
+import logger from "../config/logger.utils";
+
 class UploadManager {
 	constructor(file, chunkSize = 1024 * 1024) {
 		this.file = file;
@@ -15,7 +17,7 @@ class UploadManager {
 		if (this.paused) return;
 
 		if (this.chunkIndex >= Math.ceil(this.file.size / this.chunkSize)) {
-			console.log("Upload complete!");
+			logger.log("Upload complete!");
 			return;
 		}
 
@@ -39,7 +41,7 @@ class UploadManager {
 			this.uploadNextChunk();
 		} catch (err) {
 			// Save to IndexedDB/queue if failed
-			console.warn('Failed chunk, will sync later:', this.chunkIndex);
+			logger.warn('Failed chunk, will sync later:', this.chunkIndex);
 			navigator.serviceWorker.ready.then(reg => {
 				reg.sync.register('retry-upload');
 			});

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { createNewSubmission, fetchContactUsFormData } from '../../store-slice/contact-management-slice';
 import { useToast } from '../../contexts/ToastingContext';
 import { useAuth } from '../../contexts/AuthContext';
+import logger from '../../config/logger.utils';
 
 const ContactForm = () => {
     const{user} = useAuth();
@@ -39,7 +40,7 @@ const ContactForm = () => {
             createCheckToast('success', "Message Sent!");
             setForm({});
         } catch (error) {
-            console.error("Submission failed:", error);
+            logger.error("Submission failed:", error);
 		    createCheckToast('error', "Failed to send message. Please try again.");
         }
 	};

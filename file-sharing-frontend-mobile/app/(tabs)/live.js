@@ -59,7 +59,6 @@ export default function LiveShareScreen() {
                 createdBy: user?.name || 'anonymous' // safer access
             };
 
-            console.log("roomName:", newRoom);
             
             setShowCreateModal(false);
             const existingRoom = await AsyncStorage.getItem('liveShareRoom');

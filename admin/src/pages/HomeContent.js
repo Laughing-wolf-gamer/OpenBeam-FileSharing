@@ -3,10 +3,12 @@ import { Save, Plus, Trash2, Edit3, Eye, Globe, Quote, BarChart3 } from 'lucide-
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchHomePageContent, updateHomePageContent } from '../store-slice/homepage-slice';
 import { SortableList } from '../components/helpers/SortableList';
+import Spinner from '../components/helpers/Spinner';
 
 
 export const HomeContent = () => {
     const{
+		isLoading,
         HomePageContent,
     } = useSelector(state=> state.homepage)
     const dispatch = useDispatch();
@@ -110,21 +112,32 @@ export const HomeContent = () => {
         setStats(stats.filter((_,i) => i !== index));
     };
 
-    const handleSaveChanges = ()=>{
-        const data = {
-            HeroContent:heroSection,
-            Testimonials:testimonials,
-            whyChooseUs:whyChooseUs,
-            statistics:stats,
-            howItWorks:howItWorks
-        }
-        dispatch(updateHomePageContent(data))
-    }
+    const handleSaveChanges = () => {
+		const formData = new FormData();
+
+		// Handle Hero Content
+		const heroData = { ...heroSection };
+		if (heroData.backgroundImage instanceof File) {
+			formData.append('heroBackgroundImage', heroData.backgroundImage);
+			delete heroData.backgroundImage; // We'll keep image separately
+		}
+		formData.append('HeroContent', JSON.stringify(heroData));
+
+		// Other JSON-only fields
+		formData.append('Testimonials', JSON.stringify(testimonials));
+		formData.append('whyChooseUs', JSON.stringify(whyChooseUs));
+		formData.append('statistics', JSON.stringify(stats));
+		formData.append('howItWorks', JSON.stringify(howItWorks));
+
+		dispatch(updateHomePageContent(formData));
+	};
+
     useEffect(()=>{
         if(HomePageContent){
             setHeroSection(HomePageContent.HeroContent)
             setTestimonials(HomePageContent.Testimonials)
             setWhyChooseUs(HomePageContent.whyChooseUs)
+			setHowItWorks(HomePageContent.howItWorks)
             setStats(HomePageContent.statistics)
         }
     },[HomePageContent])
@@ -185,15 +198,35 @@ export const HomeContent = () => {
                         </div>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Background Image URL</label>
-                        <input
-                            type="url"
-                            value={heroSection?.backgroundImage || ''}
-                            onChange={(e) => setHeroSection({ ...heroSection, backgroundImage: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                            placeholder="https://example.com/image.jpg"
-                        />
-                    </div>
+						<label className="block text-sm font-medium text-gray-700 mb-2">Background Image</label>
+
+						{heroSection?.backgroundImage && typeof heroSection.backgroundImage === 'object' ? (
+							<img
+								src={URL.createObjectURL(heroSection.backgroundImage)}
+								alt="Preview"
+								className="mb-2 h-32 w-full object-cover rounded-md"
+							/>
+						) : (
+							<img
+								src={heroSection?.backgroundImage}
+								alt="Preview"
+								className="mb-2 h-32 w-full object-cover rounded-md"
+							/>
+						)}
+
+						<input
+							type="file"
+							accept="image/*"
+							onChange={(e) => {
+								const file = e.target.files[0];
+								if (file) {
+									setHeroSection({ ...heroSection, backgroundImage: file });
+								}
+							}}
+							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+						/>
+					</div>
+
                 </div>
             </div>
         </div>
@@ -444,88 +477,76 @@ export const HomeContent = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {howItWorks && howItWorks.length > 0 && (
-                    <SortableList
-                        items={howItWorks}
-                        onReorder={(newList) => setHowItWorks(newList)}
-                        getId={(item) => item._id || item.title || `item-${Math.random()}`} // ensure unique
-                        renderItem={(howItWork,index)=>(
-                            <div key={index} className="bg-white shadow rounded-lg p-6">
-                                <div className="flex justify-between items-start mb-4">
-                                    <h4 className="text-md font-medium text-gray-900">
-                                        {howItWork.title || 'New How It Works Step'}
-                                    </h4>
-                                    <div className="flex space-x-2">
-                                        <button
-                                            onClick={() => setIsEditing(isEditing === index ? null : index)}
-                                            className="text-indigo-600 hover:text-indigo-900"
-                                        >
-                                            <Edit3 className="h-4 w-4" />
-                                        </button>
-                                        <button
-                                            onClick={() => deleteHowItWork(index)}
-                                            className="text-red-600 hover:text-red-900"
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </button>
-                                    </div>
-                                </div>
+				<SortableList
+					items={howItWorks}
+					onReorder={(newList) => setHowItWorks(newList)}
+					getId={(item) => item._id || item.title || `item-${Math.random()}`} // ensure unique
+					renderItem={(howItWork,index)=>(
+						<div key={index} className="bg-white shadow rounded-lg p-6">
+							<div className="flex justify-between items-start mb-4">
+								<h4 className="text-md font-medium text-gray-900">
+									{howItWork.title || 'New How It Works Step'}
+								</h4>
+								<div className="flex space-x-2">
+									<button
+										onClick={() => setIsEditing(isEditing === index ? null : index)}
+										className="text-indigo-600 hover:text-indigo-900"
+									>
+										<Edit3 className="h-4 w-4" />
+									</button>
+									<button
+										onClick={() => deleteHowItWork(index)}
+										className="text-red-600 hover:text-red-900"
+									>
+										<Trash2 className="h-4 w-4" />
+									</button>
+								</div>
+							</div>
 
-                                {isEditing === index ? (
-                                    <div className="space-y-4">
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
-                                            <input
-                                                type="text"
-                                                value={howItWork.title}
-                                                onChange={(e) => updateHowItWork(index, { title: e.target.value })}
-                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                                            <textarea
-                                                rows={3}
-                                                value={howItWork.description}
-                                                onChange={(e) => updateHowItWork(index, { description: e.target.value })}
-                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                            />
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="block text-sm font-medium text-gray-700 mb-1">Icon Name</label>
-                                                <input
-                                                    type="text"
-                                                    value={howItWork.icon}
-                                                    onChange={(e) => updateHowItWork(index, { icon: e.target.value })}
-                                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                                    placeholder="Shield, Lock, Clock, etc."
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
-                                                <input
-                                                    type="number"
-                                                    value={howItWork.order}
-                                                    onChange={(e) => updateHowItWork(index, { order: parseInt(e.target.value) })}
-                                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="space-y-2">
-                                        <p className="text-sm text-gray-700">{howItWork.description}</p>
-                                        <div className="flex items-center justify-between text-xs text-gray-500">
-                                            <span>Icon: {howItWork.icon}</span>
-                                            <span>Order: {howItWork.order}</span>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    />
-                )}
+							{isEditing === index ? (
+								<div className="space-y-4">
+									<div>
+										<label htmlFor='title' className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+										<input
+											type="text"
+											value={howItWork.title}
+											onChange={(e) => updateHowItWork(index, { title: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+										<textarea
+											rows={3}
+											value={howItWork.description}
+											onChange={(e) => updateHowItWork(index, { description: e.target.value })}
+											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										/>
+									</div>
+									<div className="grid grid-cols-2 gap-4">
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Icon Name</label>
+											<input
+												type="text"
+												value={howItWork.icon}
+												onChange={(e) => updateHowItWork(index, { icon: e.target.value })}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+												placeholder="Shield, Lock, Clock, etc."
+											/>
+										</div>
+									</div>
+								</div>
+							) : (
+								<div className="space-y-2">
+									<p className="text-sm text-gray-700">{howItWork.description}</p>
+									<div className="flex items-center justify-between text-xs text-gray-500">
+										<span>Icon: {howItWork.icon}</span>
+									</div>
+								</div>
+							)}
+						</div>
+					)}
+				/>
             </div>
         </div>
     );
@@ -633,13 +654,12 @@ export const HomeContent = () => {
             <div className="flex items-center justify-between">
                 <h1 className="text-2xl font-semibold text-gray-900">Home Page Content</h1>
                 <div className="flex space-x-3">
-                    <button className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
-                        <Eye className="h-4 w-4 mr-2" />
-                        Preview
-                    </button>
                     <button 
                         onClick={handleSaveChanges}
-                        className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+                        className="inline-flex gap-2 items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+						{
+							isLoading && <Spinner className="h-4 w-4 mr-2" />
+						}
                         <Save className="h-4 w-4 mr-2" />
                         Save All Changes
                     </button>

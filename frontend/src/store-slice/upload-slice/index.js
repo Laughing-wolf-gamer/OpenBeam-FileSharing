@@ -36,7 +36,6 @@ const uploadsSlice = createSlice({
 			state.isLoading = true;
 		})
 		.addCase(fetchAllUploads.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		})
@@ -49,7 +48,6 @@ const uploadsSlice = createSlice({
 		}).addCase(fetchRecentUploads.pending, (state, action) => {
 			state.isLoading = true;
 		}).addCase(fetchRecentUploads.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		}).addCase(fetchRecentUploads.fulfilled, (state,action) => {
@@ -60,7 +58,6 @@ const uploadsSlice = createSlice({
 		}).addCase(tryDownloadFile.pending, (state, action) => {
 			state.isLoading = true;
 		}).addCase(tryDownloadFile.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
             state.downloadingFile = null;
@@ -68,13 +65,11 @@ const uploadsSlice = createSlice({
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
-			console.log("Downloading File: ",action.payload);
 			state.downloadingFile = action.payload;
 		}).addCase(fetchShareFile.pending,(state,action) => {
 			state.isLoading = true;
             state.shareFile = null;
 		}).addCase(fetchShareFile.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
             state.shareFile = null;
@@ -88,7 +83,6 @@ const uploadsSlice = createSlice({
 			state.isLoading = true;
 		})
 		.addCase(fetchAllFolders.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		})
@@ -104,7 +98,6 @@ const uploadsSlice = createSlice({
 			state.message = null;
 		})
 		.addCase(fetchFolderById.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		})
@@ -122,7 +115,6 @@ export const fetchAllUploads = createAsyncThunk(
 	async ({page=1,limit=10}, { rejectWithValue }) => {
 		try {
 			let url = window.location.href
-			console.log("url: ",url);
 			let link = url.includes('?') ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`
 			const response = await axios.get(`${BASE_URL}/upload/get-uploads-user${link}`, headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
@@ -163,7 +155,6 @@ export const tryDownloadFile = createAsyncThunk(
 	'/uploads/download', // Action type
 	async (id, { rejectWithValue }) => {
 		try {
-            console.log("Downloading File ID: ",id);
 			const response = await axios.get(`${BASE_URL}/upload/download-data/${id}`, headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
@@ -217,7 +208,6 @@ export const fetchAllFolders = createAsyncThunk(
 	async({page = 1,limit = 5}, { rejectWithValue }) => {
 		try {
 			let url = window.location.href
-			console.log("url: ",url);
 			let link = url.includes('?') ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`
 			const response = await axios.get(`${BASE_URL}/upload/folders/all-folders${link}`, headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)

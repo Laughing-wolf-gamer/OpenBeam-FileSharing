@@ -20,6 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useToast } from '../contexts/ToastingContext';
+import logger from '../config/logger.utils';
 
 
 export const LiveSharePage = () => {
@@ -45,14 +46,14 @@ export const LiveSharePage = () => {
     useEffect(() => {
         if (socket && socket.connected) {
             socket.on('room-list',(data)=>{
-                console.log('Room list:', data);
+                logger.log('Room list:', data);
                 setActiveRooms(data);
             })
             socket.on('room-meta',(data)=>{
-                console.log('Room meta:', data);
+                logger.log('Room meta:', data);
             })
 			socket.on('password-verified', ({room,verified}) => {
-				console.log("Password verified for room:",room,verified);
+				logger.log("Password verified for room:",room,verified);
 				if(verified){
 					navigate(`/live-room/${room.roomId}`, {
 						state: { room:{...room,userId: user._id}, password: inputPassword }
@@ -121,7 +122,7 @@ export const LiveSharePage = () => {
 			setSelectedRoom({...room,userId:user._id});
 			if(socket) socket.emit('verify-password', { roomId: room.roomId, password: roomPassword });
 		} catch (error) {
-			console.error("❌ Error in handleJoinRoom:", error);
+			logger.error("❌ Error in handleJoinRoom:", error);
 			createCheckToast('error',error.message);
 		}
 	};
@@ -134,7 +135,7 @@ export const LiveSharePage = () => {
 		setTimeout(() => setCopied(null), 2000);
 	};
     const handleJoinCreatedRoom = (room) => {
-        console.log("Joining created room: ", room);
+        logger.log("Joining created room: ", room);
         if (room.isPasswordProtected) {
             setSelectedRoom(room);
             setShowPasswordPrompt(true);

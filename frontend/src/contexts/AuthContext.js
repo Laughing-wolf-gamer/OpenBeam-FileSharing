@@ -54,7 +54,6 @@ export const AuthProvider = ({ children }) => {
 			return ()=> clearTimeout(timer);
 		}
 	},[message])
-	console.log("User: ",user);
 	return (
 		<AuthContext.Provider value={{ user, isLoading, error,loginWithToken, message, login, register,authUsingGithub, logout,UpdatePassword,UpdateUser }}>
 			{children}

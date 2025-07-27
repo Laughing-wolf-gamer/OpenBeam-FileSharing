@@ -35,6 +35,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchFolderById } from '../store-slice/upload-slice';
 import { BASE_URL } from '../config';
 import axios from 'axios';
+import logger from '../config/logger.utils';
 
 
 export const FolderPreviewPage = () => {
@@ -124,7 +125,7 @@ export const FolderPreviewPage = () => {
 			// Revoke URL after a short timeout to release memory
 			setTimeout(() => window.URL.revokeObjectURL(url), 5000);
 		} catch (err) {
-			console.error("Download failed", err);
+			logger.error("Download failed", err);
 		}
 	};
 	const handleDownFileByFolderId = async (fileId) => {
@@ -157,7 +158,7 @@ export const FolderPreviewPage = () => {
 
 			setTimeout(() => window.URL.revokeObjectURL(url), 5000);
 		} catch (err) {
-			console.error('Download failed:', err);
+			logger.error('Download failed:', err);
 		}
 	};
 
@@ -287,7 +288,6 @@ export const FolderPreviewPage = () => {
 			)
 		: allNodes;
 	}, [selectedFolderTree, searchQuery]);
-	console.log("filteredNodes: ",filteredNodes)
 	if (isLoading) {
 		return (
 			<div className="flex items-center justify-center min-h-screen">

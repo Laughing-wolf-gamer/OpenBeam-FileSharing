@@ -87,7 +87,6 @@ const authSlice = createSlice({
 		.addCase(logInWithTokenGithub.fulfilled,(state,action)=>{
 			state.isLoading = false;
 			state.error = null;
-			console.log("logInGithub",action.payload);
 			state.isAuthenticated = true;
 			state.user = action.payload?.user
 		})

@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios from "axios"
 import { BASE_URL, headerConfig } from "../../config";
+import logger from "../../config/logger.utils";
 
 const initialState = {
 	isLoading:true,
@@ -26,7 +27,6 @@ const settingSlice = createSlice({
 			state.error = null;
 		})
 		.addCase(fetchFullSettings.rejected, (state, action) => {
-			console.log("Error Occurred: ",action.payload);
 			state.error = action.payload?.message;
 			state.isLoading = false;
 		})

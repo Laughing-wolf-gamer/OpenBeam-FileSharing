@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Save, Plus, Trash2, Edit3, Eye, EyeOff, MessageSquare, Settings, Inbox } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchContactFormSubmission, updateContactUsForm, updateSubmission } from '../store-slice/contact-management-slice';
+import { fetchContactFormSubmission, fetchContactUsFormData, updateContactUsForm, updateSubmission } from '../store-slice/contact-management-slice';
 import { SortableList } from '../components/helpers/SortableList';
 
 export const ContactManagement = () => {
@@ -183,6 +183,7 @@ export const ContactManagement = () => {
         }
     },[ContactFormSubmission])
     useEffect(()=>{
+		dispatch(fetchContactUsFormData())
         dispatch(fetchContactFormSubmission());
     },[])
     const getStatusColor = (status) => {

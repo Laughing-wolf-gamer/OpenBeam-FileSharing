@@ -10,6 +10,7 @@ export const updateLegalSettings = async (req, res) => {
 		termsSections,
 		faqsMeta,
         faqs,
+		faqCategories,
 		aboutMeta,
 		aboutSections,
 		teamMembers,
@@ -24,6 +25,7 @@ export const updateLegalSettings = async (req, res) => {
 			termsSections,
 			faqsMeta,
 			faqs,
+			faqCategories,
 			aboutMeta,
 			aboutSections,
 			teamMembers,
@@ -43,6 +45,7 @@ export const updateLegalSettings = async (req, res) => {
     if(termsSections !== undefined) legalSettings.termsSections = termsSections;
     if(faqsMeta !== undefined) legalSettings.faqsMeta = faqsMeta;
     if(faqs !== undefined) legalSettings.faqs = faqs;
+    if(faqCategories !== undefined) legalSettings.faqCategories = faqCategories;
     if(aboutMeta !== undefined) legalSettings.aboutMeta = aboutMeta;
     if(aboutSections !== undefined) legalSettings.aboutSections = aboutSections;
     if(teamMembers !== undefined) legalSettings.teamMembers = teamMembers;
@@ -56,9 +59,40 @@ export const updateLegalSettings = async (req, res) => {
     });
 }
 
+export const handleCheckHelpFullFaq = async(req,res)=>{
+	const {
+		faqId,
+		helpful,
+	} = req.body;
+	const legalSettings = await LegalSettings.findOne({});
+	if(!legalSettings){
+		return res.status(404).json({
+			success: false,
+			message: "Faq not found",
+		});
+	}
+	const faqToUpdate = legalSettings.faqs.find((faq) => faq._id.toString() === faqId);
+	if(!faqToUpdate){
+		return res.status(404).json({
+			success: false,
+			message: "Faq not found",
+		});
+	}
+	if(helpful){
+		faqToUpdate.helpfull += 1;
+	}else{
+		faqToUpdate.notHelpful += 1;
+	}
+	const updatedLegalSettins = await legalSettings.save();
+	res.status(200).json({
+		success: true,
+		message: "Faq fetched successfully",
+		legalSettings: updatedLegalSettins,
+	});
+}
+
 export const getLegalSettings = async(req,res)=>{
     const legalSettings = await LegalSettings.findOne({}).select("-_id -__v").lean();
-	console.log("legalSettings",legalSettings);
     if(!legalSettings){
         return res.status(404).json({
             success: false,

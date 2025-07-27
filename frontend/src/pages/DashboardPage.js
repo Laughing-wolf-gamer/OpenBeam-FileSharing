@@ -10,6 +10,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { deleteUploads, fetchAllUploads, fetchRecentUploads, setShareFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
+import logger from '../config/logger.utils';
 
 export const DashboardPage = () => {
 	const navigate = useNavigate();
@@ -43,11 +44,14 @@ export const DashboardPage = () => {
 		{ label: 'Settings', path: '/settings', icon: Settings },
 	];
 
-	console.log("Recent Uploads: ",RecentUploads);
 	const removeFile = async (fileId) => {
-		console.log("fileId: ",fileId);
-		await dispatch(deleteUploads(fileId));
-		dispatch(fetchRecentUploads());
+		try {
+			await dispatch(deleteUploads(fileId)).unwrap();
+		} catch (error) {
+			logger.error("Error deleting file:", error);
+		}finally{
+			dispatch(fetchRecentUploads());
+		}
 	};
 	const handleCopy = (fileId) => {
 		const shareUrl = `${window.location.origin}/d/${fileId}`;

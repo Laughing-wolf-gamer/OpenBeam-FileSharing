@@ -49,11 +49,21 @@ const legalDocumentsSchema = new mongoose.Schema({
 		keywords: {type: String, default: ''},
 		lastUpdated: {type: Date, default: new Date()},
 	},
+	faqCategories:[{
+		name:{type:String,default:''},
+		icon:{type:String,default:''},
+		color:{type:String,default:''},
+	}],
     faqs: [
         {
             question: {type: String, default: ''},
             answer: {type: String, default: ''},
             category: {type: String, default: ''},
+            helpfull: {type: Number, default: 0},
+            notHelpful: {type: Number, default: 0},
+			tags:[
+				{type: String, default: ''}
+			],
 			visible:{type:Boolean,default:true}
         }
     ],

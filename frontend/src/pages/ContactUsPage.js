@@ -25,7 +25,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useToast } from '../contexts/ToastingContext';
 import { createNewSubmission, fetchContactUsFormData } from '../store-slice/contact-management-slice';
 import { fetchLegalSettings } from '../store-slice/legal-slice';
-import logger from '../config/logger.utils';
 
 export const ContactUsPage = () => {
 	const{user} = useAuth();
@@ -166,187 +165,187 @@ export const ContactUsPage = () => {
 		const value = formData[field.name];
 
 		switch (field.type) {
-		case 'textarea':
-			return (
-				<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
-					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-						{field.label}
-						{field.required && <span className="text-error-500 ml-1">*</span>}
-					</label>
-					<div className="relative">
-						<textarea
+			case 'textarea':
+				return (
+					<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
+						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+							{field.label}
+							{field.required && <span className="text-error-500 ml-1">*</span>}
+						</label>
+						<div className="relative">
+							<textarea
+								name={field.name}
+								value={value}
+								onChange={(e) => handleInputChange(field, e.target.value)}
+								placeholder={field.placeholder}
+								rows={4}
+								className={`w-full rounded-md border shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white ${
+								error 
+									? 'border-error-600 focus:ring-error-500 focus:border-error-500' 
+									: 'border-gray-300 dark:border-gray-600'
+								} ${field.icon ? 'pl-10' : 'pl-4'} pr-4 py-2`}
+							/>
+							{field.icon && (
+								<div className="absolute inset-y-0 left-0 pl-3 flex items-start pt-3 pointer-events-none">
+									<Icon className="h-4 w-4 text-gray-400" />
+								</div>
+							)}
+						</div>
+						{error && (
+							<p className="mt-1 text-sm text-error-600 dark:text-error-400">{error}</p>
+						)}
+						{field.helpText && !error && (
+							<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{field.helpText}</p>
+						)}
+					</div>
+				);
+
+			case 'select':
+				return (
+					<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
+						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+							{field.label}
+							{field.required && <span className="text-error-500 ml-1">*</span>}
+						</label>
+						<div className="relative">
+							<select
+								name={field.name}
+								value={value}
+								onChange={(e) => handleInputChange(field, e.target.value)}
+								className={`w-full rounded-md border shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white ${
+								error 
+									? 'border-error-600 focus:ring-error-500 focus:border-error-500' 
+									: 'border-gray-300 dark:border-gray-600'
+								} ${field.icon ? 'pl-10' : 'pl-4'} pr-4 py-2`}
+							>
+								<option value={''}>
+									Select Option
+								</option>
+								{field.options?.map((option,i) => (
+									<option key={i} value={option}>
+										{option}
+									</option>
+								))}
+							</select>
+							{field.icon && (
+								<div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+									<Icon className="h-4 w-4 text-gray-400" />
+								</div>
+							)}
+						</div>
+						{error && (
+							<p className="mt-1 text-sm text-error-600 dark:text-error-400">{error}</p>
+						)}
+						{field.helpText && !error && (
+							<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{field.helpText}</p>
+						)}
+					</div>
+				);
+
+			case 'radio':
+				return (
+					<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
+						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+							{field.label}
+							{field.required && <span className="text-error-500 ml-1">*</span>}
+						</label>
+						<div className="space-y-2">
+							{field.options?.map(option => (
+								<div key={option.value} className="flex items-center">
+									<input
+										type="radio"
+										name={field.name}
+										value={option.value}
+										checked={value === option.value}
+										onChange={(e) => handleInputChange(field, e.target.value)}
+										className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300"
+									/>
+									<label className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+										{option.label}
+									</label>
+								</div>
+							))}
+						</div>
+						{error && (
+							<p className="mt-1 text-sm text-error-600 dark:text-error-400">{error}</p>
+						)}
+						{field.helpText && !error && (
+							<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{field.helpText}</p>
+						)}
+					</div>
+				);
+
+			case 'checkbox':
+				return (
+					<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
+						<div className="flex items-center">
+							<input
+								type="checkbox"
+								name={field.name}
+								checked={value}
+								onChange={(e) => handleInputChange(field, e.target.checked)}
+								className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+							/>
+							<label className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+								{field.label}
+								{field.required && <span className="text-error-500 ml-1">*</span>}
+							</label>
+						</div>
+						{error && (
+							<p className="mt-1 text-sm text-error-600 dark:text-error-400">{error}</p>
+						)}
+						{field.helpText && !error && (
+							<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{field.helpText}</p>
+						)}
+					</div>
+				);
+
+			case 'file':
+				return (
+					<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
+						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+							{field.label}
+							{field.required && <span className="text-error-500 ml-1">*</span>}
+						</label>
+						<input
+							type="file"
+							name={field.name}
+							onChange={(e) => handleInputChange(field, e.target.files?.[0])}
+							className={`w-full rounded-md border shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white ${
+								error 
+								? 'border-error-600 focus:ring-error-500 focus:border-error-500' 
+								: 'border-gray-300 dark:border-gray-600'
+							} px-4 py-2`}
+							/>
+						{error && (
+							<p className="mt-1 text-sm text-error-600 dark:text-error-400">{error}</p>
+						)}
+						{field.helpText && !error && (
+							<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{field.helpText}</p>
+						)}
+					</div>
+				);
+
+			default:
+				return (
+					<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
+						<Input
+							label={field.label}
+							type={field.type}
 							name={field.name}
 							value={value}
 							onChange={(e) => handleInputChange(field, e.target.value)}
 							placeholder={field.placeholder}
-							rows={4}
-							className={`w-full rounded-md border shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white ${
-							error 
-								? 'border-error-600 focus:ring-error-500 focus:border-error-500' 
-								: 'border-gray-300 dark:border-gray-600'
-							} ${field.icon ? 'pl-10' : 'pl-4'} pr-4 py-2`}
+							error={error}
+							helperText={!error ? field.helpText : undefined}
+							leftIcon={field.icon ? <Icon className="h-4 w-4" /> : undefined}
+							required={field.required}
+							fullWidth
 						/>
-						{field.icon && (
-							<div className="absolute inset-y-0 left-0 pl-3 flex items-start pt-3 pointer-events-none">
-								<Icon className="h-4 w-4 text-gray-400" />
-							</div>
-						)}
 					</div>
-					{error && (
-						<p className="mt-1 text-sm text-error-600 dark:text-error-400">{error}</p>
-					)}
-					{field.helpText && !error && (
-						<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{field.helpText}</p>
-					)}
-				</div>
-			);
-
-		case 'select':
-			return (
-				<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
-					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-						{field.label}
-						{field.required && <span className="text-error-500 ml-1">*</span>}
-					</label>
-					<div className="relative">
-						<select
-							name={field.name}
-							value={value}
-							onChange={(e) => handleInputChange(field, e.target.value)}
-							className={`w-full rounded-md border shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white ${
-							error 
-								? 'border-error-600 focus:ring-error-500 focus:border-error-500' 
-								: 'border-gray-300 dark:border-gray-600'
-							} ${field.icon ? 'pl-10' : 'pl-4'} pr-4 py-2`}
-						>
-							<option value={''}>
-								Select Option
-							</option>
-							{field.options?.map((option,i) => (
-								<option key={i} value={option}>
-									{option}
-								</option>
-							))}
-						</select>
-						{field.icon && (
-							<div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-								<Icon className="h-4 w-4 text-gray-400" />
-							</div>
-						)}
-					</div>
-					{error && (
-						<p className="mt-1 text-sm text-error-600 dark:text-error-400">{error}</p>
-					)}
-					{field.helpText && !error && (
-						<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{field.helpText}</p>
-					)}
-				</div>
-			);
-
-		case 'radio':
-			return (
-				<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
-					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-						{field.label}
-						{field.required && <span className="text-error-500 ml-1">*</span>}
-					</label>
-					<div className="space-y-2">
-						{field.options?.map(option => (
-							<div key={option.value} className="flex items-center">
-								<input
-									type="radio"
-									name={field.name}
-									value={option.value}
-									checked={value === option.value}
-									onChange={(e) => handleInputChange(field, e.target.value)}
-									className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300"
-								/>
-								<label className="ml-2 text-sm text-gray-700 dark:text-gray-300">
-									{option.label}
-								</label>
-							</div>
-						))}
-					</div>
-					{error && (
-						<p className="mt-1 text-sm text-error-600 dark:text-error-400">{error}</p>
-					)}
-					{field.helpText && !error && (
-						<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{field.helpText}</p>
-					)}
-				</div>
-			);
-
-		case 'checkbox':
-			return (
-				<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
-					<div className="flex items-center">
-						<input
-							type="checkbox"
-							name={field.name}
-							checked={value}
-							onChange={(e) => handleInputChange(field, e.target.checked)}
-							className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-						/>
-						<label className="ml-2 text-sm text-gray-700 dark:text-gray-300">
-							{field.label}
-							{field.required && <span className="text-error-500 ml-1">*</span>}
-						</label>
-					</div>
-					{error && (
-						<p className="mt-1 text-sm text-error-600 dark:text-error-400">{error}</p>
-					)}
-					{field.helpText && !error && (
-						<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{field.helpText}</p>
-					)}
-				</div>
-			);
-
-		case 'file':
-			return (
-				<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
-					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-						{field.label}
-						{field.required && <span className="text-error-500 ml-1">*</span>}
-					</label>
-					<input
-						type="file"
-						name={field.name}
-						onChange={(e) => handleInputChange(field, e.target.files?.[0])}
-						className={`w-full rounded-md border shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white ${
-							error 
-							? 'border-error-600 focus:ring-error-500 focus:border-error-500' 
-							: 'border-gray-300 dark:border-gray-600'
-						} px-4 py-2`}
-						/>
-					{error && (
-						<p className="mt-1 text-sm text-error-600 dark:text-error-400">{error}</p>
-					)}
-					{field.helpText && !error && (
-						<p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{field.helpText}</p>
-					)}
-				</div>
-			);
-
-		default:
-			return (
-				<div key={field._id} className={field.gridColumn === 'half' ? 'md:col-span-1' : 'md:col-span-2'}>
-					<Input
-						label={field.label}
-						type={field.type}
-						name={field.name}
-						value={value}
-						onChange={(e) => handleInputChange(field, e.target.value)}
-						placeholder={field.placeholder}
-						error={error}
-						helperText={!error ? field.helpText : undefined}
-						leftIcon={field.icon ? <Icon className="h-4 w-4" /> : undefined}
-						required={field.required}
-						fullWidth
-					/>
-				</div>
-			);
-		}
-	};
+				);
+			}
+		};
 	useEffect(()=>{
 		dispatch(fetchContactUsFormData());
 		dispatch(fetchLegalSettings());

@@ -24,7 +24,6 @@ export const readFileAsDataURL = (file) => {
 	});
 };
 export const generateThumbnail = async (file) => {
-    console.log("Generating thumbnail for: ", file.name)
     if (file.type.startsWith('image/')) {
         return URL.createObjectURL(file);
     }
@@ -156,7 +155,6 @@ export const decryptFile = (encryptedData, password) => {
 		const bytes = CryptoJS.AES.decrypt(encryptedData, password);
 		return bytes.toString(CryptoJS.enc.Utf8);
 	} catch (error) {
-		console.error('Decryption error:', error);
 		throw new Error('Invalid password or corrupted data');
 	}
 };

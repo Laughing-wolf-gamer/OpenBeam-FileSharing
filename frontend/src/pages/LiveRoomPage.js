@@ -31,6 +31,7 @@ import { formatBytes, generatePdfThumbnail, generateVideoThumbnail } from '../ut
 import { useSocket } from '../contexts/SocketContext';
 import { useToast } from '../contexts/ToastingContext';
 import { generateRandomRoomId, maxFileUploadSize } from '../config';
+import logger from '../config/logger.utils';
 
 const chunkSize = 64 * 1024;
 export const LiveRoomPage = () => {
@@ -116,7 +117,7 @@ export const LiveRoomPage = () => {
                 // ✅ ACKNOWLEDGMENT to sender
                 if (ack) ack({ success: true });
             } catch (err) {
-                console.error('Chunk processing error:', err);
+                logger.error('Chunk processing error:', err);
                 if (ack) ack({ error: 'Processing error' });
             }
         });
@@ -278,12 +279,10 @@ export const LiveRoomPage = () => {
                         const{status} = res;
                         // createCheckToast('info', `Sending chunk ${offset + 1}/${file.size} Status: ${status} `);
                         if (res?.error) {
-                            console.error('Chunk error:', res.error);
                             createCheckToast('error', 'Failed to send chunk');
                             return reject(res.error);
                         }
                         if(status !== 'next'){
-                            console.error('Invalid status from server:', status);
                             createCheckToast('error', 'Failed to send chunk');
                             return reject('Invalid status from server');
                         }
@@ -329,7 +328,7 @@ export const LiveRoomPage = () => {
     const generateThumbnail = async (file) => {
         if (!file || typeof file !== 'object' || !file.type) {
             createCheckToast('warning', 'Invalid file object:');
-            console.warn('[Thumbnail] Invalid file object:', file);
+            logger.warn('[Thumbnail] Invalid file object:', file);
             return undefined;
         }
 
@@ -347,7 +346,7 @@ export const LiveRoomPage = () => {
             }
         } catch (err) {
             createCheckToast('error', 'Failed to generate thumbnail');
-            console.warn('[Thumbnail] Error generating thumbnail:', err);
+            logger.warn('[Thumbnail] Error generating thumbnail:', err);
         }
 
         return undefined; // fallback for unknown types
@@ -452,7 +451,7 @@ export const LiveRoomPage = () => {
                 try {
                     await uploadFile(file);
                 } catch (err) {
-                    console.warn('Error uploading', file.name);
+                    logger.warn('Error uploading', file.name);
                 }
             }
         })();
@@ -533,7 +532,6 @@ export const LiveRoomPage = () => {
     };
 
     const handleDownload = (file) => {
-        console.log("Download file:", file);
         const link = document.createElement('a');
         link.href = file?.url || '#';
         link.download = file?.name;

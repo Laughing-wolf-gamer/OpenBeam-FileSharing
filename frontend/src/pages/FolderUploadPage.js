@@ -240,7 +240,6 @@ export const FolderUploadPage = () => {
 			unlockTime: isLocked ? unlockTime : null,
 		};
 		uploadFolder(uploadingFolder,options,(progress)=>{
-			console.log("progress",Math.round(progress));
 			setProgress(Math.round(progress));
 		});
 	}
@@ -270,7 +269,6 @@ export const FolderUploadPage = () => {
 	};
 	useEffect(()=>{
 		if(uploads){
-			console.log("uploads: ",uploads);
 			navigate(`/share/${uploads?.folderId}`);
 			clearUpload();
 		}

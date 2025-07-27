@@ -11,6 +11,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 import { BASE_URL } from '../config';
+import logger from '../config/logger.utils';
 
 
 export const DownloadPage = () => {
@@ -30,7 +31,6 @@ export const DownloadPage = () => {
 	const dispatch = useDispatch();
     // const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
     // const encryptionKeyFromUrl = fragmentParams.get('key');
-    console.log("Downloading File: ", id);
 	const fetchExpirationTime = async () => {
 		setShare(downloadingFile);
 		if (!downloadingFile) return;
@@ -67,7 +67,6 @@ export const DownloadPage = () => {
 	}, [id]);
 	useEffect(() => {
 		if(downloadingFile){
-            console.log("Downloading File: ", downloadingFile?.encrypted);
 			setIsUnlocked(!downloadingFile?.encrypted);
 		}
 	},[downloadingFile])
@@ -80,7 +79,6 @@ export const DownloadPage = () => {
 
     useEffect(() => {
         if (downloadingFile?.isLocked && downloadingFile?.unlockTime) {
-            console.log("Unlock Time: ", downloadingFile.unlockTime);
             const unlockDate = new Date(downloadingFile.unlockTime);
             setUnlockTime(unlockDate);
             let intervalId;
@@ -205,7 +203,7 @@ export const DownloadPage = () => {
         for (let index = 0; index < totalChunks; index++) {
             const response = await fetch(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`);
             if (!response.ok) {
-                console.error(`Failed to fetch chunk ${index}`);
+                logger.error(`Failed to fetch chunk ${index}`);
                 createCheckToast('error', `Failed to download chunk ${index + 1}`);
                 return;
             }

@@ -220,7 +220,6 @@ const FileCard = ({ transfer,index,getStatusText,getStatusColor,OnDelete,OnDownl
     const [unlockCountdown, setUnlockCountdown] = useState('');
     useEffect(() => {
         if (transfer?.isLocked && transfer?.unlockTime) {
-            console.log("Unlock Time: ", transfer.unlockTime);
             const unlockDate = new Date(transfer.unlockTime);
             setUnlockTime(unlockDate);
             let intervalId;
