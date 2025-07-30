@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { v4 as uuidv4 } from 'uuid';
-// import { API_BASE_URL , NODE_ENV } from '@env';
 import Constants from 'expo-constants';
 export const formatFileSize = (bytes) => {
     if (bytes === 0) return '0 Bytes';
@@ -179,10 +178,7 @@ export const darkTheme = {
 };
 
 // app.js
-const {
-    apiBaseUrl,
-    NODE_ENV
-} = Constants.manifest.extra;
+const { apiBaseUrl, NODE_ENV } = Constants.expoConfig?.extra 
 export const BASE_URL = `${apiBaseUrl}/api`
 export const SOCKET_URL = apiBaseUrl
 export const inProduction = NODE_ENV;

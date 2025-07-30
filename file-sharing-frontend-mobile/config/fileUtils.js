@@ -30,22 +30,22 @@ export const getFileTypeIcon = (type) => {
 	
 	switch (fileType) {
 		case 'image':
-		return 'image';
+			return 'image';
 		case 'video':
-		return 'video';
+			return 'video';
 		case 'audio':
-		return 'music';
+			return 'music';
 		case 'application':
-		if (type.includes('pdf')) return 'file-text';
-		if (type.includes('zip') || type.includes('compressed')) return 'archive';
-		if (type.includes('spreadsheet') || type.includes('excel')) return 'table';
-		if (type.includes('presentation') || type.includes('powerpoint')) return 'presentation';
-		if (type.includes('document') || type.includes('word')) return 'file-text';
-		return 'file';
+			if (type.includes('pdf')) return 'file-text';
+			if (type.includes('zip') || type.includes('compressed')) return 'archive';
+			if (type.includes('spreadsheet') || type.includes('excel')) return 'table';
+			if (type.includes('presentation') || type.includes('powerpoint')) return 'presentation';
+			if (type.includes('document') || type.includes('word')) return 'file-text';
+			return 'file';
 		case 'text':
-		return 'file-text';
+			return 'file-text';
 		default:
-		return 'file';
+			return 'file';
 	}
 };
 export const generateRandomPassword = (length = 10) => {

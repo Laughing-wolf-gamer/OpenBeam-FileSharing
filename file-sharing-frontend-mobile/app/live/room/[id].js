@@ -155,7 +155,7 @@ export default function LiveRoomScreen() {
                 }
 
                 let fileUri = '';
-                if (Platform.OS !== 'web') {
+                if (Platform.OS === 'android') {
                     const filePath = FileSystem.documentDirectory + meta.name;
                     try {
                         await writeLargeFileInChunks(filePath, chunks);

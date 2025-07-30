@@ -1,5 +1,5 @@
-import { Stack, Tabs } from 'expo-router';
-import { View,StyleSheet } from 'react-native';
+import { Tabs } from 'expo-router';
+import { StyleSheet } from 'react-native';
 import { Home, Upload, History, User, Zap } from 'lucide-react-native';
 import { useAuth } from '../../contexts/AuthContext';
 export default function TabLayout() {

@@ -157,9 +157,7 @@ export default function UploadScreen() {
         setShowPicker(true);
     };
     const handleDateChange = (event, selectedDate) => {
-        if (Platform.OS === 'android') {
-            setShowPicker(false); // Hide manually
-        }
+		setShowPicker(false); // Hide manually
 
         
         if (event?.type === 'set' && selectedDate) {

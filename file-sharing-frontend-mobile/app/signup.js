@@ -39,8 +39,6 @@ export default function SignupScreen() {
             return;
         }		
         register({email, password, name:displayName});
-        // Simulate signup
-        // router.back();
     };
     useEffect(()=>{
         if(error){
