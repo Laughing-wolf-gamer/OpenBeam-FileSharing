@@ -71,8 +71,9 @@ const cleanupExpiredFiles = async () => {
 		}
 
 
-		await removeOrphanedFolders(); // ✅ also clean folders without any DB reference
-		await removeStaleUploadFolders();
+		await removeOrphanedFolders();
+		// await removeStaleUploadFolders();
+		await maybeRemoveStaleUploadFolders();
 		await mongoose.disconnect();
 		logger.info('[WORKER] Disconnected from MongoDB');
 		parentPort.postMessage('done');
@@ -95,7 +96,30 @@ const removeOrphanedFolders = async () => {
 		}
 	}
 };
-const STALE_UPLOAD_TIMEOUT_SEC = 30;
+const STALE_UPLOAD_TIMEOUT_SEC = 30; // still delete folders older than 30s
+const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const shouldRunCleanup = async () => {
+	try {
+		const content = await fs.readFile(LAST_RUN_FILE, "utf-8");
+		const lastRun = Number(content);
+		return Date.now() - lastRun > CLEANUP_INTERVAL_MS;
+	} catch {
+		return true; // file missing or unreadable = proceed
+	}
+};
+
+const updateLastRun = async () => {
+	await fs.writeFile(LAST_RUN_FILE, Date.now().toString());
+};
+
+export const maybeRemoveStaleUploadFolders = async () => {
+	if (await shouldRunCleanup()) {
+		await removeStaleUploadFolders();
+		await updateLastRun();
+	} else {
+		logger.info("[WORKER] Cleanup skipped (already run in last 24h)");
+	}
+};
 
 const removeStaleUploadFolders = async () => {
 	logger.info("[WORKER] Running removeStaleUploadFolders...");
