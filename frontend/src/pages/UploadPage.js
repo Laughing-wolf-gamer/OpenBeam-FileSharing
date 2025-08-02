@@ -100,7 +100,6 @@ export const UploadPage = () => {
                 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
                 const allEmailsValid = sendingEmails.every(isValidEmail);
                 if (!allEmailsValid) {
-                    logger.log('All Emails Are Valid:',allEmailsValid);
                     createCheckToast("error", "Invalid email addresses");
                     return;
                 }
@@ -108,12 +107,13 @@ export const UploadPage = () => {
                     createCheckToast("error", "Invalid email addresses");
                     return;
                 }
+				createCheckToast('info',"Uploading files...");
                 const shareDetails = {
                     id: shareId,
                     file: currentFilesData,
                     sendingEmail:sendingEmails > 0 ? sendingEmails : [],
                     note: note.trim() || '',
-                    type: currentFilesData.type,
+                    type: currentFilesData?.type,
                     createdAt: Date.now(),
                     expiresAt: expiration,
                     downloadCount: 0,
