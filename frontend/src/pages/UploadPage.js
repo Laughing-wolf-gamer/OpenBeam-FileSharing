@@ -1,152 +1,174 @@
+// ✅ React and Library Hooks
 import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
+
+// ✅ Animation & Icons
 import { motion, AnimatePresence } from 'framer-motion';
-import { Upload, X, Lock, Clock, File as FileIcon, Shield } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
-import { generateId } from '../lib/fireStore';
-import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
-import { Input } from '../components/ui/Input';
-import { Button } from '../components/ui/Button';
-import { ProgressBar } from '../components/ui/ProgressBar';
-import { getExpiresTime } from '../config';
+import {
+	Upload,
+	X,
+	Lock,
+	Clock,
+	File as FileIcon,
+	Shield,
+	ChevronDown,
+	ChevronRight
+} from 'lucide-react';
+
+// ✅ Contexts
 import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useUploading } from '../contexts/UploadingContext';
+import { useSettings } from '../contexts/SettingContext';
+
+// ✅ Components
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
+import { Input } from '../components/ui/Input';
+import { Button } from '../components/ui/Button';
+import { ProgressBar } from '../components/ui/ProgressBar';
 import NotesForm from '../components/layouts/NotesForm';
 import TagInputForm from '../components/layouts/TagInputForm';
-import { useSettings } from '../contexts/SettingContext';
+
+// ✅ Utilities
+import { generateId } from '../lib/fireStore';
+import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
+import { getExpiresTime } from '../config';
 import logger from '../config/logger.utils';
 
+
 export const UploadPage = () => {
-	const { uploadFile,uploading, handleMerge, progresses } = useUploading();
-    const { Setting } = useSettings();
-    const { user } = useAuth();
-    const { createCheckToast } = useToast();
+	// React Imports
+	const { uploadFile, uploading, handleMerge, progresses } = useUploading();
+	const { Setting } = useSettings();
+	const { user } = useAuth();
+	const { createCheckToast } = useToast();
+	const navigate = useNavigate();
+
+	// UI + Functional States
+	const [files, setFiles] = useState([]);
+	const [note, setNote] = useState('');
+	const [sendingEmails, setSendingEmails] = useState([]);
 	const [isExpanded, setIsExpanded] = useState(true);
-    const navigate = useNavigate();
-    const [files, setFiles] = useState([]);
-    const [note, setNote] = useState('');
-    const [sendingEmails, setSendingEmails] = useState([]);
-    const [isLocked, setIsLocked] = useState(false);
-    const [unlockTime, setUnlockTime] = useState('');
-    const [isEncrypted, setIsEncrypted] = useState(false);
-    const [password, setPassword] = useState('');
-    const [expiration, setExpiration] = useState('60m'); // days
-    const[maxUploadingSize, setMaxUploadingSize] = useState(7);
-    const onDrop = useCallback((acceptedFiles) => {
-        const newFiles = acceptedFiles.map(file => Object.assign(file, { id: generateId() }));
-        setFiles(prev => [...prev, ...newFiles]);
-    }, []);
-    
-    const { getRootProps, getInputProps, isDragActive } = useDropzone({
-        onDrop,
-        maxSize: maxUploadingSize * 1024 * 1024 * 1024
-    });
+	const [expiration, setExpiration] = useState('60m');
+	const [maxUploadingSize, setMaxUploadingSize] = useState(7);
 
-    useEffect(()=>{
-        setMaxUploadingSize(user 
-            ? (Setting?.maximumUploadSizeRegistered ?? 1) 
-            : (Setting?.maximumUploadSizeOffline ?? 1));
-    },[Setting,user])
+	// Lock & Encryption
+	const [isLocked, setIsLocked] = useState(false);
+	const [unlockTime, setUnlockTime] = useState('');
+	const [isEncrypted, setIsEncrypted] = useState(false);
+	const [password, setPassword] = useState('');
 
-    const removeFile = useCallback((id) => {
-        setFiles((files) => files.filter(file => file.id !== id));
-    }, []);
+	// === File Drop Handling ===
+	const onDrop = useCallback((acceptedFiles) => {
+		const newFiles = acceptedFiles.map(file =>
+			Object.assign(file, { id: generateId() })
+		);
+		setFiles(prev => [...prev, ...newFiles]);
+	}, []);
 
+	const { getRootProps, getInputProps, isDragActive } = useDropzone({
+		onDrop,
+		maxSize: maxUploadingSize * 1024 * 1024 * 1024, // In bytes
+	});
 
-    /* const validateUploadSize = (files, isRegisteredUser) => {
-        const maxSize = user ? Setting.maximumUploadSizeRegistered : Setting.maximumUploadSizeOffline;
-        const totalSize = Array.from(files).reduce((acc, file) => acc + file.size, 0);
+	// === Set upload size limit on setting/user change ===
+	useEffect(() => {
+		setMaxUploadingSize(user
+			? (Setting?.maximumUploadSizeRegistered ?? 1)
+			: (Setting?.maximumUploadSizeOffline ?? 1));
+	}, [Setting, user]);
 
-        if (totalSize > maxSize) {
-            alert(`Upload exceeds limit of ${(maxSize / GB).toFixed(1)} GB`);
-            return false;
-        }
-        return true;
-    }; */
+	// === Remove File ===
+	const removeFile = useCallback((id) => {
+		setFiles((files) => files.filter(file => file.id !== id));
+	}, []);
 
-    // Prevent multiple toast spams if user clicks repeatedly without login
-    const toggleEncryption = useCallback(() => {
-        if (!user) {
-            createCheckToast("You must be logged in to encrypt files");
-            return; // early exit without toggling
-        }
-        setIsEncrypted((prev) => {
-            if (!prev && !password) {
-                setPassword(generateRandomPassword());
-            }
-            return !prev;
-        });
-    }, [user, password]);
+	// === Encryption Toggle ===
+	const toggleEncryption = useCallback(() => {
+		if (!user) {
+			createCheckToast("You must be logged in to encrypt files");
+			return;
+		}
+		setIsEncrypted((prev) => {
+			if (!prev && !password) {
+				setPassword(generateRandomPassword());
+			}
+			return !prev;
+		});
+	}, [user, password]);
 
-    const handleSubmit = useCallback(
-        async (e) => {
-            e.preventDefault();
-            if (files.length === 0) return;
+	// === Submission Handler ===
+	const handleSubmit = useCallback(
+		async (e) => {
+			e.preventDefault();
+			if (files.length === 0) return;
 
-            if (isLocked && unlockTime) {
-                const unlockDate = new Date(unlockTime);
-                const expiresAt = getExpiresTime(expiration);
+			// Validation: Unlock Time vs Expiration
+			if (isLocked && unlockTime) {
+				const unlockDate = new Date(unlockTime);
+				const expiresAt = getExpiresTime(expiration);
+				if (expiresAt.getTime() <= unlockDate.getTime()) {
+					createCheckToast("error", "Expiration time must be later than the unlock time.");
+					return;
+				}
+			}
 
-                if (expiresAt.getTime() <= unlockDate.getTime()) {
-                    createCheckToast("error", "Expiration time must be later than the unlock time.");
-                    return;
-                }
-            }
-            try {
-                const currentFilesData = files.length > 1 ? await handleMerge(files) : files[0];
-                const shareId = generateId();
-                const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-                const allEmailsValid = sendingEmails.every(isValidEmail);
-                if (!allEmailsValid) {
-                    createCheckToast("error", "Invalid email addresses");
-                    return;
-                }
-                if (sendingEmails.length && !allEmailsValid) {
-                    createCheckToast("error", "Invalid email addresses");
-                    return;
-                }
-				createCheckToast('info',"Uploading files...");
-                const shareDetails = {
-                    id: shareId,
-                    file: currentFilesData,
-                    sendingEmail:sendingEmails > 0 ? sendingEmails : [],
-                    note: note.trim() || '',
-                    type: currentFilesData?.type,
-                    createdAt: Date.now(),
-                    expiresAt: expiration,
-                    downloadCount: 0,
-                    encrypted: isEncrypted,
-                    password: isEncrypted ? password : '',
-                    isLocked,
-                    unlockTime: isLocked ? unlockTime : null,
-                };
+			try {
+				const currentFilesData =
+					files.length > 1 ? await handleMerge(files) : files[0];
 
-                const { fileUrl } = await uploadFile(shareDetails);
-                if (fileUrl) {
-                    navigate(`/share/${shareId}`);
-                }
-            } catch (error) {
-                logger.error('Error processing files:', error);
-                createCheckToast('error', error.message || 'Upload failed');
-            }
-        },
-        [
-            files,
-            handleMerge,
-            uploadFile,
-            sendingEmails,
-            note,
-            isEncrypted,
-            password,
-            expiration,
-            isLocked,
-            unlockTime,
-            createCheckToast,
-            navigate,
-        ]
-    );
+				const shareId = generateId();
+				const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+				const allEmailsValid = sendingEmails.every(isValidEmail);
+
+				if (!allEmailsValid) {
+					createCheckToast("error", "Invalid email addresses");
+					return;
+				}
+
+				createCheckToast('info', "Uploading files...");
+
+				const shareDetails = {
+					id: shareId,
+					file: currentFilesData,
+					sendingEmail: sendingEmails.length > 0 ? sendingEmails : [],
+					note: note.trim() || '',
+					type: currentFilesData?.type,
+					createdAt: Date.now(),
+					expiresAt: expiration,
+					downloadCount: 0,
+					encrypted: isEncrypted,
+					password: isEncrypted ? password : '',
+					isLocked,
+					unlockTime: isLocked ? unlockTime : null,
+				};
+
+				const { fileUrl } = await uploadFile(shareDetails);
+				if (fileUrl) {
+					navigate(`/share/${shareId}`);
+				}
+			} catch (error) {
+				logger.error('Error processing files:', error);
+				createCheckToast('error', error.message || 'Upload failed');
+			}
+		},
+		[
+			files,
+			handleMerge,
+			uploadFile,
+			sendingEmails,
+			note,
+			isEncrypted,
+			password,
+			expiration,
+			isLocked,
+			unlockTime,
+			createCheckToast,
+			navigate,
+		]
+	);
+
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -191,48 +213,70 @@ export const UploadPage = () => {
 										)}
 									</div>
 								</div>
-
 								{files.length > 0 && (
 									<div className="mt-6">
-										<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-3">
-											Selected Files ({files.length})
-										</h3>
-										<ul className="divide-y divide-gray-200 dark:divide-gray-700">
-											<AnimatePresence>
-												{files.map((file) => (
-													<motion.li
-														key={file.id}
-														initial={{ opacity: 0, height: 0 }}
-														animate={{ opacity: 1, height: 'auto' }}
-														exit={{ opacity: 0, height: 0 }}
-														transition={{ duration: 0.2 }}
-														className="py-3 flex justify-between items-center"
-													>
-														<div className="flex items-center">
-															<span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-																<FileIcon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-															</span>
-															<div className="ml-3 flex-1 overflow-hidden">
-																<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-																	{file.name}
-																</p>
-																<p className="text-sm text-gray-500 dark:text-gray-400">
-																	{formatBytes(file.size)}
-																</p>
-															</div>
-														</div>
-														<button
-															type="button"
-															onClick={() => removeFile(file.id)}
-															className="ml-2 flex-shrink-0 p-1 rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+										<button
+											type="button"
+											onClick={() => setIsExpanded((prev) => !prev)}
+											className="flex items-center text-left w-full mb-3 group"
+										>
+											<span className="flex items-center">
+												{isExpanded ? (
+													<ChevronDown className="w-5 h-5 mr-2 text-gray-600 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white" />
+												) : (
+													<ChevronRight className="w-5 h-5 mr-2 text-gray-600 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white" />
+												)}
+												<h3 className="text-lg font-medium text-gray-900 dark:text-white">
+													Selected Files ({files.length})
+												</h3>
+											</span>
+										</button>
+
+										<AnimatePresence initial={false}>
+											{isExpanded && (
+												<motion.ul
+													key="file-list"
+													initial={{ opacity: 0, height: 0 }}
+													animate={{ opacity: 1, height: "auto" }}
+													exit={{ opacity: 0, height: 0 }}
+													transition={{ duration: 0.25 }}
+													className="overflow-hidden divide-y divide-gray-200 dark:divide-gray-700"
+												>
+													{files.map((file) => (
+														<motion.li
+															key={file.id}
+															initial={{ opacity: 0, y: -5 }}
+															animate={{ opacity: 1, y: 0 }}
+															exit={{ opacity: 0, y: -5 }}
+															transition={{ duration: 0.2 }}
+															className="py-3 flex justify-between items-center"
 														>
-															<span className="sr-only">Remove file</span>
-															<X className="h-5 w-5" />
-														</button>
-													</motion.li>
-												))}
-											</AnimatePresence>
-										</ul>
+															<div className="flex items-center">
+																<span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+																	<FileIcon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+																</span>
+																<div className="ml-3 flex-1 overflow-hidden">
+																	<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+																		{file.name}
+																	</p>
+																	<p className="text-sm text-gray-500 dark:text-gray-400">
+																		{formatBytes(file.size)}
+																	</p>
+																</div>
+															</div>
+															<button
+																type="button"
+																onClick={() => removeFile(file.id)}
+																className="ml-2 flex-shrink-0 p-1 rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+															>
+																<span className="sr-only">Remove file</span>
+																<X className="h-5 w-5" />
+															</button>
+														</motion.li>
+													))}
+												</motion.ul>
+											)}
+										</AnimatePresence>
 									</div>
 								)}
 

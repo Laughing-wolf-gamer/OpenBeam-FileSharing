@@ -8,6 +8,43 @@ import logger from "../config/logger.utils";
 const UploadingContext = createContext();
 
 export const UploadingProvider = ({ children }) => {
+
+	// 1. Add this at the top
+	let wakeLock = null;
+
+	const requestWakeLock = async () => {
+		try {
+			if ('wakeLock' in navigator) {
+				wakeLock = await navigator.wakeLock.request('screen');
+				console.log("Screen Wake Lock acquired");
+
+				// Re-acquire on visibility change (e.g., tab switch)
+				document.addEventListener('visibilitychange', async () => {
+					if (document.visibilityState === 'visible' && wakeLock?.released) {
+						wakeLock = await navigator.wakeLock.request('screen');
+					}
+				});
+			}
+		} catch (err) {
+			console.error("Failed to acquire wake lock:", err);
+		}
+	};
+
+	const releaseWakeLock = async () => {
+		try {
+			if (wakeLock) {
+				await wakeLock.release();
+				wakeLock = null;
+				console.log("Screen Wake Lock released");
+			}
+		} catch (err) {
+			console.error("Failed to release wake lock:", err);
+		}
+	};
+
+
+
+
     const { createCheckToast } = useToast();
     const { user } = useAuth();
     const [error, setError] = useState(null);
@@ -69,7 +106,7 @@ export const UploadingProvider = ({ children }) => {
         setUploading(true);
         setError(null);
         setUploadProgress(0);
-
+		await requestWakeLock(); // ⬅️ acquire lock
         const {
             id,
             file,
@@ -152,6 +189,7 @@ export const UploadingProvider = ({ children }) => {
         } finally {
             setUploading(false);
             clearProgresses();
+			await releaseWakeLock();
         }
     };
 
