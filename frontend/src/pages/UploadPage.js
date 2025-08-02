@@ -23,7 +23,7 @@ export const UploadPage = () => {
     const { Setting } = useSettings();
     const { user } = useAuth();
     const { createCheckToast } = useToast();
-
+	const [isExpanded, setIsExpanded] = useState(true);
     const navigate = useNavigate();
     const [files, setFiles] = useState([]);
     const [note, setNote] = useState('');
