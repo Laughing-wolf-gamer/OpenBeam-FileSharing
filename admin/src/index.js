@@ -3,12 +3,20 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
-
+import { ToastProvider } from './context/ToastContext';
+import { ToastContainer } from "react-fox-toast"
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
+	<React.StrictMode>
+		<ToastProvider>
+			<App />
+		</ToastProvider>
+		<ToastContainer 
+			gap = {10}
+			position='top-center'
+			isPausedOnHover={true} // Add this to pause the toast on hover (optional)
+		/> 
+	</React.StrictMode>
 );
 
 // If you want to start measuring performance in your app, pass a function

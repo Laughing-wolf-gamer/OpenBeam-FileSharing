@@ -11,17 +11,33 @@ import {
 	Clock
 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchAllFilesByQuery } from '../store-slice/files-slice';
+import { clearError, clearMessage, deleteFile, fetchAllFilesByQuery } from '../store-slice/files-slice';
 import { formatBytes } from '../config';
+import { useToast } from '../context/ToastContext';
 
 export const Files = () => {
+	const{toast} = useToast();
 	const [searchTerm, setSearchTerm] = useState('');
 	const [selectedFile, setSelectedFile] = useState(null);
 	const[filteredFiles,setFilteredFiles] = useState([]);
 	const dispatch = useDispatch();
-	const{isLoading,files,pagination} = useSelector(state => state.files);
+	const{
+		isLoading,
+		files,
+		pagination,
+		error,
+		message,
+	} = useSelector(state => state.files);
 	const [page,setPage] = useState(1);
-
+	const handleDeleteFile = async (id)=>{
+		try {
+			await dispatch(deleteFile(id)).unwrap()
+		} catch (error) {
+			toast('error',error.message)
+		}finally{
+			refershAllUploads?.();
+		}
+	}
 	const nextPage = () => {
 		if (page < pagination?.totalPages) {
 			setPage(pagination?.page + 1);
@@ -33,9 +49,12 @@ export const Files = () => {
 			setPage(pagination?.page - 1);
 		}
 	};
+	const refershAllUploads = () => {
+		dispatch(fetchAllFilesByQuery({ page, limit: 5,keyWord:searchTerm }));
+	};
 
 	useEffect(() => {
-		dispatch(fetchAllFilesByQuery({ page, limit: 5,keyWord:searchTerm }));
+		refershAllUploads?.();
 	}, [page,searchTerm]);
 
 	useEffect(()=>{
@@ -48,6 +67,25 @@ export const Files = () => {
 			setFilteredFiles(files);
 		}
 	}, [files, searchTerm]);
+
+	useEffect(()=>{
+		if(error){
+			toast('error',error)
+			const timer = setTimeout(() => {
+				dispatch(clearError());
+			}, 3000);
+			return ()=> clearTimeout(timer);
+		}
+	},[error])
+	useEffect(()=>{
+		if(message){
+			toast('success',message)
+			const timer = setTimeout(() => {
+				dispatch(clearMessage());
+			}, 3000);
+			return ()=> clearTimeout(timer);
+		}
+	},[message])
 
 	return (
 		<div className="space-y-6">
@@ -62,9 +100,9 @@ export const Files = () => {
 			{/* Search and Filter */}
 			<div className="bg-white shadow rounded-lg p-4">
 				<div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
-					<div className="relative flex-grow">
+					<form className="relative flex-grow">
 						<div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-						<Search className="h-5 w-5 text-gray-400" />
+							<Search className="h-5 w-5 text-gray-400" />
 						</div>
 						<input
                             type="text"
@@ -73,7 +111,7 @@ export const Files = () => {
                             className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                             placeholder="Search files by filename or owner"
 						/>
-					</div>
+					</form>
 					<div>
 						<button className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                             <Filter className="h-4 w-4 mr-2" />
@@ -170,16 +208,18 @@ export const Files = () => {
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                         <div className="flex space-x-2">
-                                            <button className="text-indigo-600 hover:text-indigo-900">
+                                            {/* <button className="text-indigo-600 hover:text-indigo-900">
                                                 <Eye className="h-5 w-5" />
                                             </button>
                                             <button className="text-green-600 hover:text-green-900">
                                                 <Share2 className="h-5 w-5" />
-                                            </button>
-                                            <button className="text-blue-600 hover:text-blue-900">
+                                            </button> */}
+                                            {/* <button className="text-blue-600 hover:text-blue-900">
                                                 <Download className="h-5 w-5" />
-                                            </button>
-                                            <button className="text-red-600 hover:text-red-900">
+                                            </button> */}
+                                            <button
+												onClick={() => handleDeleteFile(file._id)} 
+												className="text-red-600 hover:text-red-900">
                                                 <Trash2 className="h-5 w-5" />
                                             </button>
                                         </div>

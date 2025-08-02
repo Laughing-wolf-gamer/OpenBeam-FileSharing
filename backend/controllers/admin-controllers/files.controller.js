@@ -1,5 +1,6 @@
 import File from "../../models/File.model.js";
-
+import fsExtra from 'fs-extra';
+const { remove } = fsExtra
 export const getAllFiles = async(req,res)=>{
 	const {page = 1,limit = 10,keyWord,sortBy = "new"} = req.query
 	const pageInt = parseInt(page);
@@ -45,12 +46,11 @@ export const getAllFiles = async(req,res)=>{
 
 	const skip = (pageInt - 1) * limitInt;
 
-	const files = await File.find(filter)
-	  .sort(sort) // optional: newest first
-	  .skip(skip)
-	  .limit(limitInt).populate('userId');
+	const [files,total] = await Promise.all([
+		File.find(filter).sort(sort).skip(skip).limit(limitInt).populate('userId'),
+	  	File.countDocuments(filter)
+	])
 
-	const total = await File.countDocuments(); // total for pagination UI
 
 	res.status(200).json({
 		files,
@@ -61,4 +61,14 @@ export const getAllFiles = async(req,res)=>{
 			totalPages: Math.ceil(total / limitInt),
 		},
 	});
+}
+
+export const removeFileById = async(req,res)=>{
+	const fileId = req.params.id;
+	console.log(fileId);
+	if(!fileId) return res.status(400).json({ message: 'File not found' });
+	const file = await File.findByIdAndDelete(fileId);
+	if(!file) return res.status(404).json({ message: 'File not found' });
+	await remove(file.filePath);
+	res.status(200).json({ message: 'File deleted successfully' });
 }

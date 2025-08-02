@@ -1060,14 +1060,13 @@ export const getUsersShareFiles = async(req,res)=>{
 
 
 	const skip = (pageInt - 1) * limitInt;
-
-	const files = await File.find(filter)
-		.sort(sort) // optional: newest first
+	const[files,total] = await Promise.all([
+		File.find(filter)
+		.sort(sort)
 		.skip(skip)
-		.limit(limitInt).populate('userId');
-
-	const total = await File.countDocuments(); // total for pagination UI
-
+		.limit(limitInt).populate('userId'),
+		File.countDocuments(filter)
+	])
 	res.status(200).json({
 		success: true,
 		message: "Files fetched successfully",
@@ -1081,13 +1080,13 @@ export const getUsersShareFiles = async(req,res)=>{
 	});
 }
 export const getRecentUploads = async(req,res)=>{
-	const files = await File.find().sort({createdAt:-1}).limit(4);
+	const userId = req.user.id;
+	const files = await File.find({userId}).sort({createdAt:-1}).limit(4);
     res.status(200).json({files});
 }
 
 export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
-	// logger.info(`Downloading chunk ${chunkIndex} for file ${id}`);
 
 	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
 	if (!file) return res.status(404).json({ message: 'File not found' });

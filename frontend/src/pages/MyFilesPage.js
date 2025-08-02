@@ -22,12 +22,12 @@ import {
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Card, CardContent } from '../components/ui/Card';
-import { formatBytes, formatElapsedTime } from '../utils/fileUtils';
+import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { clearDownloadingFile, deleteUploads, fetchAllUploads, tryDownloadFile } from '../store-slice/upload-slice';
-import { CHUNK_SIZE, fileTypeOptions, sortOptions } from '../config';
+import { deleteUploads, fetchAllUploads } from '../store-slice/upload-slice';
+import { fileTypeOptions, sortOptions } from '../config';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Popover } from '../components/ui/Popover';
 import { useSearchParams } from 'react-router-dom';
@@ -218,7 +218,7 @@ export const MyFilesPage = () => {
 										setSortBy(newSortBy);
 										setSortDirection(newDirection);
 									}}
-									className="appearance-none bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md px-4 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+									className="appearance-none bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 dark:text-gray-50 rounded-md px-4 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
 								>
 									{sortOptions.map((option,index) => (
 										<Fragment key={index}>
