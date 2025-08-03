@@ -8,7 +8,7 @@ const AuthContext = createContext(undefined);
 
 export const AuthProvider = ({ children }) => {
 	const{ user, isLoading,error,message } = useSelector(state=> state.auth);
-	const{createCheckToast} = useToast();
+	const{toast} = useToast();
 	const dispatch = useDispatch();
 	const register = (data)=>{
 		dispatch(registerUser(data));
@@ -33,11 +33,10 @@ export const AuthProvider = ({ children }) => {
 	}
 	useEffect(()=>{
 		dispatch(getUser());
-		// dispatch(getUserGithub())
 	},[])
 	useEffect(()=>{
 		if(error){
-			createCheckToast('error',error);
+			toast('error',error);
 			const timer = setTimeout(() => {
 				dispatch(clearError());
 			},2000);
@@ -47,7 +46,7 @@ export const AuthProvider = ({ children }) => {
 	},[error])
 	useEffect(()=>{
 		if(message){
-			createCheckToast('success',message);
+			toast('success',message);
 			const timer = setTimeout(() => {
 				dispatch(clearMessage());
 			},2000);

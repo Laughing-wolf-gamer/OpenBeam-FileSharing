@@ -27,7 +27,7 @@ export const DownloadPage = () => {
     const [unlockTime, setUnlockTime] = useState(null);
     const [unlockCountdown, setUnlockCountdown] = useState('');
 	const {isLoading, downloadingFile,error,message } = useSelector(state => state.uploads);
-	const{createCheckToast} = useToast();
+	const{toast} = useToast();
 	const dispatch = useDispatch();
     // const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
     // const encryptionKeyFromUrl = fragmentParams.get('key');
@@ -179,15 +179,15 @@ export const DownloadPage = () => {
     
     const downloadInChunk = async()=>{
         if (!share) {
-            createCheckToast('error', 'File is not found!');
+            toast('error', 'File is not found!');
             return;
         }
         if (!share.fileUrl) {
-            createCheckToast('error', 'File URL not found!');
+            toast('error', 'File URL not found!');
             return;
         }
         if (unlockTime && unlockCountdown !== 'Unlocked!') {
-            createCheckToast('error', 'File is Locked!');
+            toast('error', 'File is Locked!');
             return;
         }
 
@@ -204,7 +204,7 @@ export const DownloadPage = () => {
             const response = await fetch(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`);
             if (!response.ok) {
                 logger.error(`Failed to fetch chunk ${index}`);
-                createCheckToast('error', `Failed to download chunk ${index + 1}`);
+                toast('error', `Failed to download chunk ${index + 1}`);
                 return;
             }
 

@@ -45,7 +45,7 @@ export const UploadPage = () => {
 	const { uploadFile, uploading, handleMerge, progresses } = useUploading();
 	const { Setting } = useSettings();
 	const { user } = useAuth();
-	const { createCheckToast } = useToast();
+	const { toast } = useToast();
 	const navigate = useNavigate();
 
 	// UI + Functional States
@@ -90,7 +90,7 @@ export const UploadPage = () => {
 	// === Encryption Toggle ===
 	const toggleEncryption = useCallback(() => {
 		if (!user) {
-			createCheckToast("You must be logged in to encrypt files");
+			toast("You must be logged in to encrypt files");
 			return;
 		}
 		setIsEncrypted((prev) => {
@@ -112,7 +112,7 @@ export const UploadPage = () => {
 				const unlockDate = new Date(unlockTime);
 				const expiresAt = getExpiresTime(expiration);
 				if (expiresAt.getTime() <= unlockDate.getTime()) {
-					createCheckToast("error", "Expiration time must be later than the unlock time.");
+					toast("error", "Expiration time must be later than the unlock time.");
 					return;
 				}
 			}
@@ -126,11 +126,11 @@ export const UploadPage = () => {
 				const allEmailsValid = sendingEmails.every(isValidEmail);
 
 				if (!allEmailsValid) {
-					createCheckToast("error", "Invalid email addresses");
+					toast("error", "Invalid email addresses");
 					return;
 				}
 
-				createCheckToast('info', "Uploading files...");
+				toast('info', "Uploading files...");
 
 				const shareDetails = {
 					id: shareId,
@@ -153,7 +153,7 @@ export const UploadPage = () => {
 				}
 			} catch (error) {
 				logger.error('Error processing files:', error);
-				createCheckToast('error', error.message || 'Upload failed');
+				toast('error', error.message || 'Upload failed');
 			}
 		},
 		[
@@ -167,7 +167,7 @@ export const UploadPage = () => {
 			expiration,
 			isLocked,
 			unlockTime,
-			createCheckToast,
+			toast,
 			navigate,
 		]
 	);

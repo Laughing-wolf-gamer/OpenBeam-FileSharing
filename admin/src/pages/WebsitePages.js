@@ -73,7 +73,7 @@ export const WebsitePages = () => {
 	const [privacyPolicyMeta, setPrivacyPolicyMeta] = useState(null);
 
 	const [privacyPolicySections, setPrivacyPolicySections] = useState([
-		{
+		/* {
 		id: '1',
 		title: 'Information We Collect',
 		content: 'We collect information you provide directly to us when you create an account, upload files, or contact us. This includes your name, email address, and the files you choose to share through our platform.',
@@ -154,7 +154,7 @@ export const WebsitePages = () => {
 			order: 6,
 			visible: true,
 			subsections: []
-		}
+		} */
 	]);
 
 	// Terms and Conditions Sections
@@ -1541,8 +1541,7 @@ export const WebsitePages = () => {
 			</div>
 
 			<div className="space-y-4">
-				{
-					contactFormMeta.contactInfo && contactFormMeta.contactInfo.length > 0 && (
+				{contactFormMeta.contactInfo && contactFormMeta.contactInfo.length > 0 && (
 						<SortableList
 							items={contactFormMeta.contactInfo}
 							onReorder={(newList)=> setContactFormMeta({...contactFormMeta, contactInfo: newList})}
@@ -1672,7 +1671,7 @@ export const WebsitePages = () => {
 						className="inline-flex gap-2 items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
 					>
 						{
-							isLoading && <Spinner className='mr-2' />
+							isLoading && <Spinner className='w-5 h-5 mr-2' />
 						}
 						<Save className="h-4 w-4 mr-2" />
 						Publish Changes

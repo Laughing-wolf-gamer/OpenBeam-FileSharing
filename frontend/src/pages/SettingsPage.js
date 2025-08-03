@@ -23,7 +23,7 @@ import { fileExpires } from '../config';
 export const SettingsPage = () => {
 	const { user, UpdateUser,UpdatePassword,error,message } = useAuth();
 	const { isDarkMode, toggleTheme } = useTheme();
-	const {createCheckToast} = useToast();
+	const {toast} = useToast();
 
 	const [displayName, setDisplayName] = useState(user?.name || '');
 	const [email, setEmail] = useState(user?.email || '');
@@ -57,10 +57,10 @@ export const SettingsPage = () => {
 	};
 	useEffect(()=>{
 		if(error){
-			createCheckToast('error',error)
+			toast('error',error)
 		}
 		/* if(message){
-			createCheckToast('success',message)
+			toast('success',message)
 		} */
 	},[error,message])
 

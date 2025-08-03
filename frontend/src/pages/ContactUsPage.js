@@ -33,7 +33,7 @@ export const ContactUsPage = () => {
 		contactFormMeta
 	} = useSelector(state=> state.legalSetting);
 	const { ContactForm } = useSelector(state => state.contactUs);
-	const { createCheckToast } = useToast();
+	const { toast } = useToast();
 	const dispatch = useDispatch();
 
 	const [formData, setFormData] = useState({});
@@ -151,7 +151,7 @@ export const ContactUsPage = () => {
 				}
 			});
 			setFormData(resetFormData);
-			createCheckToast('success', "Message Sent!");
+			toast('success', "Message Sent!");
 		} catch (error) {
 			setSubmitStatus('error');
 		} finally {

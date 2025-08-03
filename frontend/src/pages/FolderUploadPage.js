@@ -26,7 +26,7 @@ export const FolderUploadPage = () => {
 	const{uploadFolder,uploads,clearUpload} = useFolderUpload();
 	const { Setting } = useSettings();
 	const { user } = useAuth();
-	const { createCheckToast } = useToast();
+	const { toast } = useToast();
 	const [progress,setProgress] = useState(0);
 
 	const [folders, setFolders] = useState([]);
@@ -166,8 +166,8 @@ export const FolderUploadPage = () => {
 		const traverse = (nodes) => {
 			nodes.forEach(node => {
 				if (node.type === 'file') {
-				totalFiles++;
-				totalSize += node.size || 0;
+					totalFiles++;
+					totalSize += node.size || 0;
 				} else if (node.children) {
 					traverse(node.children);
 				}
@@ -216,7 +216,7 @@ export const FolderUploadPage = () => {
 	};
 	const toggleEncryption = useCallback(() => {
 		if (!user) {
-			createCheckToast("You must be logged in to encrypt files");
+			toast("You must be logged in to encrypt files");
 			return; // early exit without toggling
 		}
 		setIsEncrypted((prev) => {
@@ -430,7 +430,7 @@ export const FolderUploadPage = () => {
 									disabled = {!user}
 									onClick={toggleEncryption}
 									className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
-									isEncrypted ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
+										isEncrypted ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
 									}`}
 									role="switch"
 									aria-checked={isEncrypted}

@@ -187,7 +187,7 @@ export const MyFilesPage = () => {
 					<div className="mt-4 md:mt-0">
 						<Button
 							leftIcon={<FileUp className="h-5 w-5" />}
-							onClick={() => window.location.href = '/upload'}
+							onClick={() => navigate('/upload')}
 						>
 							Upload New Files
 						</Button>
@@ -210,7 +210,7 @@ export const MyFilesPage = () => {
 							</form>
 
 							{/* Sort Dropdown */}
-							<div className="relative">
+							<div className="relative inline-block w-full max-w-xs">
 								<select
 									value={`${sortBy}-${sortDirection}`}
 									onChange={(e) => {
@@ -218,17 +218,18 @@ export const MyFilesPage = () => {
 										setSortBy(newSortBy);
 										setSortDirection(newDirection);
 									}}
-									className="appearance-none bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 dark:text-gray-50 rounded-md px-4 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+									className="appearance-none w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 dark:text-gray-50 rounded-md px-4 py-2 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
 								>
-									{sortOptions.map((option,index) => (
+									{sortOptions.map((option, index) => (
 										<Fragment key={index}>
 											<option value={`${option.value}-desc`}>{option.label} (Newest/Largest First)</option>
 											<option value={`${option.value}-asc`}>{option.label} (Oldest/Smallest First)</option>
 										</Fragment>
 									))}
 								</select>
-								<ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+								<ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 transform text-gray-400 pointer-events-none h-4 w-4" />
 							</div>
+
 
 							{/* View and Filter Buttons */}
 							<div className="flex items-center gap-2">
@@ -314,7 +315,7 @@ export const MyFilesPage = () => {
 									{/* Size Range */}
 									<div>
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-										Size Range (MB)
+											Size Range (MB)
 										</label>
 										<div className="space-y-2">
 										<Input
@@ -411,7 +412,7 @@ export const MyFilesPage = () => {
 						<Button
 							className="mt-6"
 							leftIcon={<FileUp className="h-5 w-5" />}
-							onClick={() => window.location.href = '/upload'}
+							onClick={() => navigate('/upload')}
 						>
 							Upload Your First File
 						</Button>

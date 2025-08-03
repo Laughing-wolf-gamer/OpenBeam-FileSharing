@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Button } from '../ui/Button';
 import { Link, useLocation } from 'react-router-dom';
 import { Moon, Sun, Menu, X, FileUp } from 'lucide-react';
-import { Button } from '../ui/Button';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,7 +10,7 @@ export const Header = () => {
 	const { isDarkMode, toggleTheme } = useTheme();
 	const { user, logout } = useAuth();
 	const location = useLocation();
-	const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+	const [isMenuOpen, setIsMenuOpen] = useState(false);
 
 	const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 	const closeMenu = () => setIsMenuOpen(false);
@@ -19,14 +19,12 @@ export const Header = () => {
 
 	const navLinks = [
 		{ path: '/', label: 'Home' },
-		{ path: '/upload', label: 'Upload' },
+		{ path: '/upload', label: 'Upload Files' },
 		...(user
 			? [
-					{ path: '/files', label: 'My Files' },
-					{ path: '/live-share', label: 'Live Share' },
-					{ path: '/folder-upload', label: 'Folder Upload' },
-					{ path: '/folder-history', label: 'My Folders' },
-			  ]
+				{ path: '/live-share', label: 'Live Share' },
+				{ path: '/folder-upload', label: 'Folder Upload' },
+			]
 			: []),
 		{ path: '/about', label: 'About' },
 	];
@@ -117,93 +115,93 @@ export const Header = () => {
 			<AnimatePresence>
 				{isMenuOpen && (
 					<>
-					{/* Blurred Background Overlay */}
-					<motion.div
-						key="backdrop"
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 0.5 }}
-						exit={{ opacity: 0 }}
-						transition={{ duration: 0.3 }}
-						onClick={closeMenu}
-						className="fixed inset-0 z-40 bg-black backdrop-blur-sm md:hidden"
-					/>
-
-					{/* Side Drawer */}
-					<motion.div
-						key="drawer"
-						initial={{ x: '-100%' }}
-						animate={{ x: 0 }}
-						exit={{ x: '-100%' }}
-						transition={{ duration: 0.3, ease: 'easeInOut' }}
-						className="fixed top-0 left-0 z-50 w-64 h-full bg-white dark:bg-gray-900 shadow-lg md:hidden"
-					>
-						<div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-						<span className="text-lg font-bold text-gray-900 dark:text-white">Menu</span>
-						<button
+						{/* Blurred Background Overlay */}
+						<motion.div
+							key="backdrop"
+							initial={{ opacity: 0 }}
+							animate={{ opacity: 0.5 }}
+							exit={{ opacity: 0 }}
+							transition={{ duration: 0.3 }}
 							onClick={closeMenu}
-							className="text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white"
+							className="fixed inset-0 z-40 bg-black backdrop-blur-sm md:hidden"
+						/>
+
+						{/* Side Drawer */}
+						<motion.div
+							key="drawer"
+							initial={{ x: '-100%' }}
+							animate={{ x: 0 }}
+							exit={{ x: '-100%' }}
+							transition={{ duration: 0.3, ease: 'easeInOut' }}
+							className="fixed top-0 left-0 z-50 w-64 h-full bg-white dark:bg-gray-900 shadow-lg md:hidden"
 						>
-							<X size={24} />
-						</button>
-						</div>
+							<div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+								<span className="text-lg font-bold text-gray-900 dark:text-white">Menu</span>
+								<button
+									onClick={closeMenu}
+									className="text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white"
+								>
+									<X size={24} />
+								</button>
+							</div>
 
-						<nav className="p-4 space-y-2">
-						{navLinks.map((link) => (
-							<Link
-							key={link.path}
-							to={link.path}
-							onClick={closeMenu}
-							className={`block px-3 py-2 rounded-md text-base font-medium ${
-								isActive(link.path)
-								? 'bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300'
-								: 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-							}`}
-							>
-							{link.label}
-							</Link>
-						))}
-						</nav>
+							<nav className="p-4 space-y-2">
+								{navLinks.map((link) => (
+									<Link
+										key={link.path}
+										to={link.path}
+										onClick={closeMenu}
+										className={`block px-3 py-2 rounded-md text-base font-medium ${
+											isActive(link.path)
+											? 'bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300'
+											: 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+										}`}
+									>
+										{link.label}
+									</Link>
+								))}
+							</nav>
 
-						<div className="border-t border-gray-200 dark:border-gray-700 mt-4 p-4">
-						{user ? (
-							<>
-							<Link
-								to="/profile"
-								onClick={closeMenu}
-								className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-							>
-								Profile
-							</Link>
-							<button
-								onClick={() => {
-								logout();
-								closeMenu();
-								}}
-								className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-							>
-								Logout
-							</button>
-							</>
-						) : (
-							<>
-							<Link
-								to="/login"
-								onClick={closeMenu}
-								className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-							>
-								Login
-							</Link>
-							<Link
-								to="/signup"
-								onClick={closeMenu}
-								className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-							>
-								Sign Up
-							</Link>
-							</>
-						)}
-						</div>
-					</motion.div>
+							<div className="border-t border-gray-200 dark:border-gray-700 mt-4 p-4">
+								{user ? (
+									<>
+										<Link
+											to="/profile"
+											onClick={closeMenu}
+											className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+										>
+											Profile
+										</Link>
+										<button
+											onClick={() => {
+												logout();
+												closeMenu();
+											}}
+											className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+										>
+											Logout
+										</button>
+									</>
+								) : (
+									<>
+										<Link
+											to="/login"
+											onClick={closeMenu}
+											className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+										>
+											Login
+										</Link>
+										<Link
+											to="/signup"
+											onClick={closeMenu}
+											className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+										>
+											Sign Up
+										</Link>
+									</>
+								)}
+							</div>
+						</motion.div>
 					</>
 				)}
 				</AnimatePresence>

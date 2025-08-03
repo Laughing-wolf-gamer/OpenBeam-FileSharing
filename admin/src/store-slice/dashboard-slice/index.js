@@ -1,156 +1,160 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axios from "axios"
-import { BASE_URL, headerConfig } from "../../config";
-
+import axiosInstance from "../../utils/axiosInstance";
+import { handleError } from "../../utils/handleError";
 
 const initialState = {
-	isLoading:true,
+	isLoading: true,
 	error: null,
 	message: null,
-	AverageFiles:null,
-	AverageUser:null,
-	AllUser:null,
-	AverageExpiresTime:null,
-	DashboardChart:null,
-}
+	AverageFiles: null,
+	AverageUser: null,
+	AllUser: null,
+	AverageExpiresTime: null,
+	DashboardChart: null,
+};
 
 const dashboardSlice = createSlice({
 	name: 'dashboard',
 	initialState,
 	reducers: {
-		clearError: (state, action) => {
+		clearError: (state) => {
 			state.error = null;
 		},
-		clearMessage: (state, action) => {
+		clearMessage: (state) => {
 			state.message = null;
 		},
 	},
 	extraReducers: (builder) => {
-		builder.addCase(getDashboardData.pending, (state, action) => {
-			state.isLoading = true;
-			state.error = null;
-		})
-		.addCase(getDashboardData.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		})
-		.addCase(getDashboardData.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.message = action.payload?.message;
-			state.AverageExpiresTime = action.payload
-		}).addCase(getDashboardChart.pending, (state, action) => {
-			state.isLoading = true;
-			state.error = null;
-		}).addCase(getDashboardChart.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		}).addCase(getDashboardChart.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.message = action.payload?.message;
-			state.DashboardChart = action.payload
-		}).addCase(getDashboardUser.pending, (state, action) => {
-			state.isLoading = true;
-			state.error = null;
-		}).addCase(getDashboardUser.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		}).addCase(getDashboardUser.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.message = action.payload?.message;
-			state.AllUser = action.payload
-		}).addCase(getAverageUser.pending, (state, action) => {
-			state.isLoading = true;
-			state.error = null;
-		}).addCase(getAverageUser.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		}).addCase(getAverageUser.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.message = action.payload?.message;
-			state.AverageUser = action.payload
-		}).addCase(getAverageFiles.pending, (state, action) => {
-			state.isLoading = true;
-			state.error = null;
-		}).addCase(getAverageFiles.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		}).addCase(getAverageFiles.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.message = action.payload?.message;
-			state.AverageFiles = action.payload
-		})
+		builder
+			.addCase(getDashboardData.pending, (state) => {
+				state.isLoading = true;
+			})
+			.addCase(getDashboardData.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.AverageExpiresTime = action.payload;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(getDashboardData.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
+			})
+
+			.addCase(getDashboardChart.pending, (state) => {
+				state.isLoading = true;
+			})
+			.addCase(getDashboardChart.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.DashboardChart = action.payload;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(getDashboardChart.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
+			})
+
+			.addCase(getDashboardUser.pending, (state) => {
+				state.isLoading = true;
+			})
+			.addCase(getDashboardUser.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.AllUser = action.payload;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(getDashboardUser.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
+			})
+
+			.addCase(getAverageUser.pending, (state) => {
+				state.isLoading = true;
+			})
+			.addCase(getAverageUser.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.AverageUser = action.payload;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(getAverageUser.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
+			})
+
+			.addCase(getAverageFiles.pending, (state) => {
+				state.isLoading = true;
+			})
+			.addCase(getAverageFiles.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.AverageFiles = action.payload;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(getAverageFiles.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
+			});
 	},
 });
 
+// Thunks
 export const getDashboardData = createAsyncThunk(
-	'/dashboard/get-dashboard', // Action type
-	async (data, { rejectWithValue }) => {
+	'dashboard/getDashboardData',
+	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/admin/dashboard/dashboard-average-expireTime`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const res = await axiosInstance.get('/admin/dashboard/dashboard-average-expireTime');
+			return res.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			return rejectWithValue(handleError(error));
 		}
 	}
 );
 
 export const getDashboardChart = createAsyncThunk(
-	'/dashboard/get-dashboard-chart', // Action type
+	'dashboard/getDashboardChart',
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/admin/dashboard/dashboard-chart`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const res = await axiosInstance.get('/admin/dashboard/dashboard-chart');
+			return res.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			return rejectWithValue(handleError(error));
 		}
 	}
 );
+
 export const getDashboardUser = createAsyncThunk(
-	'/dashboard/get-dashboard-user', // Action type
-	async ({page,limit,keyWord}, { rejectWithValue }) => {
+	'dashboard/getDashboardUser',
+	async ({ page, limit, keyWord }, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/admin/dashboard/dashboard-user?page=${page}&limit=${limit}&keyWord=${keyWord}`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const res = await axiosInstance.get(
+				`/admin/dashboard/dashboard-user?page=${page}&limit=${limit}&keyWord=${keyWord}`
+			);
+			return res.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			return rejectWithValue(handleError(error));
 		}
 	}
 );
 
 export const getAverageUser = createAsyncThunk(
-	'/dashboard/get-average-user', // Action type
+	'dashboard/getAverageUser',
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/admin/dashboard/average-user`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const res = await axiosInstance.get('/admin/dashboard/average-user');
+			return res.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			return rejectWithValue(handleError(error));
 		}
 	}
 );
+
 export const getAverageFiles = createAsyncThunk(
-	'/dashboard/get-average-files', // Action type
+	'dashboard/getAverageFiles',
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/admin/dashboard/average-file`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const res = await axiosInstance.get('/admin/dashboard/average-file');
+			return res.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			return rejectWithValue(handleError(error));
 		}
 	}
 );
 
-
-
-export const {clearError,clearMessage} = dashboardSlice.actions
-export default dashboardSlice.reducer
+export const { clearError, clearMessage } = dashboardSlice.actions;
+export default dashboardSlice.reducer;

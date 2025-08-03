@@ -3,12 +3,32 @@ import { Save, Plus, Trash2, Edit3, Eye, EyeOff, MessageSquare, Settings, Inbox 
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchContactFormSubmission, fetchContactUsFormData, updateContactUsForm, updateSubmission } from '../store-slice/contact-management-slice';
 import { SortableList } from '../components/helpers/SortableList';
+import Spinner from '../components/helpers/Spinner';
+const getStatusColor = (status) => {
+	switch (status) {
+		case 'new': return 'bg-blue-100 text-blue-800';
+		case 'in-progress': return 'bg-yellow-100 text-yellow-800';
+		case 'resolved': return 'bg-green-100 text-green-800';
+		case 'closed': return 'bg-gray-100 text-gray-800';
+		default: return 'bg-gray-100 text-gray-800';
+	}
+};
 
+const getPriorityColor = (priority) => {
+	switch (priority) {
+		case 'low': return 'bg-gray-100 text-gray-800';
+		case 'medium': return 'bg-blue-100 text-blue-800';
+		case 'high': return 'bg-orange-100 text-orange-800';
+		case 'urgent': return 'bg-red-100 text-red-800';
+		default: return 'bg-gray-100 text-gray-800';
+	}
+};
 export const ContactManagement = () => {
     const [activeTab, setActiveTab] = useState('form-builder');
     const [isEditing, setIsEditing] = useState(null);
     const [selectedSubmission, setSelectedSubmission] = useState(null);
     const{
+		isLoading,
         ContactForm,
         ContactFormSubmission
     } = useSelector(state=> state.contactManage);
@@ -18,7 +38,7 @@ export const ContactManagement = () => {
 
     // Contact Submissions
     const [submissions, setSubmissions] = useState([
-        {
+        /* {
 			id: '1',
 			submittedAt: '2025-01-20 14:30:00',
 			status: 'new',
@@ -100,7 +120,7 @@ export const ContactManagement = () => {
         },
         notes: 'Feature request logged in product roadmap. Estimated for Q3 2025.',
         assignedTo: 'Product Team'
-        }
+        } */
     ]);
 
     const tabs = [
@@ -186,25 +206,7 @@ export const ContactManagement = () => {
 		dispatch(fetchContactUsFormData())
         dispatch(fetchContactFormSubmission());
     },[])
-    const getStatusColor = (status) => {
-        switch (status) {
-            case 'new': return 'bg-blue-100 text-blue-800';
-            case 'in-progress': return 'bg-yellow-100 text-yellow-800';
-            case 'resolved': return 'bg-green-100 text-green-800';
-            case 'closed': return 'bg-gray-100 text-gray-800';
-            default: return 'bg-gray-100 text-gray-800';
-        }
-    };
-
-    const getPriorityColor = (priority) => {
-        switch (priority) {
-            case 'low': return 'bg-gray-100 text-gray-800';
-            case 'medium': return 'bg-blue-100 text-blue-800';
-            case 'high': return 'bg-orange-100 text-orange-800';
-            case 'urgent': return 'bg-red-100 text-red-800';
-            default: return 'bg-gray-100 text-gray-800';
-        }
-    };
+    
 
     const renderFormBuilder = () => (
         <div className="space-y-6">
@@ -614,8 +616,9 @@ export const ContactManagement = () => {
                         View Live Form
                     </button>
                     <button
-                        onClick={handleSaveForm} 
-                        className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+					onClick={handleSaveForm} 
+					className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+						{isLoading && <Spinner className="h-4 w-4 mr-2" />}
                         <Save className="h-4 w-4 mr-2" />
                         Save Changes
                     </button>

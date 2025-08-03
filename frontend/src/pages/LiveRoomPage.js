@@ -40,7 +40,7 @@ export const LiveRoomPage = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const {isLoading, user } = useAuth();
-    const { createCheckToast } = useToast();
+    const { toast } = useToast();
 
     const room = location.state?.room;
     const [users, setUsers] = useState([]);
@@ -277,13 +277,13 @@ export const LiveRoomPage = () => {
                     // Emit chunk and wait for server ack before continuing
                     socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk }, (res) => {
                         const{status} = res;
-                        // createCheckToast('info', `Sending chunk ${offset + 1}/${file.size} Status: ${status} `);
+                        // toast('info', `Sending chunk ${offset + 1}/${file.size} Status: ${status} `);
                         if (res?.error) {
-                            createCheckToast('error', 'Failed to send chunk');
+                            toast('error', 'Failed to send chunk');
                             return reject(res.error);
                         }
                         if(status !== 'next'){
-                            createCheckToast('error', 'Failed to send chunk');
+                            toast('error', 'Failed to send chunk');
                             return reject('Invalid status from server');
                         }
 
@@ -327,7 +327,7 @@ export const LiveRoomPage = () => {
     
     const generateThumbnail = async (file) => {
         if (!file || typeof file !== 'object' || !file.type) {
-            createCheckToast('warning', 'Invalid file object:');
+            toast('warning', 'Invalid file object:');
             logger.warn('[Thumbnail] Invalid file object:', file);
             return undefined;
         }
@@ -345,7 +345,7 @@ export const LiveRoomPage = () => {
                 return await generateVideoThumbnail(file);
             }
         } catch (err) {
-            createCheckToast('error', 'Failed to generate thumbnail');
+            toast('error', 'Failed to generate thumbnail');
             logger.warn('[Thumbnail] Error generating thumbnail:', err);
         }
 
@@ -466,7 +466,7 @@ export const LiveRoomPage = () => {
     useEffect(() => {
         if (fileRejections.length > 0) {
             fileRejections.forEach(({ file }) => {
-                createCheckToast('error', `Upload Error: ${file.name}`);
+                toast('error', `Upload Error: ${file.name}`);
             });
         }
     }, [fileRejections]);

@@ -34,7 +34,7 @@ export const MyInboxPage = () => {
 	const [expiration, setExpiration] = useState('60m'); // days
     const[isLocked,setIsLocked] = useState(false);
     const[unlockTime,setUnlockTime] = useState('');
-	const{createCheckToast} = useToast();
+	const{toast} = useToast();
 	const navigate = useNavigate();
 	const { uploadFile,uploading, handleMerge, progresses } = useUploading();
 	
@@ -65,7 +65,7 @@ export const MyInboxPage = () => {
 
 	const toggleEncryption = useCallback(() => {
         if (!user) {
-            createCheckToast("You must be logged in to encrypt files");
+            toast("You must be logged in to encrypt files");
             return; // early exit without toggling
         }
         setIsEncrypted((prev) => {
@@ -87,7 +87,7 @@ export const MyInboxPage = () => {
                 const expiresAt = getExpiresTime(expiration);
 
                 if (expiresAt.getTime() <= unlockDate.getTime()) {
-                    createCheckToast("error", "Expiration time must be later than the unlock time.");
+                    toast("error", "Expiration time must be later than the unlock time.");
                     return;
                 }
             }
@@ -98,11 +98,11 @@ export const MyInboxPage = () => {
                 const allEmailsValid = sendingEmails.every(isValidEmail);
                 if (!allEmailsValid) {
                     logger.error('All Emails Are Valid:',allEmailsValid);
-                    createCheckToast("error", "Invalid email addresses");
+                    toast("error", "Invalid email addresses");
                     return;
                 }
                 if (sendingEmails.length && !allEmailsValid) {
-                    createCheckToast("error", "Invalid email addresses");
+                    toast("error", "Invalid email addresses");
                     return;
                 }
                 const shareDetails = {
@@ -126,7 +126,7 @@ export const MyInboxPage = () => {
                 }
             } catch (error) {
                 logger.error('Error processing files:', error);
-                createCheckToast('error', error.message || 'Upload failed');
+                toast('error', error.message || 'Upload failed');
             }
         },
         [
@@ -140,7 +140,7 @@ export const MyInboxPage = () => {
             expiration,
             isLocked,
             unlockTime,
-            createCheckToast,
+            toast,
             navigate,
         ]
     );

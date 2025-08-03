@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect } from 'react';
-import { toast } from "react-fox-toast";
+import { toast as createCheckToast } from "react-fox-toast";
 import { inProduction } from '../config';
 // Create the context
 const ToastContext = createContext();
@@ -7,22 +7,22 @@ const ToastContext = createContext();
 // Provider component
 export const ToastProvider = ({ children }) => {
     
-    const createCheckToast = (type, message) => {
+    const toast = (type, message) => {
 		switch (type) {
 			case "success":
-				toast.success(message);
+				createCheckToast.success(message);
 				break;
 			case 'error':
-				toast.error(message);
+				createCheckToast.error(message);
 				break;
 			case 'info':
-				toast.info(message);
+				createCheckToast.info(message);
 				break;
 			case 'warning':
-				toast.warning(message);
+				createCheckToast.warning(message);
 				break;
 			default:
-				toast.custom(message);
+				createCheckToast.custom(message);
 				break;
 		}
 	}
@@ -40,7 +40,7 @@ export const ToastProvider = ({ children }) => {
 			const handleKeyPress = (event) => {
 				if (event.key === 'F12' || (event.ctrlKey && event.shiftKey && event.key === 'I')) {
 					event.preventDefault();
-					createCheckToast("error",'Opening Developer Tools is not allowed!');
+					toast("error",'Opening Developer Tools is not allowed!');
 				}
 			};
 			
@@ -53,7 +53,7 @@ export const ToastProvider = ({ children }) => {
 	}, []);
 
 	return (
-		<ToastContext.Provider value={{ createCheckToast }}>
+		<ToastContext.Provider value={{ toast }}>
 			{children}
 		</ToastContext.Provider>
 	);

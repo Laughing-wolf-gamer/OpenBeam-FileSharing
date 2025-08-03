@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { FileUp, Clock, Settings, Users, Inbox, FolderOpen } from 'lucide-react';
+import { FileUp, Clock, Settings, Users, Inbox, FolderOpen, Files } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
@@ -17,7 +17,7 @@ export const DashboardPage = () => {
 	const { user } = useAuth();
 	const { files,RecentUploads } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
-	const{createCheckToast} = useToast();
+	const{ toast } = useToast();
 
 	useEffect(() => {
 		if (!user) {
@@ -39,8 +39,9 @@ export const DashboardPage = () => {
 
 	const quickActions = [
 		{ label: 'Upload Files', path: '/upload', icon: FileUp },
-		{ label: 'My Files', path: '/files', icon: FolderOpen },
+		{ label: 'My Files', path: '/files', icon: Files },
 		{ label: 'My Inbox', path: '/inbox', icon: Inbox },
+		{ label: 'My Folders', path: '/folder-history', icon: FolderOpen },
 		{ label: 'Settings', path: '/settings', icon: Settings },
 	];
 
@@ -56,8 +57,8 @@ export const DashboardPage = () => {
 	const handleCopy = (fileId) => {
 		const shareUrl = `${window.location.origin}/d/${fileId}`;
 		
-		navigator.clipboard.writeText(shareUrl).then(() => (createCheckToast('success',"Link Copied!"),dispatch(setShareFile(fileId))))
-  		.catch((err) => createCheckToast("error","Copy failed"));
+		navigator.clipboard.writeText(shareUrl).then(() => (toast('success',"Link Copied!"),dispatch(setShareFile(fileId))))
+  		.catch((err) => toast("error","Copy failed"));
 	};
 	
 	return (
@@ -129,6 +130,7 @@ export const DashboardPage = () => {
 											initial={{ opacity: 0, scale: 0.9 }}
 											animate={{ opacity: 1, scale: 1 }}
 											transition={{ duration: 0.2, delay: index * 0.1 }}
+											className='flex items-center justify-center mt-2'
 										>
 											<Button
 												variant="outline"

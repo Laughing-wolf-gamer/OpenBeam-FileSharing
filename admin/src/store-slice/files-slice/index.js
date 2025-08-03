@@ -1,85 +1,82 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axios from "axios"
-import { BASE_URL, headerConfig } from "../../config";
+import axiosInstance from "../../utils/axiosInstance";
+import { handleError } from "../../utils/handleError";
 
 const initialState = {
-	isLoading:true,
+	isLoading: true,
 	error: null,
 	message: null,
-	files:null,
-	pagination:null,
-}
+	files: null,
+	pagination: null,
+};
 
-const authSlice = createSlice({
+const filesSlice = createSlice({
 	name: 'files',
 	initialState,
 	reducers: {
-		clearError: (state, action) => {
+		clearError: (state) => {
 			state.error = null;
 		},
-		clearMessage: (state, action) => {
+		clearMessage: (state) => {
 			state.message = null;
 		},
 	},
 	extraReducers: (builder) => {
-		builder.addCase(fetchAllFilesByQuery.pending, (state, action) => {
-			state.isLoading = true;
-			state.isAuthenticated = false;
-			state.error = null;
-		})
-		.addCase(fetchAllFilesByQuery.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		})
-		.addCase(fetchAllFilesByQuery.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.message = action.payload?.message;
-			state.files = action.payload?.files
-			state.pagination = action.payload?.pagination;
-		})
-		.addCase(deleteFile.pending, (state, action) => {
-			state.isLoading = true;
-			state.error = null;
-		})
-		.addCase(deleteFile.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		})
-		.addCase(deleteFile.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.message = action.payload?.message;
-		})
+		builder
+			.addCase(fetchAllFilesByQuery.pending, (state) => {
+				state.isLoading = true;
+				state.error = null;
+			})
+			.addCase(fetchAllFilesByQuery.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.files = action.payload?.files || [];
+				state.pagination = action.payload?.pagination || null;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(fetchAllFilesByQuery.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message || "Unable to fetch files.";
+			})
+
+			.addCase(deleteFile.pending, (state) => {
+				state.isLoading = true;
+				state.error = null;
+			})
+			.addCase(deleteFile.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.message = action.payload?.message || "File deleted successfully.";
+			})
+			.addCase(deleteFile.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message || "Unable to delete file.";
+			});
 	},
 });
 
+// Thunks using axiosInstance
 export const fetchAllFilesByQuery = createAsyncThunk(
-	'/files/admin/all', // Action type
-	async ({page = 1,limit = 5,keyWord}, { rejectWithValue }) => {
+	'files/fetchAll',
+	async ({ page = 1, limit = 5, keyWord = "" }, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/admin/files/fetch-all?page=${page}&limit=${limit}&keyWord=${keyWord}`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const res = await axiosInstance.get(`/admin/files/fetch-all?page=${page}&limit=${limit}&keyWord=${keyWord}`);
+			return res.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			return rejectWithValue(handleError(error));
 		}
 	}
 );
 
 export const deleteFile = createAsyncThunk(
-	'/files/admin/delete', // Action type
+	'files/delete',
 	async (fileId, { rejectWithValue }) => {
 		try {
-			const response = await axios.delete(`${BASE_URL}/admin/files/remove-file/${fileId}`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const res = await axiosInstance.delete(`/admin/files/remove-file/${fileId}`);
+			return res.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			return rejectWithValue(handleError(error));
 		}
 	}
-)
+);
 
-
-export const {clearError,clearMessage,logOutUser} = authSlice.actions
-export default authSlice.reducer
+export const { clearError, clearMessage } = filesSlice.actions;
+export default filesSlice.reducer;

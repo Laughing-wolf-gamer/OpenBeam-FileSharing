@@ -8,7 +8,7 @@ import logger from '../../config/logger.utils';
 const ContactForm = () => {
     const{user} = useAuth();
 	const { ContactForm } = useSelector(state => state.contactUs);
-	const { createCheckToast } = useToast();
+	const { toast } = useToast();
 	const dispatch = useDispatch();
     const [form,setForm] = useState({})
 	const [visibleFields, setVisibleFields] = useState([]); // ✅ Initialized as empty object
@@ -37,11 +37,11 @@ const ContactForm = () => {
             e.preventDefault();
             const userId = user?._id ?? '';
             await dispatch(createNewSubmission({ ...form, userId })).unwrap(); // ⬅️ ensure error can be caught
-            createCheckToast('success', "Message Sent!");
+            toast('success', "Message Sent!");
             setForm({});
         } catch (error) {
             logger.error("Submission failed:", error);
-		    createCheckToast('error', "Failed to send message. Please try again.");
+		    toast('error', "Failed to send message. Please try again.");
         }
 	};
     useEffect(()=>{

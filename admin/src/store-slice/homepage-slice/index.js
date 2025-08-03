@@ -1,84 +1,81 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axios from "axios"
-import { BASE_URL, headerConfig } from "../../config";
+import axiosInstance from "../../utils/axiosInstance";
+import { handleError } from "../../utils/handleError";
 
 const initialState = {
-	isLoading:true,
+	isLoading: true,
 	error: null,
 	message: null,
-	HomePageContent:null,
-}
+	HomePageContent: null,
+};
 
 const homePageSlice = createSlice({
-	name: 'homePage',
+	name: "homePage",
 	initialState,
 	reducers: {
-		clearError: (state, action) => {
+		clearError: (state) => {
 			state.error = null;
 		},
-		clearMessage: (state, action) => {
+		clearMessage: (state) => {
 			state.message = null;
-		}
+		},
 	},
 	extraReducers: (builder) => {
-		builder.addCase(fetchHomePageContent.pending, (state, action) => {
-			state.isLoading = true;
-			state.error = null;
-		})
-		.addCase(fetchHomePageContent.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		})
-		.addCase(fetchHomePageContent.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.message = action.payload?.message;
-			state.HomePageContent = action.payload?.homePageData
-		})
-        .addCase(updateHomePageContent.pending, (state, action) => {
-            state.isLoading = true;
-            state.error = null;
-        })
-        .addCase(updateHomePageContent.rejected, (state, action) => {
-            state.isLoading = false;
-            state.error = action.payload?.message;
-        })
-        .addCase(updateHomePageContent.fulfilled, (state, action) => {
-            state.isLoading = false;
-            state.error = null;
-            state.message = action.payload?.message;
-            state.HomePageContent = action.payload?.homePageData;
-        })
+		builder
+			.addCase(fetchHomePageContent.pending, (state) => {
+				state.isLoading = true;
+				state.error = null;
+			})
+			.addCase(fetchHomePageContent.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.HomePageContent = action.payload?.homePageData;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(fetchHomePageContent.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message || "Failed to load home page content";
+			})
+
+			.addCase(updateHomePageContent.pending, (state) => {
+				state.isLoading = true;
+				state.error = null;
+			})
+			.addCase(updateHomePageContent.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.HomePageContent = action.payload?.homePageData;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(updateHomePageContent.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message || "Failed to update home page content";
+			});
 	},
 });
 
+// Thunks
 export const fetchHomePageContent = createAsyncThunk(
-	'/homePage/all', // Action type
+	"homePage/fetchAll",
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/homepage`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const res = await axiosInstance.get("/homepage");
+			return res.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			return rejectWithValue(handleError(error));
 		}
 	}
 );
 
 export const updateHomePageContent = createAsyncThunk(
-    '/homePage/update', // Action type
-    async (data, { rejectWithValue }) => {
-        try {
-            const response = await axios.patch(`${BASE_URL}/homepage/update-home-page`, data, headerConfig());
-            return response.data; // On success, return the response data (user details, token, etc.)
-        } catch (error) {
-            // If an error occurs, reject the action with error response data
-            return rejectWithValue(error.response? error.response.data : 'An error occurred');
-        }
-    }
-)
+	"homePage/update",
+	async (data, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.patch("/homepage/update-home-page", data);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(handleError(error));
+		}
+	}
+);
 
-
-
-export const {clearError,clearMessage} = homePageSlice.actions
-export default homePageSlice.reducer
+export const { clearError, clearMessage } = homePageSlice.actions;
+export default homePageSlice.reducer;

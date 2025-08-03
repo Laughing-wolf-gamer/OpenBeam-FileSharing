@@ -1,36 +1,107 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axios from "axios"
-import { BASE_URL, headerConfig } from "../../config";
-
+import axiosInstance from "../../utils/axiosInstance";
+// 🔹 Initial State
 const initialState = {
 	isAuthenticated: false,
-	isLoading:true,
+	isLoading: true,
 	user: null,
 	token: null,
 	error: null,
 	message: null
-}
+};
+
+// 🔹 Async Thunks
+
+// 🔸 Register
+export const registerUser = createAsyncThunk(
+	'/authentication/admin/register',
+	async (data, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.post('/admin/auth/register', data);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(error.response?.data || 'An error occurred');
+		}
+	}
+);
+
+// 🔸 Login
+export const loginUser = createAsyncThunk(
+	'/authentication/admin/login',
+	async (data, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.post('/admin/auth/login', data);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(error.response?.data || 'An error occurred');
+		}
+	}
+);
+
+// 🔸 Get User
+export const getUser = createAsyncThunk(
+	'/authentication/admin/get-user',
+	async (_, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.get('/admin/auth/get-user');
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(error.response?.data || 'An error occurred');
+		}
+	}
+);
+
+// 🔸 Update User
+export const updateUser = createAsyncThunk(
+	'/authentication/update-user',
+	async (data, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.put('/auth/update-user', data);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(error.response?.data || 'An error occurred');
+		}
+	}
+);
+
+// 🔸 Update Password
+export const updatePassword = createAsyncThunk(
+	'/authentication/update-password',
+	async (data, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.put('/auth/update-password', data);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(error.response?.data || 'An error occurred');
+		}
+	}
+);
+
+// 🔹 Slice Definition
 
 const authSlice = createSlice({
 	name: 'auth',
 	initialState,
 	reducers: {
-		clearError: (state, action) => {
+		clearError: (state) => {
 			state.error = null;
 		},
-		clearMessage: (state, action) => {
+		clearMessage: (state) => {
 			state.message = null;
 		},
-		logOutUser:(state,action)=>{
+		logOutUser: (state) => {
 			state.isAuthenticated = false;
 			state.user = null;
 			state.token = null;
-            localStorage.removeItem('currentPage');
+			localStorage.removeItem('currentPage');
 			localStorage.removeItem('token');
 		}
 	},
 	extraReducers: (builder) => {
-		builder.addCase(registerUser.pending, (state, action) => {
+		builder
+
+		// 🔸 Register
+		.addCase(registerUser.pending, (state) => {
 			state.isLoading = true;
 			state.isAuthenticated = false;
 			state.user = null;
@@ -38,128 +109,99 @@ const authSlice = createSlice({
 			state.error = null;
 		})
 		.addCase(registerUser.rejected, (state, action) => {
+			state.isLoading = false;
 			state.error = action.payload?.message;
-			state.isLoading = false;
 		})
-		.addCase(registerUser.fulfilled, (state,action) => {
+		.addCase(registerUser.fulfilled, (state, action) => {
 			state.isLoading = false;
-			state.error = null;
-			state.isAuthenticated = true
+			state.isAuthenticated = true;
+			state.user = action.payload.user;
+			state.token = action.payload.token;
 			state.message = action.payload?.message;
-			state.user = action.payload.user
-			state.token = action.payload.token
-			localStorage.setItem('token',action.payload.token)
-		}).addCase(loginUser.pending, (state, action) => {
+			state.error = null;
+			localStorage.setItem('token', action.payload.token);
+		})
+
+		// 🔸 Login
+		.addCase(loginUser.pending, (state) => {
 			state.isLoading = true;
 			state.isAuthenticated = false;
 			state.user = null;
 			state.token = null;
 			state.error = null;
-		}).addCase(loginUser.rejected, (state, action) => {
+		})
+		.addCase(loginUser.rejected, (state, action) => {
+			state.isLoading = false;
 			state.error = action.payload?.message;
+		})
+		.addCase(loginUser.fulfilled, (state, action) => {
 			state.isLoading = false;
-		}).addCase(loginUser.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.isAuthenticated = true
+			state.isAuthenticated = true;
+			state.user = action.payload.user;
+			state.token = action.payload.token;
 			state.message = action.payload?.message;
-			state.user = action.payload.user
-			state.token = action.payload.token
-			localStorage.setItem('token',action.payload.token)
-		}).addCase(getUser.pending, (state, action) => {
+			state.error = null;
+			localStorage.setItem('token', action.payload.token);
+		})
+
+		// 🔸 Get User
+		.addCase(getUser.pending, (state) => {
 			state.isLoading = true;
 			state.isAuthenticated = false;
 			state.user = null;
 			state.token = null;
 			state.error = null;
-		}).addCase(getUser.rejected, (state, action) => {
+		})
+		.addCase(getUser.rejected, (state, action) => {
+			state.isLoading = false;
+			state.isAuthenticated = false;
 			state.error = action.payload?.message;
+		})
+		.addCase(getUser.fulfilled, (state, action) => {
 			state.isLoading = false;
-			state.isAuthenticated = false
-		}).addCase(getUser.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.isAuthenticated = true
-			state.error = null;
+			state.isAuthenticated = true;
+			state.user = action.payload.user;
 			state.message = action.payload?.message;
-			state.user = action.payload.user
-		}).addCase(updateUser.pending, (state, action) => {
+			state.error = null;
+		})
+
+		// 🔸 Update User
+		.addCase(updateUser.pending, (state) => {
 			state.isLoading = true;
 			state.isAuthenticated = false;
 			state.user = null;
 			state.error = null;
-		}).addCase(updateUser.rejected, (state, action) => {
+		})
+		.addCase(updateUser.rejected, (state, action) => {
+			state.isLoading = false;
 			state.error = action.payload?.message;
+		})
+		.addCase(updateUser.fulfilled, (state, action) => {
 			state.isLoading = false;
-		}).addCase(updateUser.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.isAuthenticated = true
+			state.isAuthenticated = true;
+			state.user = action.payload?.user;
 			state.message = action.payload?.message;
-			state.user = action.payload?.user
-			localStorage.setItem('token',action.payload.token)
-		}).addCase(updatePassword.pending, (state, action) => {
+			state.error = null;
+			localStorage.setItem('token', action.payload.token);
+		})
+
+		// 🔸 Update Password
+		.addCase(updatePassword.pending, (state) => {
 			state.isLoading = true;
 			state.error = null;
-		}).addCase(updatePassword.rejected, (state, action) => {
+		})
+		.addCase(updatePassword.rejected, (state, action) => {
 			state.isLoading = false;
 			state.error = action.payload?.message;
-		}).addCase(updatePassword.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.message = action.payload?.message;
 		})
+		.addCase(updatePassword.fulfilled, (state, action) => {
+			state.isLoading = false;
+			state.message = action.payload?.message;
+			state.error = null;
+		});
 	},
 });
 
-export const registerUser = createAsyncThunk(
-	'/authentication/admin/register', // Action type
-	async (data, { rejectWithValue }) => {
-		try {
-			const response = await axios.post(`${BASE_URL}/admin/auth/register`, data);
-			return response.data; // On success, return the response data (user details, token, etc.)
-		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
-		}
-	}
-);
-export const loginUser = createAsyncThunk('/authentication/admin/login', async (data,{rejectWithValue}) => {
-	try {
-		const response = await axios.post(`${BASE_URL}/admin/auth/login`, data);
-		return response.data
-	} catch (error) {
-		return rejectWithValue(error.response.data || 'An error occurred');
-	}
-})
-
-export const getUser = createAsyncThunk('/authentication/admin/get-user', async (_,{rejectWithValue}) => {
-	try {
-		const response = await axios.get(`${BASE_URL}/admin/auth/get-user`,headerConfig());
-		return response.data
-	} catch (error) {
-		return rejectWithValue(error.response.data || 'An error occurred');
-	}
-})
-
-
-export const updateUser = createAsyncThunk('/authentication/update-user', async (data,{rejectWithValue}) => {
-	try {
-		const response = await axios.put(`${BASE_URL}/auth/update-user`,data,headerConfig());
-		return response.data
-	} catch (error) {
-		return rejectWithValue(error.response.data || 'An error occurred');
-	}
-})
-
-export const updatePassword = createAsyncThunk('/authentication/update-password', async (data,{rejectWithValue}) => {
-	try {
-		const response = await axios.put(`${BASE_URL}/auth/update-password`,data,headerConfig());
-		return response.data
-	} catch (error) {
-		return rejectWithValue(error.response.data || 'An error occurred');
-	}
-})
-
-
-export const {clearError,clearMessage,logOutUser} = authSlice.actions
-export default authSlice.reducer
+// 🔹 Exports
+export const { clearError, clearMessage, logOutUser } = authSlice.actions;
+export default authSlice.reducer;

@@ -1,144 +1,142 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axios from "axios"
-import { BASE_URL, headerConfig } from "../../config";
+import axiosInstance from "../../utils/axiosInstance";
 
 const initialState = {
-	isLoading:true,
+	isLoading: true,
 	error: null,
 	message: null,
-	ContactForm:null,
-	ContactFormSubmission:null,
-}
+	ContactForm: null,
+	ContactFormSubmission: null,
+};
 
-const contactManagement = createSlice({
-	name: 'contact-management',
-	initialState,
-	reducers: {
-		clearError: (state, action) => {
-			state.error = null;
-		},
-		clearMessage: (state, action) => {
-			state.message = null;
-		}
-	},
-	extraReducers: (builder) => {
-		builder.addCase(fetchContactUsFormData.pending, (state, action) => {
-			state.isLoading = true;
-			state.error = null;
-		})
-		.addCase(fetchContactUsFormData.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		})
-		.addCase(fetchContactUsFormData.fulfilled, (state,action) => {
-			state.isLoading = false;
-			state.error = null;
-			state.message = action.payload?.message;
-			state.ContactForm = action.payload?.formFields
-		})
-        .addCase(fetchContactFormSubmission.pending,(state)=>{
-            state.isLoading = true;
-            state.error = null;
-            state.message = null;
-        })
-        .addCase(fetchContactFormSubmission.rejected,(state,action)=>{
-            state.isLoading = false;
-            state.error = action?.payload?.message;
-            state.message = null;
-        })
-        .addCase(fetchContactFormSubmission.fulfilled,(state,action)=>{
-            state.isLoading = false;
-            state.message = action?.payload?.message
-            state.error = null;
-            state.ContactFormSubmission = action?.payload?.submissions
-        })
-        .addCase(updateContactUsForm.pending, (state, action) => {
-            state.isLoading = true;
-            state.error = null;
-        })
-        .addCase(updateContactUsForm.rejected, (state, action) => {
-            state.isLoading = false;
-            state.error = action.payload?.message;
-        })
-        .addCase(updateContactUsForm.fulfilled, (state, action) => {
-            state.isLoading = false;
-            state.error = null;
-            state.message = action.payload?.message;
-            state.ContactForm = action.payload?.formFields;
-        })
-        .addCase(updateSubmission.pending,(state)=>{
-            state.isLoading = true;
-            state.error = null;
-            state.message = null;
-        })
-        .addCase(updateSubmission.rejected,(state,action)=>{
-            state.isLoading = false;
-            state.error = action?.payload?.message;
-            state.message = null;
-        })
-        .addCase(updateSubmission.fulfilled,(state,action)=>{
-            state.isLoading = false;
-            state.message = action?.payload?.message;
-            state.error = null;
-            state.ContactFormSubmission = action?.payload?.submissions;
-        })
-	},
-});
-
+// ✅ Async Thunks
 export const fetchContactUsFormData = createAsyncThunk(
-	'/contact-management/form', // Action type
+	'/contact-management/form',
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/contact-management/contact-form`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const { data } = await axiosInstance.get("/contact-management/contact-form");
+			return data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			return rejectWithValue(error.response?.data || { message: "An error occurred" });
 		}
 	}
 );
 
 export const fetchContactFormSubmission = createAsyncThunk(
-	'/contact-management/submission', // Action type
+	'/contact-management/submission',
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/contact-management/contact-submission`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const { data } = await axiosInstance.get("/contact-management/contact-submission");
+			return data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			return rejectWithValue(error.response?.data || { message: "An error occurred" });
 		}
 	}
 );
 
 export const updateContactUsForm = createAsyncThunk(
-    '/contact-management/form/update', // Action type
-    async (data, { rejectWithValue }) => {
-        try {
-            const response = await axios.patch(`${BASE_URL}/contact-management/update-contact-form`, data, headerConfig());
-            return response.data; // On success, return the response data (user details, token, etc.)
-        } catch (error) {
-            // If an error occurs, reject the action with error response data
-            return rejectWithValue(error.response? error.response.data : 'An error occurred');
-        }
-    }
-)
+	'/contact-management/form/update',
+	async (formData, { rejectWithValue }) => {
+		try {
+			const { data } = await axiosInstance.patch("/contact-management/update-contact-form", formData);
+			return data;
+		} catch (error) {
+			return rejectWithValue(error.response?.data || { message: "An error occurred" });
+		}
+	}
+);
 
 export const updateSubmission = createAsyncThunk(
-    '/contact-management/submission/update', // Action type
-    async ({submissionsId,data}, { rejectWithValue }) => {
-        try {
-            const response = await axios.patch(`${BASE_URL}/contact-management/update-submission/${submissionsId}`, data, headerConfig());
-            return response.data; // On success, return the response data (user details, token, etc.)
-        } catch (error) {
-            // If an error occurs, reject the action with error response data
-            return rejectWithValue(error.response? error.response.data : 'An error occurred');
-        }
-    }
-)
+	'/contact-management/submission/update',
+	async ({ submissionsId, data: submissionData }, { rejectWithValue }) => {
+		try {
+			const { data } = await axiosInstance.patch(`/contact-management/update-submission/${submissionsId}`, submissionData);
+			return data;
+		} catch (error) {
+			return rejectWithValue(error.response?.data || { message: "An error occurred" });
+		}
+	}
+);
 
+// ✅ Slice
+const contactManagement = createSlice({
+	name: 'contact-management',
+	initialState,
+	reducers: {
+		clearError: (state) => {
+			state.error = null;
+		},
+		clearMessage: (state) => {
+			state.message = null;
+		}
+	},
+	extraReducers: (builder) => {
+		builder
+			// Fetch Form
+			.addCase(fetchContactUsFormData.pending, (state) => {
+				state.isLoading = true;
+				state.error = null;
+			})
+			.addCase(fetchContactUsFormData.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
+			})
+			.addCase(fetchContactUsFormData.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.error = null;
+				state.message = action.payload?.message;
+				state.ContactForm = action.payload?.formFields;
+			})
 
+			// Fetch Submissions
+			.addCase(fetchContactFormSubmission.pending, (state) => {
+				state.isLoading = true;
+				state.error = null;
+			})
+			.addCase(fetchContactFormSubmission.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
+			})
+			.addCase(fetchContactFormSubmission.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.error = null;
+				state.message = action.payload?.message;
+				state.ContactFormSubmission = action.payload?.submissions;
+			})
 
+			// Update Form
+			.addCase(updateContactUsForm.pending, (state) => {
+				state.isLoading = true;
+				state.error = null;
+			})
+			.addCase(updateContactUsForm.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
+			})
+			.addCase(updateContactUsForm.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.error = null;
+				state.message = action.payload?.message;
+				state.ContactForm = action.payload?.formFields;
+			})
 
-export const {clearError,clearMessage} = contactManagement.actions
-export default contactManagement.reducer
+			// Update Submission
+			.addCase(updateSubmission.pending, (state) => {
+				state.isLoading = true;
+				state.error = null;
+			})
+			.addCase(updateSubmission.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
+			})
+			.addCase(updateSubmission.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.error = null;
+				state.message = action.payload?.message;
+				state.ContactFormSubmission = action.payload?.submissions;
+			});
+	},
+});
+
+export const { clearError, clearMessage } = contactManagement.actions;
+export default contactManagement.reducer;

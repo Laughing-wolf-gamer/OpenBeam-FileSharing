@@ -19,7 +19,7 @@ export const SharePage = () => {
 	const [expirationText, setExpirationText] = useState('');
 	const {isLoading, shareFile,error,message } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
-	const{createCheckToast} = useToast();
+	const{toast} = useToast();
 	useEffect(() => {
 		if (!shareFile?.expiresAt) return;
 
@@ -61,7 +61,7 @@ export const SharePage = () => {
 
         // If fetch is complete and shareFile is still null
         if (shareFile === null || shareFile === undefined) {
-            createCheckToast("error", "Share file not found or expired");
+            toast("error", "Share file not found or expired");
             const timer = setTimeout(() => {
                 navigate('/upload');
             }, 3000);
@@ -105,7 +105,7 @@ export const SharePage = () => {
 	},[id])
     useEffect(()=>{
         if(error){
-            createCheckToast("error",error);
+            toast("error",error);
             const timer = setTimeout(() => {
                 dispatch(clearError());
             }, 3000);
@@ -114,7 +114,7 @@ export const SharePage = () => {
     },[error])
     useEffect(()=>{
         if(message){
-            createCheckToast("info",message);
+            toast("info",message);
             const timer = setTimeout(() => {
                 dispatch(clearMessage());
             }, 3000);
@@ -130,10 +130,10 @@ export const SharePage = () => {
 				userId = user._id
 			}
 			dispatch(setShareFile({id:shareFile?.fileId,userId}))
-			createCheckToast('success',"Link Copied!");
+			toast('success',"Link Copied!");
 			setCopied(true);
 		} catch (error) {
-			createCheckToast("error","Copy failed");
+			toast("error","Copy failed");
 			setCopied(false);
 		}finally{
 			dispatch(fetchShareFile(id));

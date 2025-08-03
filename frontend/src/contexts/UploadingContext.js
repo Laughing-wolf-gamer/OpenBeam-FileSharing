@@ -45,7 +45,7 @@ export const UploadingProvider = ({ children }) => {
 
 
 
-    const { createCheckToast } = useToast();
+    const { toast } = useToast();
     const { user } = useAuth();
     const [error, setError] = useState(null);
     
@@ -92,7 +92,7 @@ export const UploadingProvider = ({ children }) => {
                 attempts++;
                 if (attempts > MAX_RETRIES) {
                     const message = err?.response?.data?.message || err.message;
-                    createCheckToast("error", message);
+                    toast("error", message);
                     setError(message);
                     throw err;
                 }
@@ -183,7 +183,7 @@ export const UploadingProvider = ({ children }) => {
             return { fileUrl };
         } catch (err) {
             const message = err?.message || "Upload failed";
-            createCheckToast("error", message);
+            toast("error", message);
             setError(message);
             return null;
         } finally {
@@ -204,7 +204,7 @@ export const UploadingProvider = ({ children }) => {
         } catch (err) {
             logger.log("mergin!");
             const message = err?.message || "Failed to merge files";
-            createCheckToast("error", message);
+            toast("error", message);
             setError(message);
             setUploading(false);
             setMergeProgress(0);

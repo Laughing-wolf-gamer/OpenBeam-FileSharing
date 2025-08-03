@@ -25,7 +25,7 @@ import logger from '../config/logger.utils';
 
 export const LiveSharePage = () => {
 	const { user } = useAuth();
-	const{createCheckToast} = useToast();
+	const{toast} = useToast();
     const{socket} = useSocket();
 	const navigate = useNavigate();
 	const [activeTab, setActiveTab] = useState('create');
@@ -60,7 +60,7 @@ export const LiveSharePage = () => {
 					});
 				}else{
 					setPasswordError('Incorrect password. Please try again.');
-					createCheckToast('error','Incorrect password. Please try again.');
+					toast('error','Incorrect password. Please try again.');
 				}
 			});
             return ()=>{
@@ -112,18 +112,18 @@ export const LiveSharePage = () => {
 			if(activeRooms.length === 0) return;
 			const room = activeRooms.find(r => r.roomId === joinCode.toUpperCase());
 			if(!room){
-				createCheckToast('warning','Room not found');
+				toast('warning','Room not found');
 				return;
 			}
 			if(room.isPasswordProtected && !roomPassword.trim()){
-				createCheckToast('warning','Please enter the room password');
+				toast('warning','Please enter the room password');
 				return;
 			}
 			setSelectedRoom({...room,userId:user._id});
 			if(socket) socket.emit('verify-password', { roomId: room.roomId, password: roomPassword });
 		} catch (error) {
 			logger.error("❌ Error in handleJoinRoom:", error);
-			createCheckToast('error',error.message);
+			toast('error',error.message);
 		}
 	};
     

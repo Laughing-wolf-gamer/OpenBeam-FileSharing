@@ -18,11 +18,11 @@ export const LoginPage = () => {
 	const { login,authUsingGithub,user, isLoading,error } = useAuth();
 	const [rememberMe, setRememberMe] = useState(false);
 	const navigate = useNavigate();
-	const{createCheckToast} = useToast();
+	const{toast} = useToast();
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		if (!email || !password) {
-			createCheckToast('warning','Please enter both email and password');
+			toast('warning','Please enter both email and password');
 			return;
 		}
 		
@@ -176,7 +176,7 @@ export const LoginPage = () => {
 export const SignUpPage = () => {
 	const [email, setEmail] = useState('');
 	const{
-		createCheckToast
+		toast
 	} = useToast();
 	const [captchaVerified, setCaptchaVerified] = useState(false);
 	const [password, setPassword] = useState('');
@@ -191,7 +191,7 @@ export const SignUpPage = () => {
 			return;
 		}
 		if (!captchaVerified) {
-			createCheckToast('warning', 'Please verify CAPTCHA');
+			toast('warning', 'Please verify CAPTCHA');
 			return;
 		}
 		

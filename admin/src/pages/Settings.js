@@ -4,8 +4,12 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fileExpires } from '../config';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { fetchFullSettings, updateEmailTemplates, updateStaticValues } from '../store-slice/settings-slice';
+import Spinner from '../components/helpers/Spinner';
 export const Settings = () => {
-	const {Setting} = useSelector((state) => state.setting);
+	const {
+		isLoading,
+		Setting
+	} = useSelector((state) => state.setting);
 	const dispatch = useDispatch();
 	const [newExpireOption, setNewExpireOption] = useState({
 		label: '',
@@ -277,7 +281,7 @@ export const Settings = () => {
 
 					</div>
 					{/* File Expire Options Form */}
-					<div className="bg-white shadow rounded-lg p-6 mt-6">
+					<div className="bg-white  mt-6">
 						<h3 className="text-lg font-medium text-gray-900 mb-4">Custom File Expiration Options</h3>
 
 						{/* Existing List */}
@@ -392,6 +396,7 @@ export const Settings = () => {
 							onClick={handleSaveStaitcData}
 							className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
 						>
+							{isLoading && <Spinner className="h-4 w-4 mr-2" />}
 							<Save className="h-4 w-4 mr-2" />
 							Save Setting
 						</button>
@@ -403,7 +408,7 @@ export const Settings = () => {
 			{/* Download Notification Email */}
 			<div>
 				<label htmlFor="downloadNotificationEmail" className="block text-sm font-medium text-gray-700">
-				Download Notification Email
+					Download Notification Email
 				</label>
 				<div className="mt-1">
 					<textarea
@@ -423,7 +428,7 @@ export const Settings = () => {
 			{/* Share Download Link Email */}
 			<div>
 				<label htmlFor="shareDownloadLinkEmail" className="block text-sm font-medium text-gray-700">
-				Share Download Link Email
+					Share Download Link Email
 				</label>
 				<div className="mt-1">
 					<textarea
@@ -436,14 +441,14 @@ export const Settings = () => {
 					/>
 				</div>
 				<p className="mt-2 text-sm text-gray-500">
-				Available variables: {'{senderName}, {filename}, {link}'}
+					Available variables: {'{senderName}, {filename}, {link}'}
 				</p>
 			</div>
 
 			{/* Someone Downloading Notification Email */}
 			<div>
 				<label htmlFor="someoneDownloadingNotificationEmail" className="block text-sm font-medium text-gray-700">
-				Someone Downloaded Your File Email
+					Someone Downloaded Your File Email
 				</label>
 				<div className="mt-1">
 					<textarea
@@ -456,7 +461,7 @@ export const Settings = () => {
 					/>
 				</div>
 				<p className="mt-2 text-sm text-gray-500">
-				Available variables: {'{filename}, {downloaderName}, {downloaderEmail}, {downloadTime}'}
+					Available variables: {'{filename}, {downloaderName}, {downloaderEmail}, {downloadTime}'}
 				</p>
 			</div>
 
@@ -467,6 +472,7 @@ export const Settings = () => {
 					onClick={handleSaveEmailTemplates}
 					className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
 				>
+					{isLoading && <Spinner className="h-4 w-4 mr-2" />}
 					<Save className="h-4 w-4 mr-2" />
 					Save Email Templates
 				</button>
