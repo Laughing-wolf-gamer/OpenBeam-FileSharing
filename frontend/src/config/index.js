@@ -133,6 +133,10 @@ export const fontType = [
     {value:'Lucida Console',label:'Lucida Console'},
     {value:'Courier New',label:'Courier New'},
 ]
+export const generateId = () => {
+  return Math.random().toString(36).substring(2, 15) + 
+         Math.random().toString(36).substring(2, 15);
+};
 export const generateRoomRandId = () => Math.random().toString(36).substring(2, 8).toUpperCase();
 export const generateRandomRoomId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 export const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunk size

@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 
 // ✅ Animation & Icons
-import { motion, AnimatePresence } from 'framer-motion';
 import {
 	Upload,
 	X,
@@ -12,8 +11,6 @@ import {
 	Clock,
 	File as FileIcon,
 	Shield,
-	ChevronDown,
-	ChevronRight
 } from 'lucide-react';
 
 // ✅ Contexts
@@ -31,9 +28,8 @@ import NotesForm from '../components/layouts/NotesForm';
 import TagInputForm from '../components/layouts/TagInputForm';
 
 // ✅ Utilities
-import { generateId } from '../lib/fireStore';
-import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
-import { getExpiresTime } from '../config';
+import { generateRandomPassword } from '../utils/fileUtils';
+import { generateId, getExpiresTime } from '../config';
 import logger from '../config/logger.utils';
 import FileDropZone from '../components/layouts/FileDropZone';
 import SelectedFilesList from '../components/layouts/SelectedFilesList';

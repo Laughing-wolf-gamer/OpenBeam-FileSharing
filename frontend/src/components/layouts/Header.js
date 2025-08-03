@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Fragment, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Link, useLocation } from 'react-router-dom';
 import { Moon, Sun, Menu, X, FileUp } from 'lucide-react';
@@ -79,12 +79,12 @@ export const Header = () => {
 											{user.name || user.email}
 										</Button>
 									</Link>
-									<Button variant="outline" size="sm" className="ml-2" onClick={() => logout()}>
+									<Button variant="outline" size="sm" className="ml-2" onClick={logout}>
 										Logout
 									</Button>
 								</>
 							) : (
-								<>
+								<Fragment>
 									<Link to="/login">
 										<Button variant="ghost" size="sm">
 											Login
@@ -93,7 +93,7 @@ export const Header = () => {
 									<Link to="/signup" className="ml-2">
 										<Button size="sm">Sign Up</Button>
 									</Link>
-								</>
+								</Fragment>
 							)}
 						</div>
 
@@ -170,9 +170,9 @@ export const Header = () => {
 											onClick={closeMenu}
 											className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
 										>
-											Profile
+											{user.name || user.email}
 										</Link>
-										<button
+										<Button
 											onClick={() => {
 												logout();
 												closeMenu();
@@ -180,7 +180,7 @@ export const Header = () => {
 											className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
 										>
 											Logout
-										</button>
+										</Button>
 									</>
 								) : (
 									<>

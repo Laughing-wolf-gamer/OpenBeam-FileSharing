@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Download, Shield, Clock, File, Image, FileText, Video, Music } from 'lucide-react';
-import { incrementDownloadCount } from '../lib/fireStore';
-import { decryptFile, formatBytes, formatElapsedTime } from '../utils/fileUtils';
+import { Download, Shield, Clock, File } from 'lucide-react';
+import { formatBytes } from '../utils/fileUtils';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { ProgressBar } from '../components/ui/ProgressBar';
