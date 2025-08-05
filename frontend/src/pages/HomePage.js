@@ -107,7 +107,7 @@ export const HomePage = () => {
 				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center">
                         <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-                        Why choose BeamDrop?
+                        	Why choose FileTemp?
                         </h2>
                         <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
                             Simple, secure, and lightning-fast file sharing without compromises.
@@ -157,7 +157,7 @@ export const HomePage = () => {
                             Platform Statistics
                         </h2>
                         <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-                            Real-time insights into how BeamDrop is helping people share files every day.
+                            Real-time insights into how FileTemp is helping people share files every day.
                         </p>
                     </div>
 
@@ -293,7 +293,7 @@ export const HomePage = () => {
                         Trusted by thousands
                         </h2>
                         <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-                        See what our users have to say about BeamDrop.
+                        See what our users have to say about FileTemp.
                         </p>
                     </div>
                     <div className="mt-16 grid gap-8 lg:grid-cols-3">

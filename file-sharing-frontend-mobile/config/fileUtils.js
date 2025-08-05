@@ -178,7 +178,7 @@ export const startDownloadInChunks = async (downloadingFile, setDownloadProgress
         }
         // Save to media (optional)
         const asset = await MediaLibrary.createAssetAsync(fileUri);
-        await MediaLibrary.createAlbumAsync("BeamDrop Downloads", asset, false); */
+        await MediaLibrary.createAlbumAsync("FileTemp Downloads", asset, false); */
 		
         if (await Sharing.isAvailableAsync()) {
             await Sharing.shareAsync(fileUri);

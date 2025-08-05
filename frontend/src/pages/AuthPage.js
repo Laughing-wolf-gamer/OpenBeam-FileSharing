@@ -54,9 +54,9 @@ export const LoginPage = () => {
 				>
 					<Card>
 						<CardHeader>
-							<CardTitle className="text-2xl">Log in to BeamDrop</CardTitle>
+							<CardTitle className="text-2xl">Log in to FileTemp</CardTitle>
 							<CardDescription>
-							Welcome back! Log in to access your account.
+								Welcome back! Log in to access your account.
 							</CardDescription>
 						</CardHeader>
 						<CardContent>
@@ -225,7 +225,7 @@ export const SignUpPage = () => {
 					<CardHeader>
 						<CardTitle className="text-2xl">Create an account</CardTitle>
 						<CardDescription>
-							Sign up to unlock all BeamDrop features.
+							Sign up to unlock all FileTemp features.
 						</CardDescription>
 					</CardHeader>
 					<CardContent>
@@ -359,7 +359,7 @@ export const SignUpPage = () => {
 
 					<div className="mt-10">
 					<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
-						Why sign up for BeamDrop?
+						Why sign up for FileTemp?
 					</h3>
 					<ul className="space-y-3">
 						{[

@@ -13,6 +13,7 @@ import { Register } from './components/auth/RegisterForm';
 import { HomeContent } from './pages/HomeContent';
 import { ContactManagement } from './pages/ContactManagement';
 import { WebsitePages } from './pages/WebsitePages';
+import { PricingPlans } from './pages/PricingPlans';
 
 function AppContent() {
 	const [currentPage, setCurrentPage] = useState(() => {
@@ -44,6 +45,7 @@ function AppContent() {
 					{currentPage === 'home-content' && <HomeContent />}
                     {currentPage === 'contact-management' && <ContactManagement />}
 					{currentPage === 'website-pages' && <WebsitePages />}
+					{currentPage === 'pricing-plans' && <PricingPlans />}
 					{currentPage === 'settings' && <Settings />}
 				</main>
 			</div>

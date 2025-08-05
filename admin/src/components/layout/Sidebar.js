@@ -8,7 +8,8 @@ import {
     FileText,
     Globe,
     Scale,
-    Phone
+    Phone,
+	IndianRupee
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -22,6 +23,7 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
         { id: 'home-content', name: 'Home Content', icon: Globe },
 		{ id: 'website-pages', name: 'Website Pages', icon: Scale },
 		{ id: 'settings', name: 'Settings', icon: Settings },
+		{ id: 'pricing-plans', name: 'Pricing Plans', icon: IndianRupee },
 		{ id: 'contact-management', name: 'Contact Management', icon: Phone },
 	];
 

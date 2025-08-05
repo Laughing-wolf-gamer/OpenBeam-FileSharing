@@ -2,10 +2,10 @@ import React from 'react';
 import { Twitter, Github, Linkedin, Instagram, Dribbble } from "lucide-react";
 const aboutPageData = {
 	hero: {
-		header: "Behind BeamDrop",
+		header: "Behind FileTemp",
 		subtitle: "We’re building the future of secure, simple file sharing.",
 		description:
-		"BeamDrop is a Gen-Z-focused file sharing platform where design meets functionality. We're passionate about privacy, performance, and putting users first.",
+		"FileTemp is a Gen-Z-focused file sharing platform where design meets functionality. We're passionate about privacy, performance, and putting users first.",
 		lastUpdated: "July 25, 2025", // <-- added this line
 	},
 	aboutSections: [
@@ -17,7 +17,7 @@ const aboutPageData = {
 		{
 		title: "Our Story",
 		details:
-			"BeamDrop was born from frustration. We needed a quick and fun way to share big files with zero friction — so we built one. From a weekend hack to a global platform, our journey has been all about simplicity, speed, and design.",
+			"FileTemp was born from frustration. We needed a quick and fun way to share big files with zero friction — so we built one. From a weekend hack to a global platform, our journey has been all about simplicity, speed, and design.",
 		},
 		{
 		title: "Our Values",
@@ -30,7 +30,7 @@ const aboutPageData = {
 			name: "Ayan Dutta",
 			designation: "Founder & Full Stack Engineer",
 			workDetails:
-				"Built BeamDrop from the ground up with a mission to simplify file sharing for Gen-Z users.",
+				"Built FileTemp from the ground up with a mission to simplify file sharing for Gen-Z users.",
 			image:
 				"https://images.unsplash.com/photo-1603415526960-f7e0328c63b1?auto=format&fit=crop&w=200&q=80",
 			enabled: true,
@@ -57,7 +57,7 @@ const aboutPageData = {
 			name: "Ritik Sharma",
 			designation: "Growth & Marketing Lead",
 			workDetails:
-				"Making BeamDrop go viral through organic campaigns and digital storytelling.",
+				"Making FileTemp go viral through organic campaigns and digital storytelling.",
 			image:
 				"https://images.unsplash.com/photo-1595152772835-219674b2a8a6?auto=format&fit=crop&w=200&q=80",
 			enabled: true,

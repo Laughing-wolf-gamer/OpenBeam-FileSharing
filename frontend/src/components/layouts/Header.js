@@ -36,7 +36,7 @@ export const Header = () => {
 					<div className="flex items-center">
 						<Link to="/" className="flex-shrink-0 flex items-center" onClick={closeMenu}>
 							<FileUp className="h-8 w-8 text-primary-600 dark:text-primary-400" />
-							<span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">BeamDrop</span>
+							<span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">FileTemp</span>
 						</Link>
 
 						{/* Desktop Navigation */}

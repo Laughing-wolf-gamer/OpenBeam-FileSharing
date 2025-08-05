@@ -46,7 +46,7 @@ const HomeScreen = ()=> {
                         style={styles.heroGradient}
                     >
                         <View style={styles.heroContent}>
-                            <Text style={styles.heroTitle}>BeamDrop</Text>
+                            <Text style={styles.heroTitle}>FileTemp</Text>
                             <Text style={styles.heroSubtitle}>
                                 Share files instantly, securely, and seamlessly across any device
                             </Text>
@@ -85,7 +85,7 @@ const HomeScreen = ()=> {
 
                 {/* Features Section */}
                 <Animated.View entering={FadeInUp.delay(600)} style={styles.featuresSection}>
-                    <Text style={styles.sectionTitle}>Why Choose BeamDrop?</Text>
+                    <Text style={styles.sectionTitle}>Why Choose FileTemp?</Text>
                     <View style={styles.featuresGrid}>
                         {features.map((feature, index) => (
                             <Animated.View 

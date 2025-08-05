@@ -119,7 +119,7 @@ export const FAQPage = () => {
 					transition={{ delay: 0.1 }}
 					className="mt-4 text-xl text-gray-600 dark:text-gray-300"
 				>
-					Find answers to common questions about BeamDrop
+					Find answers to common questions about FileTemp
 				</motion.p>
 			</div>
 

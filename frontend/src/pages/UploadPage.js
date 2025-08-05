@@ -22,8 +22,6 @@ import { useSettings } from '../contexts/SettingContext';
 // ✅ Components
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
-import { Button } from '../components/ui/Button';
-import { ProgressBar } from '../components/ui/ProgressBar';
 import NotesForm from '../components/layouts/NotesForm';
 import TagInputForm from '../components/layouts/TagInputForm';
 
@@ -114,8 +112,7 @@ export const UploadPage = () => {
 			}
 
 			try {
-				const currentFilesData =
-					files.length > 1 ? await handleMerge(files) : files[0];
+				const currentFilesData = files.length > 1 ? await handleMerge(files) : files[0];
 
 				const shareId = generateId();
 				const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -187,31 +184,6 @@ export const UploadPage = () => {
 						</CardHeader>
 						<CardContent>
 							<div>
-								{/* <div 
-									{...getRootProps()} 
-									className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-									isDragActive 
-										? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' 
-										: 'border-gray-300 dark:border-gray-700 hover:border-primary-500 dark:hover:border-primary-500'
-									}`}
-								>
-									<input {...getInputProps()} />
-									<div className="flex flex-col items-center justify-center">
-										<Upload className="h-12 w-12 text-primary-500 mb-4" />
-										{isDragActive ? (
-											<p className="text-lg text-gray-900 dark:text-white font-medium">Drop the files here...</p>
-										) : (
-											<>
-												<p className="text-lg text-gray-900 dark:text-white font-medium">
-													Drag & drop files here, or click to select files
-												</p>
-												<p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-													(Up to {(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1))} GB per file for free users)
-												</p>
-											</>
-										)}
-									</div>
-								</div> */}
 								<FileDropZone
 									getRootProps={getRootProps}
 									getInputProps={getInputProps}

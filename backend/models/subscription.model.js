@@ -2,7 +2,9 @@ import mongoose from "mongoose";
 
 const subscriptionOptionsSchema = new mongoose.Schema({
     name:{type: String, required: true ,enum:["free","basic","premium"],default: "free"},
+	description:{type:String,required: true},
     price: {type: Number,default: 0},
+	currency: {type: String, default: "USD"},
     period:{type:String, required: true, enum:["monthly","yearly"]},
     originalPrice: {type: Number, required: true},
     popular: {type: Boolean, default: false},
@@ -27,6 +29,8 @@ const subscriptionOptionsSchema = new mongoose.Schema({
     isCancelled: false,
     startDate: Date.now(),
     endDate: null,
+	buttonText:{type:String},
+	visible:{type:Boolean,default:true},
 })
 const Subscription = mongoose.model('Subscription', subscriptionOptionsSchema);
 

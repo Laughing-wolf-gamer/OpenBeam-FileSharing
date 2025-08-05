@@ -12,7 +12,7 @@ export const Footer = () => {
 			<div className="space-y-8 xl:col-span-1">
 				<div className="flex items-center">
 				<FileUp className="h-8 w-8 text-primary-600 dark:text-primary-400" />
-				<span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">BeamDrop</span>
+				<span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">FileTemp</span>
 				</div>
 				<p className="text-gray-600 dark:text-gray-300 text-base">
 				Securely share files with end-to-end encryption. Fast, simple, and private.
@@ -131,7 +131,7 @@ export const Footer = () => {
 			</div>
 			<div className="mt-12 border-t border-gray-200 dark:border-gray-700 pt-8">
 			<p className="text-base text-gray-500 dark:text-gray-400 text-center">
-				&copy; {currentYear} BeamDrop. All rights reserved.
+				&copy; {currentYear} FileTemp. All rights reserved.
 			</p>
 			</div>
 		</div>
