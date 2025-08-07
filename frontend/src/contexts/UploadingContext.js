@@ -231,7 +231,6 @@ export const UploadingProvider = ({ children }) => {
         }
     },[error])
     const progresses = () => {
-		logger.info("Upload progresses: ", uploadProgress," Merge Progress: ", mergeProgress);
         return Math.max(mergeProgress, uploadProgress);
     };
 

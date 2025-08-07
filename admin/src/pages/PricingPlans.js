@@ -526,7 +526,7 @@ export const PricingPlans = () => {
 								<p className="text-sm text-gray-600">{plan.description}</p>
 								<div className="flex items-baseline space-x-2">
 									{plan.originalPrice && (
-										<span className="text-lg text-gray-400 line-through">${plan.originalPrice}</span>
+										<span className="text-lg text-gray-400 line-through">₹{plan.originalPrice}</span>
 									)}
 								<span className="text-2xl font-bold text-gray-900">
 									{plan.price === 0 ? 'Custom' : `$${plan.price}`}

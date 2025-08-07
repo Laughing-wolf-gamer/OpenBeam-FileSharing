@@ -33,7 +33,7 @@ import {
 	FolderUp,
 	Bell
 } from 'lucide-react';
-import { fetchLegalSettings, updateLegalSettingContent } from '../store-slice/legal-slice';
+import { fetchLegalSettings, removeTeamMemberById, updateAboutUsTeamMember, updateLegalSettingContent, updateTeamMemberVisiblity } from '../store-slice/legal-slice';
 import { SortableList } from '../components/helpers/SortableList';
 import Spinner from '../components/helpers/Spinner';
 const iconOptions = [
@@ -551,9 +551,31 @@ export const WebsitePages = () => {
 			faqCategories,
 			aboutMeta,
 			aboutSections,
-			teamMembers,
+			// teamMembers,
 			contactFormMeta,
 		}))
+	}
+	const handleSaveTeamMembersSettings = async(index)=>{
+		const teamMember = teamMembers[index];
+		console.log("teamMember",teamMember);
+		const formData = new FormData();
+		formData.append("name",teamMember.name);
+		formData.append("role",teamMember.role);
+		formData.append("bio",teamMember.bio);
+		formData.append("linkedin",teamMember.linkedin);
+		formData.append("email",teamMember.email);
+		formData.append("visible",JSON.stringify(teamMember.visible));
+		formData.append("index",JSON.stringify(index));
+		if(teamMember.image instanceof File){
+			formData.append("image",teamMember.image);
+		}
+		dispatch(updateAboutUsTeamMember(formData))
+	}
+	const removeTeamMember = (id) => {
+		dispatch(removeTeamMemberById(id))
+	}
+	const toggleTeamMemberVisible = (id) => {
+		dispatch(updateTeamMemberVisiblity(id))
 	}
 	useEffect(() => {
 		if(LegalSettings){
@@ -1414,7 +1436,7 @@ export const WebsitePages = () => {
 										{member.name || 'New Team Member'}
 									</h4>
 									<button
-										onClick={() => toggleTeamMemberVisibility(index)}
+										onClick={() => (toggleTeamMemberVisibility(index),toggleTeamMemberVisible(member._id))}
 										className={`p-1 rounded ${member.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
 									>
 										{member.visible ? <Eye className="h-4 w-4" /> : <Eye className="h-4 w-4 opacity-50" />}
@@ -1428,11 +1450,12 @@ export const WebsitePages = () => {
 										<Edit3 className="h-4 w-4" />
 									</button>
 									<button
-										onClick={() => deleteTeamMember(index)}
+										onClick={() => (deleteTeamMember(index),removeTeamMember(member._id))}
 										className="text-red-600 hover:text-red-900"
 									>
 										<Trash2 className="h-4 w-4" />
 									</button>
+
 								</div>
 							</div>
 
@@ -1466,14 +1489,25 @@ export const WebsitePages = () => {
 										/>
 									</div>
 									<div>
-										<label className="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Upload Image</label>
 										<input
-											type="url"
-											value={member.image}
-											onChange={(e) => updateTeamMember(index, { image: e.target.value })}
+											type="file"
+											accept="image/*"
+											onChange={(e) => {
+												const file = e.target.files[0];
+												/* if (file) {
+													const reader = new FileReader();
+													reader.onloadend = () => {
+														updateTeamMember(index, { image: reader.result });
+													};
+													reader.readAsDataURL(file); // This converts the file to base64
+												} */
+												updateTeamMember(index, { image: file });
+											}}
 											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 										/>
 									</div>
+
 									<div className="grid grid-cols-2 gap-4">
 										<div>
 											<label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
@@ -1503,16 +1537,24 @@ export const WebsitePages = () => {
 											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 										/>
 									</div>
+									<div>
+										<button
+											onClick={()=> handleSaveTeamMembersSettings(index)}
+											className='w-full px-3 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500'
+										>
+											Save
+										</button>
+									</div>
 								</div>
 							) : (
 								<div className="space-y-2">
 									<div className="flex items-center space-x-3 mb-3">
 										{member.image && (
-										<img src={member.image} alt={member.name} className="w-12 h-12 rounded-full object-cover" />
+											<img src={member.image} alt={member.name} className="w-12 h-12 rounded-full object-cover" />
 										)}
 										<div>
-										<p className="font-medium text-gray-900">{member.role}</p>
-										<p className="text-sm text-gray-600">{member.email}</p>
+											<p className="font-medium text-gray-900">{member.role}</p>
+											<p className="text-sm text-gray-600">{member.email}</p>
 										</div>
 									</div>
 									<p className="text-sm text-gray-700">{member.bio}</p>

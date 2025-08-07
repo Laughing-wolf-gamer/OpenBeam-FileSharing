@@ -13,7 +13,6 @@ export const updateLegalSettings = async (req, res) => {
 		faqCategories,
 		aboutMeta,
 		aboutSections,
-		teamMembers,
 		contactFormMeta,
     } = req.body;
     let legalSettings = await LegalSettings.findOne();
@@ -28,7 +27,6 @@ export const updateLegalSettings = async (req, res) => {
 			faqCategories,
 			aboutMeta,
 			aboutSections,
-			teamMembers,
 			contactFormMeta,
         });
         await legalSettings.save();
@@ -48,7 +46,6 @@ export const updateLegalSettings = async (req, res) => {
     if(faqCategories !== undefined) legalSettings.faqCategories = faqCategories;
     if(aboutMeta !== undefined) legalSettings.aboutMeta = aboutMeta;
     if(aboutSections !== undefined) legalSettings.aboutSections = aboutSections;
-    if(teamMembers !== undefined) legalSettings.teamMembers = teamMembers;
     if(contactFormMeta !== undefined) legalSettings.contactFormMeta = contactFormMeta;
 
     const UpdatedLegal = await legalSettings.save();
@@ -58,7 +55,106 @@ export const updateLegalSettings = async (req, res) => {
         legalSettings:UpdatedLegal,
     });
 }
-
+export const removeTeamMember = async(req,res)=>{
+	const {id} = req.params;
+	const legalSettings = await LegalSettings.findOne({});
+	const teamMembers = legalSettings.teamMembers;
+	const teamMember = teamMembers.findIndex((member) => member._id.toString() === id);
+	if(teamMember === -1){
+		return res.status(404).json({
+			success: false,
+			message: "Team member not found",
+		});
+	}
+	teamMembers.splice(teamMember, 1);
+	legalSettings.teamMembers = teamMembers;
+	await legalSettings.save();
+	res.status(200).json({
+		success: true,
+		message: "Team member removed successfully",
+		legalSettings,
+	});
+}
+export const toggleVisibleTeamMember = async(req,res)=>{
+	const {id} = req.params;
+	console.log("updatedLegalSettings",id);
+	const legalSettings = await LegalSettings.findOne({});
+	const teamMembers = legalSettings.teamMembers;
+	const teamMember = teamMembers.findIndex((member) => member._id.toString() === id);
+	if(teamMember === -1){
+		return res.status(404).json({
+			success: false,
+			message: "Team member not found",
+		});
+	}
+	teamMembers[teamMember].visible = !teamMembers[teamMember].visible;
+	legalSettings.teamMembers = teamMembers;
+	await legalSettings.save();
+	res.status(200).json({
+		success: true,
+		message: "Team member visibility toggled successfully",
+		legalSettings,
+	});
+}
+export const updateAboutUsTeamMembers = async(req,res)=>{
+	const image = req.image;
+	const {
+		name,
+		role,
+		bio,
+		email,
+		linkedin,
+		visible,
+		index,
+	} = req.body;
+	const legalSettings = await LegalSettings.findOne({});
+	const teamMembers = legalSettings.teamMembers;
+	const teamMember = teamMembers.findIndex((_,i) => i === Number(index));
+	if(teamMember === -1){
+		if(image === null){
+			return res.status(404).json({
+				success: false,
+				message: "Team member not found",
+			});
+		}
+		const newMember = {
+			name,
+			role,
+			bio,
+			image,
+			email,
+			linkedin,
+			visible,
+		}
+		teamMembers.push(newMember);
+	}else{
+		const member = teamMembers[teamMember];
+		if(image === null){
+			member.name = name;
+			member.role = role;
+			member.bio = bio;
+			member.email = email;
+			member.linkedin = linkedin;
+			member.visible = visible;
+		}else{
+			member.name = name;
+			member.role = role;
+			member.bio = bio;
+			member.image = image;
+			member.email = email;
+			member.linkedin = linkedin;
+			member.visible = visible;
+		}
+	}
+	legalSettings.teamMembers = teamMembers;
+	const updatedLegalSettings = await legalSettings.save();
+	
+	res.status(200).json({
+		success:true,
+		message:"Team members updated successfully",
+		legalSettings:updatedLegalSettings
+	})
+}
 export const handleCheckHelpFullFaq = async(req,res)=>{
 	const {
 		faqId,

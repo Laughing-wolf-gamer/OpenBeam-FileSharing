@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
-    "test": "node --watch --watch-ignore logs,node_modules server.js",
     "dev": "nodemon server.js",
     "start": "node server.js"
   },

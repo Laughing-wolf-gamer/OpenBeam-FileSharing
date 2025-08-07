@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 import { toast as createCheckToast } from "react-fox-toast";
 import { inProduction } from '../config';
 // Create the context

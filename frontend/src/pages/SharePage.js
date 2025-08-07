@@ -125,11 +125,8 @@ export const SharePage = () => {
 	const handleCopy = async (url) => {
 		try {
 			await navigator.clipboard.writeText(url);
-			let userId = '';
-			if(user){
-				userId = user._id
-			}
-			dispatch(setShareFile({id:shareFile?.fileId,userId}))
+			const userId = user?._id ?? '';
+			await dispatch(setShareFile({id:shareFile?.fileId,userId})).unwrap();
 			toast('success',"Link Copied!");
 			setCopied(true);
 		} catch (error) {
@@ -214,11 +211,7 @@ export const SharePage = () => {
                                             {shareUrl}
                                         </code>
                                         <Button
-                                            onClick={(e)=>{
-												e.preventDefault();
-												e.stopPropagation();
-												handleCopy(shareUrl)
-											}}
+                                            onClick={(e)=>handleCopy(shareUrl)}
                                             variant="ghost"
                                             className="ml-2 flex-shrink-0"
                                             aria-label="Copy link"
@@ -339,19 +332,20 @@ export const SharePage = () => {
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ duration: 0.5, delay: 0.2 }}
+							className='md:top-0 md:sticky md:self-start'
                         >
                             <Card>
-                            <CardHeader>
-                                <CardTitle>QR Code</CardTitle>
-                            </CardHeader>
-                            <CardContent className="flex flex-col items-center">
-                                <div className="bg-white p-4 rounded-lg">
-                                <QRCodeSVG value={shareUrl} size={200} />
-                                </div>
-                                <p className="mt-4 text-sm text-gray-600 dark:text-gray-400 text-center">
-                                Scan with a mobile device to download files
-                                </p>
-                            </CardContent>
+								<CardHeader>
+									<CardTitle>QR Code</CardTitle>
+								</CardHeader>
+								<CardContent className="flex flex-col items-center">
+									<div className="bg-white p-4 rounded-lg">
+										<QRCodeSVG value={shareUrl} size={200} />
+									</div>
+									<p className="mt-4 text-sm text-gray-600 dark:text-gray-400 text-center">
+										Scan with a mobile device to download files
+									</p>
+								</CardContent>
                             </Card>
                         </motion.div>
 					</div>
