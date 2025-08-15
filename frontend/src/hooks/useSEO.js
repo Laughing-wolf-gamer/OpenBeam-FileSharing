@@ -1,0 +1,156 @@
+import { useEffect } from "react";
+import { useSettings } from "../contexts/SettingContext";
+
+export default function useSEO() {
+	const { Setting } = useSettings();
+
+	useEffect(() => {
+		if (!Setting?.branding && !Setting?.seo) return;
+
+		const { logo, favicon, lang, canonicalUrl, primaryColor, secondaryColor, darkPrimaryColor, darkSecondaryColor } = Setting.branding;
+		const { ogType = 'website', siteTitle, siteDescription, siteKeywords, metaImage, googleAnalyticsId, metaPixelId } = Setting.seo || {};
+
+		// -------- Title --------
+		if (siteTitle) document.title = siteTitle;
+		if (logo || favicon) {
+			const href = favicon || logo;
+			let link = document.querySelector("link[rel='icon']");
+			if (!link) {
+				link = document.createElement("link");
+				link.rel = "icon";
+				link.type = "image/x-icon";
+				document.head.appendChild(link);
+			}
+			link.href = `${href}?v=${Date.now()}`; // add timestamp to force refresh
+		}
+
+		// -------- Description --------
+		if (siteDescription) updateMetaTag("description", siteDescription);
+
+		// -------- Keywords --------
+		if (Array.isArray(siteKeywords)) updateMetaTag("keywords", siteKeywords.join(", "));
+
+		// -------- Language --------
+		if (lang) document.documentElement.lang = lang;
+
+		// -------- Canonical URL --------
+		if (canonicalUrl) {
+			let linkTag = document.querySelector("link[rel='canonical']");
+			if (!linkTag) {
+				linkTag = document.createElement("link");
+				linkTag.rel = "canonical";
+				document.head.appendChild(linkTag);
+			}
+			linkTag.href = canonicalUrl;
+		}
+
+		// -------- Brand Colors (CSS Variables) --------
+		if(primaryColor || secondaryColor || darkPrimaryColor || darkSecondaryColor){
+			const root = document.documentElement;
+			if(primaryColor) root.style.setProperty('--brand-primary', primaryColor);
+			if(secondaryColor) root.style.setProperty('--brand-secondary', secondaryColor);
+			if(darkPrimaryColor) root.style.setProperty('--brand-primary-dark', darkPrimaryColor);
+			if(darkSecondaryColor) root.style.setProperty('--brand-secondary-dark', darkSecondaryColor);
+			// Set fallback alias vars if you want a consistent naming scheme
+			if(primaryColor) root.style.setProperty('--color-primary', primaryColor);
+			if(secondaryColor) root.style.setProperty('--color-secondary', secondaryColor);
+		}
+
+		// -------- Theme Color Meta (Browser UI) --------
+		if (primaryColor || darkPrimaryColor) {
+			setThemeColorMeta('(prefers-color-scheme: light)', primaryColor || '#4f46e5');
+			setThemeColorMeta('(prefers-color-scheme: dark)', darkPrimaryColor || primaryColor || '#1f2937');
+		}
+
+		// -------- Open Graph (Facebook, LinkedIn, etc.) --------
+		if (siteTitle) updateMetaProperty("og:title", siteTitle);
+		if (siteDescription) updateMetaProperty("og:description", siteDescription);
+		if (metaImage) updateMetaProperty("og:image", metaImage);
+		if (ogType) updateMetaProperty("og:type", ogType);
+
+		// -------- Twitter Card --------
+		if (siteTitle) updateMetaProperty("twitter:title", siteTitle);
+		if (siteDescription) updateMetaProperty("twitter:description", siteDescription);
+		if (metaImage) updateMetaProperty("twitter:image", metaImage);
+		updateMetaProperty("twitter:card", "summary_large_image");
+
+		// -------- Google Analytics --------
+		if (googleAnalyticsId && !document.querySelector("#ga-script")) {
+			const script1 = document.createElement("script");
+			script1.src = `https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsId}`;
+			script1.async = true;
+			script1.id = "ga-script";
+			document.head.appendChild(script1);
+
+			const script2 = document.createElement("script");
+			script2.id = "ga-config";
+			script2.innerHTML = `
+				window.dataLayer = window.dataLayer || [];
+				function gtag(){dataLayer.push(arguments);}
+				gtag('js', new Date());
+				gtag('config', '${googleAnalyticsId}');
+			`;
+			document.head.appendChild(script2);
+		}
+
+		// -------- Meta Pixel (Facebook) --------
+		if (metaPixelId && !document.querySelector("#fb-pixel")) {
+			const script = document.createElement("script");
+			script.id = "fb-pixel";
+			script.innerHTML = `
+				!function(f,b,e,v,n,t,s)
+				{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+				n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+				if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+				n.queue=[];t=b.createElement(e);t.async=!0;
+				t.src=v;s=b.getElementsByTagName(e)[0];
+				s.parentNode.insertBefore(t,s)}(window, document,'script',
+				'https://connect.facebook.net/en_US/fbevents.js');
+				fbq('init', '${metaPixelId}');
+				fbq('track', 'PageView');
+			`;
+			document.head.appendChild(script);
+
+			// Add noscript fallback
+			const noScript = document.createElement("noscript");
+			noScript.innerHTML = `
+				<img height="1" width="1" style="display:none"
+				src="https://www.facebook.com/tr?id=${metaPixelId}&ev=PageView&noscript=1"/>
+			`;
+			document.body.appendChild(noScript);
+		}
+
+	}, [Setting]);
+
+	// -------- Helpers --------
+	function updateMetaTag(name, content) {
+		let tag = document.querySelector(`meta[name='${name}']`);
+		if (!tag) {
+			tag = document.createElement("meta");
+			tag.name = name;
+			document.head.appendChild(tag);
+		}
+		tag.content = content;
+	}
+
+	function updateMetaProperty(property, content) {
+		let tag = document.querySelector(`meta[property='${property}']`);
+		if (!tag) {
+			tag = document.createElement("meta");
+			tag.setAttribute("property", property);
+			document.head.appendChild(tag);
+		}
+		tag.content = content;
+	}
+
+	function setThemeColorMeta(media, color){
+		let tag = document.querySelector(`meta[name='theme-color'][media='${media}']`);
+		if(!tag){
+			tag = document.createElement('meta');
+			tag.name = 'theme-color';
+			if(media) tag.setAttribute('media', media);
+			document.head.appendChild(tag);
+		}
+		tag.setAttribute('content', color);
+	}
+}

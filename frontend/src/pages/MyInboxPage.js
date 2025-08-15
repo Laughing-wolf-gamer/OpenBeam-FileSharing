@@ -12,16 +12,15 @@ import { useToast } from '../contexts/ToastingContext';
 import { useNavigate } from 'react-router-dom';
 import { fileExpires, generateId, getExpiresTime } from '../config';
 import { useDropzone } from 'react-dropzone';
-import { ProgressBar } from '../components/ui/ProgressBar';
 import { useUploading } from '../contexts/UploadingContext';
 import RecentUploadsData from '../components/layouts/RecentUploadsData';
 import NotesForm from '../components/layouts/NotesForm';
 import TagInputForm from '../components/layouts/TagInputForm';
 import { useSettings } from '../contexts/SettingContext';
-import logger from '../config/logger.utils';
 import FileDropZone from '../components/layouts/FileDropZone';
 import SelectedFilesList from '../components/layouts/SelectedFilesList';
 import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
+import logger from '../utils/logger.utils';
 
 export const MyInboxPage = () => {
 	const { user } = useAuth();

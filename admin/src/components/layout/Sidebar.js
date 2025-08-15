@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { 
     LayoutDashboard, 
     Files, 
@@ -9,12 +9,24 @@ import {
     Globe,
     Scale,
     Phone,
-	IndianRupee
+	IndianRupee,
+	Camera
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const Sidebar = ({ currentPage, setCurrentPage }) => {
 	const { logout, user } = useAuth();
+
+    // Listen to global navigation events dispatched from Header command palette
+    useEffect(() => {
+        const handler = (e) => {
+            const target = e.detail?.page;
+            if(!target) return;
+            setCurrentPage(target);
+        };
+        window.addEventListener('admin:navigate', handler);
+        return () => window.removeEventListener('admin:navigate', handler);
+    }, [setCurrentPage]);
 	
 	const navItems = [
 		{ id: 'dashboard', name: 'Dashboard', icon: LayoutDashboard },
@@ -22,8 +34,10 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
 		{ id: 'users', name: 'Users', icon: Users },
         { id: 'home-content', name: 'Home Content', icon: Globe },
 		{ id: 'website-pages', name: 'Website Pages', icon: Scale },
+        { id: 'analytics', name: 'Analytics', icon: LayoutDashboard },
 		{ id: 'settings', name: 'Settings', icon: Settings },
 		{ id: 'pricing-plans', name: 'Pricing Plans', icon: IndianRupee },
+		{ id: 'media', name: 'Media', icon: Camera },
 		{ id: 'contact-management', name: 'Contact Management', icon: Phone },
 	];
 

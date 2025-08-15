@@ -3,13 +3,17 @@ import { Save } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fileExpires } from '../config';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-import { fetchFullSettings, updateEmailTemplates, updateStaticValues } from '../store-slice/settings-slice';
+import { fetchFullSettings, updateEmailTemplates, updateStaticValues, updateEmailSettings, updateBrandingSettings, updateSeoSettings } from '../store-slice/settings-slice';
 import Spinner from '../components/helpers/Spinner';
+import { useData } from '../context/DataContext';
 export const Settings = () => {
 	const {
 		isLoading,
 		Setting
 	} = useSelector((state) => state.setting);
+	const{
+		medias,
+	} = useData();
 	const dispatch = useDispatch();
 	const [newExpireOption, setNewExpireOption] = useState({
 		label: '',
@@ -56,6 +60,24 @@ export const Settings = () => {
 			<p>At: <strong>{downloadTime}</strong></p>
 			<p style="font-size: 12px; color: #8d6e63;">If this wasn't you, please check your account security.</p>
 		</div>`
+	});
+
+	const [emailSettings,setEmailSettings] = useState({
+		smtpService:'gmail',
+		smtpHost:'',
+		smtpPort:'',
+		smtpUser:'',
+		smtpSecure:true,
+		smtpPass:'',
+		fromEmail:'',
+		fromName:'',
+	});
+
+	const [branding,setBranding] = useState({
+		logo:'',favicon:'',lang:'en',timezone:'UTC',copyright:'',primaryColor:'#4f46e5',secondaryColor:'#f0f4ff',darkPrimaryColor:'#1f2937',darkSecondaryColor:'#4b5563'
+	});
+	const [seo,setSeo] = useState({
+		siteTitle:'',siteDescription:'',siteKeywords:'',facebook:'',twitter:'',instagram:'',linkedin:''
 	});
 	const handleNewExpireOptionChange = (field, val) => {
 		
@@ -126,9 +148,36 @@ export const Settings = () => {
 			setSettings(staticSettings);
 
 			setEmailTemplates(Setting.emailTemplate);
+			if(Setting.emailSettings){ setEmailSettings(prev=>({...prev,...Setting.emailSettings})) }
+			if(Setting.branding){ setBranding(prev=>({...prev,...Setting.branding})) }
+			if(Setting.seo){
+				// convert keywords array to comma string for input
+				const kw = Array.isArray(Setting.seo.siteKeywords)? Setting.seo.siteKeywords.join(', '): (Setting.seo.siteKeywords||'');
+				setSeo(prev=>({...prev,...Setting.seo, siteKeywords:kw}))
+			}
 
 		}
 	},[Setting])
+
+	const handleEmailSettingsChange = (field,value)=>{
+		setEmailSettings(prev=>({...prev,[field]:value}))
+	}
+
+	const handleSaveEmailSettings = ()=>{
+		const payload = {...emailSettings};
+		if(payload.smtpPort) payload.smtpPort = parseInt(payload.smtpPort);
+		dispatch(updateEmailSettings(payload));
+	}
+
+	const handleBrandingChange = (field,value)=>{ setBranding(prev=>({...prev,[field]:value})) }
+	const handleSeoChange = (field,value)=>{ setSeo(prev=>({...prev,[field]:value})) }
+
+	const handleSaveBranding = ()=>{ dispatch(updateBrandingSettings(branding)); }
+	const handleSaveSeo = ()=>{
+		const payload = {...seo};
+		if(payload.siteKeywords){ payload.siteKeywords = payload.siteKeywords.split(',').map(k=>k.trim()).filter(Boolean); }
+		dispatch(updateSeoSettings(payload));
+	}
 	return (
 		<div className="space-y-6">
 			<div className="flex items-center justify-between">
@@ -235,6 +284,8 @@ export const Settings = () => {
 								</div>
 							</div>
 						</div>
+
+						
 
 						<div className="sm:col-span-6">
 							<div className="flex items-start">
@@ -409,7 +460,125 @@ export const Settings = () => {
 			<div>
 				<label htmlFor="downloadNotificationEmail" className="block text-sm font-medium text-gray-700">
 					Download Notification Email
-				</label>
+		{/* Branding Settings */}
+		<div className="bg-white shadow rounded-lg overflow-hidden">
+			<div className="px-4 py-5 sm:px-6 border-b border-gray-200">
+				<h3 className="text-lg leading-6 font-medium text-gray-900">Branding</h3>
+				<p className="mt-1 max-w-2xl text-sm text-gray-500">Set visual identity and localization.</p>
+			</div>
+			<div className="px-4 py-5 sm:p-6 space-y-6">
+				<div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">Logo URL</label>
+						<select
+							value={branding.logo || ''}
+							onChange={e => handleBrandingChange('logo', e.target.value)}
+							className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
+						>
+							<option value="">Select a logo</option>
+							{medias.map(media => (
+								<option key={media._id} value={media.url}>
+									{media.name}
+								</option>
+							))}
+						</select>
+						{
+							branding.logo && (<img src={branding.logo} alt="Logo Preview" className="mt-2 h-10 w-10" />)
+						}
+					</div>
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">Favicon URL</label>
+						<select
+							value={branding.favicon || ''}
+							onChange={e => handleBrandingChange('favicon', e.target.value)}
+							className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
+						>
+							<option value="">Select a favicon</option>
+							{medias.map(media => (
+								<option key={media._id} value={media.url}>
+									{media.name}
+								</option>
+							))}
+						</select>
+						{
+							branding.favicon && (<img src={branding.favicon} alt="Favicon Preview" className="mt-2 h-10 w-10" />)
+						}
+					</div>
+					<div className="sm:col-span-2">
+						<label className="block text-sm font-medium text-gray-700">Language</label>
+						<input value={branding.lang||''} onChange={e=>handleBrandingChange('lang',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="en" />
+					</div>
+					<div className="sm:col-span-2">
+						<label className="block text-sm font-medium text-gray-700">Timezone</label>
+						<input value={branding.timezone||''} onChange={e=>handleBrandingChange('timezone',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="UTC" />
+					</div>
+					<div className="sm:col-span-2">
+						<label className="block text-sm font-medium text-gray-700">Copyright</label>
+						<input value={branding.copyright||''} onChange={e=>handleBrandingChange('copyright',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="© 2025 My Site" />
+					</div>
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">Primary Color</label>
+						<input type="color" value={branding.primaryColor||'#4f46e5'} onChange={e=>handleBrandingChange('primaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
+					</div>
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">Secondary Color</label>
+						<input type="color" value={branding.secondaryColor||'#f0f4ff'} onChange={e=>handleBrandingChange('secondaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
+					</div>
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">Dark Primary Color</label>
+						<input type="color" value={branding.darkPrimaryColor||'#4f46e5'} onChange={e=>handleBrandingChange('darkPrimaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
+					</div>
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">Dark Secondary Color</label>
+						<input type="color" value={branding.darkSecondaryColor||'#4b5563'} onChange={e=>handleBrandingChange('darkSecondaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
+					</div>
+				</div>
+				<div className="flex justify-end"><button onClick={handleSaveBranding} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">{isLoading && <Spinner className='h-4 w-4 mr-2'/>}<Save className='h-4 w-4 mr-2'/>Save Branding</button></div>
+			</div>
+		</div>
+
+		{/* SEO Settings */}
+		<div className="bg-white shadow rounded-lg overflow-hidden">
+			<div className="px-4 py-5 sm:px-6 border-b border-gray-200">
+				<h3 className="text-lg leading-6 font-medium text-gray-900">SEO</h3>
+				<p className="mt-1 max-w-2xl text-sm text-gray-500">Search engine optimization metadata.</p>
+			</div>
+			<div className="px-4 py-5 sm:p-6 space-y-6">
+				<div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">Site Title</label>
+						<input value={seo.siteTitle||''} onChange={e=>handleSeoChange('siteTitle',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" />
+					</div>
+					<div className="sm:col-span-6">
+						<label className="block text-sm font-medium text-gray-700">Description</label>
+						<textarea rows={3} value={seo.siteDescription||''} onChange={e=>handleSeoChange('siteDescription',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" />
+					</div>
+					<div className="sm:col-span-6">
+						<label className="block text-sm font-medium text-gray-700">Keywords (comma separated)</label>
+						<input value={seo.siteKeywords||''} onChange={e=>handleSeoChange('siteKeywords',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="file sharing, uploads" />
+					</div>
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">Facebook URL</label>
+						<input value={seo.facebook||''} onChange={e=>handleSeoChange('facebook',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://facebook.com/..." />
+					</div>
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">Twitter URL</label>
+						<input value={seo.twitter||''} onChange={e=>handleSeoChange('twitter',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://x.com/..." />
+					</div>
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">Instagram URL</label>
+						<input value={seo.instagram||''} onChange={e=>handleSeoChange('instagram',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://instagram.com/..." />
+					</div>
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">LinkedIn URL</label>
+						<input value={seo.linkedin||''} onChange={e=>handleSeoChange('linkedin',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://linkedin.com/company/..." />
+					</div>
+				</div>
+				<div className="flex justify-end"><button onClick={handleSaveSeo} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">{isLoading && <Spinner className='h-4 w-4 mr-2'/>}<Save className='h-4 w-4 mr-2'/>Save SEO</button></div>
+			</div>
+		</div>
+
+			</label>
 				<div className="mt-1">
 					<textarea
 						id="downloadNotificationEmail"
@@ -464,8 +633,6 @@ export const Settings = () => {
 					Available variables: {'{filename}, {downloaderName}, {downloaderEmail}, {downloadTime}'}
 				</p>
 			</div>
-
-
 			{/* Save Button */}
 			<div className="flex justify-end">
 				<button
@@ -477,6 +644,67 @@ export const Settings = () => {
 					Save Email Templates
 				</button>
 			</div>
+			{/* Email Settings */}
+			<div className="bg-white shadow rounded-lg overflow-hidden">
+				<div className="px-4 py-5 sm:px-6 border-b border-gray-200">
+					<h3 className="text-lg leading-6 font-medium text-gray-900">Email (SMTP) Settings</h3>
+					<p className="mt-1 max-w-2xl text-sm text-gray-500">Configure outgoing email server credentials</p>
+				</div>
+				<div className="px-4 py-5 sm:p-6 space-y-6">
+					<div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
+						<div className="sm:col-span-2">
+							<label className="block text-sm font-medium text-gray-700">Service</label>
+							<select
+								value={emailSettings.smtpService}
+								onChange={e=>handleEmailSettingsChange('smtpService',e.target.value)}
+								className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
+							>
+								<option value="gmail">Gmail</option>
+								<option value="custom">Custom</option>
+								<option value="mailgun">Mailgun</option>
+								<option value="sendgrid">SendGrid</option>
+							</select>
+						</div>
+						<div className="sm:col-span-2">
+							<label className="block text-sm font-medium text-gray-700">Host</label>
+							<input type="text" value={emailSettings.smtpHost||''} onChange={e=>handleEmailSettingsChange('smtpHost',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="smtp.example.com" />
+						</div>
+						<div className="sm:col-span-1">
+							<label className="block text-sm font-medium text-gray-700">Port</label>
+							<input type="number" value={emailSettings.smtpPort||''} onChange={e=>handleEmailSettingsChange('smtpPort',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="465" />
+						</div>
+						<div className="sm:col-span-1 flex items-center mt-6">
+							<input id="smtpSecure" type="checkbox" checked={emailSettings.smtpSecure} onChange={e=>handleEmailSettingsChange('smtpSecure',e.target.checked)} className="h-4 w-4 text-indigo-600 border-gray-300 rounded" />
+							<label htmlFor="smtpSecure" className="ml-2 text-sm text-gray-700">Secure (SSL)</label>
+						</div>
+						<div className="sm:col-span-3">
+							<label className="block text-sm font-medium text-gray-700">Username</label>
+							<input type="email" value={emailSettings.smtpUser||''} onChange={e=>handleEmailSettingsChange('smtpUser',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="user@example.com" />
+						</div>
+						<div className="sm:col-span-3">
+							<label className="block text-sm font-medium text-gray-700">Password / App Key</label>
+							<input type="password" value={emailSettings.smtpPass||''} onChange={e=>handleEmailSettingsChange('smtpPass',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="••••••••" />
+						</div>
+						<div className="sm:col-span-3">
+							<label className="block text-sm font-medium text-gray-700">From Email</label>
+							<input type="email" value={emailSettings.fromEmail||''} onChange={e=>handleEmailSettingsChange('fromEmail',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="noreply@example.com" />
+						</div>
+						<div className="sm:col-span-3">
+							<label className="block text-sm font-medium text-gray-700">From Name</label>
+							<input type="text" value={emailSettings.fromName||''} onChange={e=>handleEmailSettingsChange('fromName',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="FileShare" />
+						</div>
+					</div>
+					<p className="text-xs text-gray-500">Use port 465 with Secure checked, or 587 with it unchecked (STARTTLS).</p>
+					<div className="flex justify-end">
+						<button onClick={handleSaveEmailSettings} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+							{isLoading && <Spinner className="h-4 w-4 mr-2" />}<Save className="h-4 w-4 mr-2" />Save Email Settings
+						</button>
+					</div>
+				</div>
+			</div>
+			
 		</div>
 	);
 };
+
+// Email Settings Section insertion point below existing component render

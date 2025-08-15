@@ -1,10 +1,14 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, ChevronRight, FileIcon, X, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileIcon, X, Trash2, Link as LinkIcon } from 'lucide-react';
 import { formatBytes } from '../../utils/fileUtils';
+import { ProgressBar } from '../ui/ProgressBar';
+import { useNavigate } from 'react-router-dom';
+import { useUploading } from '../../contexts/UploadingContext';
 
-export default function SelectedFilesList({ files, isExpanded, toggleExpand, removeFile, clearAllFiles }) {
+export default function SelectedFilesList({ files, isExpanded, toggleExpand, removeFile, clearAllFiles, shareIds }) {
+	const { getFileProgress } = useUploading();
+	const navigate = useNavigate();
 	if (!files.length) return null;
-
 	return (
 		<div className="mt-6">
 			<div className="flex justify-between items-center mb-3">
@@ -39,34 +43,61 @@ export default function SelectedFilesList({ files, isExpanded, toggleExpand, rem
 						transition={{ duration: 0.25 }}
 						className="overflow-hidden divide-y divide-gray-200 dark:divide-gray-700"
 					>
-						{files.map((file) => (
-							<motion.li
-								key={file.id}
-								initial={{ opacity: 0, y: -5 }}
-								animate={{ opacity: 1, y: 0 }}
-								exit={{ opacity: 0, y: -5 }}
-								transition={{ duration: 0.2 }}
-								className="py-3 flex justify-between items-center"
-							>
-								<div className="flex items-center">
-									<span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-										<FileIcon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-									</span>
-									<div className="ml-3 flex-1 overflow-hidden">
-										<p className="text-sm font-medium text-gray-900 dark:text-white truncate">{file.name}</p>
-										<p className="text-sm text-gray-500 dark:text-gray-400">{formatBytes(file.size)}</p>
-									</div>
-								</div>
-								<button
-									type="button"
-									onClick={() => removeFile(file.id)}
-									className="ml-2 p-1 rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+						{files.map((file) => {
+							const effectiveId = (shareIds && shareIds[file.id]) || file.id;
+							const progress = getFileProgress ? getFileProgress(effectiveId) : 0;
+							const isDone = progress >= 100 && !!(shareIds && shareIds[file.id]);
+							return (
+								<motion.li
+									key={file.id}
+									initial={{ opacity: 0, y: -5 }}
+									animate={{ opacity: 1, y: 0 }}
+									exit={{ opacity: 0, y: -5 }}
+									transition={{ duration: 0.2 }}
+									className="py-3 flex flex-col"
 								>
-									<span className="sr-only">Remove file</span>
-									<X className="h-5 w-5" />
-								</button>
-							</motion.li>
-						))}
+									<div className="flex items-center w-full">
+										<span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+											<FileIcon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+										</span>
+										<div className="ml-3 flex-1 overflow-hidden">
+											<p className="text-sm font-medium text-gray-900 dark:text-white truncate flex items-center gap-2">
+												{file.name}
+												{isDone && shareIds[file.id] && (
+													<button
+														title="Open Share Link"
+														onClick={() => navigate(`/share/${shareIds[file.id]}`)}
+														className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
+													>
+														<LinkIcon className="h-4 w-4" />
+													</button>
+												)}
+											</p>
+											<p className="text-sm text-gray-500 dark:text-gray-400">{formatBytes(file.size)}</p>
+										</div>
+										<div className="flex items-center gap-2">
+											{!isDone && (
+												<span className="text-xs text-gray-500 dark:text-gray-400 w-10 text-right">{progress}%</span>
+											)}
+											<button
+												type="button"
+												onClick={() => removeFile(file.id)}
+												className="p-1 rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+											>
+												<span className="sr-only">Remove file</span>
+												<X className="h-5 w-5" />
+											</button>
+										</div>
+									</div>
+									{progress > 0 && !isDone && (
+										<ProgressBar className="mt-2" value={progress} />
+									)}
+									{isDone && (
+										<div className="mt-2 text-xs text-green-600 dark:text-green-400 font-medium">Uploaded</div>
+									)}
+								</motion.li>
+							);
+						})}
 					</motion.ul>
 				)}
 			</AnimatePresence>

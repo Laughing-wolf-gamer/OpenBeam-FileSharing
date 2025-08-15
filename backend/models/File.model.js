@@ -22,6 +22,7 @@ const fileSchema = new mongoose.Schema({
 	encryptedKey: { type: String },
 	encryptionIv: { type: String },
 	iv: { type: String },
+	contentHash: { type: String }, // SHA256 hash of file (post-encryption if encrypted)
     unlockTime: { type: Date, default: null},
     isLocked: { type: Boolean, default: false },
 	fileType:{type:String,default:"file",enum:["file","folder"]},

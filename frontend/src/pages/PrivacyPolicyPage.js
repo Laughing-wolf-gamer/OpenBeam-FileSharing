@@ -19,15 +19,14 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { fetchLegalSettings } from '../store-slice/legal-slice';
+import { useData } from '../contexts/DataContext';
 
 export const PrivacyPolicyPage = () => {
 	const{
 		isLoading,
 		privacyPolicyMeta,
 		privacyPolicySections,
-	} = useSelector(state=> state.legalSetting);
-	const dispatch = useDispatch();
+	} = useData();
 
 
 	const [activeSection, setActiveSection] = useState('');
@@ -58,9 +57,7 @@ export const PrivacyPolicyPage = () => {
 			element.scrollIntoView({ behavior: 'smooth' });
 		}
 	};
-	useEffect(()=>{
-		dispatch(fetchLegalSettings());
-	},[dispatch])
+	
 
 
 	if (isLoading) {

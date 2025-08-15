@@ -81,6 +81,15 @@ const legalDocumentsSchema = new mongoose.Schema({
 			
 		}
 	],
+	teamMembers:[{
+		name:{type:String, default:''},
+		role:{type:String, default:''},
+		bio:{type:String, default:''},
+		image:{type:String, default:''},
+		email:{type:String, default:''},
+		linkedin:{type:String, default:''},
+		visible:{type:Boolean,default:true}
+	}],
 	contactFormMeta:{
 		title: {type: String, default: ''},
 		description: {type: String, default: ''},
@@ -96,17 +105,34 @@ const legalDocumentsSchema = new mongoose.Schema({
 			visible:{type:Boolean,default:true}
 		}]
 	},
-	teamMembers:[{
-		name:{type:String, default:''},
-		role:{type:String, default:''},
-		bio:{type:String, default:''},
-		image:{type:String, default:''},
-		email:{type:String, default:''},
-		linkedin:{type:String, default:''},
-		visible:{type:Boolean,default:true}
-	}],
-    
-    
+	
+	cookiePolicy:{
+		version:{type:String,default:''},
+		effectiveDate:{type:Date,default:new Date()},
+		lastUpdated:{type:Date,default:new Date()},
+		generalInfo:{
+			whatAreCookies:{type:String,default:''},
+			whyWeUseCookies:{type:String,default:''},
+			howToControlCookies:{type:String,default:''},
+			cookieConsent:{type:String,default:''}
+		},
+		categories:[{
+			name:{type:String,default:''},
+			icon:{type:String,default:''},
+			description:{type:String,default:''},
+			enabled:{type:Boolean,default:true},
+			required:{type:Boolean,default:true},
+			lastUpdated:{type:Date,default:new Date()},
+			cookies:[{
+				name:{type:String,default:''},
+				purpose:{type:String,default:''},
+				duration:{type:String,default:''},
+				type:{type:String,default:''},
+				domain:{type:String,default:''},
+				dataCollected:[{type:String,default:''}]
+			}]
+		}]
+	},
 },{timestamps:true});
 
 const LegalSettings = mongoose.model('LegalSettings', legalDocumentsSchema);

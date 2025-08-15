@@ -14,6 +14,9 @@ import { HomeContent } from './pages/HomeContent';
 import { ContactManagement } from './pages/ContactManagement';
 import { WebsitePages } from './pages/WebsitePages';
 import { PricingPlans } from './pages/PricingPlans';
+import { Media } from './pages/Media';
+import { AnalyticsPage } from './pages/Analytics';
+import { DataProvider } from './context/DataContext';
 
 function AppContent() {
 	const [currentPage, setCurrentPage] = useState(() => {
@@ -46,6 +49,8 @@ function AppContent() {
                     {currentPage === 'contact-management' && <ContactManagement />}
 					{currentPage === 'website-pages' && <WebsitePages />}
 					{currentPage === 'pricing-plans' && <PricingPlans />}
+					{currentPage === 'media' && <Media />}
+					{currentPage === 'analytics' && <AnalyticsPage />}
 					{currentPage === 'settings' && <Settings />}
 				</main>
 			</div>
@@ -57,7 +62,9 @@ function App() {
 	return (
 		<Provider store={store}>
 			<AuthProvider>
-				<AppContent />
+				<DataProvider>
+					<AppContent />
+				</DataProvider>
 			</AuthProvider>
 		</Provider>
 	);

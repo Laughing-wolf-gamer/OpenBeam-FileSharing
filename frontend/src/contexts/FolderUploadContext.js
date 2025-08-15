@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { BASE_URL } from '../config';
 import { useAuth } from './AuthContext';
-import logger from '../config/logger.utils';
+import logger from '../utils/logger.utils';
 
 const FolderUploadContext = createContext();
 export const useFolderUpload = () => useContext(FolderUploadContext);

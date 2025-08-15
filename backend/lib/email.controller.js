@@ -1,38 +1,93 @@
 import nodemailer from 'nodemailer';
 import { promisify } from 'util';
 import logger from './winston.utils.js';
+import Settings from '../models/site.settings.model.js';
 
-// Setup nodemailer transport
-const transporter = nodemailer.createTransport({
-    service: 'gmail', // Replace with your email provider (Gmail, SendGrid, etc.)
-    secure: true,
-    port: 8000,
-    auth: {
-        user: process.env.ADMIN_EMAIL,
-        pass: process.env.ADMIN_PASSWORD
-    },
-});
+let cachedTransportSignature = null;
+let cachedTransporter = null;
 
-const sendMailAsync = promisify(transporter.sendMail.bind(transporter));
+const buildSignature = (cfg) => [
+    cfg.smtpService,
+    cfg.smtpHost,
+    cfg.smtpPort,
+    cfg.smtpUser,
+    cfg.smtpSecure,
+    cfg.fromEmail,
+    cfg.fromName
+].join('|');
 
-// Generic function to send an email
-export const sendEmail = async (to, subject, text, html = '') => {
-    const mailOptions = {
-        from: process.env.ADMIN_EMAIL,
-        to,
-        subject,
-        text,
-        html,
-    };
+const createTransporterFromConfig = (cfg) => {
     try {
+        const { smtpService, smtpHost, smtpPort, smtpUser, smtpSecure, smtpPass } = cfg;
+        const base = {};
+        if (smtpService && smtpService !== 'custom' && !smtpHost) {
+            base.service = smtpService; // e.g. 'gmail'
+        } else if (smtpHost) {
+            // base.host = smtpHost;
+            if (smtpPort) base.port = smtpPort;
+            if (typeof smtpSecure === 'boolean') base.secure = smtpSecure; // secure true => 8000
+        }
+        base.auth = {
+            user: smtpUser || process.env.ADMIN_EMAIL,
+            pass: smtpPass || process.env.ADMIN_PASSWORD
+        };
+        // Sensible fallbacks
+        if (base.port === undefined) {
+            base.port = base.secure ? 8000 : 587;
+        }
+        if (base.secure === undefined) {
+            base.secure = base.port === 8000; // assume
+        }
+        return nodemailer.createTransport(base);
+    } catch (err) {
+        logger.error('Failed to create transporter from config: ' + err.message);
+        return nodemailer.createTransport({
+            service: 'gmail',
+            auth: { user: process.env.ADMIN_EMAIL, pass: process.env.ADMIN_PASSWORD }
+        });
+    }
+};
+
+const getActiveEmailConfig = async () => {
+    const settings = await Settings.findOne({}).lean();
+    const emailSettings = settings?.emailSettings || {};
+    return {
+        smtpService: emailSettings.smtpService || 'gmail',
+        smtpPort: emailSettings.smtpPort || 8000,
+        smtpUser: emailSettings.smtpUser || process.env.ADMIN_EMAIL,
+        smtpSecure: typeof emailSettings.smtpSecure === 'boolean' ? emailSettings.smtpSecure : true,
+        smtpPass: emailSettings.smtpPass || process.env.ADMIN_PASSWORD,
+        fromEmail: emailSettings.fromEmail || process.env.ADMIN_EMAIL,
+        fromName: emailSettings.fromName || process.env.FROM_NAME || 'FileShare'
+    };
+};
+
+const getTransporter = async () => {
+    const cfg = await getActiveEmailConfig();
+    const sig = buildSignature(cfg);
+    if (!cachedTransporter || sig !== cachedTransportSignature) {
+        cachedTransporter = createTransporterFromConfig(cfg);
+        cachedTransportSignature = sig;
+    }
+    return { transporter: cachedTransporter, cfg };
+};
+
+// Generic function to send an email using dynamic settings
+export const sendEmail = async (to, subject, text, html = '') => {
+    try {
+        const { transporter, cfg } = await getTransporter();
+        const sendMailAsync = promisify(transporter.sendMail.bind(transporter));
+        const from = cfg.fromName ? `${cfg.fromName} <${cfg.fromEmail}>` : cfg.fromEmail;
+        const mailOptions = { from, to, subject, text, html };
         const response = await sendMailAsync(mailOptions);
-		logger.info("Email Sent Response: ",response);
+        logger.info('Email sent. MessageId=' + response?.messageId);
         return true;
     } catch (error) {
-        logger.error('Error sending email:', error.message);
+        logger.error('Error sending email: ' + error.message);
         return false;
     }
 };
+
 export const sendVerificationEmail = async (email, otp) => {
     const subject = 'Email OTP Verification';
     const text = `Your OTP is: ${otp}`;

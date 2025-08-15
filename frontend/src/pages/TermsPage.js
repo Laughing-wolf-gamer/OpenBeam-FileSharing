@@ -1,25 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Save, Plus, Trash2, Edit3, Eye, Globe, FileText, Shield, HelpCircle, Users, Phone, EyeOff, Contact, Database, Settings, Share2, ShieldCheck, Clock, CheckCircle, AlertTriangle, Scale, Handshake, UserCheck, FolderOpen, Ban, ShieldX,ChevronRight,Mail,Download } from 'lucide-react';
+import { FileText, Shield, Database, Settings, Share2, ShieldCheck, Clock, CheckCircle, AlertTriangle, Scale, Handshake, UserCheck, FolderOpen, Ban, ShieldX,ChevronRight,Mail,Download } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { useDispatch, useSelector } from 'react-redux';
-import { fetchLegalSettings } from '../store-slice/legal-slice';
-import logger from '../config/logger.utils';
+import { useData } from '../contexts/DataContext';
 
-
-export const TermsPage = () => {
-	const{
-		isLoading,
-		termsMeta,
-		termsSections,
-	} = useSelector(state=> state.legalSetting);
-	const dispatch = useDispatch();
-	const [termsOfServiceMeta, setTermsOfServiceMeta] = useState(null);
-	const [termsOfService, setTermsOfService] = useState(null);
-	const [activeSection, setActiveSection] = useState('');
-
-	const getIcon = (iconName) => {
+const getIcon = (iconName) => {
 		const icons = {
 			Database,
 			Settings,
@@ -40,6 +26,17 @@ export const TermsPage = () => {
 		return icons[iconName] || FileText;
 	};
 
+export const TermsPage = () => {
+	const{
+		isLoading,
+		termsMeta,
+		termsSections,
+	} = useData();
+	const [termsOfServiceMeta, setTermsOfServiceMeta] = useState(null);
+	const [termsOfService, setTermsOfService] = useState(null);
+	const [activeSection, setActiveSection] = useState('');
+
+	
 	const scrollToSection = (sectionId) => {
 		setActiveSection(sectionId);
 		const element = document.getElementById(sectionId);
@@ -48,15 +45,11 @@ export const TermsPage = () => {
 		}
 	};
 	useEffect(()=>{
-		dispatch(fetchLegalSettings());
-	},[])
-	useEffect(()=>{
 		if(termsSections && termsMeta){
 			setTermsOfServiceMeta(termsMeta);
 			setTermsOfService(termsSections);
 		}
 	},[termsMeta,termsSections])
-	logger.info("TermsOfService",);
 	if (isLoading) {
 		return (
 			<div className='bg-gray-50 dark:bg-gray-900'>

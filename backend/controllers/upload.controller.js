@@ -12,7 +12,8 @@ import { promises as prm } from 'fs';
 import { createDecipheriv } from 'crypto';
 import { pipeline } from 'stream/promises';
 import { v4 as uuidv4 } from 'uuid'; // install with: npm install uuid
-import { fillTemplate, getExpiresTime, getSettings } from '../lib/other.utils.js';
+import { hashFileStream } from '../lib/crypto.utils.js';
+import { fillTemplate, getExpiresTime, getSettingsFull } from '../lib/other.utils.js';
 import logger from '../lib/winston.utils.js';
 
 
@@ -193,12 +194,14 @@ export const mergeFolderChunks = async (req, res) => {
 	// ✅ Email notifications
 	if (sendingEmail?.length > 0) {
 		try {
-			const { downloadNotificationEmail } = await getSettings();
+			const{branding,emailTemplate} = await getSettingsFull();
+			const{downloadNotificationEmail} = emailTemplate;
 			const sendTasks = sendingEmail.map(email => {
 				const data = {
 					filename: `${uploadedFiles.length} file(s) in folder`,
 					link: `${process.env.CLIENT_URL}/d/${folderId}`,
 					note: uploadedFiles[0]?.note || '',
+					copyright: `${branding.copyright}`,
 				};
 				const html = fillTemplate(downloadNotificationEmail, data);
 				return sendEmail(email, 'Your folder is ready', '', html);
@@ -599,7 +602,7 @@ export const uploadChunk = async (req, res) => {
 
 
 export const mergeChunks = async (req, res) => {
-    const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
+	const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
 
 	if (canceled) {
@@ -626,12 +629,20 @@ export const mergeChunks = async (req, res) => {
 	});
 
 	await remove(chunkDir);
+
+	// Hash file for integrity (post-merge, pre-encryption to reflect original content)
+	let contentHash;
+	try {
+		contentHash = await hashFileStream(createReadStream(finalFilePath));
+	} catch (err){
+		logger.error('Failed to hash file: '+ err.message);
+	}
     const expiresAt = getExpiresTime(req.body.expiresAt);
 	const hashedPassword = req.body.password
 		? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
 		: '';
 
-	const fileRecord = await File.create({
+	const fileRecordPayload = {
 		fileId,
 		filename: finalFilename,
 		filePath: finalFilePath,
@@ -649,7 +660,10 @@ export const mergeChunks = async (req, res) => {
 		isLocked: req.body.isLocked || false,
 		unlockTime: req.body.unlockTime || null,
 		fileType: 'file',
-	});
+		contentHash,
+	};
+
+	const fileRecord = await File.create(fileRecordPayload);
 
 	if (userId) {
 		try {
@@ -665,13 +679,15 @@ export const mergeChunks = async (req, res) => {
 	}
 
 	if (sendingEmail) {
-		const {downloadNotificationEmail} = await getSettings();
+		const{branding,emailTemplate} = await getSettingsFull();
+		const{downloadNotificationEmail} = emailTemplate;
 		const sendingEmailPromise = sendingEmail.map(async (email) => {
 			try {
 				const data = {
 					filename: `${fileRecord.filename}`,
 					link: `${process.env.CLIENT_URL}/d/${fileId}`,
 					note: `${fileRecord.note}`,
+					copyright: `${branding.copyright}`,
 				};
 				const template = fillTemplate(downloadNotificationEmail, data);
 				sendEmail(email, 'Your file is ready', '', template);
@@ -680,18 +696,6 @@ export const mergeChunks = async (req, res) => {
 			}
 		})
 		Promise.all(sendingEmailPromise);
-		/* try {
-			const {downloadNotificationEmail} = await getSettings();
-			const data ={
-				filename: `${fileRecord.filename}`,
-				link: `${process.env.CLIENT_URL}/d/${fileId}`,
-				note: `${fileRecord.note}`,
-			}
-			const template = fillTemplate(downloadNotificationEmail, data);
-			sendEmail(fileRecord.sendingEmail, 'Your file is ready', '', template);
-		} catch (err) {
-			logger.error('Error sending email:', err);
-		} */
 	}
 
 	res.status(200).json({

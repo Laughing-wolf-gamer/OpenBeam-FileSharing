@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchHomePageContent, updateHomePageContent } from '../store-slice/homepage-slice';
 import { SortableList } from '../components/helpers/SortableList';
 import Spinner from '../components/helpers/Spinner';
+import { useData } from '../context/DataContext';
 
 
 export const HomeContent = () => {
@@ -11,6 +12,9 @@ export const HomeContent = () => {
 		isLoading,
         HomePageContent,
     } = useSelector(state=> state.homepage)
+	const{
+		medias,
+	} = useData();
     const dispatch = useDispatch();
     const [activeTab, setActiveTab] = useState('hero');
     const [isEditing, setIsEditing] = useState(null);
@@ -41,7 +45,8 @@ export const HomeContent = () => {
             title: '',
             description: '',
             icon: 'FolderPlus',
-            order: howItWorks.length + 1
+            order: howItWorks.length + 1,
+            enable: true
         };
         setHowItWorks([...howItWorks, newHowItWork]);
         setIsEditing(howItWorks.length + 1);
@@ -60,7 +65,8 @@ export const HomeContent = () => {
             company: '',
             content: '',
             rating: 5,
-            avatar: ''
+            avatar: '',
+            enable: true
         };
         setTestimonials([...testimonials, newTestimonial]);
         setIsEditing(testimonials.length + 1);
@@ -79,7 +85,8 @@ export const HomeContent = () => {
             title: '',
             description: '',
             icon: 'Star',
-            order: whyChooseUs.length + 1
+            order: whyChooseUs.length + 1,
+            enable: true
         };
         setWhyChooseUs([...whyChooseUs, newFeature]);
         setIsEditing(whyChooseUs.length + 1);
@@ -98,7 +105,8 @@ export const HomeContent = () => {
             label: '',
             value: '',
             description: '',
-            order: stats.length + 1
+            order: stats.length + 1,
+            enable: true
         };
         setStats([...stats, newStat]);
         setIsEditing(newStat.length + 1);
@@ -113,23 +121,13 @@ export const HomeContent = () => {
     };
 
     const handleSaveChanges = () => {
-		const formData = new FormData();
-
-		// Handle Hero Content
-		const heroData = { ...heroSection };
-		if (heroData.backgroundImage instanceof File) {
-			formData.append('heroBackgroundImage', heroData.backgroundImage);
-			delete heroData.backgroundImage; // We'll keep image separately
-		}
-		formData.append('HeroContent', JSON.stringify(heroData));
-
-		// Other JSON-only fields
-		formData.append('Testimonials', JSON.stringify(testimonials));
-		formData.append('whyChooseUs', JSON.stringify(whyChooseUs));
-		formData.append('statistics', JSON.stringify(stats));
-		formData.append('howItWorks', JSON.stringify(howItWorks));
-
-		dispatch(updateHomePageContent(formData));
+		dispatch(updateHomePageContent({
+			HeroContent: heroSection,
+			Testimonials: testimonials,
+			whyChooseUs: whyChooseUs,
+			statistics: stats,
+			howItWorks: howItWorks
+		}));
 	};
 
     useEffect(()=>{
@@ -197,36 +195,30 @@ export const HomeContent = () => {
                             />
                         </div>
                     </div>
-                    <div>
+                    <div className='flex flex-col gap-4 justify-center items-center'>
 						<label className="block text-sm font-medium text-gray-700 mb-2">Background Image</label>
-
-						{heroSection?.backgroundImage && typeof heroSection.backgroundImage === 'object' ? (
-							<img
-								src={URL.createObjectURL(heroSection.backgroundImage)}
-								alt="Preview"
-								className="mb-2 h-32 w-full object-cover rounded-md"
-							/>
-						) : (
-							<img
-								src={heroSection?.backgroundImage}
-								alt="Preview"
-								className="mb-2 h-32 w-full object-cover rounded-md"
-							/>
-						)}
-
-						<input
-							type="file"
-							accept="image/*"
-							onChange={(e) => {
-								const file = e.target.files[0];
-								if (file) {
-									setHeroSection({ ...heroSection, backgroundImage: file });
-								}
-							}}
+						<select
 							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-						/>
+							value={heroSection?.backgroundImage}
+							onChange={(e) => setHeroSection({ ...heroSection, backgroundImage: e.target.value })}
+						>
+							<option value="">Select Background Image</option>
+							{medias.map((media) => (
+								<option key={media.id} value={media.url}>
+									{media.name}
+								</option>
+							))}
+						</select>
+						{
+							heroSection?.backgroundImage && (
+								<img
+									src={heroSection?.backgroundImage}
+									alt="Preview"
+									className="mb-2 h-min w-min object-cover"
+								/>
+							)
+						}
 					</div>
-
                 </div>
             </div>
         </div>
@@ -294,13 +286,23 @@ export const HomeContent = () => {
 											/>
 										</div>
                                     </div>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            id={`enable-${index}`}
+                                            type="checkbox"
+                                            checked={testimonial.enable !== false}
+                                            onChange={(e)=> updateTestimonial(index,{ enable: e.target.checked })}
+                                            className="h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                        />
+                                        <label htmlFor={`enable-${index}`} className="text-sm text-gray-700">Enabled (show on site)</label>
+                                    </div>
                                     <div>
 										<label className="block text-sm font-medium text-gray-700 mb-1">Company</label>
 										<input
 											type="text"
 											value={testimonial.company}
 											onChange={(e) => updateTestimonial(index, { company: e.target.value })}
-											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+										 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 										/>
                                     </div>
                                     <div>
@@ -325,15 +327,31 @@ export const HomeContent = () => {
 												))}
                                             </select>
                                         </div>
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-1">Avatar URL</label>
-                                            <input
-                                                type="url"
-                                                value={testimonial.avatar || ''}
-                                                onChange={(e) => updateTestimonial(index, { avatar: e.target.value })}
-                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                                placeholder="https://example.com/avatar.jpg"
-                                            />
+                                        <div className='flex gap-4 justify-center items-center'>
+											<div className='flex flex-col w-full flex-1'>
+												<label className="block text-sm font-medium text-gray-700 mb-1">Avatar URL</label>
+												<select
+													className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+													value={testimonial?.avatar || "https://example.com/avatar.jpg"}
+													onChange={(e) => updateTestimonial(index, { avatar: e.target.value })}
+												>
+													<option value="">Select Avatar</option>
+													{medias.map((media) => (
+														<option key={media.id} value={media.url}>
+															{media.name}
+														</option>
+													))}
+												</select>
+											</div>
+											{
+												testimonial?.avatar && (
+													<img
+														src={testimonial?.avatar}
+														alt={`Avatar of ${testimonial?.name}`}
+														className="mb-2 h-20 w-20 object-cover rounded-md"
+													/>
+												)
+											}
                                         </div>
                                     </div>
                                 </div>
@@ -345,6 +363,9 @@ export const HomeContent = () => {
                                         <span className="text-sm text-gray-500">{testimonial.role}</span>
                                         <span className="text-sm text-gray-500">•</span>
                                         <span className="text-sm text-gray-500">{testimonial.company}</span>
+                                        {testimonial.enable === false && (
+                                            <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-200 text-gray-700">Disabled</span>
+                                        )}
                                     </div>
                                     <p className="text-sm text-gray-700">{testimonial.content}</p>
                                     <div className="flex items-center">
@@ -446,6 +467,16 @@ export const HomeContent = () => {
                                             />
                                         </div>
                                     </div>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            id={`enable-${index}`}
+                                            type="checkbox"
+                                            checked={choosing.enable !== false}
+                                            onChange={(e)=> updateFeature(index,{ enable: e.target.checked })}
+                                            className="h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                        />
+                                        <label htmlFor={`enable-${index}`} className="text-sm text-gray-700">Enabled (show on site)</label>
+                                    </div>
                                 </div>
                             ) : (
                                 <div className="space-y-2">
@@ -535,6 +566,16 @@ export const HomeContent = () => {
 											/>
 										</div>
 									</div>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            id={`enable-${index}`}
+                                            type="checkbox"
+                                            checked={howItWork.enable !== false}
+                                            onChange={(e)=> updateHowItWork(index,{ enable: e.target.checked })}
+                                            className="h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                        />
+                                        <label htmlFor={`enable-${index}`} className="text-sm text-gray-700">Enabled (show on site)</label>
+                                    </div>
 								</div>
 							) : (
 								<div className="space-y-2">
@@ -630,6 +671,16 @@ export const HomeContent = () => {
                                                     onChange={(e) => updateStat(index, { order: parseInt(e.target.value) })}
                                                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                                 />
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <input
+                                                    id={`enable-${index}`}
+                                                    type="checkbox"
+                                                    checked={stat.enable !== false}
+                                                    onChange={(e)=> updateStat(index,{ enable: e.target.checked })}
+                                                    className="h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                                                />
+                                                <label htmlFor={`enable-${index}`} className="text-sm text-gray-700">Enabled (show on site)</label>
                                             </div>
                                         </div>
                                     ) : (

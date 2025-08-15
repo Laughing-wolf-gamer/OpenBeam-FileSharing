@@ -87,3 +87,76 @@ export const getFullSettings = async(req,res)=>{
 	const settings = await Settings.findOne({}).select("-__v -_id");
 	res.status(200).json({success:true,message:"Settings fetched successfully",settings});
 }
+
+export const updateEmailSettings = async(req,res)=>{
+	const {
+		smtpService,
+		smtpHost,
+		smtpPort,
+		smtpUser,
+		smtpSecure,
+		smtpPass,
+		fromEmail,
+		fromName,
+	} = req.body;
+
+	let settings = await Settings.findOne();
+	if(!settings){
+		settings = new Settings({});
+	}
+
+	if(!settings.emailSettings || typeof settings.emailSettings !== 'object'){
+		settings.emailSettings = {};
+	}
+
+	// Only assign provided fields
+	const updates = { smtpService, smtpHost, smtpPort, smtpUser, smtpSecure, smtpPass, fromEmail, fromName };
+	Object.entries(updates).forEach(([k,v])=>{
+		if(v !== undefined) settings.emailSettings[k] = v;
+	});
+
+	const updatedSettings = await settings.save();
+	res.status(200).json({
+		success:true,
+		message:'Email settings updated successfully',
+		settings: updatedSettings
+	})
+}
+
+// Update Branding Settings
+export const updateBrandingSettings = async (req,res)=>{
+	const { logo, favicon, lang, timezone, copyright, primaryColor, secondaryColor,darkPrimaryColor,darkSecondaryColor } = req.body;
+	let settings = await Settings.findOne();
+	if(!settings){
+		settings = new Settings({});
+	}
+	if(!settings.branding || typeof settings.branding !== 'object'){
+		settings.branding = {};
+	}
+	const updates = { logo, favicon, lang, timezone, copyright, primaryColor, secondaryColor,darkPrimaryColor,darkSecondaryColor };
+	Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.branding[k] = v; });
+	const updatedSettings = await settings.save();
+	res.status(200).json({ success:true, message:'Branding settings updated successfully', settings: updatedSettings });
+}
+
+// Update SEO Settings
+export const updateSeoSettings = async (req,res)=>{
+	const { siteTitle, siteDescription, siteKeywords, facebook, twitter, instagram, linkedin } = req.body;
+	let settings = await Settings.findOne();
+	if(!settings){
+		settings = new Settings({});
+	}
+	if(!settings.seo || typeof settings.seo !== 'object'){
+		settings.seo = {};
+	}
+	const parsedKeywords = Array.isArray(siteKeywords)
+		? siteKeywords
+		: (typeof siteKeywords === 'string'
+			? siteKeywords.split(',').map(k=>k.trim()).filter(Boolean)
+			: undefined);
+	const updates = { siteTitle, siteDescription, facebook, twitter, instagram, linkedin };
+	Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.seo[k] = v; });
+	if(parsedKeywords !== undefined) settings.seo.siteKeywords = parsedKeywords;
+	const updatedSettings = await settings.save();
+	res.status(200).json({ success:true, message:'SEO settings updated successfully', settings: updatedSettings });
+}

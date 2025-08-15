@@ -20,7 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useToast } from '../contexts/ToastingContext';
-import logger from '../config/logger.utils';
+import logger from '../utils/logger.utils';
 
 
 export const LiveSharePage = () => {
@@ -281,6 +281,7 @@ export const LiveSharePage = () => {
                                                         onChange={(e) => setMaxUsers(e.target.value)}
                                                         className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
                                                     >
+                                                        <option value="2">2 users</option>
                                                         <option value="5">5 users</option>
                                                         <option value="10">10 users</option>
                                                         <option value="20">20 users</option>

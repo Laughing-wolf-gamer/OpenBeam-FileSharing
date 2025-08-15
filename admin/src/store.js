@@ -5,7 +5,9 @@ import filesSlice from './store-slice/files-slice'
 import settingSlice from './store-slice/settings-slice';
 import homePageSlice from './store-slice/homepage-slice'
 import legalSettingSlice from './store-slice/legal-slice'
+import mediaSlice from './store-slice/media-slice';
 import contactManagementSlice from './store-slice/contact-management-slice';
+import analyticsSlice from './store-slice/analytics-slice';
 const store = configureStore({
 	reducer:{
 		auth:authSlice,
@@ -14,7 +16,9 @@ const store = configureStore({
 		setting:settingSlice,
         homepage:homePageSlice,
         legalSetting:legalSettingSlice,
-        contactManage:contactManagementSlice
+        contactManage:contactManagementSlice,
+		media:mediaSlice,
+		analytics:analyticsSlice,
 	}
 })
 

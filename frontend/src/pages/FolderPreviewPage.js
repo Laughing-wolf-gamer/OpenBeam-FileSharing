@@ -35,7 +35,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchFolderById } from '../store-slice/upload-slice';
 import { BASE_URL } from '../config';
 import axios from 'axios';
-import logger from '../config/logger.utils';
+import logger from '../utils/logger.utils';
 
 
 export const FolderPreviewPage = () => {

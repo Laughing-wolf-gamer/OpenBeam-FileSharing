@@ -36,6 +36,7 @@ import {
 import { fetchLegalSettings, removeTeamMemberById, updateAboutUsTeamMember, updateLegalSettingContent, updateTeamMemberVisiblity } from '../store-slice/legal-slice';
 import { SortableList } from '../components/helpers/SortableList';
 import Spinner from '../components/helpers/Spinner';
+import { fetchFullMedia } from '../store-slice/media-slice';
 const iconOptions = [
 	{ name: 'Database', icon: <Database className="w-5 h-5" /> },
 	{ name: 'Settings', icon: <Settings className="w-5 h-5" /> },
@@ -57,14 +58,19 @@ const iconOptions = [
 	{ name: 'Bell', icon: <Bell className="w-5 h-5" /> },
 	{ name: 'UserCircle', icon: <UserCircle className="w-5 h-5" /> },
 	{ name: 'CreditCard', icon: <CreditCard className="w-5 h-5" /> },
-
 ];
 export const WebsitePages = () => {
 	const{
 		isLoading,
 		LegalSettings
 	} = useSelector(state => state.legalSetting)
+	const {
+		medias,
+	} = useSelector(state=> state.media);
 	const dispatch = useDispatch();
+	useEffect(()=>{
+		dispatch(fetchFullMedia({ page: 1, limit:100}));
+	},[])
 	const [activeTab, setActiveTab] = useState('privacy-policy');
 	const [isEditing, setIsEditing] = useState(null);
 	const [isSubEditing, setSubIsEditing] = useState(null);
@@ -315,13 +321,28 @@ export const WebsitePages = () => {
 	// Contact Page Content
 	const [contactFormMeta, setContactFormMeta] = useState({});
 
+	// Cookie Policy Content
+	const [cookiePolicy, setCookiePolicy] = useState({
+		version: '',
+		effectiveDate: '',
+		lastUpdated: '',
+		generalInfo: {
+			whatAreCookies: '',
+			whyWeUseCookies: '',
+			howToControlCookies: '',
+			cookieConsent: ''
+		},
+		categories: []
+	});
+
 
 	const tabs = [
 		{ id: 'privacy-policy', name: 'Privacy Policy', icon: Shield },
 		{ id: 'terms-conditions', name: 'Terms & Conditions', icon: FileText },
 		{ id: 'faqs', name: 'FAQs', icon: HelpCircle },
 		{ id: 'about', name: 'About Us', icon: Users },
-		{ id: 'contact-form', name: 'Contact Form', icon: Phone }
+		{ id: 'contact-form', name: 'Contact Form', icon: Phone },
+		{ id: 'cookie-policy', name: 'Cookie Policy', icon: ShieldCheck }
 	];
 
 	// Generic functions for managing sections
@@ -551,14 +572,14 @@ export const WebsitePages = () => {
 			faqCategories,
 			aboutMeta,
 			aboutSections,
-			// teamMembers,
 			contactFormMeta,
+			cookiePolicy,
 		}))
 	}
 	const handleSaveTeamMembersSettings = async(index)=>{
 		const teamMember = teamMembers[index];
 		console.log("teamMember",teamMember);
-		const formData = new FormData();
+		/* const formData = new FormData();
 		formData.append("name",teamMember.name);
 		formData.append("role",teamMember.role);
 		formData.append("bio",teamMember.bio);
@@ -566,10 +587,8 @@ export const WebsitePages = () => {
 		formData.append("email",teamMember.email);
 		formData.append("visible",JSON.stringify(teamMember.visible));
 		formData.append("index",JSON.stringify(index));
-		if(teamMember.image instanceof File){
-			formData.append("image",teamMember.image);
-		}
-		dispatch(updateAboutUsTeamMember(formData))
+		formData.append("image",teamMember.image); */
+		dispatch(updateAboutUsTeamMember({...teamMember,index}))
 	}
 	const removeTeamMember = (id) => {
 		dispatch(removeTeamMemberById(id))
@@ -593,6 +612,20 @@ export const WebsitePages = () => {
 			}
 			if(LegalSettings.contactFormMeta){
 				setContactFormMeta(LegalSettings.contactFormMeta)
+			}
+			if(LegalSettings.cookiePolicy){
+				setCookiePolicy(prev => ({
+					version: LegalSettings.cookiePolicy.version || prev.version,
+					effectiveDate: LegalSettings.cookiePolicy.effectiveDate ? LegalSettings.cookiePolicy.effectiveDate.substring(0,10) : prev.effectiveDate,
+					lastUpdated: LegalSettings.cookiePolicy.lastUpdated ? LegalSettings.cookiePolicy.lastUpdated.substring(0,10) : prev.lastUpdated,
+					generalInfo: {
+						whatAreCookies: LegalSettings.cookiePolicy.generalInfo?.whatAreCookies || '',
+						whyWeUseCookies: LegalSettings.cookiePolicy.generalInfo?.whyWeUseCookies || '',
+						howToControlCookies: LegalSettings.cookiePolicy.generalInfo?.howToControlCookies || '',
+						cookieConsent: LegalSettings.cookiePolicy.generalInfo?.cookieConsent || ''
+					},
+					categories: LegalSettings.cookiePolicy.categories || []
+				}));
 			}
 		}
 	},[LegalSettings])
@@ -618,7 +651,7 @@ export const WebsitePages = () => {
 					<label className="block text-sm font-medium text-gray-700 mb-1">Last Updated</label>
 					<input
 						type="date"
-						value={meta?.lastUpdated}
+						value={meta?.lastUpdated.substring(0, 10) || ''}
 						onChange={(e) => setMeta({ ...meta, lastUpdated: e.target.value })}
 						className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 					/>
@@ -646,11 +679,7 @@ export const WebsitePages = () => {
 	);
 
 	// Render sections editor
-	const renderSectionsEditor = (
-		sections, 
-		setSections, 
-		title
-	) => (
+	const renderSectionsEditor = (sections, setSections, title) => (
 		<div className="space-y-6">
 			<div className="flex justify-between items-center">
 				<h3 className="text-lg font-medium text-gray-900">{title}</h3>
@@ -714,24 +743,6 @@ export const WebsitePages = () => {
 										/>
 									</div>
 									<div>
-										<label className="block text-sm font-medium text-gray-700 mb-1">Section Icon</label>
-										<input
-											type="text"
-											value={section.icon}
-											onChange={(e) => updateSection(index, { icon: e.target.value }, sections, setSections)}
-											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-										/>
-									</div>
-									<div>
-										<label className="block text-sm font-medium text-gray-700 mb-1">Section Icon</label>
-										<input
-											type="text"
-											value={section.icon}
-											onChange={(e) => updateSection(index, { icon: e.target.value }, sections, setSections)}
-											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-										/>
-									</div>
-									<div>
 										<label className="block text-sm font-medium text-gray-700 mb-1">Content</label>
 										<textarea
 											rows={6}
@@ -740,20 +751,10 @@ export const WebsitePages = () => {
 											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 										/>
 									</div>
-									<div>
-										<label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
-										<input
-											type="number"
-											value={section.order}
-											onChange={(e) => updateSection(index, { order: parseInt(e.target.value) }, sections, setSections)}
-											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-										/>
-									</div>
 								</div>
 							) : (
 								<div className="space-y-2">
 									<p className="text-sm text-gray-700">{section.content}</p>
-									<div className="text-xs text-gray-500">Order: {section.order}</div>
 								</div>
 							)}
 						</div>
@@ -762,6 +763,7 @@ export const WebsitePages = () => {
 			</div>
 		</div>
 	);
+
 	const renderPrivacyPolicy = () => (
 		<div className="space-y-6">
 			{renderPageMeta(privacyPolicyMeta, setPrivacyPolicyMeta)}
@@ -1002,6 +1004,192 @@ export const WebsitePages = () => {
 						</div>
 					))}
 				
+				/>
+			</div>
+		</div>
+	);
+
+	// Cookie Policy handlers
+	const addCookieCategory = () => {
+		const newCat = {
+			id: Date.now().toString(),
+			name: '',
+			icon: '',
+			description: '',
+			enabled: true,
+			required: false,
+			lastUpdated: new Date().toISOString().substring(0,10),
+			cookies: []
+		};
+		setCookiePolicy({...cookiePolicy,categories:[...cookiePolicy.categories,newCat]});
+		setIsEditing(cookiePolicy.categories.length + 1);
+	};
+	const updateCookieCategory = (index, updates) => {
+		setCookiePolicy({...cookiePolicy,categories:cookiePolicy.categories.map((c,i)=> i===index ? {...c,...updates} : c)});
+	};
+	const deleteCookieCategory = (index) => {
+		setCookiePolicy({...cookiePolicy,categories:cookiePolicy.categories.filter((_,i)=> i!==index)});
+	};
+	const toggleCookieCategoryEnabled = (index) => {
+		setCookiePolicy({...cookiePolicy,categories:cookiePolicy.categories.map((c,i)=> i===index ? {...c,enabled:!c.enabled} : c)});
+	};
+	const addCookieToCategory = (catIndex) => {
+		const newCookie = { id: `cookie-${Date.now()}`, name:'', purpose:'', duration:'', type:'', domain:'', dataCollected:[] };
+		setCookiePolicy({...cookiePolicy,categories:cookiePolicy.categories.map((c,i)=> i===catIndex ? {...c,cookies:[...c.cookies,newCookie]}:c)});
+	};
+	const updateCookieInCategory = (catIndex, cookieIndex, updates) => {
+		setCookiePolicy({...cookiePolicy,categories:cookiePolicy.categories.map((c,i)=> i===catIndex ? {...c,cookies:c.cookies.map((ck,ci)=> ci===cookieIndex ? {...ck,...updates}: ck)}:c)});
+	};
+	const deleteCookieInCategory = (catIndex, cookieIndex) => {
+		setCookiePolicy({...cookiePolicy,categories:cookiePolicy.categories.map((c,i)=> i===catIndex ? {...c,cookies:c.cookies.filter((_,ci)=> ci!==cookieIndex)}:c)});
+	};
+
+	const renderCookiePolicy = () => (
+		<div className="space-y-6">
+			<div className="bg-gray-50 p-4 rounded-lg mb-6">
+				<h4 className="text-md font-medium text-gray-900 mb-4">Cookie Policy Info</h4>
+				<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+					<div>
+						<label className="block text-sm font-medium text-gray-700 mb-1">Version</label>
+						<input type="text" value={cookiePolicy.version} onChange={(e)=> setCookiePolicy({...cookiePolicy,version:e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+					</div>
+					<div>
+						<label className="block text-sm font-medium text-gray-700 mb-1">Effective Date</label>
+						<input type="date" value={cookiePolicy.effectiveDate} onChange={(e)=> setCookiePolicy({...cookiePolicy,effectiveDate:e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+					</div>
+					<div>
+						<label className="block text-sm font-medium text-gray-700 mb-1">Last Updated</label>
+						<input type="date" value={cookiePolicy.lastUpdated} onChange={(e)=> setCookiePolicy({...cookiePolicy,lastUpdated:e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+					</div>
+				</div>
+				<div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+					<div>
+						<label className="block text-sm font-medium text-gray-700 mb-1">What Are Cookies</label>
+						<textarea rows={3} value={cookiePolicy.generalInfo.whatAreCookies} onChange={(e)=> setCookiePolicy({...cookiePolicy,generalInfo:{...cookiePolicy.generalInfo,whatAreCookies:e.target.value}})} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+					</div>
+					<div>
+						<label className="block text-sm font-medium text-gray-700 mb-1">Why We Use Cookies</label>
+						<textarea rows={3} value={cookiePolicy.generalInfo.whyWeUseCookies} onChange={(e)=> setCookiePolicy({...cookiePolicy,generalInfo:{...cookiePolicy.generalInfo,whyWeUseCookies:e.target.value}})} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+					</div>
+					<div>
+						<label className="block text-sm font-medium text-gray-700 mb-1">How To Control Cookies</label>
+						<textarea rows={3} value={cookiePolicy.generalInfo.howToControlCookies} onChange={(e)=> setCookiePolicy({...cookiePolicy,generalInfo:{...cookiePolicy.generalInfo,howToControlCookies:e.target.value}})} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+					</div>
+					<div>
+						<label className="block text-sm font-medium text-gray-700 mb-1">Cookie Consent</label>
+						<textarea rows={3} value={cookiePolicy.generalInfo.cookieConsent} onChange={(e)=> setCookiePolicy({...cookiePolicy,generalInfo:{...cookiePolicy.generalInfo,cookieConsent:e.target.value}})} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+					</div>
+				</div>
+			</div>
+
+			<div className="flex justify-between items-center">
+				<h3 className="text-lg font-medium text-gray-900">Cookie Categories</h3>
+				<button onClick={addCookieCategory} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+					<Plus className="h-4 w-4 mr-2" /> Add Category
+				</button>
+			</div>
+
+			<div className="space-y-4">
+				<SortableList
+					items={cookiePolicy.categories}
+					onReorder={(newList)=> setCookiePolicy({...cookiePolicy,categories:newList})}
+					getId={(item)=> item._id || item.id || item.name || `Cat-${Math.random()}`}
+					renderItem={(category,index)=>(
+						<div key={index} className={`bg-white shadow rounded-lg p-6 border-l-4 ${category.enabled ? 'border-green-400':'border-gray-300'}`}>
+							<div className="flex justify-between items-start mb-4">
+								<div className="flex items-center space-x-3">
+									<h4 className="text-md font-medium text-gray-900">{category.name || 'New Category'}</h4>
+									<button onClick={()=> toggleCookieCategoryEnabled(index)} className={`p-1 rounded ${category.enabled ? 'text-green-600 hover:text-green-800':'text-gray-400 hover:text-gray-600'}`} title={category.enabled ? 'Disable category':'Enable category'}>
+										{category.enabled ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+									</button>
+									<span className={`px-2 py-1 text-xs font-medium rounded-full ${category.enabled ? 'bg-green-100 text-green-800':'bg-gray-100 text-gray-800'}`}>{category.enabled ? 'Enabled':'Disabled'}</span>
+								</div>
+								<div className="flex items-center space-x-2">
+									<button onClick={()=> setIsEditing(`cookie-cat-${index}`)} className="p-1 hover:bg-gray-100 rounded">
+										<Edit3 className="h-4 w-4" />
+									</button>
+									<button onClick={()=> deleteCookieCategory(index)} className="p-1 hover:bg-red-50 text-red-600 rounded">
+										<Trash2 className="h-4 w-4" />
+									</button>
+								</div>
+							</div>
+							{isEditing === `cookie-cat-${index}` ? (
+								<div className="space-y-4">
+									<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+											<input type="text" value={category.name} onChange={(e)=> updateCookieCategory(index,{name:e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+										</div>
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Icon</label>
+											<select value={category.icon} onChange={(e)=> updateCookieCategory(index,{icon:e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+												<option value="">Select Icon</option>
+												{iconOptions.map(o => <option key={o.name} value={o.name}>{o.name}</option>)}
+											</select>
+										</div>
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Required</label>
+											<select value={category.required} onChange={(e)=> updateCookieCategory(index,{required:e.target.value === 'true'})} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+												<option value="true">Yes</option>
+												<option value="false">No</option>
+											</select>
+										</div>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+										<textarea rows={3} value={category.description} onChange={(e)=> updateCookieCategory(index,{description:e.target.value})} className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+									</div>
+									<div className="flex justify-between items-center mt-4">
+										<h5 className="text-sm font-medium text-gray-900">Cookies</h5>
+										<button onClick={()=> addCookieToCategory(index)} className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700">
+											<Plus className="h-4 w-4 mr-1" /> Add Cookie
+										</button>
+									</div>
+									<div className="space-y-3 mt-2">
+										{category.cookies?.map((ck,ci)=>(
+											<div key={ci} className="p-4 bg-gray-50 rounded-lg border relative">
+												<button className="absolute top-2 right-2 text-red-500 hover:text-red-700" onClick={()=> deleteCookieInCategory(index,ci)}><Trash2 className="h-4 w-4" /></button>
+												<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+													<div>
+														<label className="block text-xs font-medium text-gray-700 mb-1">Name</label>
+														<input type="text" value={ck.name} onChange={(e)=> updateCookieInCategory(index,ci,{name:e.target.value})} className="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs" />
+													</div>
+													<div>
+														<label className="block text-xs font-medium text-gray-700 mb-1">Purpose</label>
+														<input type="text" value={ck.purpose} onChange={(e)=> updateCookieInCategory(index,ci,{purpose:e.target.value})} className="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs" />
+													</div>
+													<div>
+														<label className="block text-xs font-medium text-gray-700 mb-1">Duration</label>
+														<input type="text" value={ck.duration} onChange={(e)=> updateCookieInCategory(index,ci,{duration:e.target.value})} className="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs" />
+													</div>
+													<div>
+														<label className="block text-xs font-medium text-gray-700 mb-1">Type</label>
+														<input type="text" value={ck.type} onChange={(e)=> updateCookieInCategory(index,ci,{type:e.target.value})} className="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs" />
+													</div>
+													<div>
+														<label className="block text-xs font-medium text-gray-700 mb-1">Domain</label>
+														<input type="text" value={ck.domain} onChange={(e)=> updateCookieInCategory(index,ci,{domain:e.target.value})} className="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs" />
+													</div>
+													<div className="md:col-span-3">
+														<label className="block text-xs font-medium text-gray-700 mb-1">Data Collected (comma separated)</label>
+														<input type="text" value={ck.dataCollected?.join(', ')} onChange={(e)=> updateCookieInCategory(index,ci,{dataCollected:e.target.value.split(',').map(v=> v.trim()).filter(Boolean)})} className="w-full px-2 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 text-xs" />
+													</div>
+												</div>
+											</div>
+										))}
+									</div>
+								</div>
+							) : (
+								<div className="space-y-2">
+									<p className="text-sm text-gray-700 flex items-center gap-2">
+										{iconOptions.find(i=> i.name === category.icon)?.icon}
+										<span>{category.description}</span>
+									</p>
+									<div className="text-xs text-gray-500">Cookies: {category.cookies?.length || 0}</div>
+								</div>
+							)}
+						</div>
+					)}
 				/>
 			</div>
 		</div>
@@ -1254,8 +1442,6 @@ export const WebsitePages = () => {
 							)}
 						</div>
 					))}
-					
-				
 				/>
 			</div>
 		</div>
@@ -1455,7 +1641,6 @@ export const WebsitePages = () => {
 									>
 										<Trash2 className="h-4 w-4" />
 									</button>
-
 								</div>
 							</div>
 
@@ -1490,22 +1675,23 @@ export const WebsitePages = () => {
 									</div>
 									<div>
 										<label className="block text-sm font-medium text-gray-700 mb-1">Upload Image</label>
-										<input
-											type="file"
-											accept="image/*"
-											onChange={(e) => {
-												const file = e.target.files[0];
-												/* if (file) {
-													const reader = new FileReader();
-													reader.onloadend = () => {
-														updateTeamMember(index, { image: reader.result });
-													};
-													reader.readAsDataURL(file); // This converts the file to base64
-												} */
-												updateTeamMember(index, { image: file });
-											}}
-											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-										/>
+										<select
+											className="w-full px-3 mb-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+											value={member.image}
+											onChange={(e)=> updateTeamMember(index, { image: e.target.value })}
+										>
+											<option value="">Select an image</option>
+											{
+												medias?.map((item,index)=>(
+													<option key={index} value={item.url}>{item.name}</option>
+												))
+											}
+										</select>
+										{
+											member.image && (
+												<img src={member.image} alt={member.name} className="w-max h-min object-cover mb-6" />
+											)
+										}
 									</div>
 
 									<div className="grid grid-cols-2 gap-4">
@@ -1567,6 +1753,7 @@ export const WebsitePages = () => {
 			</div>
 		</div>
 	);
+
 	const renderContactForm = () => (
 		<div className="space-y-6">
 			{renderPageMeta(contactFormMeta, setContactFormMeta)}
@@ -1747,6 +1934,7 @@ export const WebsitePages = () => {
 
 				<div className="p-6">
 					{activeTab === 'privacy-policy' && renderPrivacyPolicy()}
+					{activeTab === 'cookie-policy' && renderCookiePolicy()}
 					{activeTab === 'terms-conditions' && renderTermsConditions()}
 					{activeTab === 'faqs' && renderFAQs()}
 					{activeTab === 'about' && renderAboutUs()}

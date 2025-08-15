@@ -1,10 +1,57 @@
-import React, { useState } from 'react';
-import { Bell, Menu, Search, X } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Bell, Menu, Search, X, Command, ArrowUpRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const Header = () => {
-	const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-	const { user } = useAuth();
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const { user } = useAuth();
+    const [showSearch, setShowSearch] = useState(false);
+    const [query, setQuery] = useState('');
+    const [activeIndex, setActiveIndex] = useState(0);
+
+    // Central index of admin settings/pages (id must match AppContent currentPage values)
+    const searchableItems = [
+        { id: 'dashboard', label: 'Dashboard Overview', keywords: 'home stats overview' },
+        { id: 'files', label: 'File Management', keywords: 'uploads media storage files' },
+        { id: 'users', label: 'User Management', keywords: 'accounts roles permissions' },
+        { id: 'home-content', label: 'Homepage Content', keywords: 'landing hero banner marketing' },
+        { id: 'contact-management', label: 'Contact Management', keywords: 'messages inquiries support contact' },
+        { id: 'website-pages', label: 'Website Pages (Legal, FAQs, About)', keywords: 'privacy policy terms cookie about faq pages legal' },
+        { id: 'pricing-plans', label: 'Pricing Plans', keywords: 'subscriptions billing plans tiers' },
+        { id: 'media', label: 'Media Library', keywords: 'images videos assets media' },
+        { id: 'settings', label: 'Platform Settings', keywords: 'site config email smtp limits security' },
+    ];
+
+    const filtered = query.trim() === '' ? searchableItems : searchableItems.filter(i => {
+        const q = query.toLowerCase();
+        return i.label.toLowerCase().includes(q) || i.keywords.includes(q) || i.id.includes(q);
+    });
+
+    const dispatchNavigate = (targetId) => {
+        // emit custom event listened by Sidebar/AppContent to set currentPage
+        window.dispatchEvent(new CustomEvent('admin:navigate', { detail: { page: targetId } }));
+        setShowSearch(false);
+        setQuery('');
+        setActiveIndex(0);
+    };
+
+    const handleKey = useCallback((e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            setShowSearch(s => !s);
+            return;
+        }
+        if(!showSearch) return;
+        if(e.key === 'Escape') { setShowSearch(false); return; }
+        if(e.key === 'ArrowDown') { e.preventDefault(); setActiveIndex(i => Math.min(i+1, filtered.length-1)); }
+        if(e.key === 'ArrowUp') { e.preventDefault(); setActiveIndex(i => Math.max(i-1, 0)); }
+        if(e.key === 'Enter') { e.preventDefault(); const item = filtered[activeIndex]; if(item) dispatchNavigate(item.id); }
+    },[showSearch, filtered, activeIndex]);
+
+    useEffect(()=> {
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+    },[handleKey]);
 
 	return (
 		<header className="bg-white shadow-sm z-10">
@@ -24,16 +71,15 @@ export const Header = () => {
                             )}
                         </button>
                         <div className="hidden md:ml-6 md:flex md:items-center">
-                            <div className="relative">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <Search className="h-5 w-5 text-gray-400" aria-hidden="true" />
-                                </div>
-                                <input
-                                    type="text"
-                                    placeholder="Search..."
-                                    className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                                />
-                            </div>
+                            <button
+                            type="button"
+                            onClick={() => setShowSearch(true)}
+                            className="inline-flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-md text-sm text-gray-600 hover:bg-gray-100"
+                            >
+                                <Search className="h-4 w-4" />
+                                <span className="hidden lg:inline">Search (Ctrl+K)</span>
+                                <span className="lg:hidden">Search</span>
+                            </button>
                         </div>
                     </div>
                     <div className="flex items-center">
@@ -90,6 +136,53 @@ export const Header = () => {
                     </div>
 				</div>
 			)}
-		</header>
+        {showSearch && (
+            <div className="fixed inset-0 z-50" role="dialog" aria-modal="true">
+                <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={()=> setShowSearch(false)} />
+                <div className="absolute top-20 left-1/2 -translate-x-1/2 w-full max-w-xl mx-auto px-4">
+                    <div className="bg-white rounded-lg shadow-xl border border-gray-200 overflow-hidden">
+                        <div className="flex items-center px-3 border-b border-gray-200">
+                            <Search className="h-4 w-4 text-gray-400" />
+                            <input
+                                autoFocus
+                                value={query}
+                                onChange={e=> { setQuery(e.target.value); setActiveIndex(0);} }
+                                placeholder="Search settings, pages..."
+                                className="w-full px-3 py-3 outline-none text-sm"
+                            />
+                            <button onClick={()=> setShowSearch(false)} className="p-2 text-gray-400 hover:text-gray-600">
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                        <ul className="max-h-80 overflow-y-auto divide-y divide-gray-100">
+                            {filtered.length === 0 && (
+                                <li className="p-4 text-sm text-gray-500">No matches found</li>
+                            )}
+                            {filtered.map((item,i)=>(
+                                <li key={item.id}>
+                                    <button
+                                        onClick={()=> dispatchNavigate(item.id)}
+                                        className={`w-full flex items-center justify-between px-4 py-3 text-left text-sm ${i===activeIndex ? 'bg-indigo-50 text-indigo-700':'hover:bg-gray-50 text-gray-700'}`}
+                                    >
+                                        <span>{item.label}</span>
+                                        <ArrowUpRight className="h-3 w-3" />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="flex items-center justify-between px-4 py-2 bg-gray-50 text-[11px] text-gray-500">
+                            <div className="flex items-center gap-4">
+                                <span className="flex items-center gap-1"><Command className="h-3 w-3" />K Open/Close</span>
+                                <span>↑↓ Navigate</span>
+                                <span>Enter Select</span>
+                                <span>Esc Close</span>
+                            </div>
+                            <span className="text-gray-400">{filtered.length} results</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        )}
+        </header>
 	);
 };

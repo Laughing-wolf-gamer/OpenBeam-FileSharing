@@ -14,6 +14,10 @@ const initialState = {
 	faqsMeta:null,
 	faqCategories:[],
 	faqs:[],
+	cookiePolicy:null,
+	aboutMeta:null,
+	aboutSections:[],
+	teamMembers:[],
 }
 
 const homePageSlice = createSlice({
@@ -49,6 +53,12 @@ const homePageSlice = createSlice({
 				faqsMeta,
 				faqCategories,
 				faqs,
+				cookiePolicy,
+
+				aboutMeta,
+				aboutSections,
+				teamMembers,
+				
 			} = action.payload?.legalSettings;
 			state.privacyPolicyMeta = privacyPolicyMeta;
 			state.privacyPolicySections = privacyPolicySections;
@@ -58,6 +68,11 @@ const homePageSlice = createSlice({
 			state.faqsMeta = faqsMeta;
 			state.faqCategories = faqCategories;
 			state.faqs = faqs;
+			state.cookiePolicy = cookiePolicy;
+
+			state.aboutMeta = aboutMeta;
+			state.aboutSections = aboutSections;
+			state.teamMembers = teamMembers;
 		})
 		.addCase(setHelpFullAndNotFaqs.pending,(state,action) =>{
 			state.isLoading = false;
@@ -82,6 +97,11 @@ const homePageSlice = createSlice({
 				faqsMeta,
 				faqCategories,
 				faqs,
+				cookiePolicy,
+
+				aboutMeta,
+				aboutSections,
+				teamMembers,
 			} = action.payload?.legalSettings;
 			state.privacyPolicyMeta = privacyPolicyMeta;
 			state.privacyPolicySections = privacyPolicySections;
@@ -91,6 +111,11 @@ const homePageSlice = createSlice({
 			state.faqsMeta = faqsMeta;
 			state.faqCategories = faqCategories;
 			state.faqs = faqs;
+			state.cookiePolicy = cookiePolicy;
+
+			state.aboutMeta = aboutMeta;
+			state.aboutSections = aboutSections;
+			state.teamMembers = teamMembers;
 		})
 
 	},

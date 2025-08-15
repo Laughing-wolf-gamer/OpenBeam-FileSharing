@@ -31,7 +31,7 @@ import { formatBytes, generatePdfThumbnail, generateVideoThumbnail } from '../ut
 import { useSocket } from '../contexts/SocketContext';
 import { useToast } from '../contexts/ToastingContext';
 import { generateRandomRoomId, maxFileUploadSize } from '../config';
-import logger from '../config/logger.utils';
+import logger from '../utils/logger.utils';
 
 const chunkSize = 64 * 1024;
 export const LiveRoomPage = () => {
@@ -57,6 +57,7 @@ export const LiveRoomPage = () => {
     const [newMessage, setNewMessage] = useState('');
     const [copied, setCopied] = useState(false);
     const [activeTab, setActiveTab] = useState('files');
+    const [sharingLockedMsg, setSharingLockedMsg] = useState('');
 
     useEffect(() => {
         if (!socket?.connected || !room) return;
@@ -71,30 +72,14 @@ export const LiveRoomPage = () => {
             incomingChunksMap.current.set(fileId, []);
         });
 
-        socket.on('file-chunk', ({ fileId, chunk },ack) => {
-            // const chunks = incomingChunksMap.current.get(fileId);
-            // if (chunks) chunks.push(new Uint8Array(chunk));
-            const isBase64 = typeof chunk === 'string' && /^[A-Za-z0-9+/=]+$/.test(chunk);
+        socket.on('file-blocked', ({ fileId, reason }) => {
+            setSharingLockedMsg(reason);
+            toast('error', reason);
+        });
+
+    socket.on('file-chunk', ({ fileId, chunk, isBase64 }, ack) => {
             const meta = incomingFilesMeta.current.get(fileId);
             const chunks = incomingChunksMap.current.get(fileId);
-            if (!meta || !chunks) return;
-
-            /* let binaryChunk;
-
-            if (meta.platform === 'expo' && typeof chunk === 'string') {
-                // EXPO: base64 string — decode to Uint8Array
-                const binaryStr = atob(chunk);
-                const uint8Chunk = new Uint8Array(binaryStr.length);
-                for (let i = 0; i < binaryStr.length; i++) {
-                    uint8Chunk[i] = binaryStr.charCodeAt(i);
-                }
-                binaryChunk = uint8Chunk;
-            } else {
-                // WEB: already binary
-                binaryChunk = new Uint8Array(chunk);
-            }
-
-            chunks.push(binaryChunk); */
             if (!meta || !chunks) {
                 if (ack) ack({ error: 'Missing metadata or chunk map' });
                 return;
@@ -103,26 +88,38 @@ export const LiveRoomPage = () => {
             try {
                 let binaryChunk;
 
-                if (meta.platform === 'expo' && typeof chunk === 'string') {
-                    // Base64 string from Expo client
-                    const binaryStr = Buffer.from(chunk, 'base64');
-                    binaryChunk = Uint8Array.from(binaryStr);
-                } else {
-                    // Buffer (ArrayBuffer or TypedArray from Web)
+                // If chunk is a base64 string (Expo) OR platform flagged expo
+                if (isBase64 || (meta.platform === 'expo' && typeof chunk === 'string') || (typeof chunk === 'string' && /^[A-Za-z0-9+/=]+={0,2}$/.test(chunk))) {
+                    // Browser-safe base64 decode (avoid Buffer)
+                    const bstr = atob(chunk);
+                    const len = bstr.length;
+                    const u8 = new Uint8Array(len);
+                    for (let i = 0; i < len; i++) u8[i] = bstr.charCodeAt(i);
+                    binaryChunk = u8;
+                } else if (chunk && chunk.data && Array.isArray(chunk.data)) {
+                    // Socket.io may have serialized a Buffer into { type:'Buffer', data:[..] }
+                    binaryChunk = new Uint8Array(chunk.data);
+                } else if (chunk instanceof ArrayBuffer) {
                     binaryChunk = new Uint8Array(chunk);
+                } else if (Array.isArray(chunk)) {
+                    binaryChunk = new Uint8Array(chunk);
+                } else if (chunk instanceof Uint8Array) {
+                    binaryChunk = chunk;
+                } else {
+                    throw new Error('Unsupported chunk format');
                 }
 
                 chunks.push(binaryChunk);
 
-                // ✅ ACKNOWLEDGMENT to sender
-                if (ack) ack({ success: true });
+                // Acknowledge with protocol the sender expects
+                if (ack) ack({ status: 'next' });
             } catch (err) {
                 logger.error('Chunk processing error:', err);
                 if (ack) ack({ error: 'Processing error' });
             }
         });
 
-        socket.on('file-end', ({ fileId }) => {
+    socket.on('file-end', ({ fileId }) => {
             /* const meta = incomingFilesMeta.current.get(fileId);
             const chunks = incomingChunksMap.current.get(fileId);
             if (!meta || !chunks) return;
@@ -152,13 +149,17 @@ export const LiveRoomPage = () => {
             if (!meta || !chunks) return;
 
             const blob = new Blob(chunks, { type: meta.type });
+            const assembledSize = chunks.reduce((acc, c) => acc + c.byteLength, 0);
+            if (meta.size && assembledSize !== meta.size) {
+                logger.warn(`[LiveRoom] Size mismatch for ${meta.name}: expected ${meta.size}, got ${assembledSize}`);
+            }
             const url = URL.createObjectURL(blob);
 
             const newFile = {
                 fileId,
                 name: meta.name,
                 type: meta.type,
-                size: blob.size,
+                size: blob.size, // use blob.size (assembled)
                 url,
                 thumbnail: meta.thumbnail,
                 platform: meta.platform || 'Not Sent', // helpful for debugging or UI
@@ -185,6 +186,7 @@ export const LiveRoomPage = () => {
             socket.off('room-users');
             socket.off('chat-message');
             socket.off('file-meta');
+            socket.off('file-blocked');
             socket.off('file-chunk');
             socket.off('file-end');
             socket.off('leave-room');
@@ -275,7 +277,8 @@ export const LiveRoomPage = () => {
                     const chunk = reader.result;
 
                     // Emit chunk and wait for server ack before continuing
-                    socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk }, (res) => {
+                    const isBase64 = false; // currently sending ArrayBuffer
+                    socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk, isBase64 }, (res) => {
                         const{status} = res;
                         // toast('info', `Sending chunk ${offset + 1}/${file.size} Status: ${status} `);
                         if (res?.error) {
@@ -357,8 +360,9 @@ export const LiveRoomPage = () => {
 
         const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
         let offset = 0;
-
-        const thumbnail = '' // now works inside async function
+        // generate thumbnail once (non-blocking: ignore errors)
+        let thumbnail = '';
+        try { thumbnail = await generateThumbnail(file); } catch (e) { /* ignore */ }
         return new Promise((resolve, reject) => {
             const sendNextChunk = () => {
                 if (pausedFileIds.current.has(fileId)) return;
@@ -393,6 +397,22 @@ export const LiveRoomPage = () => {
                         } else {
                             socket.emit('file-end', { roomId: room.roomId, platform: 'web', fileId });
                             setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
+                            // locally add to received list so sender also sees shared file
+                            const localUrl = URL.createObjectURL(file);
+                            const newFile = {
+                                fileId,
+                                name: file.name,
+                                type: file.type,
+                                size: file.size,
+                                url: localUrl,
+                                thumbnail,
+                                platform: 'web',
+                                self: true,
+                            };
+                            if (!receivedFilesRef.current.some(f => f.fileId === fileId)) {
+                                receivedFilesRef.current.push(newFile);
+                                setReceivedFiles([...receivedFilesRef.current]);
+                            }
                             cleanup();
                             resolve();
                         }
@@ -461,6 +481,7 @@ export const LiveRoomPage = () => {
     const { getRootProps, getInputProps, fileRejections, isDragActive } = useDropzone({
         onDrop,
         maxSize: maxFileUploadSize,
+        disabled: !!sharingLockedMsg,
     });
 
     useEffect(() => {
@@ -634,7 +655,7 @@ export const LiveRoomPage = () => {
                                         <div className="p-6 border-b border-gray-200 dark:border-gray-700">
                                             <div 
                                                 {...getRootProps()} 
-                                                className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+                                                className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${sharingLockedMsg ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} ${
                                                 isDragActive 
                                                     ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' 
                                                     : 'border-gray-300 dark:border-gray-700 hover:border-primary-500'
@@ -646,11 +667,13 @@ export const LiveRoomPage = () => {
                                                     <p className="text-gray-900 dark:text-white">Drop files here...</p>
                                                 ) : (
                                                     <div>
-                                                        <p className="text-gray-900 dark:text-white font-medium">
-                                                        Drop files here or click to upload
-                                                        </p>
+                                                        {sharingLockedMsg ? (
+                                                            <p className="text-red-600 dark:text-red-400 font-medium">{sharingLockedMsg}</p>
+                                                        ) : (
+                                                            <p className="text-gray-900 dark:text-white font-medium">Drop files here or click to upload</p>
+                                                        )}
                                                         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                                        Max {formatBytes(maxFileUploadSize)} per file for live sharing
+                                                        	Max {formatBytes(maxFileUploadSize)} per file for live sharing
                                                         </p>
                                                     </div>
                                                 )}

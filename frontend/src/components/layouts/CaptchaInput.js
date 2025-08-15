@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { CheckCircle, RefreshCw, X } from 'lucide-react';
 import { BASE_URL } from '../../config';
-import logger from '../../config/logger.utils';
+import logger from '../../utils/logger.utils';
+import axiosInstance from '../../utils/axiosInstance';
 
 const CaptchaInput = ({ isVerifyied = false, onVerify }) => {
 	const [svg, setSvg] = useState('');
@@ -13,9 +14,7 @@ const CaptchaInput = ({ isVerifyied = false, onVerify }) => {
 
 	const fetchCaptcha = async () => {
 		try {
-			const res = await axios.get(`${BASE_URL}/captcha/get-captcha`, {
-				withCredentials: true,
-			});
+			const res = await axiosInstance.get(`/captcha/get-captcha`);
 
 			setSvg(res.data.data);
 			setCaptchaId(res.data.id);

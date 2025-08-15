@@ -1,0 +1,103 @@
+import crypto from 'crypto';
+import CookieConsent from '../models/cookieConsent.model.js';
+import LegalSettings from '../models/legal.modal.js';
+
+function hashIp(ip) {
+	if(!ip) return undefined;
+	return crypto.createHash('sha256').update(ip).digest('hex');
+}
+
+function resolveVisitorId(req){
+	// Prefer session id, fallback to hashed UA+IP
+	if(req.sessionID) return req.sessionID;
+	const raw = (req.headers['user-agent']||'') + '|' + (req.ip || '');
+	return crypto.createHash('md5').update(raw).digest('hex');
+}
+
+export const getCookieCategories = async (req,res) => {
+	const legal = await LegalSettings.findOne({}).select('cookiePolicy.categories cookiePolicy.version').lean();
+	if(!legal || !legal.cookiePolicy){
+		return res.status(404).json({ success:false, message:'Cookie policy not configured'});
+	}
+	res.json({ success:true, version: legal.cookiePolicy.version, categories: legal.cookiePolicy.categories.map(c => ({
+		name: c.name,
+		required: c.required,
+		enabled: c.enabled,
+	})) });
+};
+
+export const getConsentStatus = async (req,res) => {
+	const userId = req.user?._id;
+	const visitorId = resolveVisitorId(req);
+	const legal = await LegalSettings.findOne({}).select('cookiePolicy.version').lean();
+	const version = legal?.cookiePolicy?.version || '';
+	let consent;
+	if(userId){
+		consent = await CookieConsent.findOne({ userId, version });
+	}
+	if(!consent){
+		consent = await CookieConsent.findOne({ visitorId, version });
+	}
+	if(!consent){
+		return res.json({ success:true, consent: null, version });
+	}
+	res.json({ success:true, consent: {
+		preferences: Object.fromEntries(consent.preferences || []),
+		acceptedAt: consent.acceptedAt,
+		lastUpdatedAt: consent.lastUpdatedAt,
+		version: consent.version,
+		withdrawn: consent.withdrawn,
+	}});
+};
+
+export const saveOrUpdateConsent = async (req,res) => {
+	const { preferences, version } = req.body;
+	if(!preferences || typeof preferences !== 'object'){
+		return res.status(400).json({ success:false, message:'preferences object required'});
+	}
+	const legal = await LegalSettings.findOne({}).select('cookiePolicy.version cookiePolicy.categories').lean();
+	const activeVersion = version || legal?.cookiePolicy?.version || '';
+	const allowedCategories = new Set((legal?.cookiePolicy?.categories||[]).map(c=> c.name));
+	// sanitize preferences
+	const cleaned = {};
+	for(const [k,v] of Object.entries(preferences)){
+		if(allowedCategories.has(k)) cleaned[k] = !!v;
+	}
+	const userId = req.user?._id;
+	const visitorId = resolveVisitorId(req);
+	const filter = userId ? { userId, version: activeVersion } : { visitorId, version: activeVersion };
+	let doc = await CookieConsent.findOne(filter);
+	const now = new Date();
+	if(!doc){
+		doc = new CookieConsent({ ...filter, preferences: cleaned, acceptedAt: now, lastUpdatedAt: now, version: activeVersion, ipHash: hashIp(req.ip), userAgent: req.headers['user-agent']});
+	} else {
+		doc.preferences = cleaned;
+		doc.lastUpdatedAt = now;
+		doc.withdrawn = false;
+	}
+	await doc.save();
+	res.json({ success:true, consent: {
+		preferences: Object.fromEntries(doc.preferences||[]),
+		acceptedAt: doc.acceptedAt,
+		lastUpdatedAt: doc.lastUpdatedAt,
+		version: doc.version,
+		withdrawn: doc.withdrawn,
+	}});
+};
+
+export const withdrawConsent = async (req,res) => {
+	const { version } = req.body;
+	const legal = await LegalSettings.findOne({}).select('cookiePolicy.version').lean();
+	const activeVersion = version || legal?.cookiePolicy?.version || '';
+	const userId = req.user?._id;
+	const visitorId = resolveVisitorId(req);
+	const filter = userId ? { userId, version: activeVersion } : { visitorId, version: activeVersion };
+	const doc = await CookieConsent.findOne(filter);
+	if(!doc){
+		return res.status(404).json({ success:false, message:'Consent record not found'});
+	}
+	doc.withdrawn = true;
+	doc.lastUpdatedAt = new Date();
+	await doc.save();
+	res.json({ success:true });
+};

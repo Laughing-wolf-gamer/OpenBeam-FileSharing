@@ -14,11 +14,12 @@ export const updateLegalSettings = async (req, res) => {
 		aboutMeta,
 		aboutSections,
 		contactFormMeta,
+		cookiePolicy
     } = req.body;
     let legalSettings = await LegalSettings.findOne();
     if(!legalSettings){
-        legalSettings = new LegalSettings({
-            privacyPolicyMeta,
+		legalSettings = new LegalSettings({
+			privacyPolicyMeta,
 			privacyPolicySections,
 			termsMeta,
 			termsSections,
@@ -28,7 +29,8 @@ export const updateLegalSettings = async (req, res) => {
 			aboutMeta,
 			aboutSections,
 			contactFormMeta,
-        });
+			cookiePolicy,
+		});
         await legalSettings.save();
         return res.status(201).json({
             success: true,
@@ -47,6 +49,7 @@ export const updateLegalSettings = async (req, res) => {
     if(aboutMeta !== undefined) legalSettings.aboutMeta = aboutMeta;
     if(aboutSections !== undefined) legalSettings.aboutSections = aboutSections;
     if(contactFormMeta !== undefined) legalSettings.contactFormMeta = contactFormMeta;
+	if(cookiePolicy !== undefined) legalSettings.cookiePolicy = cookiePolicy;
 
     const UpdatedLegal = await legalSettings.save();
     res.status(200).json({
@@ -97,7 +100,6 @@ export const toggleVisibleTeamMember = async(req,res)=>{
 	});
 }
 export const updateAboutUsTeamMembers = async(req,res)=>{
-	const image = req.image;
 	const {
 		name,
 		role,
@@ -105,8 +107,10 @@ export const updateAboutUsTeamMembers = async(req,res)=>{
 		email,
 		linkedin,
 		visible,
+		image,
 		index,
 	} = req.body;
+	console.log("Updating team member at index:", req.body);
 	const legalSettings = await LegalSettings.findOne({});
 	const teamMembers = legalSettings.teamMembers;
 	const teamMember = teamMembers.findIndex((_,i) => i === Number(index));

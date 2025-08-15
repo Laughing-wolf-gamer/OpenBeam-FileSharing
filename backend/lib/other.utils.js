@@ -38,9 +38,9 @@ export function fillTemplate(template, data) {
     return template.replace(/{(\w+)}/g, (_, key) => data[key] || '');
 }
 
-export const getSettings = async()=>{
+export const getSettingsFull = async()=>{
 	const settings = await Settings.findOne({}).select("-__v -_id");
-	return settings.emailTemplate;
+	return settings;
 }
 
 export const getExpiresTime = (expiration) => {

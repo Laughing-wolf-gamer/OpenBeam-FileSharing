@@ -9,6 +9,11 @@ const initialState = {
 	AverageFiles: null,
 	AverageUser: null,
 	AllUser: null,
+	pagination: {
+		page: 1,
+		limit: 10,
+		totalPages: 1,
+	},
 	AverageExpiresTime: null,
 	DashboardChart: null,
 };
@@ -57,7 +62,7 @@ const dashboardSlice = createSlice({
 			})
 			.addCase(getDashboardUser.fulfilled, (state, action) => {
 				state.isLoading = false;
-				state.AllUser = action.payload;
+				state.AllUser = action.payload?.users;
 				state.message = action.payload?.message || null;
 			})
 			.addCase(getDashboardUser.rejected, (state, action) => {
@@ -120,10 +125,12 @@ export const getDashboardChart = createAsyncThunk(
 
 export const getDashboardUser = createAsyncThunk(
 	'dashboard/getDashboardUser',
-	async ({ page, limit, keyWord }, { rejectWithValue }) => {
+	async ({ page, limit}, { rejectWithValue }) => {
 		try {
+			let url = window.location.href
+			let link = url.includes('?') ? `?${url.split("?")[1]}&limit=${limit}&page=${page}` : `?limit=${limit}&page=${page}`;
 			const res = await axiosInstance.get(
-				`/admin/dashboard/dashboard-user?page=${page}&limit=${limit}&keyWord=${keyWord}`
+				`/admin/dashboard/dashboard-user${link}`
 			);
 			return res.data;
 		} catch (error) {

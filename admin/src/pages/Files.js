@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearError, clearMessage, deleteFile, fetchAllFilesByQuery } from '../store-slice/files-slice';
-import { formatBytes } from '../config';
+import { formatBytes, paginationOptions } from '../config';
 import { useToast } from '../context/ToastContext';
 
 export const Files = () => {
@@ -29,6 +29,9 @@ export const Files = () => {
 		message,
 	} = useSelector(state => state.files);
 	const [page,setPage] = useState(1);
+	const [limit,setLimit] = useState(10);
+
+
 	const handleDeleteFile = async (id)=>{
 		try {
 			await dispatch(deleteFile(id)).unwrap()
@@ -50,12 +53,12 @@ export const Files = () => {
 		}
 	};
 	const refershAllUploads = () => {
-		dispatch(fetchAllFilesByQuery({ page, limit: 5,keyWord:searchTerm }));
+		dispatch(fetchAllFilesByQuery({ page, limit, keyWord:searchTerm }));
 	};
 
 	useEffect(() => {
 		refershAllUploads?.();
-	}, [page,searchTerm]);
+	}, [page,searchTerm,limit]);
 
 	useEffect(()=>{
 		if(pagination){
@@ -89,12 +92,19 @@ export const Files = () => {
 
 	return (
 		<div className="space-y-6">
-			<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+			<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 				<h1 className="text-2xl font-semibold text-gray-900">Files Management</h1>
-					<button className="mt-3 sm:mt-0 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-					<FileUp className="h-4 w-4 mr-2" />
-					Upload New File
-				</button>
+				<div className="flex items-center gap-3 flex-wrap">
+					<label className="text-sm text-gray-600 flex items-center gap-2">Per Page:
+						<select value={limit} onChange={(e)=>{ setPage(1); setLimit(Number(e.target.value)); }} className="border rounded px-2 py-1 text-sm">
+							{paginationOptions.map(n=> <option key={n.label} value={n.value}>{n.label}</option>)}
+						</select>
+					</label>
+					<button className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+						<FileUp className="h-4 w-4 mr-2" />
+						Upload New File
+					</button>
+				</div>
 			</div>
 
 			{/* Search and Filter */}
@@ -243,8 +253,7 @@ export const Files = () => {
 					<div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
 						<div>
 							<p className="text-sm text-gray-700">
-								Showing <span className="font-medium">{files?.length}</span> to <span className="font-medium">{pagination?.limit}</span> of{' '}
-								<span className="font-medium">{page}</span> results
+								Page <span className="font-medium">{pagination?.page || page}</span> of <span className="font-medium">{pagination?.totalPages || 1}</span> — Showing <span className="font-medium">{files?.length || 0}</span> / <span className="font-medium">{pagination?.totalFiles || (files?.length || 0)}</span>
 							</p>
 						</div>
 						<div>

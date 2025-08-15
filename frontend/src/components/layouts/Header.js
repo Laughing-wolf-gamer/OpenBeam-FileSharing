@@ -5,10 +5,12 @@ import { Moon, Sun, Menu, X, FileUp } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useSettings } from '../../contexts/SettingContext';
 
 export const Header = () => {
 	const { isDarkMode, toggleTheme } = useTheme();
 	const { user, logout } = useAuth();
+	const{Setting} = useSettings()
 	const location = useLocation();
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -36,7 +38,7 @@ export const Header = () => {
 					<div className="flex items-center">
 						<Link to="/" className="flex-shrink-0 flex items-center" onClick={closeMenu}>
 							<FileUp className="h-8 w-8 text-primary-600 dark:text-primary-400" />
-							<span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">FileTemp</span>
+							<span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">{Setting?.seo?.siteTitle}</span>
 						</Link>
 
 						{/* Desktop Navigation */}
@@ -177,7 +179,7 @@ export const Header = () => {
 												logout();
 												closeMenu();
 											}}
-											className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+											className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-200 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
 										>
 											Logout
 										</Button>

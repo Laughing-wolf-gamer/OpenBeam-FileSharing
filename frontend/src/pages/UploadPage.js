@@ -1,136 +1,102 @@
-// ✅ React and Library Hooks
+import { Upload, X, Lock, Clock, Shield } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
+import { Input } from '../components/ui/Input';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastingContext';
+import { useSettings } from '../contexts/SettingContext';
+import { useUploading } from '../contexts/UploadingContext';
+import { generateRandomPassword } from '../utils/fileUtils';
+import { generateId, getExpiresTime } from '../config';
+import FileDropZone from '../components/layouts/FileDropZone';
+import SelectedFilesList from '../components/layouts/SelectedFilesList';
+import NotesForm from '../components/layouts/NotesForm';
+import TagInputForm from '../components/layouts/TagInputForm';
+import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
+import logger from '../utils/logger.utils';
+
+// React & libs
 import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 
-// ✅ Animation & Icons
-import {
-	Upload,
-	X,
-	Lock,
-	Clock,
-	File as FileIcon,
-	Shield,
-} from 'lucide-react';
-
-// ✅ Contexts
-import { useToast } from '../contexts/ToastingContext';
-import { useAuth } from '../contexts/AuthContext';
-import { useUploading } from '../contexts/UploadingContext';
-import { useSettings } from '../contexts/SettingContext';
-
-// ✅ Components
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
-import { Input } from '../components/ui/Input';
-import NotesForm from '../components/layouts/NotesForm';
-import TagInputForm from '../components/layouts/TagInputForm';
-
-// ✅ Utilities
-import { generateRandomPassword } from '../utils/fileUtils';
-import { generateId, getExpiresTime } from '../config';
-import logger from '../config/logger.utils';
-import FileDropZone from '../components/layouts/FileDropZone';
-import SelectedFilesList from '../components/layouts/SelectedFilesList';
-import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
-
-
 export const UploadPage = () => {
-	// React Imports
-	const { uploadFile, uploading, handleMerge, progresses } = useUploading();
+	const { uploadFile, uploading, progresses } = useUploading();
 	const { Setting } = useSettings();
 	const { user } = useAuth();
 	const { toast } = useToast();
 	const navigate = useNavigate();
 
-	// UI + Functional States
+	// Local state
 	const [files, setFiles] = useState([]);
+	const [shareIds, setShareIds] = useState({}); // map original temp file id -> generated share id
 	const [note, setNote] = useState('');
 	const [sendingEmails, setSendingEmails] = useState([]);
 	const [isExpanded, setIsExpanded] = useState(true);
 	const [expiration, setExpiration] = useState('60m');
 	const [maxUploadingSize, setMaxUploadingSize] = useState(7);
-
-	// Lock & Encryption
 	const [isLocked, setIsLocked] = useState(false);
 	const [unlockTime, setUnlockTime] = useState('');
 	const [isEncrypted, setIsEncrypted] = useState(false);
 	const [password, setPassword] = useState('');
 
-	// === File Drop Handling ===
+	// Dropzone
 	const onDrop = useCallback((acceptedFiles) => {
-		const newFiles = acceptedFiles.map(file =>
-			Object.assign(file, { id: generateId() })
-		);
+		const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
 		setFiles(prev => [...prev, ...newFiles]);
 	}, []);
+	const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop, maxSize: maxUploadingSize * 1024 * 1024 * 1024 });
 
-	const { getRootProps, getInputProps, isDragActive } = useDropzone({
-		onDrop,
-		maxSize: maxUploadingSize * 1024 * 1024 * 1024, // In bytes
-	});
-
-	// === Set upload size limit on setting/user change ===
+	// Adjust max upload size when settings or user change
 	useEffect(() => {
-		setMaxUploadingSize(user
-			? (Setting?.maximumUploadSizeRegistered ?? 1)
-			: (Setting?.maximumUploadSizeOffline ?? 1));
+		setMaxUploadingSize(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1));
 	}, [Setting, user]);
 
-	// === Remove File ===
-	const removeFile = useCallback((id) => {
-		setFiles((files) => files.filter(file => file.id !== id));
-	}, []);
-
-	// === Encryption Toggle ===
+	const removeFile = useCallback((id) => setFiles(f => f.filter(x => x.id !== id)), []);
 	const toggleEncryption = useCallback(() => {
 		if (!user) {
-			toast("You must be logged in to encrypt files");
+			toast('error', 'You must be logged in to encrypt files');
 			return;
 		}
-		setIsEncrypted((prev) => {
-			if (!prev && !password) {
-				setPassword(generateRandomPassword());
-			}
+		setIsEncrypted(prev => {
+			if (!prev && !password) setPassword(generateRandomPassword());
 			return !prev;
 		});
 	}, [user, password]);
 
-	// === Submission Handler ===
-	const handleSubmit = useCallback(
-		async (e) => {
-			e.preventDefault();
-			if (files.length === 0) return;
+	const handleSubmit = useCallback(async (e) => {
+		e.preventDefault();
+		if (!files.length) return;
 
-			// Validation: Unlock Time vs Expiration
-			if (isLocked && unlockTime) {
-				const unlockDate = new Date(unlockTime);
-				const expiresAt = getExpiresTime(expiration);
-				if (expiresAt.getTime() <= unlockDate.getTime()) {
-					toast("error", "Expiration time must be later than the unlock time.");
-					return;
-				}
+		// Validate unlock time
+		if (isLocked && unlockTime) {
+			const unlockDate = new Date(unlockTime);
+			const expiresAt = getExpiresTime(expiration);
+			if (expiresAt.getTime() <= unlockDate.getTime()) {
+				toast('error', 'Expiration time must be later than the unlock time.');
+				return;
 			}
+		}
 
-			try {
-				const currentFilesData = files.length > 1 ? await handleMerge(files) : files[0];
+		// Emails
+		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+		if (!sendingEmails.every(e => emailRegex.test(e))) {
+			toast('error', 'Invalid email addresses');
+			return;
+		}
 
-				const shareId = generateId();
-				const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-				const allEmailsValid = sendingEmails.every(isValidEmail);
-
-				if (!allEmailsValid) {
-					toast("error", "Invalid email addresses");
-					return;
-				}
-
-				toast('info', "Uploading files...");
-
+		toast('info', files.length > 1 ? 'Uploading files sequentially...' : 'Uploading file...');
+		try {
+					if (files.length === 1) {
+						const tempId = files[0].id;
+						const id = generateId();
+						// map early so progress updates reference correct share id
+						setShareIds(prev => ({ ...prev, [tempId]: id }));
 				const shareDetails = {
-					id: shareId,
-					file: currentFilesData,
-					sendingEmail: sendingEmails.length > 0 ? sendingEmails : [],
-					note: note.trim() || '',
-					type: currentFilesData?.type,
+					id,
+					file: files[0],
+					sendingEmail: sendingEmails.length ? sendingEmails : [],
+					note: note.trim(),
+					type: files[0].type,
 					createdAt: Date.now(),
 					expiresAt: expiration,
 					downloadCount: 0,
@@ -139,31 +105,50 @@ export const UploadPage = () => {
 					isLocked,
 					unlockTime: isLocked ? unlockTime : null,
 				};
-
-				const { fileUrl } = await uploadFile(shareDetails);
+				const { fileUrl } = await uploadFile(shareDetails) || {};
 				if (fileUrl) {
-					navigate(`/share/${shareId}`);
+					setShareIds(prev => ({ ...prev, [tempId]: id }));
+					navigate(`/share/${id}`);
 				}
-			} catch (error) {
-				logger.error('Error processing files:', error);
-				toast('error', error.message || 'Upload failed');
+				return;
 			}
-		},
-		[
-			files,
-			handleMerge,
-			uploadFile,
-			sendingEmails,
-			note,
-			isEncrypted,
-			password,
-			expiration,
-			isLocked,
-			unlockTime,
-			toast,
-			navigate,
-		]
-	);
+			const uploadedIds = [];
+			for (let i = 0; i < files.length; i++) {
+				const f = files[i];
+			const tempId = f.id;
+			const id = generateId();
+			// map early for progress tracking
+			setShareIds(prev => ({ ...prev, [tempId]: id }));
+				toast('info', `Uploading ${f.name} (${i + 1}/${files.length})`);
+				const shareDetails = {
+					id,
+					file: f,
+					sendingEmail: sendingEmails.length ? sendingEmails : [],
+					note: note.trim(),
+					type: f.type,
+					createdAt: Date.now(),
+					expiresAt: expiration,
+					downloadCount: 0,
+					encrypted: isEncrypted,
+					password: isEncrypted ? password : '',
+					isLocked,
+					unlockTime: isLocked ? unlockTime : null,
+				};
+				const { fileUrl } = await uploadFile(shareDetails) || {};
+				if (fileUrl) {
+					uploadedIds.push(id);
+					setShareIds(prev => ({ ...prev, [tempId]: id }));
+				} else break;
+			}
+			if (uploadedIds.length) {
+				toast('success', `Uploaded ${uploadedIds.length} file${uploadedIds.length > 1 ? 's' : ''}`);
+				// navigate(`/share/${uploadedIds[0]}`);
+			}
+		} catch (err) {
+			logger.error('Sequential upload failed', err);
+			toast('error', err.message || 'Upload failed');
+		}
+	}, [files, sendingEmails, note, isEncrypted, password, isLocked, unlockTime, expiration, uploadFile, toast, navigate]);
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
@@ -195,11 +180,10 @@ export const UploadPage = () => {
 									<SelectedFilesList
 										files={files}
 										isExpanded={isExpanded}
-										toggleExpand={()=> setIsExpanded(!isExpanded)}
+										toggleExpand={() => setIsExpanded(!isExpanded)}
 										removeFile={removeFile}
-										clearAllFiles = {()=> {
-											setFiles([])
-										}}
+										clearAllFiles={() => setFiles([])}
+										shareIds={shareIds}
 									/>
 								)}
 
@@ -208,11 +192,7 @@ export const UploadPage = () => {
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 											Add a Message (Optional)
 										</label>
-										<NotesForm
-											onChangeNotes={(value,files) => {
-												setNote(value);
-											}}
-										/>
+										<NotesForm onChangeNotes={(value) => setNote(value)} />
 									</div>
 									<div>
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -221,7 +201,7 @@ export const UploadPage = () => {
 										<TagInputForm
 											isEditing
 											placeholder='Add the recipient email...'
-											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
+											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
 											onChange={(value) => setSendingEmails(value)}
 										/>
 									</div>
@@ -237,84 +217,68 @@ export const UploadPage = () => {
 												onChange={(e) => setExpiration(e.target.value)}
 												className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
 											>
-												{
-													Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
-														let locked = false;
-														if(expire?.requiredLogin){
-															if(!user){
-																locked = true
-															}else{
-																locked = false
-															}
-														}
-														return(
-															<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && "🔒(Locked for Guest)"}</option>
-														)
-													})
-												}
+												{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
+													let locked = false;
+													if (expire?.requiredLogin) {
+														locked = !user;
+													}
+													return (
+														<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
+													);
+												})}
 											</select>
 										</div>
-                                        <div>
-											<div className="flex items-center mb-2">
-                                                <button
-													type="button"
-													disabled = {!user}
-													onClick={() => setIsLocked(!isLocked)}
-													className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
-													    isLocked ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
-													}`}
-													role="switch"
-													aria-checked={isLocked}
-												>
-													<span
-														className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${
-															isLocked ? 'translate-x-5' : 'translate-x-0'
-														}`}
-													></span>
-												</button>
-												<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-													<Clock className="h-4 w-4 inline-block mr-1" />
-													Set Unloack Time
-												</span>
-                                            </div>
-                                            {isLocked && (
-                                                <div className="space-y-1">
-                                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                                        <Clock className="h-4 w-4 inline-block mr-1" />
-                                                        Unlock Time
-                                                    </label>
-                                                    <div className="relative">
-                                                        <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                                            <Clock className="h-5 w-5 text-gray-400 dark:text-gray-500" />
-                                                        </span>
-                                                        <Input
-                                                            type="datetime-local"
-                                                            value={unlockTime}
-                                                            onChange={(e) => setUnlockTime(e.target.value)}
-                                                            className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-                                                        />
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                        </div>
-
 										<div>
 											<div className="flex items-center mb-2">
 												<button
 													type="button"
-													disabled = {!user}
+													disabled={!user}
+													onClick={() => setIsLocked(!isLocked)}
+													className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${isLocked ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
+													role="switch"
+													aria-checked={isLocked}
+												>
+													<span
+														className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${isLocked ? 'translate-x-5' : 'translate-x-0'}`}
+													></span>
+												</button>
+												<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
+													<Clock className="h-4 w-4 inline-block mr-1" />
+													Set Unlock Time
+												</span>
+											</div>
+											{isLocked && (
+												<div className="space-y-1">
+													<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+														<Clock className="h-4 w-4 inline-block mr-1" />
+														Unlock Time
+													</label>
+													<div className="relative">
+														<span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+															<Clock className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+														</span>
+														<Input
+															type="datetime-local"
+															value={unlockTime}
+															onChange={(e) => setUnlockTime(e.target.value)}
+															className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+														/>
+													</div>
+												</div>
+											)}
+										</div>
+										<div>
+											<div className="flex items-center mb-2">
+												<button
+													type="button"
+													disabled={!user}
 													onClick={toggleEncryption}
-													className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${
-														isEncrypted ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'
-													}`}
+													className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${isEncrypted ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
 													role="switch"
 													aria-checked={isEncrypted}
 												>
 													<span
-														className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${
-															isEncrypted ? 'translate-x-5' : 'translate-x-0'
-														}`}
+														className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${isEncrypted ? 'translate-x-5' : 'translate-x-0'}`}
 													></span>
 												</button>
 												<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -322,24 +286,23 @@ export const UploadPage = () => {
 													Enable Encryption
 												</span>
 											</div>
-											
 											{isEncrypted && (
-                                                <div className="space-y-1">
-                                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                                        <Shield className="h-4 w-4 inline-block mr-1" />
-                                                        Encryption Password
-                                                    </label>
-                                                    <div className="relative">
-                                                        <Input
-                                                            type="text"
-                                                            value={password}
-                                                            onChange={(e) => setPassword(e.target.value)}
-                                                            placeholder="Password for encryption"
-                                                            leftIcon={<Lock className="h-4 w-4" />}
-                                                            className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-                                                        />
-                                                    </div>
-                                                </div>
+												<div className="space-y-1">
+													<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+														<Shield className="h-4 w-4 inline-block mr-1" />
+														Encryption Password
+													</label>
+													<div className="relative">
+														<Input
+															type="text"
+															value={password}
+															onChange={(e) => setPassword(e.target.value)}
+															placeholder="Password for encryption"
+															leftIcon={<Lock className="h-4 w-4" />}
+															className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+														/>
+													</div>
+												</div>
 											)}
 										</div>
 									</div>

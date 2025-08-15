@@ -14,26 +14,29 @@ import { SocketProvider } from './contexts/SocketContext';
 import { ToastContainer } from "react-fox-toast"
 import { SettingsProvider } from './contexts/SettingContext';
 import { FolderUploadProvider } from './contexts/FolderUploadContext';
+import { DataContextProvider } from './contexts/DataContext';
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <StrictMode>
 		<Provider store={store}>
 			<BrowserRouter>
-				<ToastProvider>
-					<SettingsProvider>
-						<ThemeProvider>
-							<AuthProvider>
-								<UploadingProvider>
-									<FolderUploadProvider>
-										<SocketProvider>
-											<App />
-										</SocketProvider>
-									</FolderUploadProvider>
-								</UploadingProvider>
-							</AuthProvider>
-						</ThemeProvider>
-					</SettingsProvider>
-				</ToastProvider>
+				<DataContextProvider>
+					<ToastProvider>
+						<SettingsProvider>
+							<ThemeProvider>
+								<AuthProvider>
+									<UploadingProvider>
+										<FolderUploadProvider>
+											<SocketProvider>
+												<App />
+											</SocketProvider>
+										</FolderUploadProvider>
+									</UploadingProvider>
+								</AuthProvider>
+							</ThemeProvider>
+						</SettingsProvider>
+					</ToastProvider>
+				</DataContextProvider>
 				<ToastContainer 
 					gap = {10}
 					position='top-center'

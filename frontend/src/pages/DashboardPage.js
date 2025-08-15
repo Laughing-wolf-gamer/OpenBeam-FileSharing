@@ -10,7 +10,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { deleteUploads, fetchAllUploads, fetchRecentUploads, setShareFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
-import logger from '../config/logger.utils';
+import logger from '../utils/logger.utils';
 
 export const DashboardPage = () => {
 	const navigate = useNavigate();

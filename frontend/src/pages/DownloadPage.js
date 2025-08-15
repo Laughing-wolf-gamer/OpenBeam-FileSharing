@@ -10,7 +10,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 import { BASE_URL } from '../config';
-import logger from '../config/logger.utils';
+import logger from '../utils/logger.utils';
 
 
 export const DownloadPage = () => {

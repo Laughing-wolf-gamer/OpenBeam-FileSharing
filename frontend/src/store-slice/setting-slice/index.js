@@ -1,7 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios from "axios"
 import { BASE_URL, headerConfig } from "../../config";
-import logger from "../../config/logger.utils";
 
 const initialState = {
 	isLoading:true,

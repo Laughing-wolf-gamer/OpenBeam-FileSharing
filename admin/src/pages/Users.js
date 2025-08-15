@@ -2,48 +2,63 @@ import React, { useEffect, useState } from 'react';
 import { Search, UserPlus, MoreVertical, Edit, Trash2, Ban } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getDashboardUser } from '../store-slice/dashboard-slice';
+import { paginationOptions } from '../config';
 
 export const Users = () => {
 	const [searchTerm, setSearchTerm] = useState('');
-	const{AllUser} = useSelector(state => state.dashboard);
+	const{AllUser,pagination} = useSelector(state => state.dashboard);
 	const dispatch = useDispatch();
-	const [page,setPage] = useState(1);
+	const [page,setPage] = useState(pagination?.page || 1);
+	const [limit,setLimit] = useState(pagination?.limit || 10);
+
 	const[filteredUsers,setFilteredUsers] = useState([]);
 	
 	
 	const nextPage = () => {
-		if (page < AllUser?.pagination?.totalPages) {
-			setPage(AllUser?.pagination?.page + 1);
+		if (page < pagination?.totalPages) {
+			setPage(pagination?.page + 1);
 		}
 	};
 
 	const previousPage = () => {
 		if (page > 1) {
-			setPage(AllUser?.pagination?.page - 1);
+			setPage(pagination?.page - 1);
 		}
 	};
 
 	useEffect(()=>{
-		if(AllUser){
-			setPage(AllUser?.pagination?.page);
+		if(pagination){
+			setPage(pagination?.page);
 		}
-	},[AllUser])
+	},[pagination])
 	useEffect(()=>{
-		dispatch(getDashboardUser({page,limit:2,keyWord:searchTerm}));
-	},[searchTerm,page])
+		dispatch(getDashboardUser({page,limit}));
+	},[searchTerm,page,limit,dispatch])
 	useEffect(() => {
-		if (AllUser) {
-			setFilteredUsers(AllUser?.users);
+		if (pagination) {
+			setFilteredUsers(AllUser);
 		}
 	}, [AllUser, searchTerm]);
 	return (
 		<div className="space-y-6">
-			<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+			<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 				<h1 className="text-2xl font-semibold text-gray-900">User Management</h1>
-					<button className="mt-3 sm:mt-0 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-					<UserPlus className="h-4 w-4 mr-2" />
-					Add New User
-				</button>
+				<div className="flex items-center gap-4 flex-wrap">
+					<label className="text-sm text-gray-600 flex items-center gap-2">
+						Per Page:
+						<select
+							value={limit}
+							onChange={(e)=>{ setPage(1); setLimit(Number(e.target.value)); }}
+							className="border rounded px-2 py-1 text-sm"
+						>
+							{paginationOptions.map(n => <option key={n.label} value={n.value}>{n.label}</option>)}
+						</select>
+					</label>
+					<button className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+						<UserPlus className="h-4 w-4 mr-2" />
+						Add New User
+					</button>
+				</div>
 			</div>
 
 			{/* Search */}
@@ -69,22 +84,22 @@ export const Users = () => {
 						<thead className="bg-gray-50">
 							<tr>
 								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								User
+									User
 								</th>
 								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								Role
+									Role
 								</th>
 								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								Files Shared
+									Files Shared
 								</th>
 								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								Total Uploads
+									Total Uploads
 								</th>
 								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								Last Login
+									Last Login
 								</th>
 								<th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-								Actions
+									Actions
 								</th>
 							</tr>
 						</thead>
@@ -154,14 +169,13 @@ export const Users = () => {
 					<div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
 						<div>
 							<p className="text-sm text-gray-700">
-								Showing <span className="font-medium">{AllUser?.users?.length}</span> to <span className="font-medium">{AllUser?.pagination?.limit}</span> of{' '}
-								<span className="font-medium">{page}</span> users
+								Page <span className="font-medium">{pagination?.page || page}</span> of <span className="font-medium">{pagination?.totalPages || 1}</span> — Showing <span className="font-medium">{AllUser?.length || 0}</span> / <span className="font-medium">{pagination?.totalUsers || pagination?.total || 0}</span>
 							</p>
 						</div>
 						<div>
 							<nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
 								<button
-									disabled={AllUser?.pagination?.page === 1 || page === 1}
+									disabled={pagination?.page === 1 || page === 1}
 									onClick={previousPage}
 									className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
 									<span className="sr-only">Previous</span>
@@ -170,12 +184,12 @@ export const Users = () => {
 									</svg>
 								</button>
 								<button className="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
-									{AllUser?.pagination?.page}
+									{pagination?.page}
 								</button>
-								<button 
-								disabled = {AllUser?.pagination?.total === AllUser?.pagination?.page}
-								onClick={nextPage}
-								className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+								<button
+									disabled={pagination?.total === pagination?.page}
+									onClick={nextPage}
+									className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
 									<span className="sr-only">Next</span>
 									<svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
 										<path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />

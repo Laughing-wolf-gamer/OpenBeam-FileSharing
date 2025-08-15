@@ -77,7 +77,7 @@ export const authenticateGithub = async (req, res) => {
 export const logInUser = async(req,res)=>{
 	const {email,password} = req.body
 	const user = await User.findOne({email})
-	// console.log("User Details: ",req.body);
+	console.log("User Details: ",req.body);
 	if(!user){
 		return res.status(400).json({
 			success:false,

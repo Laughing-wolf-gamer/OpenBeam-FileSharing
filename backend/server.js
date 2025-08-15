@@ -19,6 +19,7 @@ import uploadRoute from './routes/uploading.route.js';
 import subscribeRoute from './routes/subscribe.route.js';
 import captchRoute from './routes/captcha.route.js';
 /* Admin Routes */
+import adminMediaRoutes from './routes/admin-routes/admin.media.route.js';
 import adminAuthRoute from './routes/admin-routes/auth.route.js';
 import adminDashboardRoute from './routes/admin-routes/dashboard.route.js';
 import adminFilesRoute from './routes/admin-routes/files.route.js';
@@ -27,6 +28,8 @@ import settingRoute from './routes/site.settings.route.js';
 import homePageRoute from './routes/homepage.content.route.js';
 import legalRoute from './routes/legal.route.js';
 import contactManagementRoute from './routes/contactManagement.route.js';
+import cookieConsentRoute from './routes/cookieConsent.route.js';
+import analyticsRoute from './routes/analytics.route.js';
 
 
 
@@ -57,7 +60,14 @@ app.use(session({
 		secure: process.env.NODE_ENV === 'production',
 	},
 }));
-app.set('trust proxy', true);
+// app.set('trust proxy', true);
+app.set('trust proxy', 1);
+
+// Or trust specific IP addresses of known proxies
+app.set('trust proxy', (ip) => {
+	const trustedProxies = ['127.0.0.1', '::1', '192.168.31.117'];
+	return trustedProxies.includes(ip);
+});
 app.use(passport.initialize());
 app.use(passport.session());
 app.use(express.json({ limit: '50mb' }));
@@ -95,6 +105,8 @@ app.use('/api/settings', settingRoute);
 app.use('/api/homepage', homePageRoute);
 app.use('/api/legal', legalRoute);
 app.use('/api/contact-management',contactManagementRoute)
+app.use('/api/cookie-consent', cookieConsentRoute);
+app.use('/api/analytics', analyticsRoute);
 app.use('/api/captcha', captchRoute);
 
 
@@ -104,9 +116,10 @@ app.use('/api/v1/logs',frontendLogRoutes)
 app.use('/api/admin/auth', adminAuthRoute);
 app.use('/api/admin/dashboard', adminDashboardRoute);
 app.use('/api/admin/files', adminFilesRoute);
-
+app.use('/api/admin/media',adminMediaRoutes)
 // Serve uploaded files
 app.use('/api/files', express.static(UPLOAD_DIR));
+
 app.get('/api/health-check',(req,res)=>{
     res.status(200).json({
         message: "Server is running"
@@ -126,7 +139,11 @@ const startServer = async () => {
 		server.listen(PORT, () => {
 			logger.info(`🚀 Server & Socket.IO is running on ${process.env.API_URL}`);
 		});
-        startKeepAlive(`${process.env.API_URL}/api/health-check`)
+		try {
+        	startKeepAlive(`${process.env.API_URL}/api/health-check`)
+		} catch (error) {
+			logger.error("🔥 Failed to start keep-alive:", error.message);
+		}
 	} catch (err) {
 		// console.error("🔥 Failed to start server:", err);
 		logger.error("🔥 Failed to start server:" + err.message);

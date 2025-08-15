@@ -13,11 +13,11 @@ export const HomePage = () => {
     const{
         HomePageContent
     } = useSelector(state=> state.homePage);
-    const[HeroContent,setHeroContent] = useState(HomePageContent?.HeroContent);
-    const[Testimonials,setTestimonials] = useState(HomePageContent?.Testimonials);
-    const[whyChooseUs,setWhyChooseUs] = useState(HomePageContent?.whyChooseUs);
-    const[statistics,setStatistics] = useState(HomePageContent?.statistics);
-    const[howItWorks,setHowItWorks] = useState(HomePageContent?.howItWorks);
+    const[HeroContent,setHeroContent] = useState({});
+    const[Testimonials,setTestimonials] = useState([]);
+    const[whyChooseUs,setWhyChooseUs] = useState([]);
+    const[statistics,setStatistics] = useState([]);
+    const[howItWorks,setHowItWorks] = useState([]);
     const dispatch = useDispatch();
     useEffect(()=>{
         dispatch(fetchHomePageContent());
@@ -25,10 +25,10 @@ export const HomePage = () => {
     useEffect(()=>{
         if(HomePageContent){
             setHeroContent(HomePageContent?.HeroContent);
-            setTestimonials(HomePageContent?.Testimonials);
-            setWhyChooseUs(HomePageContent?.whyChooseUs);
-            setStatistics(HomePageContent?.statistics);
-            setHowItWorks(HomePageContent?.howItWorks);
+            setTestimonials(HomePageContent?.Testimonials.filter(t=> t.enable));
+            setWhyChooseUs(HomePageContent?.whyChooseUs.filter(f=> f.enable));
+            setStatistics(HomePageContent?.statistics.filter(s=> s.enable));
+            setHowItWorks(HomePageContent?.howItWorks.filter(h=> h.enable));
         }
     },[HomePageContent])
 	return (
@@ -72,11 +72,11 @@ export const HomePage = () => {
 									</Button>
 								</Link>
 								<p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-									No registration required. Free for files up to 7GB.
+									No registration required. Free for files up to 20GB.
 								</p>
 							</motion.div>
 						</div>
-						<div className="mt-12 relative sm:max-w-lg sm:mx-auto lg:mt-0 lg:max-w-none lg:mx-0 lg:col-span-6 lg:flex lg:items-center">
+						<div className={`mt-12 relative sm:max-w-lg sm:mx-auto lg:mt-0 lg:max-w-none lg:mx-0 lg:col-span-6 lg:flex lg:items-center`}>
 							<motion.div
 								initial={{ opacity: 0, scale: 0.9 }}
 								animate={{ opacity: 1, scale: 1 }}
@@ -103,7 +103,7 @@ export const HomePage = () => {
 			</section>
 
 			{/* Features Section */}
-			<section className="py-16 bg-white dark:bg-gray-800">
+			<section className={`py-16 bg-white dark:bg-gray-800 ${whyChooseUs && whyChooseUs.length > 0 ? 'block' : 'hidden'}`}>
 				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center">
                         <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
@@ -117,7 +117,7 @@ export const HomePage = () => {
                     <div className="mt-16">
                         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
                             {
-                                whyChooseUs && whyChooseUs.length > 0 && whyChooseUs.map((feature, index) => {
+								whyChooseUs?.map((feature, index) => {
                                     const IconComponent = iconMap[feature.icon?.trim()] || null;
                                     return (
                                         <motion.div
@@ -150,7 +150,7 @@ export const HomePage = () => {
 				</div>
 			</section>
             {/* Statistics Section */}
-            <section className="py-16 bg-white dark:bg-gray-800">
+            <section className={`py-16 bg-white dark:bg-gray-800 ${statistics && statistics.length > 0 ? 'block' : 'hidden'}`}>
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center">
                         <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
@@ -194,7 +194,7 @@ export const HomePage = () => {
 
 
 			{/* How It Works Section */}
-			<section className="py-16 bg-gray-50 dark:bg-gray-900">
+			<section className={`py-16 bg-gray-50 dark:bg-gray-900 ${howItWorks && howItWorks.length > 0 ? 'block' : 'hidden'}`}>
 				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 					<div className="text-center">
 						<h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
@@ -252,7 +252,7 @@ export const HomePage = () => {
 			</section>
 
 			{/* CTA Section */}
-			<section className="bg-primary-700 dark:bg-primary-900">
+			<section className={`bg-primary-700 dark:bg-primary-900`}>
 				<div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8 lg:flex lg:items-center lg:justify-between">
 					<h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
 						<span className="block">Ready to get started?</span>
@@ -286,14 +286,14 @@ export const HomePage = () => {
 			</section>
 
 			{/* Testimonials Section */}
-			<section className="py-16 bg-white dark:bg-gray-800 overflow-hidden">
+			<section className={`py-16 bg-white dark:bg-gray-800 overflow-hidden ${Testimonials && Testimonials.length > 0 ? 'block' : 'hidden'}`}>
 				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center">
                         <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-                        Trusted by thousands
+                        	Trusted by thousands
                         </h2>
                         <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-                        See what our users have to say about FileTemp.
+                        	See what our users have to say about FileTemp.
                         </p>
                     </div>
                     <div className="mt-16 grid gap-8 lg:grid-cols-3">

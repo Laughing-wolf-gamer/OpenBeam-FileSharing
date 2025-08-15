@@ -10,6 +10,9 @@ const logger = {
 	warn: (...args) => {
 		if (!isProd) console.warn(...args);
 	},
+	debug:(...args)=>{
+		if (!isProd) console.debug(...args);
+	},
 	error: (...args) => {
 		// Always log errors, and optionally send to backend
 		console.error(...args);

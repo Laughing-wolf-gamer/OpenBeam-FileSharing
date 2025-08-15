@@ -60,7 +60,19 @@ const settingSlice = createSlice({
 			state.error = null;
 			state.message = action.payload?.message;
 			state.Setting = action.payload?.settings
+		}).addCase(updateEmailSettings.pending, (state) => {
+			state.isLoading = true; state.error = null;
+		}).addCase(updateEmailSettings.rejected, (state,action) => {
+			state.isLoading = false; state.error = action.payload?.message;
+		}).addCase(updateEmailSettings.fulfilled, (state,action) => {
+			state.isLoading = false; state.error = null; state.message = action.payload?.message; state.Setting = action.payload?.settings;
 		})
+		.addCase(updateBrandingSettings.pending,(state)=>{ state.isLoading = true; state.error=null; })
+		.addCase(updateBrandingSettings.rejected,(state,action)=>{ state.isLoading=false; state.error=action.payload?.message; })
+		.addCase(updateBrandingSettings.fulfilled,(state,action)=>{ state.isLoading=false; state.error=null; state.message=action.payload?.message; state.Setting=action.payload?.settings; })
+		.addCase(updateSeoSettings.pending,(state)=>{ state.isLoading = true; state.error=null; })
+		.addCase(updateSeoSettings.rejected,(state,action)=>{ state.isLoading=false; state.error=action.payload?.message; })
+		.addCase(updateSeoSettings.fulfilled,(state,action)=>{ state.isLoading=false; state.error=null; state.message=action.payload?.message; state.Setting=action.payload?.settings; })
 	},
 });
 
@@ -102,6 +114,42 @@ export const fetchFullSettings = createAsyncThunk(
 		}
 	}
 );
+
+export const updateEmailSettings = createAsyncThunk(
+	'/setting/admin/email-settings',
+	async(data,{rejectWithValue})=>{
+		try{
+			const response = await axios.put(`${BASE_URL}/settings/update-email-settings`,data,headerConfig());
+			return response.data;
+		}catch(error){
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
+)
+
+export const updateBrandingSettings = createAsyncThunk(
+	'/setting/admin/branding-settings',
+	async(data,{rejectWithValue})=>{
+		try{
+			const response = await axios.put(`${BASE_URL}/settings/update-branding`,data,headerConfig());
+			return response.data;
+		}catch(error){
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
+)
+
+export const updateSeoSettings = createAsyncThunk(
+	'/setting/admin/seo-settings',
+	async(data,{rejectWithValue})=>{
+		try{
+			const response = await axios.put(`${BASE_URL}/settings/update-seo`,data,headerConfig());
+			return response.data;
+		}catch(error){
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
+)
 
 
 

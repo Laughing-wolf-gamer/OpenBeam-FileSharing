@@ -56,6 +56,40 @@ const settingsSchema = new mongoose.Schema({
 				<p style="font-size: 12px; color: #8d6e63;">If this wasn't you, please check your account security.</p>
 			</div>`
 		}
+	},
+	emailSettings: {
+		smtpService: { type: String, default: "gmail" },
+		smtpHost: { type: String },
+		smtpPort: { type: Number },
+		smtpUser: { type: String },
+		smtpSecure: { type: Boolean, default: true }, // true for 465, false for 587
+		smtpPass: { type: String },
+		fromEmail: { type: String },
+		fromName: { type: String },
+	},
+	branding:{
+		logo: { type: String },
+		favicon: { type: String },
+		canonicalUrl:{type:String},
+		lang:{ type: String, default: "en" },
+		timezone:{ type: String, default: "UTC" },
+		copyright: { type: String, default: "© 2023 My Site" },
+		primaryColor: { type: String, default: "#4f46e5" },
+		secondaryColor: { type: String, default: "#f0f4ff" },
+		darkPrimaryColor: { type: String, default: "#3b3f5c" },
+		darkSecondaryColor: { type: String, default: "#e0e7ff" },
+	},
+	seo:{
+		siteTitle: { type: String, default: "My Site" },
+		siteDescription: { type: String, default: "My Site Description" },
+		siteKeywords: { type: [String], default: ["keyword1", "keyword2"] },
+		facebook: { type: String },
+		twitter: { type: String },
+		instagram: { type: String },
+		linkedin: { type: String },
+		github:{type:String,},
+		googleAnalyticsId: { type: String },
+		metaPixelId: { type: String }, // Facebook Pixel
 	}
 
 }, { timestamps: true });

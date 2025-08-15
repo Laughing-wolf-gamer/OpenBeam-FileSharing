@@ -7,7 +7,7 @@ const HomePageContentSchema = new mongoose.Schema({
         description:{type:String, default:''},
         ctaText:{type:String, default:''},
         ctaLink:{type:String, default:''},
-        backgroundImage:{type:String, default:''}
+        backgroundImage:{type:String, default:''},
     },
     Testimonials:[{
         name:{type:String, default:''},
@@ -15,19 +15,22 @@ const HomePageContentSchema = new mongoose.Schema({
         company:{type:String, default:''},
         content:{type:String, default:''},
         rating:{type:Number, default:3},
-        avatar:{type:String, default:''}
+        avatar:{type:String, default:''},
+		enable:{type:Boolean, default:true}
     }],
     whyChooseUs:[{
         title:{type:String, default:''},
         description:{type:String, default:''},
         icon:{type:String, default:''},
-        order:{type:Number, default:1}
+        order:{type:Number, default:1},
+		enable:{type:Boolean, default:true}
     }],
     howItWorks:[{
         title:{type:String, default:''},
         description:{type:String, default:''},
         icon:{type:String, default:''},
-        order:{type:Number, default:1}
+        order:{type:Number, default:1},
+		enable:{type:Boolean, default:true}
     }],
     statistics:[{
         label:{type:String, default:''},
@@ -35,6 +38,7 @@ const HomePageContentSchema = new mongoose.Schema({
         description:{type:String, default:'5.5M+'},
         order:{type:Number, default:1},
         icon:{type:String, default:''},
+		enable:{type:Boolean, default:true}
     }]
 },{timestamps: true });
 

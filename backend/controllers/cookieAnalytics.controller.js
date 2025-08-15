@@ -1,0 +1,83 @@
+import crypto from 'crypto';
+import CookieConsent from '../models/cookieConsent.model.js';
+import LegalSettings from '../models/legal.modal.js';
+import CookieAnalyticsEvent from '../models/cookieAnalytics.model.js';
+
+function hashIp(ip){
+  if(!ip) return undefined;
+  return crypto.createHash('sha256').update(ip).digest('hex');
+}
+
+function resolveVisitorId(req){
+  if(req.sessionID) return req.sessionID;
+  const raw = (req.headers['user-agent']||'') + '|' + (req.ip || '');
+  return crypto.createHash('md5').update(raw).digest('hex');
+}
+
+// POST /analytics/event  { event, path, meta }
+export const recordEvent = async (req,res) => {
+	const { event, path='/', meta } = req.body || {};
+	if(!event) return res.status(400).json({ success:false, message:'event required'});
+	const visitorId = resolveVisitorId(req);
+	const userId = req.user?._id;
+	const ipHash = hashIp(req.ip);
+	const userAgent = req.headers['user-agent'];
+	const legal = await LegalSettings.findOne({}).select('cookiePolicy.version').lean();
+	const version = legal?.cookiePolicy?.version || '';
+	// fetch consent to attach accepted categories
+	let consent;
+	if(userId){
+	consent = await CookieConsent.findOne({ userId, version });
+	}
+	if(!consent){
+	consent = await CookieConsent.findOne({ visitorId, version });
+	}
+	const preferencesObj = consent?.preferences ? Object.fromEntries(consent.preferences) : {};
+	const consentCategoriesAccepted = Object.entries(preferencesObj).filter(([,v])=>v).map(([k])=>k);
+	const doc = await CookieAnalyticsEvent.create({
+		event,
+		path,
+		meta,
+		sessionId: req.sessionID,
+		visitorId,
+		userId,
+		ipHash,
+		userAgent,
+		consentCategoriesAccepted,
+		consentVersion: version,
+		referrer: req.get('referer') || req.get('referrer') || ''
+	});
+	res.json({ success:true, id: doc._id });
+};
+
+// GET /analytics/summary?from=&to=&path=  basic aggregates
+export const summary = async (req,res) => {
+	const { from, to, path } = req.query;
+	const match = {};
+	if(from || to){
+	match.ts = {};
+	if(from) match.ts.$gte = new Date(from);
+	if(to) match.ts.$lte = new Date(to);
+	}
+	if(path) match.path = path;
+	const pipeline = [ { $match: match }, {
+	$group: {
+		_id: null,
+		totalEvents: { $sum: 1 },
+		pageviews: { $sum: { $cond: [{ $eq:['$event','pageview']},1,0]}},
+		clicks: { $sum: { $cond: [{ $eq:['$event','click']},1,0]}},
+		uniqueVisitors: { $addToSet: '$visitorId' },
+	}
+	}, { $project: { _id:0, totalEvents:1, pageviews:1, clicks:1, uniqueVisitors: { $size: '$uniqueVisitors' } } } ];
+	const result = await CookieAnalyticsEvent.aggregate(pipeline);
+	res.json({ success:true, summary: result[0] || { totalEvents:0, pageviews:0, clicks:0, uniqueVisitors:0 } });
+};
+
+// GET /analytics/events?event=click&limit=50
+export const listEvents = async (req,res) => {
+    const { event, limit=50, skip=0 } = req.query;
+    const q = {};
+    if(event) q.event = event;
+    const docs = await CookieAnalyticsEvent.find(q).sort({ ts:-1 }).skip(Number(skip)).limit(Number(limit));
+    res.json({ success:true, events: docs });
+};

@@ -3,7 +3,7 @@ import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
 import { streamZipLargeFiles } from "../utils/fileUtils";
 import { BASE_URL, CHUNK_SIZE, MAX_RETRIES } from "../config";
-import logger from "../config/logger.utils";
+import logger from "../utils/logger.utils";
 
 const UploadingContext = createContext();
 
@@ -51,7 +51,8 @@ export const UploadingProvider = ({ children }) => {
     
     const [uploading, setUploading] = useState(false);
     const [mergeProgress, setMergeProgress] = useState(0);
-    const [uploadProgress, setUploadProgress] = useState(0);
+    const [uploadProgress, setUploadProgress] = useState(0); // legacy global progress
+    const [fileProgresses, setFileProgresses] = useState({}); // { fileId: percent }
 
     // === Utility: Generate AES-GCM Key ===
     const generateKey = async () => {
@@ -148,7 +149,9 @@ export const UploadingProvider = ({ children }) => {
                 const chunk = targetFile.slice(start, end);
 
                 await uploadChunkWithRetry(chunk, id, chunkNumber, totalChunks);
-                setUploadProgress(Math.round(((chunkNumber + 1) / totalChunks) * 100));
+                const pct = Math.round(((chunkNumber + 1) / totalChunks) * 100);
+                setUploadProgress(pct); // maintain legacy
+                setFileProgresses(prev => ({ ...prev, [id]: pct }));
             }
 
             // === Merge after successful chunked upload ===
@@ -180,6 +183,8 @@ export const UploadingProvider = ({ children }) => {
             }
 
             const { fileUrl, downloadUrl } = await response.json();
+            // ensure 100% recorded
+            setFileProgresses(prev => ({ ...prev, [id]: 100 }));
             return { fileUrl };
         } catch (err) {
             const message = err?.message || "Upload failed";
@@ -233,7 +238,7 @@ export const UploadingProvider = ({ children }) => {
     const progresses = () => {
         return Math.max(mergeProgress, uploadProgress);
     };
-
+    const getFileProgress = (id) => fileProgresses[id] ?? 0;
     return (
         <UploadingContext.Provider
             value={{
@@ -243,6 +248,8 @@ export const UploadingProvider = ({ children }) => {
                 progresses,
                 uploading,
                 error,
+                fileProgresses,
+                getFileProgress,
             }}
         >
             {children}

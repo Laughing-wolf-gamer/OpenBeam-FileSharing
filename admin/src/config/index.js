@@ -11,6 +11,14 @@ export const headerConfig = ()=>{
     }
     return headers;
 }
+export const paginationOptions = [
+	{ value: 2, label: '2 items' },
+	{ value: 4, label: '4 items' },
+	{ value: 6, label: '6 items' },
+	{ value: 12, label: '12 items' },
+	{ value: 24, label: '24 items' },
+	{ value: 48, label: '48 items' },
+];
 export const fileExpires = [
 	{
 		label: "1 min",

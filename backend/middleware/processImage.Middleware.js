@@ -114,7 +114,7 @@ export const processMultipleImage = async (req, res, next) => {
 		}
 
 		const urls = uploadResults.map((res) => res.secure_url);
-		req.sizesWithImages = urls;
+		req.sizesWithImages = uploadResults;
 		next();
 	} catch (error) {
 		logger.error("Error while uploading multiple media files: " + error.message);

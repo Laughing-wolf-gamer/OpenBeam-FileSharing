@@ -34,11 +34,22 @@ export const AuthProvider = ({ children }) => {
 	useEffect(()=>{
 		dispatch(getUser());
 	},[dispatch])
+	const hasPermission = (action) => {
+		if (!user) return false;
+		
+		const permissions = {
+			admin: ['create', 'read', 'update', 'delete'],
+			editor: ['create', 'read', 'update'],
+			viewer: ['read'],
+		};
+		
+		return permissions[user.role].includes(action);
+	};
 	const switchToLogin = () => setIsRegistering(false);
   	const switchToRegister = () => setIsRegistering(true);
 
 	return (
-		<AuthContext.Provider value={{ user, isAuthenticated,isLoading,isRegistering,error,register, login, logout,switchToLogin,switchToRegister }}>
+		<AuthContext.Provider value={{ user, isAuthenticated,isLoading,isRegistering,error,register, login, logout,switchToLogin,switchToRegister,hasPermission }}>
 			{children}
 		</AuthContext.Provider>
 	);
