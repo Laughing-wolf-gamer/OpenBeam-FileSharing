@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Search, UserPlus, MoreVertical, Edit, Trash2, Ban } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getDashboardUser } from '../store-slice/dashboard-slice';
 import { paginationOptions } from '../config';
+import { useSearchParams } from 'react-router-dom';
 
 export const Users = () => {
 	const [searchTerm, setSearchTerm] = useState('');
@@ -12,7 +13,8 @@ export const Users = () => {
 	const [limit,setLimit] = useState(pagination?.limit || 10);
 
 	const[filteredUsers,setFilteredUsers] = useState([]);
-	
+	const [searchParams, setSearchParams] = useSearchParams();
+	const lastFetchRef = useRef('');
 	
 	const nextPage = () => {
 		if (page < pagination?.totalPages) {
@@ -25,15 +27,36 @@ export const Users = () => {
 			setPage(pagination?.page - 1);
 		}
 	};
+	const handleToggleFilterParam = (key, value) => {
+		const currentValue = searchParams.get(key);
+		const newParams = new URLSearchParams(searchParams.toString());
 
+		if (!value || value === '' || value === 'all') {
+			if (currentValue) {
+				newParams.delete(key);
+			}
+		} else if (currentValue !== value) {
+			newParams.set(key, value);
+		}
+		setSearchParams(newParams, { replace: true });
+	};
+	const handleFindKeyword = (e) => {
+        e.preventDefault();
+        handleToggleFilterParam('keyword', searchTerm.trim());
+    }
 	useEffect(()=>{
 		if(pagination){
 			setPage(pagination?.page);
 		}
 	},[pagination])
 	useEffect(()=>{
+		const keyword = searchParams.get('keyword') || undefined;
+		const fetchKey = JSON.stringify({ page, limit, keyword });
+		if (fetchKey === lastFetchRef.current) return; // prevent identical repeat
+		lastFetchRef.current = fetchKey;
+
 		dispatch(getDashboardUser({page,limit}));
-	},[searchTerm,page,limit,dispatch])
+	},[page,limit,searchParams,dispatch])
 	useEffect(() => {
 		if (pagination) {
 			setFilteredUsers(AllUser);
@@ -63,7 +86,7 @@ export const Users = () => {
 
 			{/* Search */}
 			<div className="bg-white shadow rounded-lg p-4">
-				<div className="relative max-w-md">
+				<form onSubmit={handleFindKeyword} className="relative max-w-md">
 					<div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
 						<Search className="h-5 w-5 text-gray-400" />
 					</div>
@@ -74,7 +97,7 @@ export const Users = () => {
 						className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
 						placeholder="Search users by name or email"
 					/>
-				</div>
+				</form>
 			</div>
 
 			{/* Users Table */}

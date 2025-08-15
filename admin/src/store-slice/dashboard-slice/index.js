@@ -125,13 +125,11 @@ export const getDashboardChart = createAsyncThunk(
 
 export const getDashboardUser = createAsyncThunk(
 	'dashboard/getDashboardUser',
-	async ({ page, limit}, { rejectWithValue }) => {
+	async ({ page = 1, limit = 10}, { rejectWithValue }) => {
 		try {
 			let url = window.location.href
 			let link = url.includes('?') ? `?${url.split("?")[1]}&limit=${limit}&page=${page}` : `?limit=${limit}&page=${page}`;
-			const res = await axiosInstance.get(
-				`/admin/dashboard/dashboard-user${link}`
-			);
+			const res = await axiosInstance.get(`/admin/dashboard/dashboard-user${link}`);
 			return res.data;
 		} catch (error) {
 			return rejectWithValue(handleError(error));
