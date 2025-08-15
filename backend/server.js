@@ -65,7 +65,7 @@ app.set('trust proxy', 1);
 
 // Or trust specific IP addresses of known proxies
 app.set('trust proxy', (ip) => {
-	const trustedProxies = ['127.0.0.1', '::1', '192.168.31.117'];
+	const trustedProxies = ['127.0.0.1', '::1', '192.168.31.117','69.62.72.112'];
 	return trustedProxies.includes(ip);
 });
 app.use(passport.initialize());
