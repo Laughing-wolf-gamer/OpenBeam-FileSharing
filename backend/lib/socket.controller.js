@@ -82,22 +82,6 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 				logger.error('LiveShare leave update error', err);
 			}
 		});
-
-		// File transfer events — purely relay, no storage
-		/* socket.on('file-meta', ({ roomId, fileId, ...meta }) => {
-			io.to(roomId).emit('file-meta', { fileId, ...meta });
-            console.log('File Chunk received:', { roomId, fileId,...meta });
-		});
-
-		socket.on('file-chunk', ({ roomId, fileId, chunk }, ack) => {
-			io.to(roomId).emit('file-chunk', { fileId, chunk });
-			ack?.();
-		});
-
-		socket.on('file-end', ({ roomId,platform, fileId }) => {
-			io.to(roomId).emit('file-end', { fileId });
-            console.log('File meta received:', { roomId,platform, fileId});
-		}); */
         
 		socket.on('file-meta', async ({ roomId, fileId, ...meta }) => {
 			const room = db.getRoom(roomId);

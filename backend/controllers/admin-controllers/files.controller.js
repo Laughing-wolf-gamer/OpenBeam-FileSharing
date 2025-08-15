@@ -65,7 +65,6 @@ export const getAllFiles = async(req,res)=>{
 
 export const removeFileById = async(req,res)=>{
 	const fileId = req.params.id;
-	console.log(fileId);
 	if(!fileId) return res.status(400).json({ message: 'File not found' });
 	const file = await File.findByIdAndDelete(fileId);
 	if(!file) return res.status(404).json({ message: 'File not found' });

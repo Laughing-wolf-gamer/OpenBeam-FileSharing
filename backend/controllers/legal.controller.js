@@ -80,7 +80,6 @@ export const removeTeamMember = async(req,res)=>{
 }
 export const toggleVisibleTeamMember = async(req,res)=>{
 	const {id} = req.params;
-	console.log("updatedLegalSettings",id);
 	const legalSettings = await LegalSettings.findOne({});
 	const teamMembers = legalSettings.teamMembers;
 	const teamMember = teamMembers.findIndex((member) => member._id.toString() === id);
@@ -110,7 +109,6 @@ export const updateAboutUsTeamMembers = async(req,res)=>{
 		image,
 		index,
 	} = req.body;
-	console.log("Updating team member at index:", req.body);
 	const legalSettings = await LegalSettings.findOne({});
 	const teamMembers = legalSettings.teamMembers;
 	const teamMember = teamMembers.findIndex((_,i) => i === Number(index));

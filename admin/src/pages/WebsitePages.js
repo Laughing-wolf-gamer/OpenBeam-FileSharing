@@ -578,16 +578,6 @@ export const WebsitePages = () => {
 	}
 	const handleSaveTeamMembersSettings = async(index)=>{
 		const teamMember = teamMembers[index];
-		console.log("teamMember",teamMember);
-		/* const formData = new FormData();
-		formData.append("name",teamMember.name);
-		formData.append("role",teamMember.role);
-		formData.append("bio",teamMember.bio);
-		formData.append("linkedin",teamMember.linkedin);
-		formData.append("email",teamMember.email);
-		formData.append("visible",JSON.stringify(teamMember.visible));
-		formData.append("index",JSON.stringify(index));
-		formData.append("image",teamMember.image); */
 		dispatch(updateAboutUsTeamMember({...teamMember,index}))
 	}
 	const removeTeamMember = (id) => {

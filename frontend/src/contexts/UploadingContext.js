@@ -16,7 +16,7 @@ export const UploadingProvider = ({ children }) => {
 		try {
 			if ('wakeLock' in navigator) {
 				wakeLock = await navigator.wakeLock.request('screen');
-				console.log("Screen Wake Lock acquired");
+				logger.log("Screen Wake Lock acquired");
 
 				// Re-acquire on visibility change (e.g., tab switch)
 				document.addEventListener('visibilitychange', async () => {
@@ -26,7 +26,7 @@ export const UploadingProvider = ({ children }) => {
 				});
 			}
 		} catch (err) {
-			console.error("Failed to acquire wake lock:", err);
+			logger.error("Failed to acquire wake lock:", err);
 		}
 	};
 
@@ -35,10 +35,10 @@ export const UploadingProvider = ({ children }) => {
 			if (wakeLock) {
 				await wakeLock.release();
 				wakeLock = null;
-				console.log("Screen Wake Lock released");
+				logger.log("Screen Wake Lock released");
 			}
 		} catch (err) {
-			console.error("Failed to release wake lock:", err);
+			logger.error("Failed to release wake lock:", err);
 		}
 	};
 

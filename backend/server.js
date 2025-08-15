@@ -145,7 +145,6 @@ const startServer = async () => {
 			logger.error("🔥 Failed to start keep-alive:", error.message);
 		}
 	} catch (err) {
-		// console.error("🔥 Failed to start server:", err);
 		logger.error("🔥 Failed to start server:" + err.message);
 		process.exit(1);
 	}
