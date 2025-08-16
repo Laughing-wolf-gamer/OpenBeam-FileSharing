@@ -31,7 +31,7 @@ export const LiveSharePage = () => {
 	const [activeTab, setActiveTab] = useState('create');
 	const [roomName, setRoomName] = useState('');
 	const [roomPassword, setRoomPassword] = useState('');
-	const [maxUsers, setMaxUsers] = useState(10);
+	const [maxUsers, setMaxUsers] = useState(2);
 	const [isPasswordProtected, setIsPasswordProtected] = useState(false);
 	const [joinCode, setJoinCode] = useState('');
 	const [activeRooms, setActiveRooms] = useState([]);
@@ -95,7 +95,7 @@ export const LiveSharePage = () => {
 			createdAt: new Date().toISOString(),
 			expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
 			isActive: true,
-			createdBy: user.name || 'anonymous',
+			createdBy: user._id || 'anonymous',
 			userId: user._id
 		};
 		navigate(`/live-room/${newRoom.roomId}`,{
@@ -512,64 +512,6 @@ export const LiveSharePage = () => {
                             </div>
                         </div>
                     )}
-
-                    {/* Recent Rooms */}
-                    {/* {activeRooms.length > 0 && (
-                        <div className="mt-12">
-                            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Active Rooms</h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {activeRooms.map((room, index) => (
-                                    <motion.div
-                                        key={room.roomId}
-                                        initial={{ opacity: 0, y: 20 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ delay: index * 0.1 }}
-                                    >
-                                        <Card className="hover:shadow-lg transition-shadow">
-                                            <CardHeader>
-                                                <div className="flex items-start justify-between">
-                                                    <div>
-                                                        <CardTitle className="text-lg">{room.name}</CardTitle>
-                                                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                                            Code: {room.roomId}
-                                                        </p>
-                                                    </div>
-                                                    <div className="flex items-center space-x-1">
-                                                        {room.isPasswordProtected && (
-                                                            <Lock className="h-4 w-4 text-gray-400" />
-                                                        )}
-                                                        <Users className="h-4 w-4 text-primary-500" />
-                                                    </div>
-                                                </div>
-                                            </CardHeader>
-                                            <CardContent>
-                                                <div className="space-y-3">
-                                                    <div className="flex items-center justify-between text-sm">
-                                                        <span className="text-gray-600 dark:text-gray-400">Users</span>
-                                                        <span className="font-medium">
-                                                            {room.usersCount}/{room.maxUsers}
-                                                        </span>
-                                                    </div>
-                                                    <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                                                        <Clock className="h-4 w-4 mr-1" />
-                                                        {formatTimeRemaining(room.expiresAt)}
-                                                    </div>
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        fullWidth
-                                                        onClick={() => handleJoinCreatedRoom(room)}
-                                                    >
-                                                        Join Room
-                                                    </Button>
-                                                </div>
-                                            </CardContent>
-                                        </Card>
-                                    </motion.div>
-                                ))}
-                            </div>
-                        </div>
-                    )} */}
                     {showPasswordPrompt && selectedRoom && (
                         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                             <div className="bg-white dark:bg-gray-800 p-6 rounded-lg w-full max-w-sm shadow-lg">

@@ -62,8 +62,9 @@ export function track(event, data={}){
 }
 
 // Automatic pageview tracking (SPA route changes handled outside via hook)
-export function trackPageView(){
-  	track('pageview');
+export function trackPageView(meta={}){
+	const fullPath = window.location.pathname + window.location.search + window.location.hash;
+	track('pageview', { fullPath, title: document.title, ...meta });
 }
 
 // Click helper

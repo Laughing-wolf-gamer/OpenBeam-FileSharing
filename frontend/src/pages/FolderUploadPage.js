@@ -479,11 +479,11 @@ export const FolderUploadPage = () => {
 					>
 						Upload & Generate Link {progress > 0 && `(${progress}%)`}
 					</Button>
-					{
+					{/* {
 						(progress > 0 && progress < 100) ? (
 							<ProgressBar value={progress} />
 						) : null
-					}
+					} */}
 				</div>
 			</div>
 		</div>

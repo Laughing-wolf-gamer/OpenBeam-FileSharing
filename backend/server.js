@@ -23,6 +23,7 @@ import adminMediaRoutes from './routes/admin-routes/admin.media.route.js';
 import adminAuthRoute from './routes/admin-routes/auth.route.js';
 import adminDashboardRoute from './routes/admin-routes/dashboard.route.js';
 import adminFilesRoute from './routes/admin-routes/files.route.js';
+import adminLiveShareRoute from './routes/admin-routes/liveShare.route.js';
 /* Common routes */
 import settingRoute from './routes/site.settings.route.js';
 import homePageRoute from './routes/homepage.content.route.js';
@@ -123,6 +124,7 @@ app.use('/api/v1/logs',frontendLogRoutes)
 app.use('/api/admin/auth', adminAuthRoute);
 app.use('/api/admin/dashboard', adminDashboardRoute);
 app.use('/api/admin/files', adminFilesRoute);
+app.use('/api/admin/live-share', adminLiveShareRoute);
 app.use('/api/admin/media',adminMediaRoutes)
 // Serve uploaded files
 app.use('/api/files', express.static(UPLOAD_DIR));

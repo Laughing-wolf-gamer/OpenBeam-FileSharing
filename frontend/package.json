@@ -28,6 +28,7 @@
     "react-dropzone": "^14.3.8",
     "react-fox-toast": "^1.10.20",
     "react-hot-toast": "^2.5.2",
+    "react-lazy-load-image-component": "^1.6.3",
     "react-redux": "^9.2.0",
     "react-router-dom": "^7.6.1",
     "react-scripts": "5.0.1",

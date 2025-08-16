@@ -43,6 +43,9 @@ const userSchema = new mongoose.Schema({
 	publicKey: { type: String },
 	privateKey: { type: String },
 	lastLogIn:{type:Date},
+	// Password reset flow (OTP based)
+	resetOtpHash:{ type:String },
+	resetOtpExpires:{ type:Date },
 	totalFileShares:{type:Number,default:0},
 	totalUploads:{type:Number,default:0},
 	authType:{type:String,enum:["email","google","github"]},

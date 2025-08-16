@@ -23,9 +23,10 @@ import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { TermsPage } from './pages/TermsPage';
 import { ContactUsPage } from './pages/ContactUsPage';
 import { CookieSettingsPage } from './pages/CookieSettingsPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import useSEO from './hooks/useSEO';
 import { trackPageView, trackClick } from './utils/analytics';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 
 // Protected route component
@@ -49,13 +50,21 @@ const ProtectedRoute = ({ children }) => {
 
 function RouteChangeTracker(){
 	const location = useLocation();
-	React.useEffect(()=>{ trackPageView(); }, [location.pathname]);
+	const prevRef = useRef({ path: null, ts: Date.now() });
+	useEffect(()=>{
+		const prev = prevRef.current.path;
+		const meta = { prevPath: prev, ts: Date.now() };
+		trackPageView(meta);
+		prevRef.current.path = location.pathname + location.search + location.hash;
+	}, [location.pathname, location.search, location.hash]);
+	// initial mount fire (if not already fired above)
+	useEffect(()=>{ if(!prevRef.current.path){ prevRef.current.path = location.pathname + location.search + location.hash; trackPageView({ initial:true }); } }, []);
 	return null;
 }
 
 function App() {
 	useSEO();
-	React.useEffect(()=>{
+	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');
 			if(target){
@@ -76,6 +85,7 @@ function App() {
 				<Route path="/d/:id" element={<DownloadPage />} />
 				<Route path="/login" element={<LoginPage />} />
 				<Route path="/signup" element={<SignUpPage />} />
+				<Route path="/forgot-password" element={<ForgotPasswordPage />} />
 				<Route path="/github/callback" element={<GitHubCallbackPage />} />
 				<Route path="/pricing" element={<PricingPage />} />
 				<Route path="/cookies" element={<CookieSettingsPage />} />

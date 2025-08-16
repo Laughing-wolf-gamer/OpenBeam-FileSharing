@@ -120,6 +120,13 @@ export const UploadingProvider = ({ children }) => {
             password,
             isLocked,
             unlockTime,
+			deleteAfterDownload,
+			deleteAfterFirstView,
+			maxAccesses,
+			inactivityDays,
+			autoExtend,
+			autoExtendThreshold,
+			autoExtendBy,
         } = shareDetails;
 
         try {
@@ -173,7 +180,13 @@ export const UploadingProvider = ({ children }) => {
                     password,
                     isLocked,
                     unlockTime,
-                    // linkWithKey: encryptionMeta ? `#key=${encryptionMeta.key}&iv=${encryptionMeta.iv}` : undefined,
+					deleteAfterDownload,
+					deleteAfterFirstView,
+					maxAccesses,
+					inactivityDays,
+					autoExtend,
+					autoExtendThreshold,
+					autoExtendBy,
                 }),
             });
 

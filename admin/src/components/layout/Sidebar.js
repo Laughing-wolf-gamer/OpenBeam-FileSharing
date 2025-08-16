@@ -35,6 +35,7 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
         { id: 'home-content', name: 'Home Content', icon: Globe },
 		{ id: 'website-pages', name: 'Website Pages', icon: Scale },
         { id: 'analytics', name: 'Analytics', icon: LayoutDashboard },
+        { id: 'live-shares', name: 'Live Shares', icon: LayoutDashboard },
 		{ id: 'settings', name: 'Settings', icon: Settings },
 		{ id: 'pricing-plans', name: 'Pricing Plans', icon: IndianRupee },
 		{ id: 'media', name: 'Media', icon: Camera },

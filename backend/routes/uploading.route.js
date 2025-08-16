@@ -1,5 +1,5 @@
 import express from 'express'
-import { cancelUpload, deleteFile, downloadChunkedFile, downloadChunkFiles, downloadFolderById, downloadFolderFileById, downloadMultipleFiles as downloadAllFolderFiles, getAllFolders, getDownloadUrl, getFolderTree, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk, getChunkMetadata } from '../controllers/upload.controller.js';
+import { cancelUpload, deleteFile, downloadChunkedFile, downloadChunkFiles, downloadFolderById, downloadFolderFileById, downloadMultipleFiles as downloadAllFolderFiles, getAllFolders, getDownloadUrl, getFolderTree, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk, getChunkMetadata, markDownloadComplete, updateFileLifecycle } from '../controllers/upload.controller.js';
 import { upload } from '../lib/multer.utils.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
@@ -17,6 +17,9 @@ router.get('/chunked/:fileId',downloadChunkedFile)
 router.get('/decrypt/:id',tryDecryptFile)
 router.get('/download-chunk/:id/:chunkIndex',downloadChunkFiles)
 router.get('/chunk-metadata/:id', getChunkMetadata)
+router.post('/mark-complete/:id', markDownloadComplete)
+// Update lifecycle / smart expiry settings
+router.patch('/lifecycle/:id', updateFileLifecycle)
 
 router.post('/folder-chunk', upload.single('chunk'), uploadFolderChunk);
 

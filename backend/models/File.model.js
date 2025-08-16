@@ -26,6 +26,17 @@ const fileSchema = new mongoose.Schema({
     unlockTime: { type: Date, default: null},
     isLocked: { type: Boolean, default: false },
 	fileType:{type:String,default:"file",enum:["file","folder"]},
+	/* Smart Expiry Fields */
+	deleteAfterDownload:{ type:Boolean, default:false },
+	inactivityDays:{ type:Number, default:null }, // delete if no access within N days
+	lastAccessAt:{ type:Date, default: Date.now },
+	autoExtend:{ type:Boolean, default:false },
+	autoExtendThreshold:{ type:Number, default:5 }, // min downloads+shares during window
+	autoExtendBy:{ type:String, default:'1d' }, // parsed by getExpiresTime-like util (later)
+	autoExtendedCount:{ type:Number, default:0 }, // prevent infinite
+	/* Ephemeral Sharing Fields */
+	deleteAfterFirstView:{ type:Boolean, default:false },
+	maxAccesses:{ type:Number, default:null }, // total (downloads + shares) threshold
 },{timestamps:true});
 const File = mongoose.model('File', fileSchema);
 

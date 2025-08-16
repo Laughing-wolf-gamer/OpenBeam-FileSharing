@@ -38,6 +38,14 @@ export const UploadPage = () => {
 	const [unlockTime, setUnlockTime] = useState('');
 	const [isEncrypted, setIsEncrypted] = useState(false);
 	const [password, setPassword] = useState('');
+	// Smart Expiry & Ephemeral
+	const [deleteAfterDownload, setDeleteAfterDownload] = useState(false);
+	const [deleteAfterFirstView, setDeleteAfterFirstView] = useState(false);
+	const [maxAccesses, setMaxAccesses] = useState('');
+	const [inactivityDays, setInactivityDays] = useState('');
+	const [autoExtend, setAutoExtend] = useState(false);
+	const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
+	const [autoExtendBy, setAutoExtendBy] = useState('1d');
 
 	// Dropzone
 	const onDrop = useCallback((acceptedFiles) => {
@@ -86,11 +94,11 @@ export const UploadPage = () => {
 
 		toast('info', files.length > 1 ? 'Uploading files sequentially...' : 'Uploading file...');
 		try {
-					if (files.length === 1) {
-						const tempId = files[0].id;
-						const id = generateId();
-						// map early so progress updates reference correct share id
-						setShareIds(prev => ({ ...prev, [tempId]: id }));
+			if (files.length === 1) {
+				const tempId = files[0].id;
+				const id = generateId();
+				// map early so progress updates reference correct share id
+				setShareIds(prev => ({ ...prev, [tempId]: id }));
 				const shareDetails = {
 					id,
 					file: files[0],
@@ -104,7 +112,15 @@ export const UploadPage = () => {
 					password: isEncrypted ? password : '',
 					isLocked,
 					unlockTime: isLocked ? unlockTime : null,
+					deleteAfterDownload,
+					deleteAfterFirstView,
+					maxAccesses: maxAccesses ? parseInt(maxAccesses,10) : null,
+					inactivityDays: inactivityDays ? parseInt(inactivityDays,10) : null,
+					autoExtend,
+					autoExtendThreshold: autoExtend ? parseInt(autoExtendThreshold,10) : null,
+					autoExtendBy: autoExtend ? autoExtendBy : null,
 				};
+				
 				const { fileUrl } = await uploadFile(shareDetails) || {};
 				if (fileUrl) {
 					setShareIds(prev => ({ ...prev, [tempId]: id }));
@@ -133,7 +149,15 @@ export const UploadPage = () => {
 					password: isEncrypted ? password : '',
 					isLocked,
 					unlockTime: isLocked ? unlockTime : null,
+					deleteAfterDownload,
+					deleteAfterFirstView,
+					maxAccesses: maxAccesses ? parseInt(maxAccesses,10) : null,
+					inactivityDays: inactivityDays ? parseInt(inactivityDays,10) : null,
+					autoExtend,
+					autoExtendThreshold: autoExtend ? parseInt(autoExtendThreshold,10) : null,
+					autoExtendBy: autoExtend ? autoExtendBy : null,
 				};
+				
 				const { fileUrl } = await uploadFile(shareDetails) || {};
 				if (fileUrl) {
 					uploadedIds.push(id);
@@ -148,8 +172,26 @@ export const UploadPage = () => {
 			logger.error('Sequential upload failed', err);
 			toast('error', err.message || 'Upload failed');
 		}
-	}, [files, sendingEmails, note, isEncrypted, password, isLocked, unlockTime, expiration, uploadFile, toast, navigate]);
-
+	}, [
+		files,
+		sendingEmails,
+		note,
+		isEncrypted,
+		password,
+		isLocked,
+		unlockTime,
+		expiration,
+		uploadFile,
+		toast,
+		navigate,
+		deleteAfterDownload,
+		deleteAfterFirstView,
+		maxAccesses,
+		inactivityDays,
+		autoExtend,
+		autoExtendThreshold,
+		autoExtendBy,
+	]);
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -227,6 +269,55 @@ export const UploadPage = () => {
 													);
 												})}
 											</select>
+										</div>
+										{/* Smart Expiry & Ephemeral Options */}
+										<div className="mt-6 border-t border-gray-200 dark:border-gray-700 pt-6 space-y-4">
+											<h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Smart Expiry & Ephemeral</h3>
+											<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+												<label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+													<input type="checkbox" className="h-4 w-4" checked={deleteAfterDownload} onChange={e=>setDeleteAfterDownload(e.target.checked)} />
+													Delete After Download
+												</label>
+												<label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+													<input type="checkbox" className="h-4 w-4" checked={deleteAfterFirstView} onChange={e=>setDeleteAfterFirstView(e.target.checked)} />
+													Delete After First View
+												</label>
+												<div>
+													<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Max Accesses (Total)</label>
+													<Input type="number" min="1" value={maxAccesses} onChange={e=>setMaxAccesses(e.target.value)} placeholder="e.g. 10" />
+												</div>
+												<div>
+													<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Inactivity Days</label>
+													<Input type="number" min="1" value={inactivityDays} onChange={e=>setInactivityDays(e.target.value)} placeholder="e.g. 7" />
+												</div>
+												<label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+													<input type="checkbox" className="h-4 w-4" checked={autoExtend} onChange={e=>setAutoExtend(e.target.checked)} />
+													Auto Extend Near Expiry
+												</label>
+												{autoExtend && (
+													<>
+														<div>
+															<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Extend Threshold (Activity)</label>
+															<Input type="number" min="1" value={autoExtendThreshold} onChange={e=>setAutoExtendThreshold(e.target.value)} placeholder="Downloads+Shares" />
+														</div>
+														<div>
+															<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Extend By</label>
+															<select value={autoExtendBy} onChange={e=>setAutoExtendBy(e.target.value)} className="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm px-2 py-2">
+																<option value="30m">30 Minutes</option>
+																<option value="1h">1 Hour</option>
+																<option value="6h">6 Hours</option>
+																<option value="12h">12 Hours</option>
+																<option value="1d">1 Day</option>
+																<option value="3d">3 Days</option>
+																<option value="7d">7 Days</option>
+															</select>
+														</div>
+													</>
+												)}
+											</div>
+											<p className="text-[11px] leading-snug text-gray-500 dark:text-gray-400">
+												Ephemeral options let you enforce single-use links, cap total accesses, remove files after inactivity, or auto-extend popular files before expiry.
+											</p>
 										</div>
 										<div>
 											<div className="flex items-center mb-2">

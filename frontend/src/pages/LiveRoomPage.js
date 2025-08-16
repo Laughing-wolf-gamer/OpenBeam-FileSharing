@@ -27,19 +27,21 @@ import {
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
-import { formatBytes, generatePdfThumbnail, generateVideoThumbnail } from '../utils/fileUtils';
+import { formatBytes, getOrCreateThumbnail, LIVE_SHARE_CHUNK_SIZE } from '../utils/fileUtils';
 import { useSocket } from '../contexts/SocketContext';
 import { useToast } from '../contexts/ToastingContext';
-import { generateRandomRoomId, maxFileUploadSize } from '../config';
+import { generateRandomRoomId } from '../config';
 import logger from '../utils/logger.utils';
+import { useSettings } from '../contexts/SettingContext';
 
-const chunkSize = 64 * 1024;
+
 export const LiveRoomPage = () => {
     const { roomId } = useParams();
     const { socket } = useSocket();
     const location = useLocation();
     const navigate = useNavigate();
     const {isLoading, user } = useAuth();
+	const { Setting } = useSettings();
     const { toast } = useToast();
 
     const room = location.state?.room;
@@ -58,6 +60,18 @@ export const LiveRoomPage = () => {
     const [copied, setCopied] = useState(false);
     const [activeTab, setActiveTab] = useState('files');
     const [sharingLockedMsg, setSharingLockedMsg] = useState('');
+    // E2E Encryption state
+    const [e2eStatus, setE2eStatus] = useState({ enabled:false, salt:null, version:null });
+    const [passphrase, setPassphrase] = useState('');
+    const [hasDerivedKey, setHasDerivedKey] = useState(false);
+    const cryptoKeyRef = useRef(null);
+    const [e2eError, setE2eError] = useState('');
+
+    const pendingEncryptedChunks = useRef(new Map());
+	const[maxUploadingSize,setMaxUploadingSize] = useState(100);
+    useEffect(() => {
+		setMaxUploadingSize(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1));
+	}, [Setting, user]);
 
     useEffect(() => {
         if (!socket?.connected || !room) return;
@@ -77,76 +91,62 @@ export const LiveRoomPage = () => {
             toast('error', reason);
         });
 
-    socket.on('file-chunk', ({ fileId, chunk, isBase64 }, ack) => {
+    	socket.on('file-chunk', async ({ fileId, chunk, isBase64, encrypted }, ack) => {
             const meta = incomingFilesMeta.current.get(fileId);
             const chunks = incomingChunksMap.current.get(fileId);
             if (!meta || !chunks) {
-                if (ack) ack({ error: 'Missing metadata or chunk map' });
+                if (ack) ack({ status:'next' });
                 return;
             }
 
             try {
                 let binaryChunk;
 
-                // If chunk is a base64 string (Expo) OR platform flagged expo
-                if (isBase64 || (meta.platform === 'expo' && typeof chunk === 'string') || (typeof chunk === 'string' && /^[A-Za-z0-9+/=]+={0,2}$/.test(chunk))) {
-                    // Browser-safe base64 decode (avoid Buffer)
-                    const bstr = atob(chunk);
-                    const len = bstr.length;
-                    const u8 = new Uint8Array(len);
-                    for (let i = 0; i < len; i++) u8[i] = bstr.charCodeAt(i);
-                    binaryChunk = u8;
-                } else if (chunk && chunk.data && Array.isArray(chunk.data)) {
-                    // Socket.io may have serialized a Buffer into { type:'Buffer', data:[..] }
-                    binaryChunk = new Uint8Array(chunk.data);
+                // Base64 decode path (encrypted chunks we send are base64)
+                if (isBase64 && typeof chunk === 'string') {
+                    const binStr = atob(chunk);
+                    const len = binStr.length;
+                    const bytes = new Uint8Array(len);
+                    for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+                    binaryChunk = bytes.buffer;
                 } else if (chunk instanceof ArrayBuffer) {
-                    binaryChunk = new Uint8Array(chunk);
-                } else if (Array.isArray(chunk)) {
-                    binaryChunk = new Uint8Array(chunk);
-                } else if (chunk instanceof Uint8Array) {
                     binaryChunk = chunk;
-                } else {
-                    throw new Error('Unsupported chunk format');
+                } else if (chunk?.data) { // Fallback for typed array like objects
+                    binaryChunk = (new Uint8Array(chunk.data)).buffer;
                 }
 
-                chunks.push(binaryChunk);
+                if (encrypted) {
+                    if (!cryptoKeyRef.current) {
+                        // Buffer until key is derived to avoid size loss
+                        const list = pendingEncryptedChunks.current.get(fileId) || [];
+                        list.push({ data: binaryChunk });
+                        pendingEncryptedChunks.current.set(fileId, list);
+                        if (ack) ack({ status: 'next' });
+                        return;
+                    }
+                    const decrypted = await decryptChunk(binaryChunk, cryptoKeyRef.current);
+                    chunks.push(new Uint8Array(decrypted));
+                } else {
+                    chunks.push(new Uint8Array(binaryChunk));
+                }
 
-                // Acknowledge with protocol the sender expects
                 if (ack) ack({ status: 'next' });
             } catch (err) {
-                logger.error('Chunk processing error:', err);
+                logger.error('Chunk processing error (rx):', err);
                 if (ack) ack({ error: 'Processing error' });
             }
         });
 
     socket.on('file-end', ({ fileId }) => {
-            /* const meta = incomingFilesMeta.current.get(fileId);
-            const chunks = incomingChunksMap.current.get(fileId);
-            if (!meta || !chunks) return;
-
-            const blob = new Blob(chunks);
-            const url = URL.createObjectURL(blob);
-
-            const newFile = {
-                fileId,
-                name: meta.name,
-                type: meta.type,
-                size: blob.size,
-                url,
-                thumbnail: meta.thumbnail,
-            };
-
-            if (!receivedFilesRef.current.some(f => f.fileId === fileId)) {
-                receivedFilesRef.current.push(newFile);
-                setReceivedFiles([...receivedFilesRef.current]);
-            }
-
-            incomingFilesMeta.current.delete(fileId);
-            incomingChunksMap.current.delete(fileId); */
-            
             const meta = incomingFilesMeta.current.get(fileId);
             const chunks = incomingChunksMap.current.get(fileId);
             if (!meta || !chunks) return;
+
+            // If we still have encrypted buffered chunks (no key yet), mark ended and wait for flush
+            if (pendingEncryptedChunks.current.has(fileId) && !cryptoKeyRef.current) {
+                meta.__ended = true; // defer finalization
+                return;
+            }
 
             const blob = new Blob(chunks, { type: meta.type });
             const assembledSize = chunks.reduce((acc, c) => acc + c.byteLength, 0);
@@ -182,6 +182,34 @@ export const LiveRoomPage = () => {
             }
         });
 
+        // E2E status events
+        socket.on('e2e-status', (status) => {
+            if(status?.enabled){
+                setE2eStatus({ enabled:true, salt: status.salt, version: status.version });
+                // Auto-derive key if user already entered passphrase but hasn't unlocked yet
+                if(passphrase && !cryptoKeyRef.current){
+                    deriveKey(passphrase, status.salt).then(key=>{
+						cryptoKeyRef.current = key;
+						setHasDerivedKey(true);
+						toast('success','E2E key derived');
+						socket.emit('e2e-ready', { roomId: room.roomId, peerId: socket.id });
+						flushPendingEncrypted();
+					}).catch(()=> setE2eError('Failed to derive key'));
+                }
+            }
+        });
+        socket.on('e2e-peer-ready', ({ peerId }) => {
+            // Could display that a peer is ready. For now log.
+            logger.info('Peer ready for E2E '+peerId);
+        });
+
+        // Query current E2E status
+        socket.emit('e2e-status', { roomId: room.roomId }, (resp) => {
+            if(resp?.e2e?.enabled){
+                setE2eStatus(resp.e2e);
+            }
+        });
+
         return () => {
             socket.off('room-users');
             socket.off('chat-message');
@@ -190,180 +218,57 @@ export const LiveRoomPage = () => {
             socket.off('file-chunk');
             socket.off('file-end');
             socket.off('leave-room');
+            socket.off('e2e-status');
+            socket.off('e2e-peer-ready');
         };
     }, [socket, room]);
+
+	
 
     useEffect(()=>{
         if(!user && !isLoading){
             navigate('/login');
         }
     },[user]);
-
-    /* const uploadFile = (file) => {
-        return new Promise((resolve, reject) => {
-            if (!socket?.connected || !room?.roomId) return reject('No socket connection');
-
-            const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
-            let offset = 0;
-            const thumbnail = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
-
-            setUploadingFiles(prev => [...prev, {
-                id: fileId, name: file.name, size: file.size, progress: 0, status: 'uploading'
-            }]);
-
-            socket.emit('file-meta', {
-                roomId: room.roomId,
-                fileId,
-                uploadedBy: user?._id,
-                uploadedAt: new Date().toISOString(),
-                name: file.name,
-                size: file.size,
-                type: file.type,
-                thumbnail,
-                platform: 'web' // or 'expo'
-            });
-
-            const reader = new FileReader();
-            reader.onload = () => {
-            if (pausedFileIds.current.has(fileId)) return;
-                const chunk = reader.result;
-                socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk }, () => {
-                    offset += chunkSize;
-                    const percent = Math.min((offset / file.size) * 100, 100);
-
-                    setUploadingFiles(prev => prev.map(f => f.id === fileId ? { ...f, progress: percent } : f));
-
-                    if (offset < file.size) {
-                        setTimeout(() => readNextChunk(), 5);
-                    } else {
-                        socket.emit('file-end', { roomId: room.roomId,platform:'web', fileId });
-                        setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
-                        if (thumbnail) URL.revokeObjectURL(thumbnail);
-                        resolve();
-                    }
-                });
-            };
-            reader.onerror = reject;
-
-            const readNextChunk = () => {
-            if (pausedFileIds.current.has(fileId)) return;
-                const slice = file.slice(offset, offset + chunkSize);
-                reader.readAsArrayBuffer(slice);
-            };
-
-            readNextChunk();
-        });
-    }; */
-    
-    /* const uploadFile = (file) => {
-        return new Promise((resolve, reject) => {
-            if (!socket?.connected || !room?.roomId) return reject('No socket connection');
-
-            const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
-            let offset = 0;
-            const thumbnail = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
-
-            setUploadingFiles(prev => [...prev, {
-                id: fileId, name: file.name, size: file.size, progress: 0, status: 'uploading'
-            }]);
-
-            const sendNextChunk = () => {
-                if (pausedFileIds.current.has(fileId)) return;
-
-                const slice = file.slice(offset, offset + chunkSize);
-                const reader = new FileReader();
-
-                reader.onload = () => {
-                    const chunk = reader.result;
-
-                    // Emit chunk and wait for server ack before continuing
-                    const isBase64 = false; // currently sending ArrayBuffer
-                    socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk, isBase64 }, (res) => {
-                        const{status} = res;
-                        // toast('info', `Sending chunk ${offset + 1}/${file.size} Status: ${status} `);
-                        if (res?.error) {
-                            toast('error', 'Failed to send chunk');
-                            return reject(res.error);
-                        }
-                        if(status !== 'next'){
-                            toast('error', 'Failed to send chunk');
-                            return reject('Invalid status from server');
-                        }
-
-                        offset += chunkSize;
-                        const percent = Math.min((offset / file.size) * 100, 100);
-                        setUploadingFiles(prev =>
-                            prev.map(f => f.id === fileId ? { ...f, progress: percent } : f)
-                        );
-
-                        if (offset < file.size) {
-                            setTimeout(sendNextChunk, 5); // throttle if needed
-                        } else {
-                            socket.emit('file-end', { roomId: room.roomId, platform: 'web', fileId });
-                            setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
-                            if (thumbnail) URL.revokeObjectURL(thumbnail);
-                            resolve();
-                        }
-                    });
-                };
-
-                reader.onerror = reject;
-                reader.readAsArrayBuffer(slice);
-            };
-
-            // Emit meta before first chunk
-            socket.emit('file-meta', {
-                roomId: room.roomId,
-                fileId,
-                uploadedBy: user?._id,
-                uploadedAt: new Date().toISOString(),
-                name: file.name,
-                size: file.size,
-                type: file.type,
-                thumbnail,
-                platform: 'web',
-            });
-
-            sendNextChunk();
-        });
-    }; */
-    
+	
+    // Thumbnail now provided by registry/cached getter in fileUtils
     const generateThumbnail = async (file) => {
-        if (!file || typeof file !== 'object' || !file.type) {
-            toast('warning', 'Invalid file object:');
-            logger.warn('[Thumbnail] Invalid file object:', file);
-            return undefined;
-        }
-
-        try {
-            if (file.type.startsWith('image/')) {
-                return URL.createObjectURL(file); // handles JPEG, PNG, etc.
-            }
-
-            if (file.type === 'application/pdf') {
-                return await generatePdfThumbnail(file);
-            }
-
-            if (file.type.startsWith('video/')) {
-                return await generateVideoThumbnail(file);
-            }
-        } catch (err) {
-            toast('error', 'Failed to generate thumbnail');
-            logger.warn('[Thumbnail] Error generating thumbnail:', err);
-        }
-
-        return undefined; // fallback for unknown types
+        const t = await getOrCreateThumbnail(file);
+        return t || '';
     };
-
+	
     const uploadFile = async (file) => {
         if (!socket?.connected || !room?.roomId) throw new Error('No socket connection');
+        // If encryption required but key missing, try auto-derive if we have passphrase & salt
+        if (e2eStatus.enabled && !cryptoKeyRef.current) {
+            if (passphrase && e2eStatus.salt) {
+                try {
+                    const key = await deriveKey(passphrase, e2eStatus.salt);
+                    cryptoKeyRef.current = key;
+                    setHasDerivedKey(true);
+                    toast('success','Derived key');
+                } catch {
+                    toast('error','Unlock E2E with correct passphrase');
+                    throw new Error('E2E key not derived');
+                }
+            } else {
+                toast('error', 'Unlock E2E with passphrase before uploading');
+                throw new Error('E2E key not derived');
+            }
+        }
 
         const fileId = `${file.name}-${Date.now()}-${generateRandomRoomId()}`;
         let offset = 0;
         // generate thumbnail once (non-blocking: ignore errors)
         let thumbnail = '';
-        try { thumbnail = await generateThumbnail(file); } catch (e) { /* ignore */ }
+        try { thumbnail = await generateThumbnail(file); } catch (e) {
+ 			logger.error('[Upload] Thumbnail generation failed:', e);
+ 			toast('error',e.message)
+ 		}
+		
         return new Promise((resolve, reject) => {
+            let lastChunkPlain = null; // store last plain chunk for potential re-encrypt resend
+            let resendAttempt = false;
             const sendNextChunk = () => {
                 if (pausedFileIds.current.has(fileId)) return;
                 if (canceledFileIds.current.has(fileId)) {
@@ -371,21 +276,85 @@ export const LiveRoomPage = () => {
                     return reject('Upload canceled');
                 }
 
-                const slice = file.slice(offset, offset + chunkSize);
+                const slice = file.slice(offset, offset + LIVE_SHARE_CHUNK_SIZE);
                 const reader = new FileReader();
 
                 reader.onload = () => {
-                    const chunk = reader.result;
+                    const plainChunk = reader.result;
+                    lastChunkPlain = plainChunk;
+                    const sendEncrypted = async () => {
+                        if(e2eStatus.enabled && cryptoKeyRef.current){
+                            try {
+                                const encryptedBuf = await encryptChunk(plainChunk, cryptoKeyRef.current);
+                                // Transport decision: use base64 for encrypted chunks for broader client compatibility (e.g. React Native / Expo)
+                                const bytes = new Uint8Array(encryptedBuf);
+                                let binary = '';
+                                for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+                                const b64 = btoa(binary);
+                                socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk: b64, encrypted:true, isBase64:true }, handleAck);
+                                return;
+                            } catch(e){
+                                logger.error('Encrypt failed '+e.message);
+                                setE2eError('Encryption failed');
+                                // If encryption is required (we have key and e2e enabled), abort instead of sending plaintext
+                                if (e2eStatus.enabled) {
+                                    cleanup();
+                                    reject('Encryption failed');
+                                    return;
+                                }
+                            }
+                        }else{
+							// Plain (unencrypted) path: send raw ArrayBuffer (Socket.IO will binary transport) and mark isBase64 false
+							// Some environments prefer base64; if needed later we can toggle via a flag.
+							socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk: plainChunk, encrypted:false, isBase64:false }, handleAck);
+						}
+                    };
 
-                    socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk }, (res) => {
+            		const handleAck = (res) => {
                         const { status, error } = res || {};
+                        const enforced = res?.encryption?.enforced;
+                        if(enforced && e2eStatus.enabled && !cryptoKeyRef.current){
+                            // Pause further sending until user unlocks
+                            pausedFileIds.current.add(fileId);
+                            setUploadingFiles(prev => prev.map(f => f.id === fileId ? { ...f, status:'paused' } : f));
+                            toast('warning','Encryption now enforced. Unlock to continue.');
+                            return; // don't treat as failure yet
+                        }
+						logger.info('Chunk ack received', { fileId, status, error });
 
                         if (error || status !== 'next') {
+                            if (error === 'unencrypted' && !resendAttempt && e2eStatus.enabled && cryptoKeyRef.current && lastChunkPlain) {
+                                // Retry this chunk encrypted (enforcement may have just begun)
+                                resendAttempt = true;
+                                encryptChunk(lastChunkPlain, cryptoKeyRef.current)
+                                    .then(buf => {
+                                        const bytes = new Uint8Array(buf);
+                                        let binary = '';
+                                        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+                                        const b64 = btoa(binary);
+                                        socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk: b64, encrypted:true, isBase64:true }, handleAck);
+                                    })
+                                    .catch(err => {
+                                        logger.error('Retry encrypt failed '+err.message);
+                                        toast('error','Encryption retry failed');
+                                        cleanup();
+                                        reject('Encryption retry failed');
+                                    });
+                                return; // wait for retry ack
+                            }
+                            logger.warn('Chunk send failed', { error, status });
+                            if (error === 'unencrypted') {
+                                toast('error','Room now requires encryption. Unlock and retry.');
+                            } else {
+                                toast('error','Upload failed');
+                            }
                             cleanup();
                             return reject(error || 'Unexpected status');
                         }
+                        // Reset resend flag after a successful chunk
+                        resendAttempt = false;
 
-                        offset += chunkSize;
+                        offset += LIVE_SHARE_CHUNK_SIZE;
                         const percent = Math.min((offset / file.size) * 100, 100);
 
                         setUploadingFiles(prev =>
@@ -416,7 +385,8 @@ export const LiveRoomPage = () => {
                             cleanup();
                             resolve();
                         }
-                    });
+                    };
+                    sendEncrypted();
                 };
 
                 reader.onerror = reject;
@@ -427,9 +397,8 @@ export const LiveRoomPage = () => {
                 pausedFileIds.current.delete(fileId);
                 canceledFileIds.current.delete(fileId);
                 fileUploadRefs.current.delete(fileId);
-                if (thumbnail && typeof thumbnail === 'string' && thumbnail.startsWith('blob:')) {
-                    URL.revokeObjectURL(thumbnail);
-                }
+                // Do NOT revoke thumbnail here; it's now referenced in receivedFiles list.
+                // We'll revoke all blob URLs on component unmount to avoid breaking images.
             };
 
             // Register resume function
@@ -457,6 +426,7 @@ export const LiveRoomPage = () => {
                 type: file.type,
                 thumbnail,
                 platform: 'web',
+                e2e: e2eStatus.enabled ? { enabled:true, version: e2eStatus.version } : undefined
             });
 
             sendNextChunk();
@@ -465,7 +435,6 @@ export const LiveRoomPage = () => {
 
 
     const onDrop = useCallback((acceptedFiles) => {
-
         (async () => {
             for (const file of acceptedFiles) {
                 try {
@@ -475,13 +444,13 @@ export const LiveRoomPage = () => {
                 }
             }
         })();
-    }, [socket, room, user]);
+    }, [socket, room, user,e2eStatus, cryptoKeyRef]);
 
 
     const { getRootProps, getInputProps, fileRejections, isDragActive } = useDropzone({
         onDrop,
-        maxSize: maxFileUploadSize,
-        disabled: !!sharingLockedMsg,
+        maxSize: maxUploadingSize * 1024 * 1024 * 1024,
+        disabled: !!sharingLockedMsg || (e2eStatus.enabled && !cryptoKeyRef.current),
     });
 
     useEffect(() => {
@@ -528,6 +497,117 @@ export const LiveRoomPage = () => {
         socket.emit('leave-room', { roomId });
     };
 
+    // === E2E Encryption Helpers ===
+    const deriveKey = async (pass, saltB64) => {
+        const enc = new TextEncoder();
+        const passKey = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+        const salt = Uint8Array.from(atob(saltB64), c=>c.charCodeAt(0));
+        return crypto.subtle.deriveKey({ name:'PBKDF2', salt, iterations:100000, hash:'SHA-256' }, passKey, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+    };
+    const encryptChunk = async (arrayBuffer, key) => {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const cipher = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, arrayBuffer);
+        const out = new Uint8Array(iv.byteLength + cipher.byteLength);
+        out.set(iv,0); out.set(new Uint8Array(cipher), iv.byteLength);
+        return out.buffer;
+    };
+    const decryptChunk = async (arrayBuffer, key) => {
+        const data = new Uint8Array(arrayBuffer);
+        const iv = data.slice(0,12);
+        const cipher = data.slice(12);
+        return crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, cipher);
+    };
+
+	const flushPendingEncrypted = useCallback(async () => {
+        if(!cryptoKeyRef.current) return;
+        for (const [fileId, arr] of pendingEncryptedChunks.current.entries()) {
+            const meta = incomingFilesMeta.current.get(fileId);
+            const chunks = incomingChunksMap.current.get(fileId);
+            if(!meta || !chunks) continue;
+            for (const entry of arr) {
+                try {
+                    const decrypted = await decryptChunk(entry.data, cryptoKeyRef.current);
+                    chunks.push(new Uint8Array(decrypted));
+                } catch(e){
+                    logger.error('Deferred decrypt failed', e);
+                    setE2eError('Decrypt failed for buffered chunk');
+                    return; // abort further to avoid corrupt order
+                }
+            }
+            // If file had already ended before unlock, finalize now
+            if (meta.__ended) {
+                const blob = new Blob(chunks, { type: meta.type });
+                const assembledSize = chunks.reduce((acc, c) => acc + c.byteLength, 0);
+                if (meta.size && assembledSize !== meta.size) {
+                    logger.warn(`[LiveRoom] (post-unlock) Size mismatch for ${meta.name}: expected ${meta.size}, got ${assembledSize}`);
+                }
+                const url = URL.createObjectURL(blob);
+                const newFile = { fileId, name: meta.name, type: meta.type, size: blob.size, url, thumbnail: meta.thumbnail, platform: meta.platform || 'web' };
+                if (!receivedFilesRef.current.some(f => f.fileId === fileId)) {
+                    receivedFilesRef.current.push(newFile);
+                    setReceivedFiles([...receivedFilesRef.current]);
+                }
+                incomingFilesMeta.current.delete(fileId);
+                incomingChunksMap.current.delete(fileId);
+            }
+            pendingEncryptedChunks.current.delete(fileId);
+        }
+    }, [decryptChunk]);
+
+    const enableE2E = async () => {
+        try {
+            if(!passphrase){ setE2eError('Passphrase required'); toast('error','Passphrase required'); return; }
+            // Unlock path (already enabled but not unlocked locally)
+            if(e2eStatus.enabled){
+                if(!e2eStatus.salt){ setE2eError('Missing salt from host'); return; }
+                if(cryptoKeyRef.current){ toast('info','Already unlocked'); return; }
+                try {
+                    const key = await deriveKey(passphrase, e2eStatus.salt);
+                    cryptoKeyRef.current = key;
+                    setHasDerivedKey(true);
+                    toast('success','Key unlocked');
+                    socket.emit('e2e-ready', { roomId: room.roomId, peerId: socket.id });
+                    // Auto-resume any paused uploads waiting for encryption
+                    uploadingFiles.filter(f=>f.status==='paused').forEach(f=>{
+                        pausedFileIds.current.delete(f.id);
+                        const ref = fileUploadRefs.current.get(f.id);
+                        if(ref?.resume){ ref.resume(); }
+                        setUploadingFiles(prev => prev.map(x => x.id === f.id ? { ...x, status:'uploading' } : x));
+                    });
+                    flushPendingEncrypted();
+                } catch(err){
+                    setE2eError('Unlock failed');
+                    toast('error','Invalid passphrase');
+                }
+                return;
+            }
+            // Creator path
+            const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+            const saltB64 = btoa(String.fromCharCode(...saltBytes));
+            socket.emit('e2e-init', { roomId: room.roomId, salt: saltB64, version:'v1' }, async (ack)=>{
+                if(ack?.error){ setE2eError('Enable failed'); toast('error','Enable failed'); return; }
+                const effectiveSalt = ack?.e2e?.salt || saltB64;
+                if(ack?.status === 'enabled' || ack?.status === 'already-enabled'){
+                    setE2eStatus({ enabled:true, salt: effectiveSalt, version: ack?.e2e?.version || 'v1' });
+                    try {
+                        const key = await deriveKey(passphrase, effectiveSalt);
+                        cryptoKeyRef.current = key;
+                        setHasDerivedKey(true);
+                        toast('success','E2E enabled');
+                        socket.emit('e2e-ready', { roomId: room.roomId, peerId: socket.id });
+                        flushPendingEncrypted();
+                    } catch(err){
+                        setE2eError('Key derive failed');
+                        toast('error','Key derive failed');
+                    }
+                }
+            });
+        } catch(e){
+            setE2eError('E2E error');
+            logger.error('E2E enable error '+e.message);
+        }
+    };
+
     const pauseUpload = (fileId) => {
         pausedFileIds.current.add(fileId);
         setUploadingFiles(prev =>
@@ -553,13 +633,27 @@ export const LiveRoomPage = () => {
     };
 
     const handleDownload = (file) => {
-        const link = document.createElement('a');
-        link.href = file?.url || '#';
-        link.download = file?.name;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-  };
+		const link = document.createElement('a');
+		link.href = file?.url || '#';
+		link.download = file?.name;
+		document.body.appendChild(link);
+		link.click();
+		document.body.removeChild(link);
+	};
+	useEffect(() => {
+		return () => {
+			try {
+				receivedFilesRef.current.forEach(f => {
+					if (f.thumbnail && typeof f.thumbnail === 'string' && f.thumbnail.startsWith('blob:')) {
+						URL.revokeObjectURL(f.thumbnail);
+					}
+					if (f.url && typeof f.url === 'string' && f.url.startsWith('blob:')) {
+						URL.revokeObjectURL(f.url);
+					}
+				});
+			} catch(_) {}
+		};
+	}, []);
 	if (!room || !user) {
         return (
             <div className="flex items-center justify-center min-h-screen">
@@ -598,6 +692,22 @@ export const LiveRoomPage = () => {
                                         {socket ? 'Connected' : 'Reconnecting...'}
                                     </span>
                                 </div>
+                                {/* E2E Encryption Controls */}
+                                <div className="flex items-center space-x-2 border-l pl-4 border-gray-300 dark:border-gray-600">
+                                    <input
+                                        type="password"
+                                        value={passphrase}
+                                        onChange={e=>setPassphrase(e.target.value)}
+                                        placeholder={e2eStatus.enabled ? 'Passphrase to unlock' : 'Set passphrase'}
+                                        className="w-32 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-2 py-1 text-xs text-gray-800 dark:text-gray-200 focus:outline-none"
+                                    />
+                                    <Button size="sm" variant="outline" onClick={enableE2E}>
+                                        {e2eStatus.enabled ? (hasDerivedKey ? 'Key Ready' : 'Unlock') : 'Enable E2E'}
+                                    </Button>
+                                </div>
+                                {e2eStatus.enabled && (
+                                    <span className="text-xs px-2 py-1 rounded bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">E2E</span>
+                                )}
                                 
                                 <div className="flex items-center space-x-2">
                                     <Users className="h-4 w-4 text-gray-600 dark:text-gray-400" />
@@ -653,6 +763,7 @@ export const LiveRoomPage = () => {
                                     <div className="h-full flex flex-col">
                                         {/* Upload Area */}
                                         <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+                                            {e2eError && <p className="text-xs text-red-500 mb-2">{e2eError}</p>}
                                             <div 
                                                 {...getRootProps()} 
                                                 className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${sharingLockedMsg ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} ${
@@ -669,11 +780,13 @@ export const LiveRoomPage = () => {
                                                     <div>
                                                         {sharingLockedMsg ? (
                                                             <p className="text-red-600 dark:text-red-400 font-medium">{sharingLockedMsg}</p>
+                                                        ) : e2eStatus.enabled && !cryptoKeyRef.current ? (
+                                                            <p className="text-yellow-600 dark:text-yellow-400 font-medium">Enter passphrase & unlock to start encrypted sharing</p>
                                                         ) : (
                                                             <p className="text-gray-900 dark:text-white font-medium">Drop files here or click to upload</p>
                                                         )}
                                                         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                                        	Max {formatBytes(maxFileUploadSize)} per file for live sharing
+                                                        	Max {formatBytes(maxUploadingSize * 1024 * 1024 * 1024)} per file for live sharing
                                                         </p>
                                                     </div>
                                                 )}
@@ -921,3 +1034,4 @@ export const LiveRoomPage = () => {
         </div>
 	);
 };
+

@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
-import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File } from 'lucide-react';
+import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File, Sparkles } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearError, clearMessage, fetchShareFile, setShareFile } from '../store-slice/upload-slice';
+import { clearError, clearMessage, fetchShareFile, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
+import { BrandingCustomizer } from '../components/BrandingCustomizer';
+import { encodeBrandConfig } from '../utils/branding';
 import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -15,8 +17,21 @@ export const SharePage = () => {
 	const { id } = useParams();
 	const {user} = useAuth();
 	const navigate = useNavigate();
-	const [copied, setCopied] = useState(false);
-	const [expirationText, setExpirationText] = useState('');
+    const [copied, setCopied] = useState(false);
+    // Lifecycle edit local state (owner only)
+    const [lifecycleEdit, setLifecycleEdit] = useState({
+        deleteAfterDownload: false,
+        deleteAfterFirstView: false,
+        maxAccesses: '',
+        inactivityDays: '',
+        autoExtend: false,
+        autoExtendThreshold: 5,
+        autoExtendBy: '1d'
+    });
+    
+    const [expirationText, setExpirationText] = useState('');
+    const [brandedLink, setBrandedLink] = useState('');
+    const [brandCopied, setBrandCopied] = useState(false);
 	const {isLoading, shareFile,error,message } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const{toast} = useToast();
@@ -55,7 +70,37 @@ export const SharePage = () => {
 
 		return () => clearInterval(interval);
 	}, [shareFile?.expiresAt]);
+	useEffect(()=>{
+        if(shareFile){
+            setLifecycleEdit({
+                deleteAfterDownload: !!shareFile.deleteAfterDownload,
+                deleteAfterFirstView: !!shareFile.deleteAfterFirstView,
+                maxAccesses: shareFile.maxAccesses ?? '',
+                inactivityDays: shareFile.inactivityDays ?? '',
+                autoExtend: !!shareFile.autoExtend,
+                autoExtendThreshold: shareFile.autoExtendThreshold ?? 5,
+                autoExtendBy: shareFile.autoExtendBy || '1d'
+            });
+        }
+    },[shareFile]);
 
+    const submitLifecycle = async () => {
+        if(!shareFile) return;
+        const payload = {
+            ...lifecycleEdit,
+            maxAccesses: lifecycleEdit.maxAccesses? Number(lifecycleEdit.maxAccesses): null,
+            inactivityDays: lifecycleEdit.inactivityDays? Number(lifecycleEdit.inactivityDays): null,
+            autoExtendThreshold: lifecycleEdit.autoExtend ? Number(lifecycleEdit.autoExtendThreshold) : null,
+            autoExtendBy: lifecycleEdit.autoExtend ? lifecycleEdit.autoExtendBy : null
+        };
+        try {
+            await dispatch(updateLifecycle({ id: shareFile.fileId, data: payload})).unwrap();
+            toast('success','Lifecycle updated');
+            dispatch(fetchShareFile(shareFile.fileId));
+        }catch(e){
+            toast('error', e?.message || 'Update failed');
+        }
+    };
     useEffect(() => {
         if (!id || isLoading) return;
 
@@ -137,7 +182,19 @@ export const SharePage = () => {
 		}
 	};
 
-	const shareUrl = `${window.location.origin}/d/${id}`;
+    const shareUrl = `${window.location.origin}/d/${id}`;
+
+    const handleCopyBranded = async () => {
+        if(!brandedLink) return;
+        try {
+            await navigator.clipboard.writeText(brandedLink);
+            setBrandCopied(true);
+            toast('success','Branded link copied');
+            setTimeout(()=>setBrandCopied(false),2000);
+        } catch(e){
+            toast('error','Failed to copy branded link');
+        }
+    };
 	
 	if (isLoading) {
 		return (
@@ -191,7 +248,7 @@ export const SharePage = () => {
 				</motion.div>
 
 				<div className="max-w-3xl mx-auto">
-					<div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -288,13 +345,62 @@ export const SharePage = () => {
                                     </div>
 
 
+                                    {/* Lifecycle editor (only for owner) */}
+                                    {user && shareFile.userId && (user._id === shareFile.userId._id || user._id === shareFile.userId) && (
+                                        <div className="mt-8 border-t pt-6">
+                                            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-3">Lifecycle Settings</h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                                                <label className="flex items-center gap-2">
+                                                    <input type="checkbox" checked={lifecycleEdit.deleteAfterDownload} onChange={e=>setLifecycleEdit(v=>({...v,deleteAfterDownload:e.target.checked}))} className="h-4 w-4" /> Delete After Download
+                                                </label>
+                                                <label className="flex items-center gap-2">
+                                                    <input type="checkbox" checked={lifecycleEdit.deleteAfterFirstView} onChange={e=>setLifecycleEdit(v=>({...v,deleteAfterFirstView:e.target.checked}))} className="h-4 w-4" /> Delete After First View
+                                                </label>
+                                                <div>
+                                                    <label className="block mb-1">Max Accesses</label>
+                                                    <input type="number" value={lifecycleEdit.maxAccesses} onChange={e=>setLifecycleEdit(v=>({...v,maxAccesses:e.target.value}))} className="w-full rounded border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1" placeholder="e.g. 10" />
+                                                </div>
+                                                <div>
+                                                    <label className="block mb-1">Inactivity Days</label>
+                                                    <input type="number" value={lifecycleEdit.inactivityDays} onChange={e=>setLifecycleEdit(v=>({...v,inactivityDays:e.target.value}))} className="w-full rounded border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1" placeholder="e.g. 7" />
+                                                </div>
+                                                <label className="flex items-center gap-2">
+                                                    <input type="checkbox" checked={lifecycleEdit.autoExtend} onChange={e=>setLifecycleEdit(v=>({...v,autoExtend:e.target.checked}))} className="h-4 w-4" /> Auto Extend
+                                                </label>
+                                                {lifecycleEdit.autoExtend && (
+                                                    <>
+                                                        <div>
+                                                            <label className="block mb-1">Extend Threshold</label>
+                                                            <input type="number" value={lifecycleEdit.autoExtendThreshold} onChange={e=>setLifecycleEdit(v=>({...v,autoExtendThreshold:e.target.value}))} className="w-full rounded border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1" />
+                                                        </div>
+                                                        <div>
+                                                            <label className="block mb-1">Extend By</label>
+                                                            <select value={lifecycleEdit.autoExtendBy} onChange={e=>setLifecycleEdit(v=>({...v,autoExtendBy:e.target.value}))} className="w-full rounded border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1">
+                                                                <option value="30m">30m</option>
+                                                                <option value="1h">1h</option>
+                                                                <option value="6h">6h</option>
+                                                                <option value="12h">12h</option>
+                                                                <option value="1d">1d</option>
+                                                                <option value="3d">3d</option>
+                                                                <option value="7d">7d</option>
+                                                            </select>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </div>
+                                            <div className="mt-4 flex gap-2">
+                                                <button onClick={submitLifecycle} className="px-3 py-1 text-xs rounded bg-primary-600 text-white hover:bg-primary-700">Save Lifecycle</button>
+                                                <button onClick={()=>setLifecycleEdit({deleteAfterDownload:false,deleteAfterFirstView:false,maxAccesses:'',inactivityDays:'',autoExtend:false,autoExtendThreshold:5,autoExtendBy:'1d'})} className="px-3 py-1 text-xs rounded bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200">Reset</button>
+                                            </div>
+                                            <p className="mt-2 text-[10px] text-gray-500 dark:text-gray-400">Changing these may immediately delete the file if conditions are already met.</p>
+                                        </div>
+                                    )}
+
                                     {shareFile.note && (
                                         <div className="mt-6">
-                                            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-                                                Message
-                                            </h3>
+                                            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">Message</h3>
                                             <div className="bg-gray-100 dark:bg-gray-800 rounded-lg p-4">
-												<div className="mb-4" dangerouslySetInnerHTML={{ __html: formatHtmlWithImageResize(shareFile.note) }} />
+                                                <div className="mb-4" dangerouslySetInnerHTML={{ __html: formatHtmlWithImageResize(shareFile.note) }} />
                                             </div>
                                         </div>
                                     )}
@@ -314,7 +420,7 @@ export const SharePage = () => {
                                         )}
                                     </div>
                                 </CardContent>
-                                <CardFooter>
+                                <CardFooter className="flex flex-col gap-4">
                                     <Button 
                                         disabled={expirationText === "Expired" || isLoading || shareFile === null || shareFile === undefined}
                                         variant="outline" 
@@ -324,6 +430,22 @@ export const SharePage = () => {
                                     >
                                         View Download Page
                                     </Button>
+                                    <div className="w-full">
+                                        <div className="flex items-center mb-2 text-sm font-medium text-gray-900 dark:text-white">
+                                            <Sparkles className="h-4 w-4 mr-1 text-primary-500" />
+                                            Branded Link
+                                        </div>
+                                        <BrandingCustomizer baseShareUrl={shareUrl} onGenerate={({url})=>{setBrandedLink(url); setBrandCopied(false);}} />
+                                        {brandedLink && (
+                                            <div className="mt-2 flex items-start gap-2">
+                                                <div className="flex-1 bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs break-all max-h-24 overflow-auto">{brandedLink}</div>
+                                                <Button size="sm" variant="ghost" onClick={handleCopyBranded} aria-label="Copy branded link">
+                                                    {brandCopied ? <Check className="h-4 w-4 text-success-500" /> : <Copy className="h-4 w-4" />}
+                                                </Button>
+                                            </div>
+                                        )}
+                                        {!brandedLink && <p className="mt-2 text-[10px] text-gray-500">Customize colors, upload logo/background, then generate to get a themed share link.</p>}
+                                    </div>
                                 </CardFooter>
                             </Card>
                         </motion.div>
@@ -350,7 +472,7 @@ export const SharePage = () => {
                         </motion.div>
 					</div>
 
-					<div className="mt-8 text-center">
+                    <div className="mt-8 text-center">
 						<Button
 							variant="primary"
 							size="lg"

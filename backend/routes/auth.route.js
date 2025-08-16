@@ -48,6 +48,9 @@ import {
 	registerUser,
 	updatePassword,
 	updateUser,
+	requestPasswordReset,
+	verifyPasswordResetOtp,
+	finalizePasswordReset,
 } from '../controllers/auth.controller.js';
 
 import { requireAuth, verifyLoginToken } from '../middleware/authentication.Middleware.js';
@@ -66,6 +69,9 @@ function ensureAuth(req, res, next) {
 // ----------------------------
 router.post('/register', loginLimiter, registerUser);
 router.post('/login', loginLimiter, logInUser);
+router.post('/forgot-password', requestPasswordReset);
+router.post('/verify-reset-otp', verifyPasswordResetOtp);
+router.post('/reset-password', finalizePasswordReset);
 
 // 🔁 Redirects to GitHub
 router.get('/github', passport.authenticate('github', { scope: ['user:email'] }));

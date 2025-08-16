@@ -6,10 +6,9 @@ export class InMemoryDB {
 	createRoom(roomId, meta) {
 		if (!this.rooms.has(roomId)) {
 			this.rooms.set(roomId, {
-				meta,
+				meta: { ...meta, e2e: { enabled: false, salt: null, version: null, readyPeers: new Set() } },
 				users: [],
 				messages: [],
-				// removed files
 			});
 		}
 	}
@@ -71,5 +70,31 @@ export class InMemoryDB {
 			messages[roomId] = room.messages;
 		}
 		return messages;
+	}
+
+	enableE2E(roomId, { salt, version }) {
+		const room = this.rooms.get(roomId);
+		if (room) {
+			room.meta.e2e = { enabled: true, salt, version: version || 'v1', readyPeers: new Set() };
+		}
+	}
+
+	markPeerReady(roomId, peerId){
+		const room = this.rooms.get(roomId);
+		if(room && room.meta.e2e?.enabled){
+			room.meta.e2e.readyPeers.add(peerId);
+		}
+	}
+
+	isEncryptionEnforced(roomId){
+		const room = this.rooms.get(roomId);
+		if(!room) return false;
+		const e2e = room.meta.e2e;
+		return !!(e2e?.enabled && e2e.readyPeers && e2e.readyPeers.size > 0);
+	}
+
+	getE2E(roomId) {
+		const room = this.rooms.get(roomId);
+		return room ? room.meta.e2e : null;
 	}
 }

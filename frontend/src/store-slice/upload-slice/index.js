@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios from "axios"
 import { BASE_URL, headerConfig } from "../../config";
+import logger from "../../utils/logger.utils";
 
 
 const initialState = {
@@ -107,6 +108,29 @@ const uploadsSlice = createSlice({
 			state.message = action.payload?.message;
 			state.selectedFolderTree = action.payload?.metaData
 		})
+		.addCase(updateLifecycle.pending, (state) => {
+			state.isLoading = true;
+		})
+		.addCase(updateLifecycle.rejected, (state, action) => {
+			state.isLoading = false;
+			state.error = action.payload?.message || 'Failed to update lifecycle';
+		})
+		.addCase(updateLifecycle.fulfilled, (state, action) => {
+			state.isLoading = false;
+			state.error = null;
+			if(action.payload?.deleted){
+				// If file got deleted remove from local state views
+				if(state.shareFile && state.shareFile.fileId === action.meta.arg.id){
+					state.shareFile = null;
+				}
+				state.message = 'File deleted due to lifecycle change';
+			} else if(action.payload?.file){
+				if(state.shareFile && state.shareFile.fileId === action.payload.file.fileId){
+					state.shareFile = action.payload.file;
+				}
+				state.message = 'Lifecycle updated';
+			}
+		})
 	},
 });
 
@@ -116,6 +140,7 @@ export const fetchAllUploads = createAsyncThunk(
 		try {
 			let url = window.location.href
 			let link = url.includes('?') ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`
+			logger.log('Fetching all uploads:', link);
 			const response = await axios.get(`${BASE_URL}/upload/get-uploads-user${link}`, headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
@@ -230,6 +255,18 @@ export const fetchFolderById = createAsyncThunk(
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 		}
 	}	
+)
+
+export const updateLifecycle = createAsyncThunk(
+	'/uploads/lifecycle/update',
+	async ({ id, data }, { rejectWithValue }) => {
+		try {
+			const response = await axios.patch(`${BASE_URL}/upload/lifecycle/${id}`, data, headerConfig());
+			return response.data;
+		} catch (error){
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
 )
 
 

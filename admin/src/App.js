@@ -16,6 +16,7 @@ import { WebsitePages } from './pages/WebsitePages';
 import { PricingPlans } from './pages/PricingPlans';
 import { Media } from './pages/Media';
 import { AnalyticsPage } from './pages/Analytics';
+import { LiveShares } from './pages/LiveShares';
 import { DataProvider } from './context/DataContext';
 
 function AppContent() {
@@ -51,6 +52,7 @@ function AppContent() {
 					{currentPage === 'pricing-plans' && <PricingPlans />}
 					{currentPage === 'media' && <Media />}
 					{currentPage === 'analytics' && <AnalyticsPage />}
+					{currentPage === 'live-shares' && <LiveShares />}
 					{currentPage === 'settings' && <Settings />}
 				</main>
 			</div>

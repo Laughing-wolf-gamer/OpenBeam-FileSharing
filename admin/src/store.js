@@ -8,6 +8,7 @@ import legalSettingSlice from './store-slice/legal-slice'
 import mediaSlice from './store-slice/media-slice';
 import contactManagementSlice from './store-slice/contact-management-slice';
 import analyticsSlice from './store-slice/analytics-slice';
+import liveShareSlice from './store-slice/live-share-slice';
 const store = configureStore({
 	reducer:{
 		auth:authSlice,
@@ -19,6 +20,7 @@ const store = configureStore({
         contactManage:contactManagementSlice,
 		media:mediaSlice,
 		analytics:analyticsSlice,
+		liveShares:liveShareSlice,
 	}
 })
 

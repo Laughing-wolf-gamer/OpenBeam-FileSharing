@@ -167,6 +167,16 @@ export const mergeFolderChunks = async (req, res) => {
 		// Save to DB using actualSize
 		const hashedPassword = password ? bcrypt.hashSync(password, bcrypt.genSaltSync(10)) : '';
 		const expireTime = getExpiresTime(expiresAt || '30m');
+		// Smart expiry fields (optional in payload root for folder each file inherits)
+		const {
+			deleteAfterDownload = false,
+			inactivityDays = null,
+			autoExtend = false,
+			autoExtendThreshold = 5,
+			autoExtendBy = '1d',
+			deleteAfterFirstView = false,
+			maxAccesses = null
+		} = req.body || {};
 
 		const savedFile = await File.create({
 			fileId: folderId,
@@ -187,6 +197,14 @@ export const mergeFolderChunks = async (req, res) => {
 			isLocked: !!isLocked,
 			unlockTime: unlockTime || null,
 			fileType: 'folder',
+			deleteAfterDownload,
+			inactivityDays: inactivityDays ?? null,
+			autoExtend,
+			autoExtendThreshold,
+			autoExtendBy,
+			lastAccessAt: new Date()
+			,deleteAfterFirstView,
+			maxAccesses: maxAccesses ?? null
 		});
 
 		uploadedFiles.push(savedFile);
@@ -623,7 +641,7 @@ export const mergeChunks = async (req, res) => {
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
 	if (global.__activeMerges == null) global.__activeMerges = new Set();
 	if (global.__activeMerges.has(fileId)) {
-		return res.status(409).json({ message: 'Merge already running' });
+		return res.status(409).json({ success:false, message: 'Merge already running' });
 	}
 	global.__activeMerges.add(fileId);
 
@@ -684,6 +702,17 @@ export const mergeChunks = async (req, res) => {
 		logger.error('Failed to stat merged file: ' + e.message);
 	}
 
+	const {
+		deleteAfterDownload = false,
+		inactivityDays = null,
+		autoExtend = false,
+		autoExtendThreshold = 5,
+		autoExtendBy = '1d',
+		deleteAfterFirstView = false,
+		maxAccesses = null
+	} = req.body || {};
+	console.log('merge body: ', req.body);
+
 	const fileRecordPayload = {
 		fileId,
 		filename: finalFilename,
@@ -703,6 +732,14 @@ export const mergeChunks = async (req, res) => {
 		unlockTime: req.body.unlockTime || null,
 		fileType: 'file',
 		contentHash,
+		deleteAfterDownload,
+		inactivityDays: inactivityDays ?? null,
+		autoExtend,
+		autoExtendThreshold,
+		autoExtendBy,
+		lastAccessAt: new Date(),
+		deleteAfterFirstView,
+		maxAccesses: maxAccesses ?? null
 	};
 
 	const fileRecord = await File.create(fileRecordPayload);
@@ -870,7 +907,46 @@ export const getDownloadUrl = async(req,res)=>{
         await File.deleteOne({ _id: file._id });
         return res.status(404).json({ message: 'File has expired and was removed' });
     }
+	// Smart expiry: inactivity
+	const now = new Date();
+	if(file.inactivityDays && file.lastAccessAt){
+		const inactiveMs = now - new Date(file.lastAccessAt);
+		if(inactiveMs > file.inactivityDays * 24*60*60*1000){
+			await fsExtra.remove(file.filePath);
+			await File.deleteOne({ _id: file._id });
+			return res.status(404).json({ message: 'File removed after inactivity' });
+		}
+	}
+	// Auto-extend if near expiry and active
+	if(file.autoExtend && file.expiresAt){
+		const remainingMs = new Date(file.expiresAt) - now;
+		const totalLifetimeMs = (new Date(file.expiresAt) - new Date(file.uploadedAt));
+		if(totalLifetimeMs > 0 && remainingMs / totalLifetimeMs < 0.25 && file.autoExtendedCount < 3){
+			if((file.downloadCount + file.shareCount) >= file.autoExtendThreshold){
+				try {
+					const { getExpiresTime } = await import('../lib/other.utils.js');
+					const newExpire = getExpiresTime(file.autoExtendBy);
+					file.expiresAt = new Date(newExpire);
+					file.autoExtendedCount += 1;
+				} catch(e){ logger.warn('Auto-extend failed '+e.message); }
+			}
+		}
+	}
+	// Ephemeral: delete after first view (view = metadata fetch)
+	if(file.deleteAfterFirstView){
+		const response = { ...file.toObject() };
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove ephemeral first view '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json(response);
+	}
 	file.downloadCount++;
+	file.lastAccessAt = now;
+	if(file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
+		const response = { ...file.toObject() };
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after maxAccess metadata '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json(response);
+	}
 
 	/* if(file.userId){
 		if(file.userId.email){
@@ -915,6 +991,36 @@ export const downloadFile = async (req, res) => {
 		}
 	} */
 
+	// Smart expiry: inactivity and auto-extend
+	const nowDl = new Date();
+	if(fileRecord.inactivityDays && fileRecord.lastAccessAt){
+		const inactiveMs = nowDl - new Date(fileRecord.lastAccessAt);
+		if(inactiveMs > fileRecord.inactivityDays * 24*60*60*1000){
+			await fsExtra.remove(fileRecord.filePath);
+			await File.deleteOne({ _id: fileRecord._id });
+			return res.status(404).json({ message: 'File removed after inactivity' });
+		}
+	}
+	if(fileRecord.autoExtend && fileRecord.expiresAt){
+		const remainingMs = new Date(fileRecord.expiresAt) - nowDl;
+		const totalLifetimeMs = (new Date(fileRecord.expiresAt) - new Date(fileRecord.uploadedAt));
+		if(totalLifetimeMs>0 && remainingMs/ totalLifetimeMs < 0.25 && fileRecord.autoExtendedCount < 3){
+			if((fileRecord.downloadCount + fileRecord.shareCount) >= fileRecord.autoExtendThreshold){
+				try {
+					const { getExpiresTime } = await import('../lib/other.utils.js');
+					const newExpire = getExpiresTime(fileRecord.autoExtendBy);
+					fileRecord.expiresAt = new Date(newExpire);
+					fileRecord.autoExtendedCount += 1;
+				} catch(e){ logger.warn('Auto-extend failed '+e.message); }
+			}
+		}
+	}
+	fileRecord.lastAccessAt = nowDl;
+	if(fileRecord.maxAccesses && (fileRecord.downloadCount + fileRecord.shareCount) >= fileRecord.maxAccesses){
+		try { await fsExtra.remove(fileRecord.filePath); } catch(e){ logger.warn('Failed remove after maxAccess download '+e.message); }
+		await File.deleteOne({ _id: fileRecord._id });
+		return res.status(410).json({ message: 'File removed after max accesses' });
+	}
 	const filePath = fileRecord.filePath;
 
 	const fileStream = createReadStream(filePath, { start: 0 });
@@ -1053,9 +1159,49 @@ export const getShareFile = async (req, res) => {
         return res.status(404).json({ message: 'File has expired and was removed' });
     }
 
-    // Increment share count
-    share.shareCount++;
-    await share.save();
+	// Smart expiry: inactivity & auto-extend on share view
+	const nowShare = new Date();
+	if(share.inactivityDays && share.lastAccessAt){
+		const inactiveMs = nowShare - new Date(share.lastAccessAt);
+		if(inactiveMs > share.inactivityDays * 24*60*60*1000){
+			await fsExtra.remove(share.filePath);
+			await File.deleteOne({ _id: share._id });
+			return res.status(404).json({ message: 'File removed after inactivity' });
+		}
+	}
+	if(share.autoExtend && share.expiresAt){
+		const remainingMs = new Date(share.expiresAt) - nowShare;
+		const totalLifetimeMs = (new Date(share.expiresAt) - new Date(share.uploadedAt));
+		if(totalLifetimeMs>0 && remainingMs/ totalLifetimeMs < 0.25 && share.autoExtendedCount < 3){
+			if((share.downloadCount + share.shareCount) >= share.autoExtendThreshold){
+				try {
+					const { getExpiresTime } = await import('../lib/other.utils.js');
+					const newExpire = getExpiresTime(share.autoExtendBy);
+					share.expiresAt = new Date(newExpire);
+					share.autoExtendedCount += 1;
+				} catch(e){ logger.warn('Auto-extend failed '+e.message); }
+			}
+		}
+	}
+	// Ephemeral: delete after first view
+	if(share.deleteAfterFirstView){
+		// Delete immediately after returning minimal metadata (respond then cleanup)
+		const response = {...share.toObject()};
+		try { await fsExtra.remove(share.filePath); } catch(e){ logger.warn('Fail remove ephemeral view '+e.message); }
+		await File.deleteOne({ _id: share._id });
+		return res.json(response);
+	}
+	// Increment share count & update last access
+	share.shareCount++;
+	share.lastAccessAt = nowShare;
+	// Ephemeral: maxAccesses check (downloads + shares)
+	if(share.maxAccesses && (share.downloadCount + share.shareCount) >= share.maxAccesses){
+		const response = {...share.toObject()};
+		try { await fsExtra.remove(share.filePath); } catch(e){ logger.warn('Fail remove after maxAccess share '+e.message); }
+		await File.deleteOne({ _id: share._id });
+		return res.json(response);
+	}
+	await share.save();
 
     res.json(share);
 }
@@ -1177,6 +1323,31 @@ export const downloadChunkFiles = async (req, res) => {
 		return res.status(410).json({ message: 'This file has expired.' }); // 410 Gone
 	}
 
+	// Smart expiry: inactivity & auto-extend for chunk streaming
+	const nowChunk = new Date();
+	if(file.inactivityDays && file.lastAccessAt){
+		const inactiveMs = nowChunk - new Date(file.lastAccessAt);
+		if(inactiveMs > file.inactivityDays * 24*60*60*1000){
+			return res.status(410).json({ message: 'This file has expired (inactivity).' });
+		}
+	}
+	if(file.autoExtend && file.expiresAt){
+		const remainingMs = new Date(file.expiresAt) - nowChunk;
+		const totalLifetimeMs = (new Date(file.expiresAt) - new Date(file.uploadedAt));
+		if(totalLifetimeMs>0 && remainingMs/ totalLifetimeMs < 0.25 && file.autoExtendedCount < 3){
+			if((file.downloadCount + file.shareCount) >= file.autoExtendThreshold){
+				try {
+					const { getExpiresTime } = await import('../lib/other.utils.js');
+					const newExpire = getExpiresTime(file.autoExtendBy);
+					file.expiresAt = new Date(newExpire);
+					file.autoExtendedCount += 1;
+					await file.save();
+				} catch(e){ logger.warn('Auto-extend failed '+e.message); }
+			}
+		}
+	}
+	file.lastAccessAt = nowChunk;
+	await file.save();
 	/* if(file.userId){
 		if(file.userId.email){
 			const {someoneDownloadingNotificationEmail} = await getSettings();
@@ -1231,4 +1402,115 @@ export const downloadChunkFiles = async (req, res) => {
 	stream.on('end', () => {
 		logger.debug(`Chunk served id=${id} index=${index} bytes=${end-start+1}/${totalSize}`);
 	});
+};
+
+// Client calls after successful full download assembly (chunked or otherwise)
+export const markDownloadComplete = async (req,res) => {
+	try {
+		const { id } = req.params;
+		if(!id) return res.status(400).json({ message:'Missing id' });
+		const file = await File.findOne({ fileId: id });
+		if(!file) return res.status(404).json({ message:'Not found'});
+		// Safety net: if delete-after-first-view was set but not already handled (e.g., direct download without metadata route)
+		if(file.deleteAfterFirstView && (file.downloadCount + file.shareCount) > 0){
+			try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed removing file after first-view fallback '+e.message); }
+			await File.deleteOne({ _id: file._id });
+			return res.json({ success:true, deleted:true, reason:'deleteAfterFirstView' });
+		}
+		// If delete-after-download regardless of counts (user requested single-use after full download assembly)
+		if(file.deleteAfterDownload){
+			try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed removing file '+e.message); }
+			await File.deleteOne({ _id: file._id });
+			return res.json({ success:true, deleted:true, reason:'deleteAfterDownload' });
+		}
+		// Max accesses enforcement (downloads + shares)
+		if(file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
+			try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed removing file after maxAccesses '+e.message); }
+			await File.deleteOne({ _id: file._id });
+			return res.json({ success:true, deleted:true, reason:'maxAccesses' });
+		}
+		res.json({ success:true, deleted:false });
+	} catch (e){
+		res.status(500).json({ message:'Failed', error:e.message });
+	}
+};
+
+// Update lifecycle / smart expiry settings for an existing file
+export const updateFileLifecycle = async (req, res) => {
+	try {
+		const { id } = req.params; // fileId
+		if(!id) return res.status(400).json({ message: 'Missing id' });
+		const file = await File.findOne({ fileId: id });
+		if(!file) return res.status(404).json({ message: 'File not found' });
+
+		// Optional ownership check (only if authenticated user present)
+		if(req.user && file.userId && file.userId.toString() !== req.user.id){
+			return res.status(403).json({ message: 'Not allowed to modify this file' });
+		}
+
+		const fields = [
+			'deleteAfterDownload',
+			'inactivityDays',
+			'autoExtend',
+			'autoExtendThreshold',
+			'autoExtendBy',
+			'deleteAfterFirstView',
+			'maxAccesses'
+		];
+
+		let changed = false;
+		for(const f of fields){
+			if(Object.prototype.hasOwnProperty.call(req.body, f)){
+				// Normalize values
+				switch(f){
+					case 'deleteAfterDownload':
+					case 'autoExtend':
+					case 'deleteAfterFirstView':
+						file[f] = !!req.body[f];
+						break;
+					case 'inactivityDays':
+						file[f] = (req.body[f] === null || req.body[f] === '' || req.body[f] === undefined) ? null : Number(req.body[f]);
+						break;
+					case 'autoExtendThreshold':
+					case 'maxAccesses':
+						file[f] = req.body[f] === null || req.body[f] === '' || req.body[f] === undefined ? null : Number(req.body[f]);
+						break;
+					case 'autoExtendBy':
+						file[f] = typeof req.body[f] === 'string' ? req.body[f] : file[f];
+						break;
+					default:
+						file[f] = req.body[f];
+				}
+				changed = true;
+			}
+		}
+
+		if(!changed){
+			return res.status(400).json({ message: 'No lifecycle fields provided' });
+		}
+
+		// Immediate enforcement checks
+		const totalAccesses = (file.downloadCount || 0) + (file.shareCount || 0);
+		if(file.deleteAfterFirstView && totalAccesses > 0){
+			try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterFirstView '+e.message); }
+			await File.deleteOne({ _id: file._id });
+			return res.json({ success:true, deleted:true, reason:'deleteAfterFirstView already satisfied' });
+		}
+		if(file.maxAccesses && totalAccesses >= file.maxAccesses){
+			try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after lowering maxAccesses '+e.message); }
+			await File.deleteOne({ _id: file._id });
+			return res.json({ success:true, deleted:true, reason:'maxAccesses reached' });
+		}
+		if(file.deleteAfterDownload && (file.downloadCount || 0) > 0){
+			try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterDownload '+e.message); }
+			await File.deleteOne({ _id: file._id });
+			return res.json({ success:true, deleted:true, reason:'deleteAfterDownload already satisfied' });
+		}
+
+		await file.save();
+		res.status(200).json({ success:true, deleted:false, file });
+	} catch (e){
+		logger.error('updateFileLifecycle error: '+e.message);
+		res.status(500).json({ message:'Failed to update lifecycle', error:e.message });
+	}
 };

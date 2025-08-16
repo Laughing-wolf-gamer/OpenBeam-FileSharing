@@ -2,6 +2,8 @@ import { generateToken } from "../lib/generateJwt.js"
 import { generateUserKeyPair } from "../lib/other.utils.js"
 import User from "../models/user.model.js"
 import bcrypt from "bcryptjs"
+import crypto from 'crypto'
+import { sendVerificationEmail } from "../lib/email.controller.js";
 
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
@@ -217,6 +219,55 @@ export const updatePassword = async (req, res) => {
 		},
 		token
 	});
+};
+
+// ===== Password Reset (OTP) Flow =====
+export const requestPasswordReset = async (req,res)=>{
+	const { email } = req.body;
+	if(!email) return res.status(400).json({ success:false, message:'Email required' });
+	const user = await User.findOne({ email });
+	if(!user) return res.status(200).json({ success:true, message:'If account exists, OTP sent' }); // do not reveal
+	// Generate 6-digit numeric OTP
+	const otp = Math.floor(100000 + Math.random()*900000).toString();
+	const hash = bcrypt.hashSync(otp, 10);
+	user.resetOtpHash = hash;
+	user.resetOtpExpires = new Date(Date.now() + 1000 * 60 * 10); // 10 min
+	await user.save();
+	await sendVerificationEmail(email, otp);
+	return res.status(200).json({ success:true, message:'If account exists, OTP sent' });
+};
+
+export const verifyPasswordResetOtp = async (req,res)=>{
+	const { email, otp } = req.body;
+	if(!email || !otp) return res.status(400).json({ success:false, message:'Email & OTP required' });
+	const user = await User.findOne({ email });
+	if(!user || !user.resetOtpHash || !user.resetOtpExpires) return res.status(400).json({ success:false, message:'Invalid or expired OTP' });
+	if(user.resetOtpExpires < Date.now()) return res.status(400).json({ success:false, message:'OTP expired' });
+	const ok = await bcrypt.compare(otp, user.resetOtpHash);
+	if(!ok) return res.status(400).json({ success:false, message:'Invalid OTP' });
+	// Issue short-lived reset token (JWT alternative) simple random token
+	const resetToken = crypto.randomBytes(24).toString('hex');
+	// Store hashed version for later confirmation (reuse resetOtpHash field for simplicity)
+	user.resetOtpHash = bcrypt.hashSync(resetToken,10);
+	await user.save();
+	return res.status(200).json({ success:true, message:'OTP verified', resetToken });
+};
+
+export const finalizePasswordReset = async (req,res)=>{
+	const { email, resetToken, newPassword } = req.body;
+	if(!email || !resetToken || !newPassword) return res.status(400).json({ success:false, message:'Missing fields' });
+	const user = await User.findOne({ email });
+	if(!user || !user.resetOtpHash || !user.resetOtpExpires) return res.status(400).json({ success:false, message:'Invalid reset session' });
+	if(user.resetOtpExpires < Date.now()) return res.status(400).json({ success:false, message:'Reset session expired' });
+	const ok = await bcrypt.compare(resetToken, user.resetOtpHash);
+	if(!ok) return res.status(400).json({ success:false, message:'Invalid reset token' });
+	const salt = bcrypt.genSaltSync(10);
+	user.password = bcrypt.hashSync(newPassword, salt);
+	// cleanup
+	user.resetOtpHash = undefined;
+	user.resetOtpExpires = undefined;
+	await user.save();
+	return res.status(200).json({ success:true, message:'Password reset successful' });
 };
 
 

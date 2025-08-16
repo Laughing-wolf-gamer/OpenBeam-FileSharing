@@ -11,6 +11,7 @@ import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 import { BASE_URL } from '../config';
 import logger from '../utils/logger.utils';
+import { decodeBrandConfig, applyBrandConfig } from '../utils/branding';
 
 
 export const DownloadPage = () => {
@@ -64,6 +65,42 @@ export const DownloadPage = () => {
             dispatch(tryDownloadFile(id));
         }
 	}, [id]);
+	// Apply branding (supports inline token or preset id)
+	useEffect(()=>{
+		(async ()=>{
+			try {
+				const params = new URLSearchParams(window.location.search);
+				const brandToken = params.get('brand');
+				if(!brandToken) return;
+				if(brandToken.startsWith('P')){
+					const id = brandToken.slice(1);
+					try {
+						const res = await fetch(`/api/branding/preset/${id}`);
+						if(res.ok){
+							const json = await res.json();
+							if(json?.preset){
+								applyBrandConfig({
+									primaryColor: json.preset.primaryColor,
+									backgroundStart: json.preset.backgroundStart,
+									backgroundEnd: json.preset.backgroundEnd,
+									textColor: json.preset.textColor,
+									logoUrl: json.preset.logoUrl,
+									backgroundUrl: json.preset.backgroundUrl
+								});
+							}
+						}
+					} catch(e){
+						logger.warn('Preset fetch failed '+e.message);
+					}
+				} else {
+					const cfg = decodeBrandConfig(brandToken);
+					if(cfg) applyBrandConfig(cfg);
+				}
+			} catch (e){
+				logger.warn('Brand parse failed: '+ e.message);
+			}
+		})();
+	},[]);
 	useEffect(() => {
 		if(downloadingFile){
 			setIsUnlocked(!downloadingFile?.encrypted);
@@ -194,7 +231,6 @@ export const DownloadPage = () => {
             toast('error', 'File is Locked!');
             return;
         }
-
 		const fileId = downloadingFile.fileId;
 		const fileName = share.filename;
 
@@ -360,6 +396,20 @@ export const DownloadPage = () => {
 			link.click();
 			document.body.removeChild(link);
 			URL.revokeObjectURL(link.href);
+
+			// Notify server download fully completed (for deleteAfterDownload / maxAccesses)
+			try {
+				const resp = await fetch(`${BASE_URL}/upload/mark-complete/${fileId}`, { method:'POST' });
+				if(resp.ok){
+					const json = await resp.json();
+					if(json.deleted){
+						toast('info', 'File deleted after download');
+						setTimeout(()=> navigate('/upload'), 1500);
+					}
+				}
+			} catch(e){
+				logger.warn('mark-complete failed '+e.message);
+			}
 			setTimeout(() => setDownloadProgress(0), 1200);
 		} catch (err) {
 			toast('error', 'Failed to assemble file');
@@ -378,7 +428,10 @@ export const DownloadPage = () => {
     };
 	// Updated design with cleaner components and spacing
 	return (
-		<div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-900 dark:to-gray-800 min-h-screen flex items-center justify-center px-4">
+		<div className="min-h-screen flex items-center justify-center px-4" style={{
+			background: 'var(--brand-bg-gradient, linear-gradient(to bottom right, #f8fafc,#fff))',
+			color: 'var(--brand-text)'
+		}}>
 			{isLoading ? (
 				<div className="text-center">
 					<div className="animate-spin rounded-full h-14 w-14 border-t-4 border-primary-600 border-opacity-70 mx-auto mb-4" />

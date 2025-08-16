@@ -23,89 +23,160 @@ export const readFileAsDataURL = (file) => {
 		reader.readAsDataURL(file);
 	});
 };
+// ====== Thumbnail Generation ======
+// Configure pdf.js worker (avoid repeated setup)
+try {
+	if (pdfjsLib?.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+		// Use CDN worker as fallback; bundlers can alias this if needed
+		pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
+	}
+} catch (e) { /* ignore worker setup errors */ }
+
 export const generateThumbnail = async (file) => {
-    if (file.type.startsWith('image/')) {
-        return URL.createObjectURL(file);
-    }
-
-    if (file.type === 'application/pdf') {
-        return await generatePdfThumbnail(file);
-    }
-
-    if (file.type.startsWith('video/')) {
-        return await generateVideoThumbnail(file);
-    }
-
-    // fallback for audio/docs/etc.
-    return undefined;
+	try {
+		if (!file || !file.type) return undefined;
+		if (file.type.startsWith('image/')) {
+			// Return object URL (caller should revoke when done displaying list item, if needed)
+			return URL.createObjectURL(file);
+		}
+		if (file.type === 'application/pdf') {
+			return await generatePdfThumbnail(file);
+		}
+		if (file.type.startsWith('video/')) {
+			return await generateVideoThumbnail(file);
+		}
+		return undefined;
+	} catch (err) {
+		// Silent fallback; caller can decide to log
+		return undefined;
+	}
 };
+
+// Thumbnail provider registry (ordered). Allows extension for new mime types.
+const _thumbnailProviders = [];
+
+// Default providers registration (only once)
+let _providersInitialized = false;
+function _ensureProviders() {
+	if (_providersInitialized) return;
+	_providersInitialized = true;
+	// Image provider
+	registerThumbnailProvider(
+		f => !!f.type && f.type.startsWith('image/'),
+		async (f) => URL.createObjectURL(f)
+	);
+	// PDF provider
+	registerThumbnailProvider(
+		f => f.type === 'application/pdf',
+		async (f) => await generatePdfThumbnail(f)
+	);
+	// Video provider
+	registerThumbnailProvider(
+		f => !!f.type && f.type.startsWith('video/'),
+		async (f) => await generateVideoThumbnail(f)
+	);
+}
+
+export function registerThumbnailProvider(testFn, generatorFn) {
+	_thumbnailProviders.push({ test: testFn, generate: generatorFn });
+}
+
+export function getThumbnailGenerator(file) {
+	_ensureProviders();
+	return _thumbnailProviders.find(p => {
+		try { return p.test(file); } catch { return false; }
+	})?.generate;
+}
+
+// Simple in-memory cache keyed by name+size+lastModified+type. Not persisted.
+const _thumbnailCache = new Map();
+export async function getOrCreateThumbnail(file) {
+	if (!file || !file.name || typeof file.size !== 'number') return undefined;
+	const key = `${file.name}:${file.size}:${file.lastModified || 0}:${file.type}`;
+	if (_thumbnailCache.has(key)) return _thumbnailCache.get(key);
+	const gen = getThumbnailGenerator(file);
+	if (!gen) return undefined;
+	try {
+		const thumb = await gen(file);
+		if (thumb) _thumbnailCache.set(key, thumb);
+		return thumb;
+	} catch {
+		return undefined;
+	}
+}
 export const generatePdfThumbnail = async (file) => {
-    const pdf = await pdfjsLib.getDocument(URL.createObjectURL(file)).promise;
-    const page = await pdf.getPage(1);
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-    const viewport = page.getViewport({ scale: 1.5 });
-
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-
-    await page.render({ canvasContext: context, viewport }).promise;
-    return canvas.toDataURL(); // base64 thumbnail
+	try {
+		const objectUrl = URL.createObjectURL(file);
+		const pdf = await pdfjsLib.getDocument(objectUrl).promise;
+		const page = await pdf.getPage(1);
+		// Target a max width to keep memory reasonable
+		const desiredWidth = 240;
+		const unscaledViewport = page.getViewport({ scale: 1 });
+		const scale = desiredWidth / unscaledViewport.width;
+		const viewport = page.getViewport({ scale });
+		const canvas = document.createElement('canvas');
+		const context = canvas.getContext('2d');
+		canvas.width = viewport.width;
+		canvas.height = viewport.height;
+		await page.render({ canvasContext: context, viewport }).promise;
+		const dataUrl = canvas.toDataURL('image/png');
+		URL.revokeObjectURL(objectUrl);
+		return dataUrl;
+	} catch (err) {
+		return undefined;
+	}
 };
 export const generateVideoThumbnail = async (file) => {
-    return new Promise((resolve, reject) => {
-        const video = document.createElement('video');
+	return new Promise((resolve, reject) => {
+		const video = document.createElement('video');
+		video.preload = 'metadata';
+		video.muted = true;
+		video.crossOrigin = 'anonymous';
+		video.playsInline = true;
+		const objectUrl = URL.createObjectURL(file);
+		let timeoutId;
 
-        // Optimization: load metadata only
-        video.preload = 'metadata';
-        video.muted = true;
-        video.crossOrigin = 'anonymous';
-        video.playsInline = true;
+		const cleanup = () => {
+			if (timeoutId) clearTimeout(timeoutId);
+			URL.revokeObjectURL(objectUrl);
+			video.remove();
+		};
 
-        // Load the video file
-        const objectUrl = URL.createObjectURL(file);
-        video.src = objectUrl;
+		const capture = () => {
+			try {
+				const canvas = document.createElement('canvas');
+				canvas.width = 160;
+				canvas.height = 90;
+				const ctx = canvas.getContext('2d');
+				ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+				canvas.toBlob(blob => {
+					if (!blob) { reject(new Error('Thumbnail generation failed')); cleanup(); return; }
+					resolve(URL.createObjectURL(blob));
+					cleanup();
+				}, 'image/jpeg', 0.7);
+			} catch (e) { reject(e); cleanup(); }
+		};
 
-        // Wait for metadata (safer than loadeddata)
-        video.addEventListener('loadedmetadata', () => {
-        // Seek to 0 seconds or middle if file is very long
-        video.currentTime = Math.min(1, video.duration / 2);
-        }, { once: true });
+		video.addEventListener('loadeddata', () => {
+			try {
+				const targetTime = Math.min(1, (video.duration || 0) / 2);
+				const onSeeked = () => {
+					capture();
+				};
+				video.addEventListener('seeked', onSeeked, { once: true });
+				// If seek won't move (very short video), fallback directly
+				if (targetTime === 0) {
+					capture();
+				} else {
+					video.currentTime = targetTime;
+				}
+			} catch (e) { reject(e); cleanup(); }
+		}, { once: true });
 
-        // Now render thumbnail when frame is ready
-        video.addEventListener('seeked', () => {
-        // Give UI time to breathe
-        requestAnimationFrame(() => {
-            try {
-            const canvas = document.createElement('canvas');
-            canvas.width = 160;
-            canvas.height = 90;
-            const ctx = canvas.getContext('2d');
-
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-            canvas.toBlob(blob => {
-                if (!blob) {
-                reject(new Error('Thumbnail generation failed'));
-                return;
-                }
-                const thumbnailUrl = URL.createObjectURL(blob);
-                resolve(thumbnailUrl);
-            }, 'image/jpeg', 0.7);
-
-            // Clean up video object
-            URL.revokeObjectURL(objectUrl);
-            } catch (err) {
-            reject(err);
-            }
-        });
-        }, { once: true });
-
-        video.addEventListener('error', () => {
-        URL.revokeObjectURL(objectUrl);
-        reject(new Error('Video failed to load'));
-        });
-    });
+		video.addEventListener('error', () => { reject(new Error('Video failed to load')); cleanup(); }, { once: true });
+		timeoutId = setTimeout(() => { reject(new Error('Video thumbnail timeout')); cleanup(); }, 8000);
+		video.src = objectUrl;
+	});
 };
 
 
@@ -247,29 +318,6 @@ export async function mergeFilesIntoOneStreamed(files, onProgress) {
 		})();
 	});
 }
-/* export async function streamZipLargeFiles(files, onProgress) {
-	const zipWriter = new ZipWriter(new BlobWriter('application/zip'));
-
-	for (let i = 0; i < files.length; i++) {
-		const file = files[i];
-
-		await zipWriter.add(file.name, new BlobReader(file), {
-            onprogress: (index, total) => {
-                if (onProgress) {
-                const progress = Math.round((index / total) * 100);
-                onProgress(progress, file.name);
-                }
-            }
-		});
-	}
-
-	const zipBlob = await zipWriter.close();
-	const zipFile = new File([zipBlob], `beam-${Date.now()}.zip`, {
-		type: 'application/zip'
-	});
-
-	return zipFile;
-} */
 export async function streamZipLargeFiles(files, onProgress) {
 	const zipWriter = new ZipWriter(new BlobWriter('application/zip'));
 
@@ -331,6 +379,13 @@ export async function encryptAESKeyWithRSA(publicKeyPem, aesKeyBuffer) {
 		aesKeyBuffer
 	);
 }
+
+
+// Live share chunk size (bytes). Configurable via environment variable.
+// For Create React App, use REACT_APP_LIVE_SHARE_CHUNK_SIZE
+// Example: REACT_APP_LIVE_SHARE_CHUNK_SIZE=131072 (128KB)
+const _envChunk = Number(process.env.REACT_APP_LIVE_SHARE_CHUNK_SIZE);
+export const LIVE_SHARE_CHUNK_SIZE = Number.isFinite(_envChunk) && _envChunk > 0 ? _envChunk : 64 * 1024;
 
 export function pemToArrayBuffer(pem) {
 	const b64Lines = pem.replace(/-----(BEGIN|END) PUBLIC KEY-----/g, '').trim();

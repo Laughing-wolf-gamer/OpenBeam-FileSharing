@@ -1,13 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { FileUp, Clock, Settings, Users, Inbox, FolderOpen, Files } from 'lucide-react';
+import { FileUp, Clock, Settings, Users, Inbox, FolderOpen, Files, Download, Lock } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { deleteUploads, fetchAllUploads, fetchRecentUploads, setShareFile } from '../store-slice/upload-slice';
+import { deleteUploads, fetchAllUploads, fetchRecentUploads, fetchAllFolders, setShareFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
 import logger from '../utils/logger.utils';
@@ -15,28 +15,45 @@ import logger from '../utils/logger.utils';
 export const DashboardPage = () => {
 	const navigate = useNavigate();
 	const { user } = useAuth();
-	const { files,RecentUploads } = useSelector(state => state.uploads);
+	const { files,RecentUploads,folderTree } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const{ toast } = useToast();
 
-	useEffect(() => {
-		if (!user) {
-			navigate('/login');
-		} else {
-			dispatch(fetchAllUploads());
-			dispatch(fetchRecentUploads());
-		}
-	}, []);
+	
 
 	const stats = useMemo(() => {
+		// File stats
+		const totalUploads = user?.totalUploads ?? (files?.length || 0);
+		const totalDownloads = files?.reduce((sum, f) => sum + (f.downloadCount || 0), 0) || 0;
+		const encryptedFileCount = files?.filter(f => f.encrypted)?.length || 0;
+		const encryptedFilePct = (files && files.length > 0) ? Math.round((encryptedFileCount / files.length) * 100) : 0;
+		const expiringFilesSoon = files?.filter(f => {
+			if(!f.expiresAt) return false;
+			const diff = new Date(f.expiresAt).getTime() - Date.now();
+			return diff > 0 && diff < 1000 * 60 * 60 * 48;
+		})?.length || 0;
+		// Folder stats
+		const totalFolders = folderTree?.length || 0;
+		const totalFolderSize = folderTree?.reduce((sum, f) => sum + (f.totalSize || 0), 0) || 0;
+		const encryptedFolders = folderTree?.filter(f => f.encrypted)?.length || 0;
+		const encryptedFolderPct = totalFolders > 0 ? Math.round((encryptedFolders / totalFolders) * 100) : 0;
+		const expiringFoldersSoon = folderTree?.filter(f => {
+			if(!f.expiresAt) return false;
+			const diff = new Date(f.expiresAt).getTime() - Date.now();
+			return diff > 0 && diff < 1000 * 60 * 60 * 48;
+		})?.length || 0;
 		return [
-			{ label: 'Files Shared', value: files?.length ?? 0, icon: FileUp },
-			{ label: 'Storage Used', value: formatBytes(user?.currentUploadedSize || 0), icon: FolderOpen },
-			{ label: 'Active Links', value: files?.length ?? 0, icon: Clock },
-			{ label: 'Recipients', value: '45', icon: Users }, // Replace with actual logic if available
+			{ label: 'Uploads', value: totalUploads, icon: FileUp },
+			{ label: 'Downloads', value: totalDownloads, icon: Download },
+			{ label: 'Encrypted Files', value: `${encryptedFileCount} (${encryptedFilePct}%)`, icon: Lock },
+			{ label: 'Files Expiring <48h', value: expiringFilesSoon, icon: Clock },
+			{ label: 'Folders', value: totalFolders, icon: FolderOpen },
+			{ label: 'Folder Storage', value: formatBytes(totalFolderSize), icon: FolderOpen },
+			{ label: 'Encrypted Folders', value: `${encryptedFolders} (${encryptedFolderPct}%)`, icon: Lock },
+			{ label: 'Folders Expiring <48h', value: expiringFoldersSoon, icon: Clock },
 		];
-	}, [files, user]);
-
+	}, [files, folderTree, user]);
+	logger.log("Dashboard Stats: ", { files, user, RecentUploads });
 	const quickActions = [
 		{ label: 'Upload Files', path: '/upload', icon: FileUp },
 		{ label: 'My Files', path: '/files', icon: Files },
@@ -44,6 +61,15 @@ export const DashboardPage = () => {
 		{ label: 'My Folders', path: '/folder-history', icon: FolderOpen },
 		{ label: 'Settings', path: '/settings', icon: Settings },
 	];
+	useEffect(() => {
+		if (!user) {
+			navigate('/login');
+		} else {
+			dispatch(fetchAllUploads({ page: 1, limit: 10 }));
+			dispatch(fetchRecentUploads());
+			dispatch(fetchAllFolders({ page: 1, limit: 50 }));
+		}
+	}, [user]);
 
 	const removeFile = async (fileId) => {
 		try {
@@ -51,7 +77,9 @@ export const DashboardPage = () => {
 		} catch (error) {
 			logger.error("Error deleting file:", error);
 		}finally{
+			dispatch(fetchAllUploads({ page: 1, limit: 10 }));
 			dispatch(fetchRecentUploads());
+			dispatch(fetchAllFolders({ page: 1, limit: 50 }));
 		}
 	};
 	const handleCopy = (fileId) => {

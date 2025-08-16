@@ -1,5 +1,6 @@
 import { Server } from 'socket.io';
 import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 import { InMemoryDB } from './inMemoryDB.js';
 import LiveShare from '../models/liveShare.model.js';
 import logger from './winston.utils.js';
@@ -40,9 +41,22 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			db.addUserToRoom(roomId, socket.id);
 			// Persist (upsert) room in Mongo
 			try {
+				// Avoid Mongo conflict: do not target the same field with $setOnInsert & $set.
+				// Validate createdBy is a valid ObjectId; if not, store null (prevents Cast errors seen earlier).
+				let createdById = null;
+				if (createdBy && typeof createdBy === 'string' && /^[a-fA-F0-9]{24}$/.test(createdBy)) {
+					createdById = createdBy;
+				} else if (createdBy && mongoose.isObjectIdOrHexString && mongoose.isObjectIdOrHexString(createdBy)) {
+					createdById = createdBy;
+				} else if (createdBy) {
+					logger.warn(`join-room: ignoring invalid createdBy value '${createdBy}'`);
+				}
 				await LiveShare.findOneAndUpdate(
 					{ roomId },
-					{ $setOnInsert: { roomId, name, createdBy: createdBy || null, maxUsers, isPasswordProtected, expiresAt, isActive }, $set: { name, maxUsers, isPasswordProtected, expiresAt, isActive } },
+					{
+						$setOnInsert: { roomId, createdBy: createdById },
+						$set: { name, maxUsers, isPasswordProtected, expiresAt, isActive }
+					},
 					{ upsert: true, new: true }
 				);
 			} catch (err) {
@@ -86,6 +100,11 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		socket.on('file-meta', async ({ roomId, fileId, ...meta }) => {
 			const room = db.getRoom(roomId);
 			if (!room) return;
+			// If E2E is enabled in room, meta should be flagged as encrypted (clients enforce)
+			const e2e = room.meta.e2e;
+			if (e2e?.enabled) {
+				meta.e2e = { enabled: true, version: e2e.version };
+			}
 			const currentUsers = room.users.length;
 			const requiredUsers = room.meta.maxUsers || 0;
 			// If a maxUsers threshold is set and we haven't reached it, block sharing
@@ -121,7 +140,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			}
 		});
 
-		socket.on('file-chunk', ({ roomId, fileId, chunk, isBase64 }, ack) => {
+		socket.on('file-chunk', ({ roomId, fileId, chunk, isBase64, encrypted }, ack) => {
 			const room = db.getRoom(roomId);
 			if (room) {
 				const currentUsers = room.users.length;
@@ -131,9 +150,17 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 					return;
 				}
 			}
+			// Enforce encryption only once at least one peer marked ready (prevents premature rejection)
+			const enforce = db.isEncryptionEnforced(roomId);
+			const normalizedIsBase64 = typeof isBase64 === 'boolean' ? isBase64 : false;
+			console.log('Chunk received', { fileId, encrypted: !!encrypted, isBase64: normalizedIsBase64, enforce });
+			if (enforce && !encrypted) {
+				if (typeof ack === 'function') ack({ error: 'unencrypted', detail: 'Room requires encrypted chunks (ready)', encryption: { enforced: true }, isBase64: normalizedIsBase64 });
+				return;
+			}
 			// Relay to others only (not back to sender) with consistent event name
-			socket.to(roomId).emit('file-chunk', { fileId, chunk, isBase64 });
-			if (typeof ack === 'function') ack({ status: 'next' });
+			socket.to(roomId).emit('file-chunk', { fileId, chunk, isBase64: normalizedIsBase64, encrypted: !!encrypted });
+			if (typeof ack === 'function') ack({ status: 'next', encryption: { enforced: enforce }, isBase64: normalizedIsBase64 });
 		});
 
 		socket.on('file-end', ({ roomId, platform, fileId }) => {
@@ -186,7 +213,6 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			roomsList.forEach(({ roomId }) => {
 				db.removeUserFromRoom(roomId, socket.id);
 				io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
-				// Removed sendFilesList(roomId); no files replay
 			});
 			io.emit('room-list', db.getRoomList());
 			logger.info(`🔴 User disconnected: ${socket.id}`);
@@ -204,5 +230,33 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 
 		logger.info(`🟢 User connected: ${socket.id} , ${db.getRoomList().length} rooms in DB`);
 		io.emit('room-list', db.getRoomList());
+
+		/* ===== End-to-End Encryption Handshake Events ===== */
+		socket.on('e2e-init', ({ roomId, salt, version }, ack) => {
+			const room = db.getRoom(roomId);
+			if(!room){
+				if(typeof ack ==='function') ack({ error:'room_not_found' });
+				return;
+			}
+			// Only first initiator sets parameters; ignore if already enabled
+			if(room.meta.e2e?.enabled){
+				if(typeof ack==='function') ack({ status:'already-enabled', e2e: room.meta.e2e });
+				return;
+			}
+			db.enableE2E(roomId, { salt, version });
+			io.to(roomId).emit('e2e-status', { enabled:true, salt, version: version || 'v1' });
+			if(typeof ack==='function') ack({ status:'enabled', e2e: { enabled:true, salt, version: version || 'v1' } });
+		});
+
+		socket.on('e2e-status', ({ roomId }, ack) => {
+			const e2e = db.getE2E(roomId);
+			if(typeof ack==='function') ack({ e2e });
+		});
+
+			socket.on('e2e-ready', ({ roomId, peerId }) => {
+				db.markPeerReady(roomId, peerId);
+				// Inform others that a peer is ready (clients can start sending encrypted data)
+				socket.to(roomId).emit('e2e-peer-ready', { peerId });
+			});
 	});
 };
