@@ -160,3 +160,19 @@ export const updateSeoSettings = async (req,res)=>{
 	const updatedSettings = await settings.save();
 	res.status(200).json({ success:true, message:'SEO settings updated successfully', settings: updatedSettings });
 }
+
+// Update Auth Settings (enable/disable auth methods)
+export const updateAuthSettings = async (req,res)=>{
+	const { allowEmailPassword, allowPhoneNumber, allowGitLogin, allowedGoogleLogin } = req.body;
+	let settings = await Settings.findOne();
+	if(!settings){
+		settings = new Settings({});
+	}
+	if(!settings.authSettings || typeof settings.authSettings !== 'object'){
+		settings.authSettings = {};
+	}
+	const updates = { allowEmailPassword, allowPhoneNumber, allowGitLogin, allowedGoogleLogin };
+	Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.authSettings[k] = v; });
+	const updatedSettings = await settings.save();
+	res.status(200).json({ success:true, message:'Auth settings updated successfully', settings: updatedSettings });
+};

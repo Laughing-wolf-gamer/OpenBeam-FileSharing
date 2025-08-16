@@ -4,14 +4,15 @@ import { fetchFullSettings } from '../store-slice/setting-slice';
 const SettingContext = createContext(undefined);
 
 export const SettingsProvider = ({ children }) => {
-	const{Setting} = useSelector((state) => state.setting);
+	const{Setting,isLoading} = useSelector((state) => state.setting);
 	const dispatch = useDispatch();
 
 	useEffect(()=>{
 		dispatch(fetchFullSettings());
 	},[dispatch])
+	const authFlags = Setting?.authSettings || {};
 	return (
-		<SettingContext.Provider value={{Setting}}>
+		<SettingContext.Provider value={{Setting,isLoading, authFlags}}>
 			{children}
 		</SettingContext.Provider>
 	);

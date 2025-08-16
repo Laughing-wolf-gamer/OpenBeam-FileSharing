@@ -73,6 +73,9 @@ const settingSlice = createSlice({
 		.addCase(updateSeoSettings.pending,(state)=>{ state.isLoading = true; state.error=null; })
 		.addCase(updateSeoSettings.rejected,(state,action)=>{ state.isLoading=false; state.error=action.payload?.message; })
 		.addCase(updateSeoSettings.fulfilled,(state,action)=>{ state.isLoading=false; state.error=null; state.message=action.payload?.message; state.Setting=action.payload?.settings; })
+		.addCase(updateAuthSettings.pending,(state)=>{ state.isLoading=true; state.error=null; })
+		.addCase(updateAuthSettings.rejected,(state,action)=>{ state.isLoading=false; state.error=action.payload?.message; })
+		.addCase(updateAuthSettings.fulfilled,(state,action)=>{ state.isLoading=false; state.error=null; state.message=action.payload?.message; state.Setting=action.payload?.settings; })
 	},
 });
 
@@ -144,6 +147,18 @@ export const updateSeoSettings = createAsyncThunk(
 	async(data,{rejectWithValue})=>{
 		try{
 			const response = await axios.put(`${BASE_URL}/settings/update-seo`,data,headerConfig());
+			return response.data;
+		}catch(error){
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
+)
+
+export const updateAuthSettings = createAsyncThunk(
+	'/setting/admin/auth-settings',
+	async(data,{rejectWithValue})=>{
+		try{
+			const response = await axios.put(`${BASE_URL}/settings/update-auth`,data,headerConfig());
 			return response.data;
 		}catch(error){
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');

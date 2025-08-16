@@ -3,7 +3,7 @@ import { Save } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fileExpires } from '../config';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-import { fetchFullSettings, updateEmailTemplates, updateStaticValues, updateEmailSettings, updateBrandingSettings, updateSeoSettings } from '../store-slice/settings-slice';
+import { fetchFullSettings, updateEmailTemplates, updateStaticValues, updateEmailSettings, updateBrandingSettings, updateSeoSettings, updateAuthSettings } from '../store-slice/settings-slice';
 import Spinner from '../components/helpers/Spinner';
 import { useData } from '../context/DataContext';
 export const Settings = () => {
@@ -78,6 +78,12 @@ export const Settings = () => {
 	});
 	const [seo,setSeo] = useState({
 		siteTitle:'',siteDescription:'',siteKeywords:'',facebook:'',twitter:'',instagram:'',linkedin:''
+	});
+	const [auth,setAuth] = useState({
+		allowEmailPassword:false,
+		allowPhoneNumber:false,
+		allowGitLogin:false,
+		allowedGoogleLogin:false,
 	});
 	const handleNewExpireOptionChange = (field, val) => {
 		
@@ -155,6 +161,7 @@ export const Settings = () => {
 				const kw = Array.isArray(Setting.seo.siteKeywords)? Setting.seo.siteKeywords.join(', '): (Setting.seo.siteKeywords||'');
 				setSeo(prev=>({...prev,...Setting.seo, siteKeywords:kw}))
 			}
+			if(Setting.authSettings){ setAuth(prev=>({...prev,...Setting.authSettings})) }
 
 		}
 	},[Setting])
@@ -178,6 +185,8 @@ export const Settings = () => {
 		if(payload.siteKeywords){ payload.siteKeywords = payload.siteKeywords.split(',').map(k=>k.trim()).filter(Boolean); }
 		dispatch(updateSeoSettings(payload));
 	}
+	const handleAuthChange = (field,val)=>{ setAuth(prev=>({...prev,[field]:val})) }
+	const handleSaveAuth = ()=>{ dispatch(updateAuthSettings(auth)); }
 	return (
 		<div className="space-y-6">
 			<div className="flex items-center justify-between">
@@ -455,6 +464,51 @@ export const Settings = () => {
 				</div>
 			</div>
 
+			{/* Auth Settings */}
+			<div className="bg-white shadow rounded-lg overflow-hidden">
+				<div className="px-4 py-5 sm:px-6 border-b border-gray-200">
+					<h3 className="text-lg leading-6 font-medium text-gray-900">Authentication Methods</h3>
+					<p className="mt-1 max-w-2xl text-sm text-gray-500">Enable or disable available login / signup methods.</p>
+				</div>
+				<div className="px-4 py-5 sm:p-6 space-y-4">
+					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<label className="flex items-start space-x-3">
+							<input type="checkbox" className="mt-1 h-4 w-4 text-indigo-600 border-gray-300 rounded" checked={auth.allowEmailPassword} onChange={e=>handleAuthChange('allowEmailPassword',e.target.checked)} />
+							<span>
+								<span className="font-medium text-gray-700">Email & Password</span>
+								<p className="text-xs text-gray-500">Standard credential based auth.</p>
+							</span>
+						</label>
+						<label className="flex items-start space-x-3">
+							<input type="checkbox" className="mt-1 h-4 w-4 text-indigo-600 border-gray-300 rounded" checked={auth.allowGitLogin} onChange={e=>handleAuthChange('allowGitLogin',e.target.checked)} />
+							<span>
+								<span className="font-medium text-gray-700">GitHub OAuth</span>
+								<p className="text-xs text-gray-500">Allow users to sign in with GitHub.</p>
+							</span>
+						</label>
+						<label className="flex items-start space-x-3">
+							<input type="checkbox" className="mt-1 h-4 w-4 text-indigo-600 border-gray-300 rounded" checked={auth.allowedGoogleLogin} onChange={e=>handleAuthChange('allowedGoogleLogin',e.target.checked)} />
+							<span>
+								<span className="font-medium text-gray-700">Google OAuth</span>
+								<p className="text-xs text-gray-500">Enable Google login (frontend button appears).</p>
+							</span>
+						</label>
+						<label className="flex items-start space-x-3">
+							<input type="checkbox" className="mt-1 h-4 w-4 text-indigo-600 border-gray-300 rounded" checked={auth.allowPhoneNumber} onChange={e=>handleAuthChange('allowPhoneNumber',e.target.checked)} />
+							<span>
+								<span className="font-medium text-gray-700">Phone Number (future)</span>
+								<p className="text-xs text-gray-500">Placeholder for upcoming SMS / OTP auth.</p>
+							</span>
+						</label>
+					</div>
+					<div className="flex justify-end pt-4">
+						<button onClick={handleSaveAuth} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+							{isLoading && <Spinner className='h-4 w-4 mr-2'/>}
+							<Save className='h-4 w-4 mr-2'/>Save Auth Settings
+						</button>
+					</div>
+				</div>
+			</div>
 			
 			{/* Download Notification Email */}
 			<div>
@@ -708,3 +762,7 @@ export const Settings = () => {
 };
 
 // Email Settings Section insertion point below existing component render
+
+
+// Auth Settings Section (insert before end return blocks if reorganizing)
+// Added in-place above; UI below at end of component JSX after SEO section

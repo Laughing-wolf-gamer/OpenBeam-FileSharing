@@ -8,6 +8,12 @@ const settingsSchema = new mongoose.Schema({
 	allowAnonymousUploads: { type: Boolean, default: false },
 	notifyOnDownload: { type: Boolean, default: false },
 	maxLiveShareFileSize:{type: Number, default: 7},// gb
+	authSettings:{
+		allowEmailPassword:{type: Boolean, default: false},
+		allowPhoneNumber:{type: Boolean, default: false},
+		allowGitLogin:{type: Boolean, default: false},
+		allowedGoogleLogin:{type: Boolean, default: false}
+	},
 	fileExpiresTime:[
 		{
 			label:{type: String},

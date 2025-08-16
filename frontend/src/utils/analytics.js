@@ -1,5 +1,3 @@
-// Lightweight analytics dispatcher respecting cookie consent preferences
-// Events: pageview, click, custom
 import axiosInstance from './axiosInstance';
 import logger from './logger.utils';
 
@@ -52,7 +50,7 @@ async function flush(){
 
 export function track(event, data={}){
 	if(!isAllowed()) {
-		if(process.env.NODE_ENV !== 'production') logger.debug('[analytics] blocked (consent missing) event:', event);
+		if(process.env.REACT_APP_NODE_ENV !== 'production') logger.debug('[analytics] blocked (consent missing) event:', event);
 		return;
 	}
 	queue.push({ event, path: window.location.pathname, meta: data });

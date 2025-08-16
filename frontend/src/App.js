@@ -7,6 +7,7 @@ import React, { useEffect, useRef, Suspense, lazy } from 'react';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import useSEO from './hooks/useSEO';
 import { trackPageView, trackClick } from './utils/analytics';
+import ScrollToTop from './components/ScrollToTop';
 
 const UploadPage = lazy(()=> import('./pages/UploadPage').then(m=>({ default: m.UploadPage })));
 const SharePage = lazy(()=> import('./pages/SharePage').then(m=>({ default: m.SharePage })));
@@ -81,6 +82,7 @@ function App() {
 	},[]);
 	return (
 		<Layout>
+			<ScrollToTop/>
 			<RouteChangeTracker />
 			<Suspense fallback={<div className="flex items-center justify-center min-h-[40vh]"><div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-primary-600" /></div>}>
 			<Routes>

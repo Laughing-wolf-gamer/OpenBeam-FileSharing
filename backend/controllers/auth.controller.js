@@ -4,9 +4,15 @@ import User from "../models/user.model.js"
 import bcrypt from "bcryptjs"
 import crypto from 'crypto'
 import { sendVerificationEmail } from "../lib/email.controller.js";
+import Settings from "../models/site.settings.model.js";
 
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
+	// Enforce auth settings
+	const settings = await Settings.findOne();
+	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
+		return res.status(403).json({ success:false, message:'Email/password registration disabled' });
+	}
 	let user = await User.findOne({email})
 	if(user){
 		return res.status(400).json({
@@ -42,6 +48,11 @@ export const registerUser = async(req,res)=>{
 }
 
 export const authenticateGithub = async (req, res) => {
+	// Enforce auth settings for GitHub
+	const settings = await Settings.findOne();
+	if(settings && settings.authSettings && settings.authSettings.allowGitLogin === false){
+		return res.redirect(`${process.env.CLIENT_URL}/github/callback?error=GitHubLoginDisabled`);
+	}
     if (!req.user || !req.user._json?.email) {
         return res.redirect(`${process.env.CLIENT_URL}/github/callback?error=EmailNotFound`);
     }
@@ -75,6 +86,11 @@ export const authenticateGithub = async (req, res) => {
 
 export const logInUser = async(req,res)=>{
 	const {email,password} = req.body
+	// Enforce auth settings
+	const settings = await Settings.findOne();
+	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
+		return res.status(403).json({ success:false, message:'Email/password login disabled' });
+	}
 	const user = await User.findOne({email})
 	if(!user){
 		return res.status(400).json({
