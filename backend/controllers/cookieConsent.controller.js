@@ -2,10 +2,6 @@ import crypto from 'crypto';
 import CookieConsent from '../models/cookieConsent.model.js';
 import LegalSettings from '../models/legal.modal.js';
 
-// We no longer derive visitor id from IP / UA or cookies; we rely on a client-provided anonymous id.
-// Client should store a stable random id in localStorage and send it via 'x-anon-id' header.
-// Fallback: generate ephemeral id per request (won't persist) if header absent.
-
 function hashIp(ip) {
 	if(!ip) return undefined;
 	return crypto.createHash('sha256').update(ip).digest('hex');
@@ -35,7 +31,6 @@ export const getCookieCategories = async (req,res) => {
 export const getConsentStatus = async (req,res) => {
 	const userId = req.user?.id;
 	const visitorId = resolveVisitorId(req);
-	console.log('Resolving consent for userId:', userId, 'visitorId:', visitorId);
 	const legal = await LegalSettings.findOne({}).select('cookiePolicy.version').lean();
 	const version = legal?.cookiePolicy?.version || '';
 	let consent;
@@ -83,7 +78,6 @@ export const saveOrUpdateConsent = async (req,res) => {
 		doc.withdrawn = false;
 	}
 	const updateddoc = await doc.save();
-	console.log('Saving consent for userId:', userId, 'visitorId:', visitorId, updateddoc);
 	res.json({ success:true, consent: {
 		preferences: Object.fromEntries(updateddoc.preferences||[]),
 		acceptedAt: updateddoc.acceptedAt,
