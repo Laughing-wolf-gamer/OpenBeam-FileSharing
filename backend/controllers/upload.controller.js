@@ -132,21 +132,23 @@ export const mergeFolderChunks = async (req, res) => {
 
 		const chunkFiles = (await fs.promises.readdir(chunkFolder)).sort((a, b) => Number(a) - Number(b));
 		const writeStream = fsExtra.createWriteStream(finalFilePath);
-		const wsError = new Promise((_, reject) => writeStream.once('error', reject));
-		for (const chunk of chunkFiles) {
-			const chunkPath = path.join(chunkFolder, chunk);
+		writeStream.setMaxListeners(0); // prevent warnings due to internal listeners
+		try {
+			for (const chunk of chunkFiles) {
+				const chunkPath = path.join(chunkFolder, chunk);
+				const data = await fs.promises.readFile(chunkPath);
+				if (!writeStream.write(data)) {
+					await new Promise(res => writeStream.once('drain', res));
+				}
+			}
 			await new Promise((resolve, reject) => {
-				const rs = createReadStream(chunkPath);
-				rs.once('error', reject);
-				rs.once('end', resolve);
-				rs.pipe(writeStream, { end: false });
+				writeStream.on('error', reject);
+				writeStream.end(resolve);
 			});
+		} catch (e) {
+			writeStream.destroy();
+			throw e;
 		}
-		writeStream.end();
-		await Promise.race([
-			new Promise(res => writeStream.once('finish', res)),
-			wsError,
-		]);
 
 		logger.info(`✅ Merged file created: ${finalFilePath}`);
 
@@ -635,21 +637,24 @@ export const mergeChunks = async (req, res) => {
 	const chunkFiles = (await readdir(chunkDir)).sort((a, b) => Number(a) - Number(b));
 
 	const writeStream = createWriteStream(finalFilePath);
-	const wsError = new Promise((_, reject) => writeStream.once('error', reject));
-	for (const chunk of chunkFiles) {
-		const chunkPath = path.join(chunkDir, chunk);
+	writeStream.setMaxListeners(0);
+	try {
+		for (const chunk of chunkFiles) {
+			const chunkPath = path.join(chunkDir, chunk);
+			const data = await fs.promises.readFile(chunkPath);
+			if (!writeStream.write(data)) {
+				await new Promise(res => writeStream.once('drain', res));
+			}
+		}
 		await new Promise((resolve, reject) => {
-			const rs = createReadStream(chunkPath);
-			rs.once('error', reject);
-			rs.once('end', resolve);
-			rs.pipe(writeStream, { end: false });
+			writeStream.on('error', reject);
+			writeStream.end(resolve);
 		});
+	} catch (e) {
+		writeStream.destroy();
+		global.__activeMerges.delete(fileId);
+		return res.status(500).json({ message: 'Merge failed', error: e.message });
 	}
-	writeStream.end();
-	await Promise.race([
-		new Promise(res => writeStream.once('finish', res)),
-		wsError,
-	]);
 
 	await remove(chunkDir);
 	// remove from active set early to avoid stale lock if hashing/email fails later
