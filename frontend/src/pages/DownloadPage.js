@@ -172,8 +172,13 @@ export const DownloadPage = () => {
 
 	const unlockFiles = async () => {
         if (!share || !share.encrypted) return;
-        await dispatch(tryDecryptFile({id,password}))
-        dispatch(tryDownloadFile(id));
+		try {
+        	await dispatch(tryDecryptFile({id,password})).unwrap()
+		} catch (error) {
+			logger.log("Failed to decrypt file:", error)
+		}finally{
+        	dispatch(tryDownloadFile(id));
+		}
     };
     
     const downloadInChunk = async()=>{
