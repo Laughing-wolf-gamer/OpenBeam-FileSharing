@@ -147,7 +147,19 @@ export const mergeFolderChunks = async (req, res) => {
 
 		logger.info(`✅ Merged file created: ${finalFilePath}`);
 
-		// Save to DB
+		// Determine actual merged file size (override any client-reported size)
+		let actualSize = 0;
+		try {
+			const stat = await fs.promises.stat(finalFilePath);
+			actualSize = stat.size;
+			if (size && size !== actualSize) {
+				logger.warn(`Size mismatch (folder file): reported=${size} actual=${actualSize} path=${finalFilePath}`);
+			}
+		} catch (e) {
+			logger.error('Failed to stat merged folder file: ' + e.message);
+		}
+
+		// Save to DB using actualSize
 		const hashedPassword = password ? bcrypt.hashSync(password, bcrypt.genSaltSync(10)) : '';
 		const expireTime = getExpiresTime(expiresAt || '30m');
 
@@ -156,7 +168,7 @@ export const mergeFolderChunks = async (req, res) => {
 			filename: finalFilename,
 			filePath: finalFilePath,
 			folderPath: safeRelativePath,
-			size: size || 0,
+			size: actualSize,
 			shareUrl: `${process.env.CLIENT_URL}/d/${folderId}`,
 			fileUrl: `${process.env.API_URL}/api/files/${finalFilename}`,
 			downloadCount: 0,
@@ -642,11 +654,23 @@ export const mergeChunks = async (req, res) => {
 		? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
 		: '';
 
+	// Stat actual file size on disk to avoid trusting client-reported size
+	let actualSize = size;
+	try {
+		const stat = await fsExtra.stat(finalFilePath);
+		actualSize = stat.size;
+		if (size && size !== actualSize) {
+			logger.warn(`Size mismatch (single file): reported=${size} actual=${actualSize} file=${finalFilename}`);
+		}
+	} catch (e) {
+		logger.error('Failed to stat merged file: ' + e.message);
+	}
+
 	const fileRecordPayload = {
 		fileId,
 		filename: finalFilename,
 		filePath: finalFilePath,
-		size,
+		size: actualSize,
 		shareUrl: `${process.env.CLIENT_URL}/d/${fileId}`,
 		fileUrl: `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`,
 		downloadCount: 0,

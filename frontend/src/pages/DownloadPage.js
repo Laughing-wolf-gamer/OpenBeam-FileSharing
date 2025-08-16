@@ -301,7 +301,13 @@ export const DownloadPage = () => {
 				logger.warn(`Downloaded ${chunkBuffers.length} / ${serverReportedTotalChunks} expected chunks.`);
 			}
 			if (share.size && share.size !== totalLength) {
-				logger.warn(`Size mismatch: meta size=${share.size} merged size=${totalLength}`);
+				const diff = Math.abs(share.size - totalLength);
+				const pct = ((diff / share.size) * 100).toFixed(2);
+				if (diff > share.size * 0.01) { // >1% difference
+					logger.warn(`Size mismatch: meta size=${share.size} merged size=${totalLength} (diff ${diff} bytes, ${pct}%)`);
+				} else {
+					logger.info(`Minor size variance (${pct}%) within tolerance.`);
+				}
 			}
 			const merged = new Uint8Array(totalLength);
 			let offset = 0;
