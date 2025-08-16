@@ -94,6 +94,13 @@ app.use(cors({
 		'file-path',
 		'x-cancel',
 	],
+	// Expose custom headers so browser JS can read them (chunk metadata)
+	exposedHeaders: [
+		'Content-Range',
+		'X-Total-Chunks',
+		'X-Chunk-Index',
+		'X-Chunk-Size'
+	],
 	credentials: true,
 }));
 

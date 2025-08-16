@@ -249,6 +249,9 @@ export const DownloadPage = () => {
 								if (!Number.isNaN(parsedTotal)) totalSizeFromProgress = parsedTotal;
 							}
 						}
+						if (!headerTotal) {
+							logger.warn('Did not receive X-Total-Chunks header on first successful chunk; relying on size metadata which may cause trailing 416.');
+						}
 					}
 					const buf = await res.arrayBuffer();
 					return { buffer: buf };
