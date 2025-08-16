@@ -201,6 +201,7 @@ export const DownloadPage = () => {
 		const RETRY_BASE_DELAY_MS = 500;
 		let serverReportedTotalChunks = null;
 		let CHUNK_SIZE = 1024 * 1024; // default, may be overridden by server header
+		const expectedChunksFromMeta = share.size ? Math.ceil(share.size / CHUNK_SIZE) : null;
 
 		const chunkBuffers = [];
 		let receivedBytes = 0;
@@ -210,6 +211,11 @@ export const DownloadPage = () => {
 		const sleep = (ms) => new Promise(res => setTimeout(res, ms));
 
 		const fetchChunk = async (index) => {
+			// Guard: don't ask past meta expectation if we have one
+			if (expectedChunksFromMeta && index >= expectedChunksFromMeta + 2) { // +2 tolerance in case server recalculates
+				logger.warn(`Prevented request for chunk ${index} beyond expected meta bound ${expectedChunksFromMeta}`);
+				return { done: true };
+			}
 			for (let attempt = 1; attempt <= MAX_RETRIES_PER_CHUNK; attempt++) {
 				try {
 					const controller = new AbortController();
@@ -217,8 +223,7 @@ export const DownloadPage = () => {
 					const res = await fetch(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`, { signal: controller.signal });
 					clearTimeout(timeoutId);
 					if (res.status === 416) {
-						// Range / index not satisfiable; treat as end-of-file if we already have data
-						logger.warn(`Received 416 at chunk index ${index}. Assuming end of file.`);
+						logger.info(`416 Range Not Satisfiable at chunk ${index}. Treating as completion.`);
 						return { done: true };
 					}
 					if (!res.ok) throw new Error(`Status ${res.status}`);
@@ -258,7 +263,10 @@ export const DownloadPage = () => {
 
 		let index = 0;
 		while (true) {
-			if (serverReportedTotalChunks != null && index >= serverReportedTotalChunks) break; // done
+			if (serverReportedTotalChunks != null && index >= serverReportedTotalChunks) {
+				logger.info(`Stopping at index ${index}; reached server reported total ${serverReportedTotalChunks}`);
+				break; // done
+			}
 			try {
 				const { buffer, done } = await fetchChunk(index) || {};
 				if (done) break;
@@ -273,6 +281,7 @@ export const DownloadPage = () => {
 				const progress = totalSizeFromProgress > 0 ? Math.min(100, Math.round((receivedBytes / totalSizeFromProgress) * 100)) : 0;
 				setDownloadProgress(progress);
 			} catch (err) {
+				// If error was due to 416 already handled above we shouldn't get here, so treat genuinely as failure
 				failed = true;
 				toast('error', `Download failed at chunk ${index + 1}. Please retry.`);
 				logger.error(`Aborting download after repeated failures on chunk ${index}: ${err.message}`);
