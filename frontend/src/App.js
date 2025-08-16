@@ -1,32 +1,36 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { HomePage } from './pages/HomePage';
-import { UploadPage } from './pages/UploadPage';
-import { SharePage } from './pages/SharePage';
-import { DownloadPage } from './pages/DownloadPage';
 import { LoginPage, SignUpPage } from './pages/AuthPage';
 import { useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
-import { DashboardPage } from './pages/DashboardPage';
-import { MyFilesPage } from './pages/MyFilesPage';
-import { MyInboxPage } from './pages/MyInboxPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { PricingPage } from './pages/PricingPage';
-import AboutPage from './pages/AboutPage';
-import { LiveSharePage } from './pages/LiveSharePage';
-import { LiveRoomPage } from './pages/LiveRoomPage';
-import { GitHubCallbackPage } from './pages/GitHubCallbackPage';
-import { FolderUploadPage } from './pages/FolderUploadPage';
-import { FolderHistoryPage } from './pages/FolderHistoryPage';
-import { FolderPreviewPage } from './pages/FolderPreviewPage';
-import { FAQPage } from './pages/FAQPages';
-import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
-import { TermsPage } from './pages/TermsPage';
-import { ContactUsPage } from './pages/ContactUsPage';
-import { CookieSettingsPage } from './pages/CookieSettingsPage';
+import React, { useEffect, useRef, Suspense, lazy } from 'react';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import useSEO from './hooks/useSEO';
 import { trackPageView, trackClick } from './utils/analytics';
-import React, { useEffect, useRef } from 'react';
+
+const UploadPage = lazy(()=> import('./pages/UploadPage').then(m=>({ default: m.UploadPage })));
+const SharePage = lazy(()=> import('./pages/SharePage').then(m=>({ default: m.SharePage })));
+const DownloadPage = lazy(()=> import('./pages/DownloadPage').then(m=>({ default: m.DownloadPage })));
+const DashboardPage = lazy(()=> import('./pages/DashboardPage').then(m=>({ default: m.DashboardPage })));
+const MyFilesPage = lazy(()=> import('./pages/MyFilesPage').then(m=>({ default: m.MyFilesPage })));
+const MyInboxPage = lazy(()=> import('./pages/MyInboxPage').then(m=>({ default: m.MyInboxPage })));
+const SettingsPage = lazy(()=> import('./pages/SettingsPage').then(m=>({ default: m.SettingsPage })));
+const PricingPage = lazy(()=> import('./pages/PricingPage').then(m=>({ default: m.PricingPage })));
+const AboutPage = lazy(()=> import('./pages/AboutPage'));
+const LiveSharePage = lazy(()=> import('./pages/LiveSharePage').then(m=>({ default: m.LiveSharePage })));
+const LiveRoomPage = lazy(()=> import('./pages/LiveRoomPage').then(m=>({ default: m.LiveRoomPage })));
+const GitHubCallbackPage = lazy(()=> import('./pages/GitHubCallbackPage').then(m=>({ default: m.GitHubCallbackPage })));
+const FolderUploadPage = lazy(()=> import('./pages/FolderUploadPage').then(m=>({ default: m.FolderUploadPage })));
+const FolderHistoryPage = lazy(()=> import('./pages/FolderHistoryPage').then(m=>({ default: m.FolderHistoryPage })));
+const FolderPreviewPage = lazy(()=> import('./pages/FolderPreviewPage').then(m=>({ default: m.FolderPreviewPage })));
+const FAQPage = lazy(()=> import('./pages/FAQPages').then(m=>({ default: m.FAQPage })));
+const PrivacyPolicyPage = lazy(()=> import('./pages/PrivacyPolicyPage').then(m=>({ default: m.PrivacyPolicyPage })));
+const TermsPage = lazy(()=> import('./pages/TermsPage').then(m=>({ default: m.TermsPage })));
+const ContactUsPage = lazy(()=> import('./pages/ContactUsPage').then(m=>({ default: m.ContactUsPage })));
+const CookieSettingsPage = lazy(()=> import('./pages/CookieSettingsPage').then(m=>({ default: m.CookieSettingsPage })));
+
+
+
 
 
 // Protected route component
@@ -78,6 +82,7 @@ function App() {
 	return (
 		<Layout>
 			<RouteChangeTracker />
+			<Suspense fallback={<div className="flex items-center justify-center min-h-[40vh]"><div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-primary-600" /></div>}>
 			<Routes>
 				<Route path="/" element={<HomePage />} />
 				<Route path="/upload" element={<UploadPage />} />
@@ -148,6 +153,7 @@ function App() {
 				{/* Catch all route */}
 				<Route path="*" element={<Navigate to="/" replace />} />
 			</Routes>
+			</Suspense>
 		</Layout>
 	);
 }

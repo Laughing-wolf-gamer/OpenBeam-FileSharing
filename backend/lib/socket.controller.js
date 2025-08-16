@@ -153,7 +153,6 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			// Enforce encryption only once at least one peer marked ready (prevents premature rejection)
 			const enforce = db.isEncryptionEnforced(roomId);
 			const normalizedIsBase64 = typeof isBase64 === 'boolean' ? isBase64 : false;
-			console.log('Chunk received', { fileId, encrypted: !!encrypted, isBase64: normalizedIsBase64, enforce });
 			if (enforce && !encrypted) {
 				if (typeof ack === 'function') ack({ error: 'unencrypted', detail: 'Room requires encrypted chunks (ready)', encryption: { enforced: true }, isBase64: normalizedIsBase64 });
 				return;

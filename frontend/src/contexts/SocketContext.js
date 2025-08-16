@@ -1,7 +1,7 @@
 // context/SocketContext.jsx
 import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
-import { SOCKET_APP_BASE_API } from '../config';
+import { inProduction, SOCKET_APP_BASE_API } from '../config';
 
 const SocketContext = createContext(null);
 
@@ -12,6 +12,7 @@ export const SocketProvider = ({ children }) => {
 		const newSocket = io(SOCKET_APP_BASE_API, {
 			transports: ['websocket'],
 			withCredentials: true,
+			secure: inProduction ? true : false,
 		});
 
 		setSocket(newSocket);

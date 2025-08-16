@@ -711,7 +711,6 @@ export const mergeChunks = async (req, res) => {
 		deleteAfterFirstView = false,
 		maxAccesses = null
 	} = req.body || {};
-	console.log('merge body: ', req.body);
 
 	const fileRecordPayload = {
 		fileId,

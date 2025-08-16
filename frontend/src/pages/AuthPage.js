@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { LogIn, UserPlus, Mail, Lock, User, ArrowRight, Github, AtSign } from 'lucide-react';
@@ -11,6 +11,39 @@ import CaptchaInput from '../components/layouts/CaptchaInput';
 import { BASE_URL } from '../config';
 
 
+// Reusable social auth buttons
+const SocialAuthButtons = ({ variant='login', onGithub }) => (
+	<div className="mt-6 grid grid-cols-2 gap-3">
+		<Button
+			onClick={onGithub}
+			type="button"
+			variant="outline"
+			fullWidth
+			leftIcon={<Github className="h-5 w-5" />}
+		>
+			GitHub
+		</Button>
+		<Button
+			type="button"
+			variant="outline"
+			fullWidth
+			leftIcon={<AtSign className="h-5 w-5" />}
+			disabled
+			title="Coming soon"
+		>
+			Google
+		</Button>
+	</div>
+);
+
+const SIGNUP_BENEFITS = [
+	'Track all your file transfers in one place',
+	'Increased file size limits (up to 20GB per file)',
+	'Longer file retention (up to 90 days)',
+	'Advanced security features',
+	'Create your own shareable inbox',
+];
+
 export const LoginPage = () => {
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
@@ -19,24 +52,27 @@ export const LoginPage = () => {
 	const [rememberMe, setRememberMe] = useState(false);
 	const navigate = useNavigate();
 	const{toast} = useToast();
-	const handleSubmit = async (e) => {
+	const handleSubmit = useCallback((e) => {
 		e.preventDefault();
 		if (!email || !password) {
 			toast('warning','Please enter both email and password');
 			return;
 		}
-		
+		if(!captchaVerified){
+			toast('warning','Please verify CAPTCHA');
+			return;
+		}
 		login({email, password});
-	};
+	}, [email,password,captchaVerified,login,toast]);
 	useEffect(() => {
 		const stored = localStorage.getItem('remember-me') === 'true';
 		setRememberMe(stored);
 	}, []);
 
-	const handleChangeRememberMe = (e) => {
+	const handleChangeRememberMe = useCallback((e) => {
 		setRememberMe(e.target.checked);
 		localStorage.setItem('remember-me', e.target.checked);
-	};
+	},[]);
 	useEffect(()=>{
 		if(user){
 			navigate('/upload');
@@ -91,11 +127,10 @@ export const LoginPage = () => {
 								<div className="flex items-center justify-between">
 									<div className="flex items-center">
 										<input
-											checked = {rememberMe}
+											checked={rememberMe}
 											id="remember-me"
 											name="remember-me"
 											type="checkbox"
-											defaultChecked = {true}
 											onChange={handleChangeRememberMe}
 											className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
 										/>
@@ -134,25 +169,7 @@ export const LoginPage = () => {
 									</div>
 								</div>
 								
-								<div className="mt-6 grid grid-cols-2 gap-3">
-									<Button
-										onClick = {()=> window.location.href = `${BASE_URL}/auth/github`}
-										type="button"
-										variant="outline"
-										fullWidth
-										leftIcon={<Github className="h-5 w-5" />}
-									>
-										GitHub
-									</Button>
-									<Button
-										type="button"
-										variant="outline"
-										fullWidth
-										leftIcon={<AtSign className="h-5 w-5" />}
-									>
-										Google
-									</Button>
-								</div>
+								<SocialAuthButtons onGithub={()=> window.location.href = `${BASE_URL}/auth/github`} />
 							</div>
 						</CardContent>
 						<CardFooter>
@@ -185,27 +202,21 @@ export const SignUpPage = () => {
 	const { register,user, isLoading,error } = useAuth();
 	const navigate = useNavigate();
 
-	const handleSubmit = async (e) => {
+	const handleSubmit = useCallback((e) => {
 		e.preventDefault();
-		if (!email || !password || !displayName) {
-			return;
-		}
-		if (!captchaVerified) {
-			toast('warning', 'Please verify CAPTCHA');
-			return;
-		}
-		
-        register({email, password, name:displayName});
-	};
+		if (!email || !password || !displayName) return;
+		if (!captchaVerified) { toast('warning','Please verify CAPTCHA'); return; }
+		register({email, password, name:displayName});
+	}, [email,password,displayName,captchaVerified,register,toast]);
 	useEffect(() => {
 		const stored = localStorage.getItem('remember-me') === 'true';
 		setRememberMe(stored);
 	}, []);
 
-	const handleChangeRememberMe = (e) => {
+	const handleChangeRememberMe = useCallback((e) => {
 		setRememberMe(e.target.checked);
 		localStorage.setItem('remember-me', e.target.checked);
-	};
+	},[]);
 	useEffect(()=>{
 		if(user){
 			navigate('/upload');
@@ -324,24 +335,7 @@ export const SignUpPage = () => {
 								</div>
 							</div>
 							
-							<div className="mt-6 grid grid-cols-2 gap-3">
-								<Button
-									type="button"
-									variant="outline"
-									fullWidth
-									leftIcon={<Github className="h-5 w-5" />}
-								>
-								GitHub
-								</Button>
-								<Button
-									type="button"
-									variant="outline"
-									fullWidth
-									leftIcon={<AtSign className="h-5 w-5" />}
-								>
-									Google
-								</Button>
-							</div>
+							<SocialAuthButtons onGithub={()=> window.location.href = `${BASE_URL}/auth/github`} variant='signup' />
 						</div>
 					</CardContent>
 					<CardFooter>
@@ -362,13 +356,7 @@ export const SignUpPage = () => {
 						Why sign up for FileTemp?
 					</h3>
 					<ul className="space-y-3">
-						{[
-						'Track all your file transfers in one place',
-						'Increased file size limits (up to 20GB per file)',
-						'Longer file retention (up to 90 days)',
-						'Advanced security features',
-						'Create your own shareable inbox',
-						].map((benefit, index) => (
+						{SIGNUP_BENEFITS.map((benefit, index) => (
 						<motion.li
 							key={index}
 							initial={{ opacity: 0, x: -20 }}

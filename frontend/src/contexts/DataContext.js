@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchLegalSettings } from '../store-slice/legal-slice';
 import logger from '../utils/logger.utils';
 import { fetchCookieConsentStatus, saveCookieConsent } from '../store-slice/cookie-slice';
+import { fetchHomePageContent } from '../store-slice/homepage-slice';
 const DataContext = createContext(null);
 
 export const DataContextProvider = ({ children }) => {
@@ -18,6 +19,7 @@ export const DataContextProvider = ({ children }) => {
 		aboutSections,
 		teamMembers,
 	} = useSelector(state=> state.legalSetting);
+	const { HomePageContent } = useSelector(state => state.homePage);
 	const {
 		saving,
 		consent,
@@ -44,6 +46,7 @@ export const DataContextProvider = ({ children }) => {
 	useEffect(()=>{
 		dispatch(fetchLegalSettings());
 		loadCookieConcents();
+		dispatch(fetchHomePageContent()); 
 	},[])
 	return (
 		<DataContext.Provider value={{
@@ -68,6 +71,9 @@ export const DataContextProvider = ({ children }) => {
 
 			loadCookieConcents,
 			saveCookieSettings,
+
+			// Home Page...
+			HomePageContent,
 		}}>
 			{children}
 		</DataContext.Provider>

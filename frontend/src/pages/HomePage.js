@@ -8,6 +8,7 @@ import { fetchHomePageContent } from '../store-slice/homepage-slice';
 import { getInitials } from '../config';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import { useData } from '../contexts/DataContext';
 
 const iconMap = { Upload, Lock, Shield, Zap, Clock, CheckCircle, BarChart3, HardDrive, Palette, FolderPlus, Download };
 
@@ -88,15 +89,13 @@ const TestimonialCard = memo(({ testimonial, index }) => (
 ));
 
 export const HomePage = () => {
-    const { HomePageContent } = useSelector(state => state.homePage);
+    const { HomePageContent } = useData();
     const [HeroContent, setHeroContent] = useState({});
     const [Testimonials, setTestimonials] = useState([]);
     const [whyChooseUs, setWhyChooseUs] = useState([]);
     const [statistics, setStatistics] = useState([]);
     const [howItWorks, setHowItWorks] = useState([]);
-    const dispatch = useDispatch();
 
-    useEffect(() => { dispatch(fetchHomePageContent()); }, [dispatch]);
 
     useEffect(() => {
         if (HomePageContent) {
