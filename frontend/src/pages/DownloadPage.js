@@ -195,18 +195,17 @@ export const DownloadPage = () => {
             return;
         }
 
-		const CHUNK_SIZE = 1024 * 1024; // 1MB
-		const totalSize = share.size; // full size in bytes
-		const totalChunks = Math.ceil(totalSize / CHUNK_SIZE);
 		const fileId = downloadingFile.fileId;
 		const fileName = share.filename;
 		const MAX_RETRIES_PER_CHUNK = 3;
 		const RETRY_BASE_DELAY_MS = 500;
+		let serverReportedTotalChunks = null;
+		let CHUNK_SIZE = 1024 * 1024; // default, may be overridden by server header
 
-		// Preallocate array for deterministic ordering
-		const chunkBuffers = new Array(totalChunks);
+		const chunkBuffers = [];
 		let receivedBytes = 0;
 		let failed = false;
+		let totalSizeFromProgress = share.size || 0; // fallback for percent; may correct later
 
 		const sleep = (ms) => new Promise(res => setTimeout(res, ms));
 
@@ -214,36 +213,64 @@ export const DownloadPage = () => {
 			for (let attempt = 1; attempt <= MAX_RETRIES_PER_CHUNK; attempt++) {
 				try {
 					const controller = new AbortController();
-					const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout per chunk
+					const timeoutId = setTimeout(() => controller.abort(), 30000);
 					const res = await fetch(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`, { signal: controller.signal });
 					clearTimeout(timeoutId);
-					if (!res.ok) {
-						throw new Error(`Status ${res.status}`);
+					if (res.status === 416) {
+						// Range / index not satisfiable; treat as end-of-file if we already have data
+						logger.warn(`Received 416 at chunk index ${index}. Assuming end of file.`);
+						return { done: true };
+					}
+					if (!res.ok) throw new Error(`Status ${res.status}`);
+					// Read headers for dynamic info
+					if (serverReportedTotalChunks == null) {
+						const headerTotal = res.headers.get('x-total-chunks');
+						const headerChunkSize = res.headers.get('x-chunk-size');
+						if (headerChunkSize) {
+							const parsedSize = parseInt(headerChunkSize, 10);
+							if (!Number.isNaN(parsedSize) && parsedSize > 0) CHUNK_SIZE = parsedSize;
+						}
+						if (headerTotal) {
+							const parsed = parseInt(headerTotal, 10);
+							if (!Number.isNaN(parsed)) serverReportedTotalChunks = parsed;
+						}
+						// Also attempt to parse total size from Content-Range
+						const contentRange = res.headers.get('content-range');
+						if (contentRange) {
+							// format: bytes start-end/total
+							const match = /bytes\s+\d+-\d+\/(\d+)/i.exec(contentRange);
+							if (match) {
+								const parsedTotal = parseInt(match[1], 10);
+								if (!Number.isNaN(parsedTotal)) totalSizeFromProgress = parsedTotal;
+							}
+						}
 					}
 					const buf = await res.arrayBuffer();
-					// Basic sanity: last chunk can be smaller, others should be CHUNK_SIZE (heuristic)
-					if (index < totalChunks - 1 && buf.byteLength !== CHUNK_SIZE) {
-						logger.warn(`Chunk ${index} unexpected size ${buf.byteLength}, expected ${CHUNK_SIZE}`);
-					}
-					return buf;
+					return { buffer: buf };
 				} catch (err) {
 					logger.error(`Chunk ${index} attempt ${attempt} failed: ${err.message}`);
-					if (attempt === MAX_RETRIES_PER_CHUNK) {
-						throw err;
-					}
-					// Exponential backoff with jitter
+					if (attempt === MAX_RETRIES_PER_CHUNK) throw err;
 					const backoff = RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1) + Math.random() * 200;
 					await sleep(backoff);
 				}
 			}
 		};
 
-		for (let index = 0; index < totalChunks; index++) {
+		let index = 0;
+		while (true) {
+			if (serverReportedTotalChunks != null && index >= serverReportedTotalChunks) break; // done
 			try {
-				const chunk = await fetchChunk(index);
-				chunkBuffers[index] = chunk;
-				receivedBytes += chunk.byteLength;
-				const progress = Math.round((receivedBytes / totalSize) * 100);
+				const { buffer, done } = await fetchChunk(index) || {};
+				if (done) break;
+				if (!buffer) {
+					failed = true;
+					toast('error', `Chunk ${index + 1} missing.`);
+					break;
+				}
+				chunkBuffers[index] = buffer;
+				receivedBytes += buffer.byteLength;
+				index++;
+				const progress = totalSizeFromProgress > 0 ? Math.min(100, Math.round((receivedBytes / totalSizeFromProgress) * 100)) : 0;
 				setDownloadProgress(progress);
 			} catch (err) {
 				failed = true;
@@ -253,17 +280,41 @@ export const DownloadPage = () => {
 			}
 		}
 
-		if (failed) return; // Leave partial progress; user can re-attempt
+		if (failed) return;
 
 		try {
-			// Concatenate in-order
+			// Assemble
 			const totalLength = chunkBuffers.reduce((sum, b) => sum + (b?.byteLength || 0), 0);
+			if (serverReportedTotalChunks != null && chunkBuffers.length !== serverReportedTotalChunks) {
+				logger.warn(`Downloaded ${chunkBuffers.length} / ${serverReportedTotalChunks} expected chunks.`);
+			}
+			if (share.size && share.size !== totalLength) {
+				logger.warn(`Size mismatch: meta size=${share.size} merged size=${totalLength}`);
+			}
 			const merged = new Uint8Array(totalLength);
 			let offset = 0;
 			for (const b of chunkBuffers) {
+				if (!b) continue;
 				merged.set(new Uint8Array(b), offset);
 				offset += b.byteLength;
 			}
+
+			// Optional integrity check if hash present
+			if (share.contentHash && window.crypto?.subtle) {
+				try {
+					const digest = await window.crypto.subtle.digest('SHA-256', merged.buffer);
+					const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+					if (hex !== share.contentHash) {
+						toast('error', 'Integrity check failed. File may be corrupted.');
+						logger.error(`Integrity mismatch. Expected ${share.contentHash} got ${hex}`);
+						return;
+					}
+					logger.info('Integrity check passed.');
+				} catch (err) {
+					logger.warn('Integrity check failed to run: ' + err.message);
+				}
+			}
+
 			const blob = new Blob([merged.buffer], { type: 'application/octet-stream' });
 			const link = document.createElement('a');
 			link.href = URL.createObjectURL(blob);
@@ -272,7 +323,7 @@ export const DownloadPage = () => {
 			link.click();
 			document.body.removeChild(link);
 			URL.revokeObjectURL(link.href);
-			setTimeout(() => setDownloadProgress(0), 1000);
+			setTimeout(() => setDownloadProgress(0), 1200);
 		} catch (err) {
 			toast('error', 'Failed to assemble file');
 			logger.error('Failed merging chunks: ' + err.message);
