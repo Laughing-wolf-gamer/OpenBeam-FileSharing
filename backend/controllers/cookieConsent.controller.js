@@ -2,16 +2,22 @@ import crypto from 'crypto';
 import CookieConsent from '../models/cookieConsent.model.js';
 import LegalSettings from '../models/legal.modal.js';
 
+// We no longer derive visitor id from IP / UA or cookies; we rely on a client-provided anonymous id.
+// Client should store a stable random id in localStorage and send it via 'x-anon-id' header.
+// Fallback: generate ephemeral id per request (won't persist) if header absent.
+
 function hashIp(ip) {
 	if(!ip) return undefined;
 	return crypto.createHash('sha256').update(ip).digest('hex');
 }
 
 function resolveVisitorId(req){
-	// Prefer session id, fallback to hashed UA+IP
-	if(req.sessionID) return req.sessionID;
-	const raw = (req.headers['user-agent']||'') + '|' + (req.ip || '');
-	return crypto.createHash('md5').update(raw).digest('hex');
+	let vid = req.headers['x-anon-id'];
+	if(typeof vid !== 'string' || !vid.trim()){
+		// ephemeral fallback (not persisted client side)
+		vid = (crypto.randomUUID ? crypto.randomUUID() : crypto.randomBytes(16).toString('hex'));
+	}
+	return vid;
 }
 
 export const getCookieCategories = async (req,res) => {
@@ -27,8 +33,9 @@ export const getCookieCategories = async (req,res) => {
 };
 
 export const getConsentStatus = async (req,res) => {
-	const userId = req.user?._id;
+	const userId = req.user?.id;
 	const visitorId = resolveVisitorId(req);
+	console.log('Resolving consent for userId:', userId, 'visitorId:', visitorId);
 	const legal = await LegalSettings.findOne({}).select('cookiePolicy.version').lean();
 	const version = legal?.cookiePolicy?.version || '';
 	let consent;
@@ -41,7 +48,7 @@ export const getConsentStatus = async (req,res) => {
 	if(!consent){
 		return res.json({ success:true, consent: null, version });
 	}
-	res.json({ success:true, consent: {
+	res.status(200).json({ success:true, consent: {
 		preferences: Object.fromEntries(consent.preferences || []),
 		acceptedAt: consent.acceptedAt,
 		lastUpdatedAt: consent.lastUpdatedAt,
@@ -63,7 +70,7 @@ export const saveOrUpdateConsent = async (req,res) => {
 	for(const [k,v] of Object.entries(preferences)){
 		if(allowedCategories.has(k)) cleaned[k] = !!v;
 	}
-	const userId = req.user?._id;
+	const userId = req.user?.id;
 	const visitorId = resolveVisitorId(req);
 	const filter = userId ? { userId, version: activeVersion } : { visitorId, version: activeVersion };
 	let doc = await CookieConsent.findOne(filter);
@@ -75,13 +82,14 @@ export const saveOrUpdateConsent = async (req,res) => {
 		doc.lastUpdatedAt = now;
 		doc.withdrawn = false;
 	}
-	await doc.save();
+	const updateddoc = await doc.save();
+	console.log('Saving consent for userId:', userId, 'visitorId:', visitorId, updateddoc);
 	res.json({ success:true, consent: {
-		preferences: Object.fromEntries(doc.preferences||[]),
-		acceptedAt: doc.acceptedAt,
-		lastUpdatedAt: doc.lastUpdatedAt,
-		version: doc.version,
-		withdrawn: doc.withdrawn,
+		preferences: Object.fromEntries(updateddoc.preferences||[]),
+		acceptedAt: updateddoc.acceptedAt,
+		lastUpdatedAt: updateddoc.lastUpdatedAt,
+		version: updateddoc.version,
+		withdrawn: updateddoc.withdrawn,
 	}});
 };
 
@@ -89,7 +97,7 @@ export const withdrawConsent = async (req,res) => {
 	const { version } = req.body;
 	const legal = await LegalSettings.findOne({}).select('cookiePolicy.version').lean();
 	const activeVersion = version || legal?.cookiePolicy?.version || '';
-	const userId = req.user?._id;
+	const userId = req.user?.id;
 	const visitorId = resolveVisitorId(req);
 	const filter = userId ? { userId, version: activeVersion } : { visitorId, version: activeVersion };
 	const doc = await CookieConsent.findOne(filter);

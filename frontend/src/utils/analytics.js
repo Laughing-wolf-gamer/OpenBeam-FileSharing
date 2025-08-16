@@ -5,6 +5,7 @@ let consentPreferences = {}; // updated externally (plain object of category=>bo
 let consentVersion = null;
 let queue = [];
 let flushing = false;
+let clickTrackingInitialized = false;
 
 export function updateConsentForAnalytics(prefs, version){ 
 	// Normalize possible Map / entries array -> plain object
@@ -50,9 +51,10 @@ async function flush(){
 
 export function track(event, data={}){
 	if(!isAllowed()) {
-		if(process.env.REACT_APP_NODE_ENV !== 'production') logger.debug('[analytics] blocked (consent missing) event:', event);
+		if(process.env.REACT_APP_NODE_ENV !== 'production') logger.error('[analytics] blocked (consent missing) event:', event);
 		return;
 	}
+	logger.log("[analytics] event queued", event);
 	queue.push({ event, path: window.location.pathname, meta: data });
 	// Flush aggressively for low volume to help debugging
 	if(queue.length === 1) setTimeout(()=>flush(), 800);
@@ -68,6 +70,31 @@ export function trackPageView(meta={}){
 // Click helper
 export function trackClick(name, extra){
   	track('click', { name, ...extra });
+}
+
+// Initialize delegated click tracking using data-analytics-* attributes
+export function initGlobalClickTracking(){
+	if(clickTrackingInitialized) return;
+	const handler = (e)=>{
+		const el = e.target.closest('[data-analytics-click]');
+		if(!el) return;
+		const name = el.getAttribute('data-analytics-click') || el.tagName;
+		// Build metadata
+		const meta = {
+			tag: el.tagName.toLowerCase(),
+		};
+		const val = el.getAttribute('data-analytics-value');
+		if(val) meta.value = val;
+		const cat = el.getAttribute('data-analytics-category');
+		if(cat) meta.category = cat;
+		if(el.id) meta.id = el.id;
+		if(el.className && typeof el.className === 'string') meta.classes = el.className.split(/\s+/).slice(0,5).join(' ');
+		const txt = el.innerText || el.textContent || '';
+		if(txt.trim()) meta.text = txt.trim().slice(0,80);
+		trackClick(name, meta);
+	};
+	document.addEventListener('click', handler, true); // capture to catch early
+	clickTrackingInitialized = true;
 }
 
 // Expose manual flush (e.g., before unload)

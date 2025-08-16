@@ -9,6 +9,15 @@ const axiosInstance = axios.create({
 
 // Interceptor to add Authorization and cache-control headers
 axiosInstance.interceptors.request.use((config) => {
+	// Ensure anonymous id exists (for cookie consent / analytics) without using IP/UA
+	try {
+		let anonId = localStorage.getItem('anonId');
+		if(!anonId){
+			anonId = (crypto?.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)+Date.now().toString(36));
+			localStorage.setItem('anonId', anonId);
+		}
+		config.headers['x-anon-id'] = anonId;
+	} catch(e) { /* ignore storage errors */ }
 	const parseRememberMe = localStorage.getItem('remember-me')
     let token = 'N/A'
 	if(parseRememberMe === 'true'){
@@ -16,14 +25,6 @@ axiosInstance.interceptors.request.use((config) => {
 	}else{
 		token = sessionStorage.getItem('token')
 	}
-    /* const headers = {
-        withCredentials:true,
-        headers: {
-            Authorization:`Bearer ${token}`,
-            "Cache-Control": "no-cache, must-revalidate, proxy-revalidate"
-        },
-    }
-    return headers; */
 	if (token) {
 		config.headers.Authorization = `Bearer ${token}`;
 		config.headers['Cache-Control'] = 'no-cache, must-revalidate, proxy-revalidate';

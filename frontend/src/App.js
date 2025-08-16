@@ -8,6 +8,7 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import useSEO from './hooks/useSEO';
 import { trackPageView, trackClick } from './utils/analytics';
 import ScrollToTop from './components/ScrollToTop';
+import CookieConsentModal from './components/cookie/CookieConsentModal';
 
 const UploadPage = lazy(()=> import('./pages/UploadPage').then(m=>({ default: m.UploadPage })));
 const SharePage = lazy(()=> import('./pages/SharePage').then(m=>({ default: m.SharePage })));
@@ -156,6 +157,7 @@ function App() {
 				<Route path="*" element={<Navigate to="/" replace />} />
 			</Routes>
 			</Suspense>
+			<CookieConsentModal />
 		</Layout>
 	);
 }

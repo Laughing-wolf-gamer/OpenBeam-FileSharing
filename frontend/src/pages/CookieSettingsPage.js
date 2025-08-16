@@ -32,8 +32,6 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { fetchLegalSettings } from '../store-slice/legal-slice';
-import { fetchCookieConsentStatus, saveCookieConsent } from '../store-slice/cookie-slice';
 import { useData } from '../contexts/DataContext';
 
 export const CookieSettingsPage = () => {
@@ -194,6 +192,10 @@ export const CookieSettingsPage = () => {
 
 	return (
 		<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+			{/* Anonymous identifier note (non-IP based) */}
+			<div className="mb-6 text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md p-3">
+				This site uses an anonymous random identifier stored in your browser storage (not your IP address) to remember your cookie preferences.
+			</div>
 			{/* Header */}
 			<div className="text-center mb-12">
 				<motion.h1

@@ -22,6 +22,19 @@ const verifyLoginToken = (req, res, next)=>{
         next();
     });
 }
+const parseUserFromToken = (req,res,next) => {
+	const header = req.headers['authorization'];
+	if(!header) return next();
+
+	const token = header && header.split(' ')[1];
+	if (!token) return next();
+
+	jwt.verify(token, process.env.JWT_SECRET, (err, data) => {
+		if(err) return next();
+		req.user = data;
+		next();
+	});
+};
 const protectAdminRoute = async(req, res, next)=>{
     const header = req.headers['authorization'];
     // if(!header) return res.status(401).json({Success:false,message: 'No Headers Found!'});
@@ -68,5 +81,6 @@ const requireAuth = (req, res, next) => {
 export {
 	verifyLoginToken,
 	protectAdminRoute,
-	requireAuth
+	requireAuth,
+	parseUserFromToken
 }

@@ -94,6 +94,7 @@ app.use(cors({
 		'folder-id',
 		'file-path',
 		'x-cancel',
+		'x-anon-id'
 	],
 	// Expose custom headers so browser JS can read them (chunk metadata)
 	exposedHeaders: [
