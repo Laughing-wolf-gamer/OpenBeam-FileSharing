@@ -1091,7 +1091,7 @@ export const getRecentUploads = async(req,res)=>{
 
 export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
-
+	console.log("Downloading chunk:", { id, chunkIndex });
 	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
 	if (!file) return res.status(404).json({ message: 'File not found' });
 
@@ -1114,31 +1114,40 @@ export const downloadChunkFiles = async (req, res) => {
 		}
 	} */
 
-	const chunkSize = 1024 * 1024; // 1MB
-	const index = parseInt(chunkIndex);
-	if (isNaN(index) || index < 0) {
-		return res.status(400).json({ message: 'Invalid chunk index.' });
+	const CHUNK_SIZE = 1024 * 1024; // 1MB
+	const index = Number(chunkIndex);
+	if (!Number.isInteger(index) || index < 0) {
+		return res.status(400).json({ success:false, message: 'Invalid chunk index' });
 	}
 
 	const filePath = file.filePath;
-	const stat = fs.statSync(filePath);
-	const start = chunkSize * index;
-	const end = Math.min(start + chunkSize - 1, stat.size - 1);
-
-	if (start >= stat.size) {
-		return res.status(416).send('Requested range not satisfiable');
+	let stat;
+	try { stat = fs.statSync(filePath); } catch (e){
+		return res.status(500).json({ success:false, message:'File stat error' });
 	}
+	const totalSize = stat.size;
+	const totalChunks = Math.ceil(totalSize / CHUNK_SIZE);
+	if(index >= totalChunks){
+		return res.status(416).json({ success:false, message: 'Chunk index out of range', totalChunks });
+	}
+	const start = CHUNK_SIZE * index;
+	const end = Math.min(start + CHUNK_SIZE - 1, totalSize - 1);
 
 	const stream = fs.createReadStream(filePath, { start, end });
 	stream.on('error', (err) => {
 		logger.error('Stream error:', err);
-		res.status(500).end('Error reading file');
+		if(!res.headersSent) res.status(500).json({ success:false, message:'Stream error' });
 	});
 
-	res.set({
-		'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+	res.status(206).set({
+		'Content-Range': `bytes ${start}-${end}/${totalSize}`,
 		'Content-Length': end - start + 1,
 		'Content-Type': 'application/octet-stream',
+		'Accept-Ranges': 'bytes',
+		'X-Chunk-Index': index,
+		'X-Chunk-Size': CHUNK_SIZE,
+		'X-Total-Chunks': totalChunks,
+		'Cache-Control': 'no-store'
 	});
 
 	stream.pipe(res);

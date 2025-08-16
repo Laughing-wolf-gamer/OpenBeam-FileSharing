@@ -190,46 +190,88 @@ export const DownloadPage = () => {
             return;
         }
 
-        const CHUNK_SIZE = 1024 * 1024; // 1MB
-        const totalSize = share.size; // Ensure this is the full file size in bytes
-        const totalChunks = Math.ceil(totalSize / CHUNK_SIZE);
-        const chunks = [];
-        const fileId = downloadingFile.fileId;
-        const fileName = share.filename;
+		const CHUNK_SIZE = 1024 * 1024; // 1MB
+		const totalSize = share.size; // full size in bytes
+		const totalChunks = Math.ceil(totalSize / CHUNK_SIZE);
+		const fileId = downloadingFile.fileId;
+		const fileName = share.filename;
+		const MAX_RETRIES_PER_CHUNK = 3;
+		const RETRY_BASE_DELAY_MS = 500;
 
-        let receivedBytes = 0;
+		// Preallocate array for deterministic ordering
+		const chunkBuffers = new Array(totalChunks);
+		let receivedBytes = 0;
+		let failed = false;
 
-        for (let index = 0; index < totalChunks; index++) {
-            const response = await fetch(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`);
-            if (!response.ok) {
-                logger.error(`Failed to fetch chunk ${index}`);
-                toast('error', `Failed to download chunk ${index + 1}`);
-                return;
-            }
+		const sleep = (ms) => new Promise(res => setTimeout(res, ms));
 
-            const chunk = await response.arrayBuffer();
-            chunks.push(chunk);
-            receivedBytes += chunk.byteLength;
+		const fetchChunk = async (index) => {
+			for (let attempt = 1; attempt <= MAX_RETRIES_PER_CHUNK; attempt++) {
+				try {
+					const controller = new AbortController();
+					const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout per chunk
+					const res = await fetch(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`, { signal: controller.signal });
+					clearTimeout(timeoutId);
+					if (!res.ok) {
+						throw new Error(`Status ${res.status}`);
+					}
+					const buf = await res.arrayBuffer();
+					// Basic sanity: last chunk can be smaller, others should be CHUNK_SIZE (heuristic)
+					if (index < totalChunks - 1 && buf.byteLength !== CHUNK_SIZE) {
+						logger.warn(`Chunk ${index} unexpected size ${buf.byteLength}, expected ${CHUNK_SIZE}`);
+					}
+					return buf;
+				} catch (err) {
+					logger.error(`Chunk ${index} attempt ${attempt} failed: ${err.message}`);
+					if (attempt === MAX_RETRIES_PER_CHUNK) {
+						throw err;
+					}
+					// Exponential backoff with jitter
+					const backoff = RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1) + Math.random() * 200;
+					await sleep(backoff);
+				}
+			}
+		};
 
-            // ✅ Update download progress
-            const progress = Math.round((receivedBytes / totalSize) * 100);
-            setDownloadProgress(progress); // You must have this in your component state
-        }
+		for (let index = 0; index < totalChunks; index++) {
+			try {
+				const chunk = await fetchChunk(index);
+				chunkBuffers[index] = chunk;
+				receivedBytes += chunk.byteLength;
+				const progress = Math.round((receivedBytes / totalSize) * 100);
+				setDownloadProgress(progress);
+			} catch (err) {
+				failed = true;
+				toast('error', `Download failed at chunk ${index + 1}. Please retry.`);
+				logger.error(`Aborting download after repeated failures on chunk ${index}: ${err.message}`);
+				break;
+			}
+		}
 
-        const blob = new Blob(chunks, { type: 'application/octet-stream' });
+		if (failed) return; // Leave partial progress; user can re-attempt
 
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(link.href);
-
-        // Optional reset
-        setTimeout(() => {
-            setDownloadProgress(0);
-        }, 1000);
+		try {
+			// Concatenate in-order
+			const totalLength = chunkBuffers.reduce((sum, b) => sum + (b?.byteLength || 0), 0);
+			const merged = new Uint8Array(totalLength);
+			let offset = 0;
+			for (const b of chunkBuffers) {
+				merged.set(new Uint8Array(b), offset);
+				offset += b.byteLength;
+			}
+			const blob = new Blob([merged.buffer], { type: 'application/octet-stream' });
+			const link = document.createElement('a');
+			link.href = URL.createObjectURL(blob);
+			link.download = fileName;
+			document.body.appendChild(link);
+			link.click();
+			document.body.removeChild(link);
+			URL.revokeObjectURL(link.href);
+			setTimeout(() => setDownloadProgress(0), 1000);
+		} catch (err) {
+			toast('error', 'Failed to assemble file');
+			logger.error('Failed merging chunks: ' + err.message);
+		}
     }
     const formatHtmlWithImageResize = (html) => {
         const container = document.createElement('div');
