@@ -303,29 +303,29 @@ export const CookieSettingsPage = () => {
 								<h4 className="text-sm font-medium text-gray-900 dark:text-white mb-3">Quick Actions</h4>
 								<div className="space-y-2">
 									<Button
-									variant="outline"
-									size="sm"
-									fullWidth
-									onClick={acceptAllCookies}
+										variant="outline"
+										size="sm"
+										fullWidth
+										onClick={acceptAllCookies}
 									>
 									Accept All
 									</Button>
 									<Button
-									variant="outline"
-									size="sm"
-									fullWidth
-									onClick={rejectAllCookies}
+										variant="outline"
+										size="sm"
+										fullWidth
+										onClick={rejectAllCookies}
 									>
 									Reject All
 									</Button>
 									<Button
-									variant="ghost"
-									size="sm"
-									fullWidth
-									onClick={resetToDefaults}
-									leftIcon={<RotateCcw className="h-4 w-4" />}
+										variant="ghost"
+										size="sm"
+										fullWidth
+										onClick={resetToDefaults}
+										leftIcon={<RotateCcw className="h-4 w-4" />}
 									>
-									Reset to Defaults
+										Reset to Defaults
 									</Button>
 								</div>
 								</div>

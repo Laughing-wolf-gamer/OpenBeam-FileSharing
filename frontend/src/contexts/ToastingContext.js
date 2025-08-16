@@ -40,7 +40,7 @@ export const ToastProvider = ({ children }) => {
 			const handleKeyPress = (event) => {
 				if (event.key === 'F12' || (event.ctrlKey && event.shiftKey && event.key === 'I')) {
 					event.preventDefault();
-					toast("error",'Opening Developer Tools is not allowed!');
+					toast("warning",'Opening Developer Tools is not allowed!');
 				}
 			};
 			

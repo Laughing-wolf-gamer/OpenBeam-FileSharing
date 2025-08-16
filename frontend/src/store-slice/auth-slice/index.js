@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axios from "axios"
+import axiosInstance from "../../utils/axiosInstance";
 import { BASE_URL, headerConfig } from "../../config";
 
 
@@ -97,7 +97,7 @@ export const registerUser = createAsyncThunk(
 	'/authentication/register', // Action type
 	async (data, { rejectWithValue }) => {
 		try {
-			const response = await axios.post(`${BASE_URL}/auth/register`, data);
+			const response = await axiosInstance.post(`/auth/register`, data);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
@@ -107,7 +107,7 @@ export const registerUser = createAsyncThunk(
 );
 export const loginUser = createAsyncThunk('/authentication/login', async (data,{rejectWithValue}) => {
 	try {
-		const response = await axios.post(`${BASE_URL}/auth/login`, data);
+		const response = await axiosInstance.post(`/auth/login`, data);
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response.data || 'An error occurred');
@@ -123,7 +123,7 @@ export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me'
 		}else{
 			sessionStorage.setItem('token', token);
 		}
-		const response = await axios.get(`${BASE_URL}/auth/github/me`, headerConfig());
+		const response = await axiosInstance.get(`/auth/github/me`);
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response.data || 'An error occurred');
@@ -132,7 +132,7 @@ export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me'
 
 export const getUser = createAsyncThunk('/authentication/get-user', async (_,{rejectWithValue}) => {
 	try {
-		const response = await axios.get(`${BASE_URL}/auth/get-user`,headerConfig());
+		const response = await axiosInstance.get(`/auth/get-user`);
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response.data || 'An error occurred');
@@ -141,7 +141,7 @@ export const getUser = createAsyncThunk('/authentication/get-user', async (_,{re
 
 export const updateUser = createAsyncThunk('/authentication/update-user', async (data,{rejectWithValue}) => {
 	try {
-		const response = await axios.put(`${BASE_URL}/auth/update-user`,data,headerConfig());
+		const response = await axiosInstance.put(`/auth/update-user`,data);
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response.data || 'An error occurred');
@@ -150,7 +150,7 @@ export const updateUser = createAsyncThunk('/authentication/update-user', async 
 
 export const updatePassword = createAsyncThunk('/authentication/update-password', async (data,{rejectWithValue}) => {
 	try {
-		const response = await axios.put(`${BASE_URL}/auth/update-password`,data,headerConfig());
+		const response = await axiosInstance.put(`/auth/update-password`,data);
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response.data || 'An error occurred');
@@ -158,7 +158,7 @@ export const updatePassword = createAsyncThunk('/authentication/update-password'
 })
 export const logOutbackend = createAsyncThunk('/authentication/logout', async (_,{rejectWithValue}) => {
 	try {
-		const response = await axios.get(`${BASE_URL}/auth/logout`,{
+		const response = await axiosInstance.get(`/auth/logout`,{
 			credentials: 'include', // critical for cookies/session
 		});
 		return response.data

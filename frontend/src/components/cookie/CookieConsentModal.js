@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useData } from '../../contexts/DataContext';
 import { Link } from 'react-router-dom';
 import logger from '../../utils/logger.utils';
+import { trackSystem } from '../../utils/analytics';
 
 // Non-blocking floating consent panel at bottom-left (maintain .js extension)
 export default function CookieConsentModal(){
@@ -69,18 +70,28 @@ export default function CookieConsentModal(){
 		const all = {}; 
 		cookiePolicy.categories.forEach(c=> all[c.name] = true);
 		setLocalPrefs(all); 
+		// trackSystem('consent.accept_all', { version: cookiePolicy.version });
 		save(all); 
 	};
 	const essentialOnly = ()=>{
 		if(!cookiePolicy) return; 
 		const req = {}; 
 		cookiePolicy.categories.forEach(c=> req[c.name] = !!c.required); 
+		logger.log("[analytics] consent event tracked",);
 		setLocalPrefs(req); 
+		// trackSystem('consent.essential_only', { version: cookiePolicy.version });
 		save(req); 
 	};
 	const save = async (currentPrefs)=>{
 		if(!cookiePolicy) return; 
-		await saveCookieSettings(currentPrefs, cookiePolicy.version); 
+		// Allow caller to omit prefs (e.g. Save button) -> fall back to current localPrefs state
+		const prefsToSave = currentPrefs || localPrefs;
+		if(!prefsToSave || typeof prefsToSave !== 'object' || !Object.keys(prefsToSave).length){
+			logger.warn('[cookie-consent] No preferences to save');
+			return;
+		}
+		// trackSystem('consent.save', { version: cookiePolicy.version, categories: Object.keys(prefsToSave), enabled: Object.entries(prefsToSave).filter(([_,v])=>v).map(([k])=>k) });
+		await saveCookieSettings(prefsToSave, cookiePolicy.version); 
 		setVisible(false); 
 	};
 	if(!visible) return null;

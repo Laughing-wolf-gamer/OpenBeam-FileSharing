@@ -1,27 +1,41 @@
 import axiosInstance from './axiosInstance';
 import logger from './logger.utils';
 
-let consentPreferences = {}; // updated externally (plain object of category=>bool)
+let consentPreferences = {};
 let consentVersion = null;
 let queue = [];
 let flushing = false;
 let clickTrackingInitialized = false;
 
 export function updateConsentForAnalytics(prefs, version){ 
-	// Normalize possible Map / entries array -> plain object
-	if(prefs instanceof Map){
-		consentPreferences = Object.fromEntries(prefs.entries());
-	} else if(Array.isArray(prefs)) { // entries style
-		consentPreferences = Object.fromEntries(prefs);
-	} else {
-		consentPreferences = { ...(prefs||{}) };
+	try {
+		// Ignore undefined or null silently
+		if(prefs == null) return;
+		// Prevent overwriting previously accepted prefs with empty object (e.g. race on initial load)
+		if(Object.keys(consentPreferences).length && typeof prefs === 'object' && !Array.isArray(prefs) && Object.keys(prefs).length === 0){
+			logger.log('[analytics] skip empty consent overwrite');
+			return;
+		}
+		let next;
+		if(prefs instanceof Map){
+			next = Object.fromEntries(prefs.entries());
+		} else if(Array.isArray(prefs)) { // entries style
+			next = Object.fromEntries(prefs);
+		} else {
+			next = { ...(prefs||{}) };
+		}
+		consentPreferences = next;
+		consentVersion = version || null;
+		logger.log('[analytics] consent preferences updated', consentPreferences, 'version:', consentVersion);
+	} catch(e){
+		logger.error('[analytics] failed to update consent prefs', e);
 	}
-	consentVersion = version || null;
 }
 
 function isAllowed(){
 	// Assume categories: necessary, analytics, marketing etc. Only send if analytics true (or absent -> treat false)
 	// Accept if explicit analytics true OR any key containing 'analytic' or 'stat' true.
+	logger.log("[analytics] consent check", consentPreferences);
 	if(consentPreferences.analytics === true) return true;
 	const dynamic = Object.entries(consentPreferences).some(([k,v])=> v && (/analytic|stat/i.test(k)) );
 	if(dynamic) return true;
