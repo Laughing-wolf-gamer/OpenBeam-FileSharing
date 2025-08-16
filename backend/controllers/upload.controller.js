@@ -132,18 +132,21 @@ export const mergeFolderChunks = async (req, res) => {
 
 		const chunkFiles = (await fs.promises.readdir(chunkFolder)).sort((a, b) => Number(a) - Number(b));
 		const writeStream = fsExtra.createWriteStream(finalFilePath);
-
+		const wsError = new Promise((_, reject) => writeStream.once('error', reject));
 		for (const chunk of chunkFiles) {
 			const chunkPath = path.join(chunkFolder, chunk);
-			await pipeline(createReadStream(chunkPath), writeStream, { end: false });
+			await new Promise((resolve, reject) => {
+				const rs = createReadStream(chunkPath);
+				rs.once('error', reject);
+				rs.once('end', resolve);
+				rs.pipe(writeStream, { end: false });
+			});
 		}
-
 		writeStream.end();
-
-		await new Promise((resolve, reject) => {
-			writeStream.on('finish', resolve);
-			writeStream.on('error', reject);
-		});
+		await Promise.race([
+			new Promise(res => writeStream.once('finish', res)),
+			wsError,
+		]);
 
 		logger.info(`✅ Merged file created: ${finalFilePath}`);
 
@@ -616,6 +619,11 @@ export const uploadChunk = async (req, res) => {
 export const mergeChunks = async (req, res) => {
 	const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
+	if (global.__activeMerges == null) global.__activeMerges = new Set();
+	if (global.__activeMerges.has(fileId)) {
+		return res.status(409).json({ message: 'Merge already running' });
+	}
+	global.__activeMerges.add(fileId);
 
 	if (canceled) {
 		await cleanupChunks(fileId);
@@ -627,20 +635,25 @@ export const mergeChunks = async (req, res) => {
 	const chunkFiles = (await readdir(chunkDir)).sort((a, b) => Number(a) - Number(b));
 
 	const writeStream = createWriteStream(finalFilePath);
-
+	const wsError = new Promise((_, reject) => writeStream.once('error', reject));
 	for (const chunk of chunkFiles) {
 		const chunkPath = path.join(chunkDir, chunk);
-		await pipeline(createReadStream(chunkPath), writeStream, { end: false });
+		await new Promise((resolve, reject) => {
+			const rs = createReadStream(chunkPath);
+			rs.once('error', reject);
+			rs.once('end', resolve);
+			rs.pipe(writeStream, { end: false });
+		});
 	}
-
 	writeStream.end();
-
-	await new Promise((resolve, reject) => {
-		writeStream.on('finish', resolve);
-		writeStream.on('error', reject);
-	});
+	await Promise.race([
+		new Promise(res => writeStream.once('finish', res)),
+		wsError,
+	]);
 
 	await remove(chunkDir);
+	// remove from active set early to avoid stale lock if hashing/email fails later
+	global.__activeMerges.delete(fileId);
 
 	// Hash file for integrity (post-merge, pre-encryption to reflect original content)
 	let contentHash;
@@ -728,6 +741,41 @@ export const mergeChunks = async (req, res) => {
 		filePath: finalFilePath,
 		downloadUrl: fileRecord.shareUrl,
 	});
+	global.__activeMerges.delete(fileId);
+};
+
+// Return reliable metadata for chunked download (avoids trusting stale DB size/client-size)
+export const getChunkMetadata = async (req, res) => {
+	try {
+		const { id } = req.params;
+		if (!id) return res.status(400).json({ message: 'Missing id' });
+		const file = await File.findOne({ fileId: id });
+		if (!file) return res.status(404).json({ message: 'File not found' });
+		if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
+			return res.status(410).json({ message: 'File expired' });
+		}
+		let statSize = null;
+		try {
+			const st = await fsExtra.stat(file.filePath);
+			statSize = st.size;
+		} catch (e) {
+			return res.status(500).json({ message: 'Failed to stat file' });
+		}
+		const CHUNK_SIZE = 1024 * 1024; // keep in sync with downloadChunkFiles
+		const totalChunks = Math.ceil(statSize / CHUNK_SIZE);
+		return res.status(200).json({
+			fileId: file.fileId,
+			filename: file.filename,
+			size: statSize,
+			chunkSize: CHUNK_SIZE,
+			totalChunks,
+			contentHash: file.contentHash || null,
+			encrypted: file.encrypted,
+		});
+	} catch (err) {
+		logger.error('getChunkMetadata error: ' + err.message);
+		res.status(500).json({ message: 'Internal error' });
+	}
 };
 
 
@@ -1115,7 +1163,7 @@ export const getRecentUploads = async(req,res)=>{
 
 export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
-	console.log("Downloading chunk:", { id, chunkIndex });
+	logger.debug(`Chunk request start id=${id} index=${chunkIndex} secure=${req.secure}`);
 	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
 	if (!file) return res.status(404).json({ message: 'File not found' });
 
@@ -1175,4 +1223,7 @@ export const downloadChunkFiles = async (req, res) => {
 	});
 
 	stream.pipe(res);
+	stream.on('end', () => {
+		logger.debug(`Chunk served id=${id} index=${index} bytes=${end-start+1}/${totalSize}`);
+	});
 };

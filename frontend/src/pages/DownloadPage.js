@@ -197,16 +197,35 @@ export const DownloadPage = () => {
 
 		const fileId = downloadingFile.fileId;
 		const fileName = share.filename;
+
+		// Pre-fetch authoritative metadata (especially important under HTTPS / CDNs)
+		let authoritativeTotalChunks = null;
+		let authoritativeChunkSize = null;
+		let authoritativeSize = null;
+		try {
+			const metaRes = await fetch(`${BASE_URL}/upload/chunk-metadata/${fileId}`);
+			if (metaRes.ok) {
+				const meta = await metaRes.json();
+				authoritativeTotalChunks = meta.totalChunks;
+				authoritativeChunkSize = meta.chunkSize;
+				authoritativeSize = meta.size;
+				logger.info(`Using authoritative metadata: totalChunks=${authoritativeTotalChunks} size=${authoritativeSize}`);
+			} else {
+				logger.warn('Metadata fetch failed status=' + metaRes.status);
+			}
+		} catch (e) {
+			logger.warn('Metadata fetch error: ' + e.message);
+		}
 		const MAX_RETRIES_PER_CHUNK = 3;
 		const RETRY_BASE_DELAY_MS = 500;
-		let serverReportedTotalChunks = null;
-		let CHUNK_SIZE = 1024 * 1024; // default, may be overridden by server header
-		const expectedChunksFromMeta = share.size ? Math.ceil(share.size / CHUNK_SIZE) : null;
+		let serverReportedTotalChunks = authoritativeTotalChunks;
+		let CHUNK_SIZE = authoritativeChunkSize || 1024 * 1024; // default, may be overridden
+		const expectedChunksFromMeta = (authoritativeTotalChunks) ? authoritativeTotalChunks : (share.size ? Math.ceil(share.size / CHUNK_SIZE) : null);
 
 		const chunkBuffers = [];
 		let receivedBytes = 0;
 		let failed = false;
-		let totalSizeFromProgress = share.size || 0; // fallback for percent; may correct later
+		let totalSizeFromProgress = authoritativeSize || share.size || 0; // fallback for percent; may correct later
 
 		const sleep = (ms) => new Promise(res => setTimeout(res, ms));
 
