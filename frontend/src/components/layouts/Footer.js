@@ -66,14 +66,19 @@ export const Footer = () => {
 											Upload
 										</Link>
 									</li>
-									<li>
+									{/* <li>
 										<Link to="/features" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Features
 										</Link>
-									</li>
-									<li>
+									</li> */}
+									{/* <li>
 										<Link to="/pricing" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Pricing
+										</Link>
+									</li> */}
+									<li>
+										<Link to="/blog" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+											Blog
 										</Link>
 									</li>
 								</ul>
@@ -83,22 +88,22 @@ export const Footer = () => {
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
 										<Link to="/faq" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-										FAQ
+											FAQ
 										</Link>
 									</li>
 									<li>
 										<Link to="/help" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-										Help Center
+											Help Center
 										</Link>
 									</li>
 									<li>
 										<Link to="/contact" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-										Contact Us
+											Contact Us
 										</Link>
 									</li>
 									<li>
 										<Link to="/about" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-										About
+											About
 										</Link>
 									</li>
 								</ul>

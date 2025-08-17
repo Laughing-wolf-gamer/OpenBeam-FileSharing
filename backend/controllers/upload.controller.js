@@ -894,6 +894,33 @@ export const deleteFile = async (req, res) => {
 	await remove(file.filePath);
 	res.status(200).json({ message: 'File deleted successfully' });
 }
+
+export const deleteBulk = async (req, res) => {
+	const { ids } = req.body;
+
+	if (!Array.isArray(ids) || ids.length === 0) {
+		return res.status(400).json({ error: 'No file IDs provided.' });
+	}
+	const filesPaths = await Promise.all(
+		ids.map(async (id) => {
+			const file = await File.findOne({fileId:id});
+			return file?.filePath || null;
+		})
+	);
+	console.log(`Deleted files with Paths: `,filesPaths);
+
+	await Promise.all(
+		filesPaths.filter(Boolean).map((filePath) => fsExtra.remove(filePath))
+	);
+
+	// Find and delete all files with the given IDs
+	const deletedFiles = await File.deleteMany({ fileId: { $in: ids } });
+	// Optionally, you can also remove the files from the filesystem
+
+
+	res.status(200).json({ message: 'Files deleted successfully', deletedCount: deletedFiles.length });
+};
+
 export const getDownloadUrl = async(req,res)=>{
 	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
 	const file = await File.findOne({ fileId: req.params.id }).populate('userId','_id name email');

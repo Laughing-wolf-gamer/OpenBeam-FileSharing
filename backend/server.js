@@ -31,6 +31,7 @@ import legalRoute from './routes/legal.route.js';
 import contactManagementRoute from './routes/contactManagement.route.js';
 import cookieConsentRoute from './routes/cookieConsent.route.js';
 import analyticsRoute from './routes/analytics.route.js';
+import blogRoutes from './routes/blog.route.js';
 
 
 
@@ -127,6 +128,7 @@ app.use('/api/admin/dashboard', adminDashboardRoute);
 app.use('/api/admin/files', adminFilesRoute);
 app.use('/api/admin/live-share', adminLiveShareRoute);
 app.use('/api/admin/media',adminMediaRoutes)
+app.use('/api/blogs', blogRoutes)
 // Serve uploaded files
 app.use('/api/files', express.static(UPLOAD_DIR));
 

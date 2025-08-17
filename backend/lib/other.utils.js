@@ -4,7 +4,12 @@ import Settings from '../models/site.settings.model.js';
 import rateLimit from 'express-rate-limit';
 
 dotenv.config();
-
+export const getAvatarUrl = (name,gender = "male") => {
+	const encoded = encodeURIComponent(name.trim());
+	const style = 'pixel-art'; // or 'notionists'
+	const querys = `accessories=eyepatch,sunglasses,wayfarers`
+	return `https://api.dicebear.com/9.x/${style}/svg?seed=${encoded}&gender=${gender}`;
+};
 // Limit to 5 requests per 15 minutes
 export const loginLimiter = rateLimit({
     windowMs: 2 * 60 * 1000, // 15 minutes

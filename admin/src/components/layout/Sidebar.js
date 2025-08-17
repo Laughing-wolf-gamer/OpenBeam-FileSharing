@@ -10,7 +10,9 @@ import {
     Scale,
     Phone,
 	IndianRupee,
-	Camera
+	Camera,
+	Radio,
+	Rss
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -27,7 +29,6 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
         window.addEventListener('admin:navigate', handler);
         return () => window.removeEventListener('admin:navigate', handler);
     }, [setCurrentPage]);
-	
 	const navItems = [
 		{ id: 'dashboard', name: 'Dashboard', icon: LayoutDashboard },
 		{ id: 'files', name: 'Files', icon: Files },
@@ -35,11 +36,12 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
         { id: 'home-content', name: 'Home Content', icon: Globe },
 		{ id: 'website-pages', name: 'Website Pages', icon: Scale },
         { id: 'analytics', name: 'Analytics', icon: LayoutDashboard },
-        { id: 'live-shares', name: 'Live Shares', icon: LayoutDashboard },
+        { id: 'live-shares', name: 'Live Shares', icon: Radio },
 		{ id: 'settings', name: 'Settings', icon: Settings },
 		{ id: 'pricing-plans', name: 'Pricing Plans', icon: IndianRupee },
 		{ id: 'media', name: 'Media', icon: Camera },
 		{ id: 'contact-management', name: 'Contact Management', icon: Phone },
+		{ id: 'admin-blogs', name: 'Admin Blogs', icon: Rss },
 	];
 
 	return (

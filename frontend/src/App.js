@@ -9,6 +9,8 @@ import useSEO from './hooks/useSEO';
 import { trackPageView, trackClick } from './utils/analytics';
 import ScrollToTop from './components/ScrollToTop';
 import CookieConsentModal from './components/cookie/CookieConsentModal';
+import { BlogPage } from './pages/BlogPage';
+import { BlogDetailsPage } from './pages/BlogDetailsPage';
 
 const UploadPage = lazy(()=> import('./pages/UploadPage').then(m=>({ default: m.UploadPage })));
 const SharePage = lazy(()=> import('./pages/SharePage').then(m=>({ default: m.SharePage })));
@@ -96,6 +98,8 @@ function App() {
 				<Route path="/forgot-password" element={<ForgotPasswordPage />} />
 				<Route path="/github/callback" element={<GitHubCallbackPage />} />
 				<Route path="/pricing" element={<PricingPage />} />
+				<Route path="/blog" element={<BlogPage />} />
+				<Route path="/blog/:id" element={<BlogDetailsPage />} />
 				<Route path="/cookies" element={<CookieSettingsPage />} />
 				{/* Protected routes */}
 				<Route path="/profile" element={

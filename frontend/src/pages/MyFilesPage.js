@@ -26,11 +26,12 @@ import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { deleteUploads, fetchAllUploads } from '../store-slice/upload-slice';
+import { deleteBulk, deleteUploads, fetchAllUploads } from '../store-slice/upload-slice';
 import { fileTypeOptions, sortOptions } from '../config';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Popover } from '../components/ui/Popover';
 import { useSearchParams } from 'react-router-dom';
+import logger from '../utils/logger.utils';
 
 export const MyFilesPage = () => {
 	const{files,Pagination} = useSelector(state => state.uploads);
@@ -42,9 +43,36 @@ export const MyFilesPage = () => {
 	const [searchQuery, setSearchQuery] = useState('');
 	const [sortBy, setSortBy] = useState('date');
   	const [sortDirection, setSortDirection] = useState('desc');
-	const [selectedFiles, setSelectedFiles] = useState(null);
-	const[page,setPage] = useState(1);
+	const [selectedFiles, setSelectedFiles] = useState([]);
+	const [page,setPage] = useState(1);
 	const[searchParams, setSearchParams] = useSearchParams();
+	const toggleFileSelection = (id) => {
+        setSelectedFiles(prev => {
+            if (prev.includes(id)) return prev.filter(x => x !== id);
+            return [...prev, id];
+        });
+    };
+    const clearSelection = () => setSelectedFiles([]);
+    const selectAllOnPage = () => {
+        if (files?.length) setSelectedFiles(files.map(f => f.fileId));
+    };
+    const bulkDelete = async () => {
+        if (!selectedFiles.length) return;
+        clearSelection();
+		logger.log("Selected IDs for bulk delete:", selectedFiles);
+		try {
+			if(selectedFiles.length === 1){
+				await dispatch(deleteUploads(selectedFiles[0])).unwrap();
+			}else{
+				await dispatch(deleteBulk(selectedFiles)).unwrap();
+			}
+		} catch {
+			logger.error("Error occurred while deleting files");
+		} finally {
+			refreshAllUploads();
+		}
+    }
+	
 
 	useEffect(()=>{
 		if(!user && !isLoading){
@@ -138,8 +166,6 @@ export const MyFilesPage = () => {
 	}
 	const hasActiveFilters = () => {
 		const filterKeys = [
-			// 'sortBy',
-			// 'sortDirection',
 			'dateRangeStart',
 			'dateRangeEnd',
 			'fileType',
@@ -184,7 +210,34 @@ export const MyFilesPage = () => {
 							Manage and organize your uploaded files
 						</p>
 					</div>
-					<div className="mt-4 md:mt-0">
+					<div className="mt-4 md:mt-0 flex items-center gap-3">
+						{
+							selectedFiles.length > 0 && (
+								<div className="flex items-center gap-2 bg-primary-50 dark:bg-primary-900/30 px-3 py-2 rounded-md text-sm">
+									<span className="font-medium text-primary-700 dark:text-primary-300">
+										{selectedFiles.length} selected
+									</span>
+									<button
+										onClick={bulkDelete}
+										className="px-2 py-1 rounded bg-error-600 text-white text-xs hover:bg-error-700"
+									>
+										Delete
+									</button>
+									<button
+										onClick={selectAllOnPage}
+										className="px-2 py-1 rounded bg-gray-200 dark:bg-gray-700 text-xs hover:bg-gray-300 dark:hover:bg-gray-600"
+									>
+										Select All
+									</button>
+									<button
+										onClick={clearSelection}
+										className="px-2 py-1 rounded bg-gray-200 dark:bg-gray-700 text-xs hover:bg-gray-300 dark:hover:bg-gray-600"
+									>
+										Clear
+									</button>
+								</div>
+							)
+						}
 						<Button
 							leftIcon={<FileUp className="h-5 w-5" />}
 							onClick={() => navigate('/upload')}
@@ -372,6 +425,7 @@ export const MyFilesPage = () => {
 									OnDelete={removeFile}
 									getFileIcon={getFileIcon}
 									selectedFiles={selectedFiles}
+									toggleFileSelection={toggleFileSelection}
 								/>
 							))}
 						</div>
@@ -387,6 +441,7 @@ export const MyFilesPage = () => {
 										OnDelete={removeFile}
 										getFileIcon={getFileIcon}
 										selectedFiles={selectedFiles}
+										toggleFileSelection={toggleFileSelection}
 									/>
 								))}
 							</div>
@@ -456,7 +511,7 @@ export const MyFilesPage = () => {
 	);
 };
 
-const GridFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,downloadProgress,downloadingId})=>{
+const GridFileCard = ({file,index,onShare,getFileIcon,selectedFiles,downloadProgress,downloadingId,toggleFileSelection})=>{
     const [isUnlocked, setIsUnlocked] = useState(false);
     const [expirationText, setExpirationText] = useState('');
     const [unlockTime, setUnlockTime] = useState(null);
@@ -525,32 +580,45 @@ const GridFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,dow
 
 		return () => clearInterval(interval);
 	}, [file?.expiresAt]);
+    const isSelected = selectedFiles.includes(file.fileId);
     return(
         <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.2, delay: index * 0.05 }}
         >
-            <Card className={`cursor-pointer transition-shadow hover:shadow-lg ${
-                selectedFiles === file?._id ? 'ring-2 ring-primary-500' : ''
-            }`}>
-                <div
-                    className="relative aspect-square"
-                    // onClick={() => toggleFileSelection(file._id)}
-                >
-                {file?.thumbnail ? (
-                    <img
-                        src={file?.thumbnail}
-                        alt={file?.filename}
-                        className="w-full h-full object-cover rounded-t-lg"
+            <Card
+                className={`relative cursor-pointer transition-shadow hover:shadow-lg ${
+                    isSelected ? 'ring-2 ring-primary-500 ring-offset-2' : ''
+                }`}
+                onClick={(e) => {
+                    if ((e.target.closest('button') || e.target.closest('[data-no-select]'))) return;
+                    toggleFileSelection(file.fileId);
+                }}
+            >
+                <div className="absolute top-2 left-2 z-10">
+                    <input
+                        type="checkbox"
+                        onChange={()=>toggleFileSelection(file.fileId)}
+                        checked={isSelected}
+                        className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                        onClick={(e)=>e.stopPropagation()}
                     />
-                ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-t-lg">
-                        {React.createElement(getFileIcon(file.filename.split('.').pop() || 'application/zip'), {
-                            className: "h-16 w-16 text-gray-400"
-                        })}
-                    </div>
-                )}
+                </div>
+                <div className="relative aspect-square">
+                    {file?.thumbnail ? (
+                        <img
+                            src={file?.thumbnail}
+                            alt={file?.filename}
+                            className="w-full h-full object-cover rounded-t-lg"
+                        />
+                    ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-t-lg">
+                            {React.createElement(getFileIcon(file.filename.split('.').pop() || 'application/zip'), {
+                                className: "h-16 w-16 text-gray-400"
+                            })}
+                        </div>
+                    )}
                 </div>
                 <CardContent className="p-4">
                     <div className="flex items-start justify-between">
@@ -576,21 +644,19 @@ const GridFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,dow
                                 </p>
                             )}
                         </div>
-
-                        <Popover>
+                        <div data-no-select className="flex flex-col gap-1">
                             <Button
                                 disabled={downloadProgress > 0}
-                                onClick={()=> {
+                                onClick={() => {
                                     window.location.href = file?.shareUrl
                                 }}
                                 variant="ghost"
                                 size="sm"
                                 leftIcon={<Download className="h-4 w-4" />}
                             >
-                                {
-                                    downloadProgress > 0 && downloadingId === file?.fileId
-                                        ? <ProgressBar value={downloadProgress} />
-                                        : <span>Download</span>
+                                {downloadProgress > 0 && downloadingId === file?.fileId
+                                    ? <ProgressBar value={downloadProgress} />
+                                    : <span>Download</span>
                                 }
                             </Button>
                             <Button
@@ -598,29 +664,19 @@ const GridFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,dow
                                 variant="ghost"
                                 size="sm"
                                 leftIcon={<Share2 className="h-4 w-4" />}
+                                data-no-select
                             >
                                 Share
                             </Button>
-                            <Button
-                                onClick={() => OnDelete(file?.fileId)}
-                                variant="outline"
-                                size="sm"
-                                leftIcon={<Trash2 className="h-4 w-4" />}
-                                className="text-error-600 hover:text-error-700"
-                            >
-                                Delete
-                            </Button>
-                        </Popover>
+                        </div>
                     </div>
-					
                 </CardContent>
-
             </Card>
         </motion.div>
     )
 }
 
-const RowFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,downloadProgress,downloadingId,setDownloadingId,downloadFileInChunks})=>{
+const RowFileCard = ({file,index,onShare,getFileIcon,selectedFiles,toggleFileSelection})=>{
     const [isUnlocked, setIsUnlocked] = useState(false);
     const [expirationText, setExpirationText] = useState('');
     const [unlockTime, setUnlockTime] = useState(null);
@@ -691,17 +747,32 @@ const RowFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,down
 		return () => clearInterval(interval);
 	}, [file?.expiresAt]);
 
+    const isSelected = selectedFiles.includes(file.fileId);
     return (
         <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.2, delay: index * 0.05 }}
-            className={`p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer ${
-                selectedFiles === file?._id ? 'bg-primary-50 dark:bg-primary-900/20' : ''
+            className={`p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer border-l-4 ${
+                isSelected
+                    ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-500'
+                    : 'border-transparent'
             }`}
+            onClick={(e)=>{
+                if ((e.target.closest('button') || e.target.closest('[data-no-select]'))) return;
+                toggleFileSelection(file.fileId);
+            }}
         >
-            {/* File Thumbnail/Icon */}
-            <div className="flex-shrink-0 h-10 w-10 self-start sm:self-center">
+            <div className="absolute -ml-2 mt-1">
+                <input
+                    type="checkbox"
+                    onChange={()=>toggleFileSelection(file.fileId)}
+                    checked={isSelected}
+                    className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                    onClick={(e)=>e.stopPropagation()}
+                />
+            </div>
+            <div className="flex-shrink-0 h-10 w-10 self-start sm:self-center ml-4 sm:ml-0">
                 {file.thumbnail ? (
                     <img
                         src={file?.thumbnail}
@@ -742,9 +813,8 @@ const RowFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,down
             </div>
 
             {/* Actions */}
-            <div className="flex flex-wrap sm:flex-nowrap gap-2 mt-2 sm:mt-0">
+            <div className="flex flex-wrap sm:flex-nowrap gap-2 mt-2 sm:mt-0" data-no-select>
                 <Button
-                    // disabled={downloadProgress > 0}
                     onClick={() => window.location.href = file?.shareUrl}
                     variant="ghost"
                     size="sm"
@@ -759,15 +829,6 @@ const RowFileCard = ({file,index,onShare,OnDelete,getFileIcon,selectedFiles,down
                     leftIcon={<Share2 className="h-4 w-4" />}
                 >
                     Share
-                </Button>
-                <Button
-                    onClick={() => OnDelete(file?.fileId)}
-                    variant="outline"
-                    size="sm"
-                    leftIcon={<Trash2 className="h-4 w-4" />}
-                    className="text-error-600 hover:text-error-700"
-                >
-                    Delete
                 </Button>
             </div>
         </motion.div>

@@ -1,6 +1,7 @@
 // utils/axiosInstance.js
 import axios from 'axios';
 import { BASE_URL } from '../config';
+import logger from './logger.utils';
 
 const axiosInstance = axios.create({
 	baseURL: BASE_URL,
@@ -17,7 +18,9 @@ axiosInstance.interceptors.request.use((config) => {
 			localStorage.setItem('anonId', anonId);
 		}
 		config.headers['x-anon-id'] = anonId;
-	} catch(e) { /* ignore storage errors */ }
+	} catch(e) {
+		logger.error("Error setting x-anon-id header:", e.message);
+	}
 	const parseRememberMe = localStorage.getItem('remember-me')
     let token = 'N/A'
 	if(parseRememberMe === 'true'){

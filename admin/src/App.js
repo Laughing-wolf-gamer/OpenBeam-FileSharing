@@ -19,6 +19,10 @@ import { AnalyticsPage } from './pages/Analytics';
 import { LiveShares } from './pages/LiveShares';
 import { DataProvider } from './context/DataContext';
 
+const AdminBlogsList = React.lazy(() =>
+	import('./pages/AdminBlogsList').then((m) => ({ default: m.AdminBlogsList }))
+);
+
 function AppContent() {
 	const [currentPage, setCurrentPage] = useState(() => {
 		// Load from localStorage or default to 'dashboard'
@@ -41,19 +45,21 @@ function AppContent() {
 			<div className="flex-1 flex flex-col overflow-hidden">
 				<Header />
 				<main className="flex-1 overflow-y-auto bg-gray-50 p-4">
-					{currentPage === 'dashboard' && <Dashboard 
-                        moveToView = {(value)=> setCurrentPage(value)} 
-                    />}
+					{currentPage === 'dashboard' && (
+						<Dashboard moveToView={(value) => setCurrentPage(value)} />
+					)}
 					{currentPage === 'files' && <Files />}
 					{currentPage === 'users' && <Users />}
 					{currentPage === 'home-content' && <HomeContent />}
-                    {currentPage === 'contact-management' && <ContactManagement />}
+					{currentPage === 'contact-management' && <ContactManagement />}
 					{currentPage === 'website-pages' && <WebsitePages />}
 					{currentPage === 'pricing-plans' && <PricingPlans />}
 					{currentPage === 'media' && <Media />}
 					{currentPage === 'analytics' && <AnalyticsPage />}
 					{currentPage === 'live-shares' && <LiveShares />}
 					{currentPage === 'settings' && <Settings />}
+					{/* Admin Routes */}
+					{currentPage === 'admin-blogs' && <AdminBlogsList />}
 				</main>
 			</div>
 		</div>
