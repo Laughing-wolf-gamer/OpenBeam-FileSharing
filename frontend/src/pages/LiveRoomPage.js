@@ -22,7 +22,9 @@ import {
 	Eye,
 	Share2,
 	MessageCircle,
-	Send
+	Send,
+	Menu,
+	PanelLeftClose
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -34,6 +36,8 @@ import { generateRandomRoomId } from '../config';
 import logger from '../utils/logger.utils';
 import { useSettings } from '../contexts/SettingContext';
 
+// If LIVE_SHARE_CHUNK_SIZE is imported and large, override locally (must be < server maxHttpBufferSize / 1.4 to account for base64)
+const EFFECTIVE_CHUNK_SIZE = 64 * 1024; // 64KB safe for base64 & low memory
 
 export const LiveRoomPage = () => {
     const { roomId } = useParams();
@@ -43,6 +47,9 @@ export const LiveRoomPage = () => {
     const {isLoading, user } = useAuth();
 	const { Setting } = useSettings();
     const { toast } = useToast();
+
+	const [showMobileSidebar, setShowMobileSidebar] = useState(false);
+    const [showMobileUploadBox, setShowMobileUploadBox] = useState(false);
 
     const room = location.state?.room;
     const [users, setUsers] = useState([]);
@@ -238,7 +245,6 @@ export const LiveRoomPage = () => {
     };
 	
     const uploadFile = async (file) => {
-        if (!socket?.connected || !room?.roomId) throw new Error('No socket connection');
         // If encryption required but key missing, try auto-derive if we have passphrase & salt
         if (e2eStatus.enabled && !cryptoKeyRef.current) {
             if (passphrase && e2eStatus.salt) {
@@ -267,8 +273,10 @@ export const LiveRoomPage = () => {
  		}
 		
         return new Promise((resolve, reject) => {
-            let lastChunkPlain = null; // store last plain chunk for potential re-encrypt resend
+            let lastChunkPlain = null;
             let resendAttempt = false;
+            let consecutiveFailures = 0;
+
             const sendNextChunk = () => {
                 if (pausedFileIds.current.has(fileId)) return;
                 if (canceledFileIds.current.has(fileId)) {
@@ -276,93 +284,75 @@ export const LiveRoomPage = () => {
                     return reject('Upload canceled');
                 }
 
-                const slice = file.slice(offset, offset + LIVE_SHARE_CHUNK_SIZE);
+                if (offset >= file.size) return; // safety
+
+                const slice = file.slice(offset, offset + EFFECTIVE_CHUNK_SIZE);
                 const reader = new FileReader();
 
                 reader.onload = () => {
                     const plainChunk = reader.result;
                     lastChunkPlain = plainChunk;
-                    const sendEncrypted = async () => {
-                        if(e2eStatus.enabled && cryptoKeyRef.current){
-                            try {
+
+                    const transmit = async () => {
+                        try {
+                            if (e2eStatus.enabled && cryptoKeyRef.current) {
                                 const encryptedBuf = await encryptChunk(plainChunk, cryptoKeyRef.current);
-                                // Transport decision: use base64 for encrypted chunks for broader client compatibility (e.g. React Native / Expo)
                                 const bytes = new Uint8Array(encryptedBuf);
+                                if (bytes.byteLength > 900 * 1024) {
+                                    logger.warn('Encrypted chunk unexpectedly large', bytes.byteLength);
+                                }
+                                // Base64 encode
                                 let binary = '';
                                 for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
                                 const b64 = btoa(binary);
-                                socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk: b64, encrypted:true, isBase64:true }, handleAck);
-                                return;
-                            } catch(e){
-                                logger.error('Encrypt failed '+e.message);
-                                setE2eError('Encryption failed');
-                                // If encryption is required (we have key and e2e enabled), abort instead of sending plaintext
-                                if (e2eStatus.enabled) {
-                                    cleanup();
-                                    reject('Encryption failed');
-                                    return;
-                                }
+                                socket.emit('file-chunk',
+                                    { roomId: room.roomId, fileId, chunk: b64, encrypted: true, isBase64: true },
+                                    handleAck
+                                );
+                            } else {
+                                socket.emit('file-chunk',
+                                    { roomId: room.roomId, fileId, chunk: plainChunk, encrypted: false, isBase64: false },
+                                    handleAck
+                                );
                             }
-                        }else{
-							// Plain (unencrypted) path: send raw ArrayBuffer (Socket.IO will binary transport) and mark isBase64 false
-							// Some environments prefer base64; if needed later we can toggle via a flag.
-							socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk: plainChunk, encrypted:false, isBase64:false }, handleAck);
-						}
+                        } catch (encErr) {
+                            logger.error('Encrypt/transmit failed', encErr);
+                            cleanup();
+                            reject(encErr.message || 'Encrypt error');
+                        }
                     };
 
-            		const handleAck = (res) => {
+                    const handleAck = (res) => {
                         const { status, error } = res || {};
-                        const enforced = res?.encryption?.enforced;
-                        if(enforced && e2eStatus.enabled && !cryptoKeyRef.current){
-                            // Pause further sending until user unlocks
-                            pausedFileIds.current.add(fileId);
-                            setUploadingFiles(prev => prev.map(f => f.id === fileId ? { ...f, status:'paused' } : f));
-                            toast('warning','Encryption now enforced. Unlock to continue.');
-                            return; // don't treat as failure yet
-                        }
-						logger.info('Chunk ack received', { fileId, status, error });
-
                         if (error || status !== 'next') {
+                            consecutiveFailures++;
+                            logger.warn('Chunk ack issue', { fileId, offset, error, status, consecutiveFailures });
+
                             if (error === 'unencrypted' && !resendAttempt && e2eStatus.enabled && cryptoKeyRef.current && lastChunkPlain) {
-                                // Retry this chunk encrypted (enforcement may have just begun)
                                 resendAttempt = true;
-                                encryptChunk(lastChunkPlain, cryptoKeyRef.current)
-                                    .then(buf => {
-                                        const bytes = new Uint8Array(buf);
-                                        let binary = '';
-                                        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-                                        const b64 = btoa(binary);
-                                        socket.emit('file-chunk', { roomId: room.roomId, fileId, chunk: b64, encrypted:true, isBase64:true }, handleAck);
-                                    })
-                                    .catch(err => {
-                                        logger.error('Retry encrypt failed '+err.message);
-                                        toast('error','Encryption retry failed');
-                                        cleanup();
-                                        reject('Encryption retry failed');
-                                    });
-                                return; // wait for retry ack
+                                return transmit(); // retry encrypted
                             }
-                            logger.warn('Chunk send failed', { error, status });
-                            if (error === 'unencrypted') {
-                                toast('error','Room now requires encryption. Unlock and retry.');
-                            } else {
-                                toast('error','Upload failed');
+
+                            if (consecutiveFailures <= 3) {
+                                return setTimeout(() => transmit(), 250 * consecutiveFailures); // backoff retry
                             }
+
                             cleanup();
-                            return reject(error || 'Unexpected status');
+                            return reject(error || 'Chunk rejected');
                         }
-                        // Reset resend flag after a successful chunk
+
                         resendAttempt = false;
+                        consecutiveFailures = 0;
 
-                        offset += LIVE_SHARE_CHUNK_SIZE;
+                        offset += EFFECTIVE_CHUNK_SIZE;
                         const percent = Math.min((offset / file.size) * 100, 100);
-
                         setUploadingFiles(prev =>
                             prev.map(f => f.id === fileId ? { ...f, progress: percent } : f)
                         );
 
                         if (offset < file.size) {
-                            setTimeout(sendNextChunk, 5);
+                            // Immediate next to keep pipeline efficient
+                            sendNextChunk();
                         } else {
                             socket.emit('file-end', { roomId: room.roomId, platform: 'web', fileId });
                             setUploadingFiles(prev => prev.filter(f => f.id !== fileId));
@@ -386,10 +376,15 @@ export const LiveRoomPage = () => {
                             resolve();
                         }
                     };
-                    sendEncrypted();
+
+                    transmit();
                 };
 
-                reader.onerror = reject;
+                reader.onerror = (e) => {
+                    logger.error('FileReader error', e);
+                    cleanup();
+                    reject('Read error');
+                };
                 reader.readAsArrayBuffer(slice);
             };
 
@@ -397,11 +392,8 @@ export const LiveRoomPage = () => {
                 pausedFileIds.current.delete(fileId);
                 canceledFileIds.current.delete(fileId);
                 fileUploadRefs.current.delete(fileId);
-                // Do NOT revoke thumbnail here; it's now referenced in receivedFiles list.
-                // We'll revoke all blob URLs on component unmount to avoid breaking images.
             };
 
-            // Register resume function
             fileUploadRefs.current.set(fileId, { resume: sendNextChunk });
 
             setUploadingFiles(prev => [...prev, {
@@ -413,12 +405,11 @@ export const LiveRoomPage = () => {
                 status: 'uploading'
             }]);
 
-            // Emit metadata, then start uploading
             socket.emit('file-meta', {
                 roomId: room.roomId,
                 fileId,
-                status:'uploading',
-                senderName:user.name,
+                status: 'uploading',
+                senderName: user.name,
                 uploadedBy: user?._id,
                 uploadedAt: new Date().toISOString(),
                 name: file.name,
@@ -426,7 +417,7 @@ export const LiveRoomPage = () => {
                 type: file.type,
                 thumbnail,
                 platform: 'web',
-                e2e: e2eStatus.enabled ? { enabled:true, version: e2eStatus.version } : undefined
+                e2e: e2eStatus.enabled ? { enabled: true, version: e2eStatus.version } : undefined
             });
 
             sendNextChunk();
@@ -663,372 +654,405 @@ export const LiveRoomPage = () => {
 	}
 
 	return (
-        <div className='bg-gray-50 dark:bg-gray-900'>
-			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex flex-col bg-gray-50 dark:bg-gray-900">
-                    {/* Header */}
-                    <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-4">
-                                <div>
-                                    <h1 className="text-xl font-bold text-gray-900 dark:text-white">{room.name}</h1>
-                                    <div className="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400">
-                                        <span>Room Code: {room.roomId}</span>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={copyRoomCode}
-                                        >
-                                            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                                        </Button>
-                                    </div>
+        <div className="bg-gray-50 dark:bg-gray-900 min-h-screen flex flex-col">
+            <div className="flex-1 flex flex-col md:h-screen">
+                {/* Header */}
+                <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 sm:px-6 py-3 sm:py-4">
+                    <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3 min-w-0">
+                            {/* Mobile menu toggle */}
+                            <button
+                                type="button"
+                                onClick={() => setShowMobileSidebar(true)}
+                                className="md:hidden inline-flex items-center justify-center h-9 w-9 rounded-md border border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300"
+                                aria-label="Open participants"
+                            >
+                                <Users className="h-5 w-5" />
+                            </button>
+                            <div className="min-w-0">
+                                <h1 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white truncate">{room.name}</h1>
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs text-gray-600 dark:text-gray-400">
+                                    <span className="truncate">Code: {room.roomId}</span>
+                                    <button
+                                        onClick={copyRoomCode}
+                                        className="inline-flex items-center px-2 py-0.5 rounded border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    >
+                                        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                                    </button>
+                                    <span className="flex items-center gap-1">
+                                        <span className={`h-2 w-2 rounded-full ${socket ? 'bg-success-500' : 'bg-error-500'}`} />
+                                        {socket ? 'Online' : 'Reconnecting'}
+                                    </span>
+                                    <span className="hidden xs:inline-flex items-center gap-1">
+                                        <Users className="h-3.5 w-3.5" /> {users.length}
+                                    </span>
+                                    {e2eStatus.enabled && (
+                                        <span className="px-1.5 py-0.5 rounded bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 font-medium">E2E</span>
+                                    )}
                                 </div>
                             </div>
-                            
-                            <div className="flex items-center space-x-4">
-                                <div className="flex items-center space-x-2">
-                                    <div className={`h-2 w-2 rounded-full ${socket ? 'bg-success-500' : 'bg-error-500'}`} />
-                                    <span className="text-sm text-gray-600 dark:text-gray-400">
-                                        {socket ? 'Connected' : 'Reconnecting...'}
+                        </div>
+
+                        {/* Right actions (wrap) */}
+                        <div className="flex items-center flex-wrap justify-end gap-2">
+                            {/* Compact passphrase on mobile */}
+                            <div className="flex items-center gap-2 border border-gray-300 dark:border-gray-600 rounded-md px-2 py-1">
+                                <input
+                                    type="password"
+                                    value={passphrase}
+                                    onChange={e=>setPassphrase(e.target.value)}
+                                    placeholder={e2eStatus.enabled ? 'Unlock' : 'Passphrase'}
+                                    className="w-24 sm:w-32 bg-transparent text-xs focus:outline-none text-gray-700 dark:text-gray-200"
+                                />
+                                <Button size="xs" variant="outline" onClick={enableE2E}>
+                                    <span className="hidden sm:inline">
+                                        {e2eStatus.enabled ? (hasDerivedKey ? 'Ready' : 'Unlock') : 'Enable'}
                                     </span>
-                                </div>
-                                {/* E2E Encryption Controls */}
-                                <div className="flex items-center space-x-2 border-l pl-4 border-gray-300 dark:border-gray-600">
-                                    <input
-                                        type="password"
-                                        value={passphrase}
-                                        onChange={e=>setPassphrase(e.target.value)}
-                                        placeholder={e2eStatus.enabled ? 'Passphrase to unlock' : 'Set passphrase'}
-                                        className="w-32 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-2 py-1 text-xs text-gray-800 dark:text-gray-200 focus:outline-none"
-                                    />
-                                    <Button size="sm" variant="outline" onClick={enableE2E}>
-                                        {e2eStatus.enabled ? (hasDerivedKey ? 'Key Ready' : 'Unlock') : 'Enable E2E'}
-                                    </Button>
-                                </div>
-                                {e2eStatus.enabled && (
-                                    <span className="text-xs px-2 py-1 rounded bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">E2E</span>
-                                )}
-                                
-                                <div className="flex items-center space-x-2">
-                                    <Users className="h-4 w-4 text-gray-600 dark:text-gray-400" />
-                                    <span className="text-sm text-gray-600 dark:text-gray-400">
-                                        {users.length} users
+                                    <span className="sm:hidden">
+                                        {e2eStatus.enabled ? (hasDerivedKey ? 'Rdy' : 'Go') : 'E2E'}
                                     </span>
-                                </div>
-                                
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={leaveRoom}
-                                    leftIcon={<LogOut className="h-4 w-4" />}
-                                >
-                                    Leave Room
                                 </Button>
                             </div>
+                            <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={leaveRoom}
+                                leftIcon={<LogOut className="h-4 w-4" />}
+                                className="whitespace-nowrap"
+                            >
+                                Leave
+                            </Button>
                         </div>
                     </div>
 
-                    <div className="flex-1 flex overflow-hidden">
-                        {/* Main Content */}
-                        <div className="flex-1 flex flex-col">
-                            {/* Tab Navigation */}
-                            <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6">
-                                <div className="flex space-x-8">
-                                    <button
-                                        onClick={() => setActiveTab('files')}
-                                        className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                    {/* Mobile secondary bar: Tabs + Upload toggle */}
+                    <div className="mt-3 md:hidden flex items-center justify-between">
+                        <div className="flex flex-1 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
+                            <button
+                                onClick={() => setActiveTab('files')}
+                                className={`flex-1 text-xs py-1 rounded-md font-medium ${activeTab==='files' ? 'bg-white dark:bg-gray-800 shadow text-primary-600 dark:text-primary-400' : 'text-gray-600 dark:text-gray-300'}`}
+                            >Files</button>
+                            <button
+                                onClick={() => setActiveTab('chat')}
+                                className={`flex-1 text-xs py-1 rounded-md font-medium ${activeTab==='chat' ? 'bg-white dark:bg-gray-800 shadow text-primary-600 dark:text-primary-400' : 'text-gray-600 dark:text-gray-300'}`}
+                            >Chat</button>
+                        </div>
+                        {activeTab === 'files' && (
+                            <button
+                                onClick={()=> setShowMobileUploadBox(v=>!v)}
+                                className="ml-2 inline-flex items-center justify-center h-9 w-9 rounded-md border border-primary-500 text-primary-600 dark:text-primary-400"
+                                aria-label="Toggle upload box"
+                            >
+                                <Upload className="h-5 w-5" />
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                {/* Layout container */}
+                <div className="flex-1 flex overflow-hidden">
+                    {/* Main Content */}
+                    <div className="flex-1 flex flex-col overflow-hidden">
+                        {/* Desktop Tabs */}
+                        <div className="hidden md:block bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6">
+                            <div className="flex space-x-8">
+                                <button
+                                    onClick={() => setActiveTab('files')}
+                                    className={`py-4 px-1 border-b-2 font-medium text-sm ${
                                         activeTab === 'files'
                                             ? 'border-primary-500 text-primary-600 dark:text-primary-400'
                                             : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
-                                        }`}
-                                    >
-                                        Files ({uploadingFiles.length + receivedFiles.length})
-                                    </button>
-                                    <button
-                                        onClick={() => setActiveTab('chat')}
-                                        className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                                    }`}
+                                >
+                                    Files ({uploadingFiles.length + receivedFiles.length})
+                                </button>
+                                <button
+                                    onClick={() => setActiveTab('chat')}
+                                    className={`py-4 px-1 border-b-2 font-medium text-sm ${
                                         activeTab === 'chat'
                                             ? 'border-primary-500 text-primary-600 dark:text-primary-400'
                                             : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
-                                        }`}
-                                    >
-                                        Chat ({chatMessages.filter(m => m.type === 'message').length})
-                                    </button>
-                                </div>
+                                    }`}
+                                >
+                                    Chat ({chatMessages.filter(m => m.type === 'message').length})
+                                </button>
                             </div>
+                        </div>
 
-                            {/* Content Area */}
-                            <div className="flex-1 overflow-hidden">
-                                {activeTab === 'files' ? (
-                                    <div className="h-full flex flex-col">
-                                        {/* Upload Area */}
-                                        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+                        {/* Content Area */}
+                        <div className="flex-1 overflow-hidden">
+                            {activeTab === 'files' ? (
+                                <div className="h-full flex flex-col">
+                                    {/* Upload Area (desktop or mobile expanded) */}
+                                    {(showMobileUploadBox || window.innerWidth >= 768) && (
+                                        <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700">
                                             {e2eError && <p className="text-xs text-red-500 mb-2">{e2eError}</p>}
-                                            <div 
-                                                {...getRootProps()} 
-                                                className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${sharingLockedMsg ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} ${
-                                                isDragActive 
-                                                    ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' 
-                                                    : 'border-gray-300 dark:border-gray-700 hover:border-primary-500'
+                                            <div
+                                                {...getRootProps()}
+                                                className={`border-2 border-dashed rounded-lg p-4 sm:p-6 text-center transition-colors ${sharingLockedMsg ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} ${
+                                                    isDragActive
+                                                        ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
+                                                        : 'border-gray-300 dark:border-gray-700 hover:border-primary-500'
                                                 }`}
                                             >
                                                 <input {...getInputProps()} />
-                                                <Upload className="h-8 w-8 text-primary-500 mx-auto mb-2" />
+                                                <Upload className="h-7 w-7 sm:h-8 sm:w-8 text-primary-500 mx-auto mb-2" />
                                                 {isDragActive ? (
-                                                    <p className="text-gray-900 dark:text-white">Drop files here...</p>
+                                                    <p className="text-gray-900 dark:text-white text-sm sm:text-base">Drop files here...</p>
                                                 ) : (
-                                                    <div>
+                                                    <div className="space-y-1">
                                                         {sharingLockedMsg ? (
-                                                            <p className="text-red-600 dark:text-red-400 font-medium">{sharingLockedMsg}</p>
+                                                            <p className="text-red-600 dark:text-red-400 font-medium text-sm sm:text-base">{sharingLockedMsg}</p>
                                                         ) : e2eStatus.enabled && !cryptoKeyRef.current ? (
-                                                            <p className="text-yellow-600 dark:text-yellow-400 font-medium">Enter passphrase & unlock to start encrypted sharing</p>
+                                                            <p className="text-yellow-600 dark:text-yellow-400 font-medium text-sm sm:text-base">Unlock to start encrypted sharing</p>
                                                         ) : (
-                                                            <p className="text-gray-900 dark:text-white font-medium">Drop files here or click to upload</p>
+                                                            <p className="text-gray-900 dark:text-white font-medium text-sm sm:text-base">
+                                                                Tap or drop files to share
+                                                            </p>
                                                         )}
-                                                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                                        	Max {formatBytes(maxUploadingSize * 1024 * 1024 * 1024)} per file for live sharing
+                                                        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                                                            Max {formatBytes(maxUploadingSize * 1024 * 1024 * 1024)} per file
                                                         </p>
                                                     </div>
                                                 )}
                                             </div>
                                         </div>
+                                    )}
 
-                                        {/* Files List */}
-                                        <div className="flex-1 overflow-y-auto p-6">
-                                            <div className="space-y-6">
-                                                {/* Uploading Files */}
-                                                {uploadingFiles.length > 0 && (
-                                                    <div>
-                                                        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
-                                                            Uploading ({uploadingFiles.length})
-                                                        </h3>
-                                                        <div className="space-y-3">
-                                                            {uploadingFiles.map((file,index) => (
-                                                                <motion.div
-                                                                    key={index}
-                                                                    initial={{ opacity: 0, y: 20 }}
-                                                                    animate={{ opacity: 1, y: 0 }}
-                                                                    className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-200 dark:border-gray-700"
-                                                                >
-                                                                    <div className="flex items-center justify-between">
-                                                                        <div className="flex items-center space-x-3">
-                                                                            <div className="flex-shrink-0">
-                                                                                {React.createElement(getFileIcon(file.type), {
-                                                                                className: "h-8 w-8 text-gray-400"
-                                                                                })}
-                                                                            </div>
-                                                                            <div className="flex-1 min-w-0">
-                                                                                <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                                                                    {file.name}
-                                                                                </p>
-                                                                                <p className="text-xs text-gray-500 dark:text-gray-400">
-                                                                                    {formatBytes(file.size)}
-                                                                                </p>
-                                                                            </div>
+                                    {/* Files List */}
+                                    <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                                        <div className="space-y-6">
+                                            {/* Uploading Files */}
+                                            {uploadingFiles.length > 0 && (
+                                                <div>
+                                                    <h3 className="text-sm sm:text-lg font-medium text-gray-900 dark:text-white mb-3 sm:mb-4">
+                                                        Uploading ({uploadingFiles.length})
+                                                    </h3>
+                                                    <div className="space-y-3">
+                                                        {uploadingFiles.map((file) => (
+                                                            <motion.div
+                                                                key={file.id}
+                                                                initial={{ opacity: 0, y: 12 }}
+                                                                animate={{ opacity: 1, y: 0 }}
+                                                                className="bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 shadow-sm border border-gray-200 dark:border-gray-700"
+                                                            >
+                                                                <div className="flex items-center justify-between gap-3">
+                                                                    <div className="flex items-center gap-3 min-w-0">
+                                                                        <div className="flex-shrink-0">
+                                                                            {React.createElement(getFileIcon(file.type), {
+                                                                                className: "h-7 w-7 sm:h-8 sm:w-8 text-gray-400"
+                                                                            })}
                                                                         </div>
-                                                                        <div className="flex items-center space-x-2">
-                                                                            {file.status === 'uploading' ? (
-                                                                                <Button
-                                                                                    variant="ghost"
-                                                                                    size="sm"
-                                                                                    onClick={() => pauseUpload(file.id)}
-                                                                                >
-                                                                                    <Pause className="h-4 w-4" />
-                                                                                </Button>
-                                                                            ) : file.status === 'paused' ? (
-                                                                                <Button
-                                                                                    variant="ghost"
-                                                                                    size="sm"
-                                                                                    onClick={() => resumeUpload(file.id)}
-                                                                                >
-                                                                                    <Play className="h-4 w-4" />
-                                                                                </Button>
-                                                                            ) : null}
+                                                                        <div className="min-w-0">
+                                                                            <p className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">
+                                                                                {file.name}
+                                                                            </p>
+                                                                            <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">
+                                                                                {formatBytes(file.size)}
+                                                                            </p>
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="flex items-center gap-1 sm:gap-2">
+                                                                        {file.status === 'uploading' ? (
                                                                             <Button
                                                                                 variant="ghost"
-                                                                                size="sm"
-                                                                                onClick={() => cancelUpload(file.id)}
+                                                                                size="xs"
+                                                                                onClick={() => pauseUpload(file.id)}
                                                                             >
-                                                                                <X className="h-4 w-4" />
+                                                                                <Pause className="h-4 w-4" />
                                                                             </Button>
-                                                                        </div>
+                                                                        ) : file.status === 'paused' ? (
+                                                                            <Button
+                                                                                variant="ghost"
+                                                                                size="xs"
+                                                                                onClick={() => resumeUpload(file.id)}
+                                                                            >
+                                                                                <Play className="h-4 w-4" />
+                                                                            </Button>
+                                                                        ) : null}
+                                                                        <Button
+                                                                            variant="ghost"
+                                                                            size="xs"
+                                                                            onClick={() => cancelUpload(file.id)}
+                                                                        >
+                                                                            <X className="h-4 w-4" />
+                                                                        </Button>
                                                                     </div>
-                                                                    <div className="mt-3">
-                                                                        <div className="bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                                                </div>
+                                                                <div className="mt-2 sm:mt-3">
+                                                                    <div className="bg-gray-200 dark:bg-gray-700 rounded-full h-1.5 sm:h-2">
                                                                         <div
-                                                                            className="bg-primary-600 h-2 rounded-full transition-all duration-300"
+                                                                            className="bg-primary-600 h-full rounded-full transition-all duration-300"
                                                                             style={{ width: `${file.progress}%` }}
                                                                         />
-                                                                        </div>
-                                                                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                                                            {`${Math.round(file.progress)}% uploaded`}
-                                                                        </p>
                                                                     </div>
-                                                                </motion.div>
-                                                            ))}
-                                                        </div>
+                                                                    <p className="mt-1 text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">
+                                                                        {`${Math.round(file.progress)}%`}
+                                                                    </p>
+                                                                </div>
+                                                            </motion.div>
+                                                        ))}
                                                     </div>
-                                                )}
+                                                </div>
+                                            )}
 
-                                                {/* Received Files */}
-                                                {receivedFiles.length > 0 && (
-                                                    <div>
-                                                        <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
+                                            {/* Received Files */}
+                                            {receivedFiles.length > 0 && (
+                                                <div>
+                                                    <h3 className="text-sm sm:text-lg font-medium text-gray-900 dark:text-white mb-3 sm:mb-4">
                                                         Shared Files ({receivedFiles.length})
-                                                        </h3>
-                                                        <div className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                                                            {receivedFiles.map((file, index) => (
-                                                                <motion.div
-                                                                    key={index}
-                                                                    initial={{ opacity: 0, scale: 0.9 }}
-                                                                    animate={{ opacity: 1, scale: 1 }}
-                                                                    transition={{ delay: index * 0.1 }}
-                                                                    className="bg-white dark:bg-gray-800 rounded-lg p-3 md:p-4 shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow"
-                                                                >
-                                                                    <div className="h-32 md:h-40 lg:h-48 mb-3 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center overflow-hidden">
-                                                                        {file.thumbnail ? (
-                                                                            <img
-                                                                                src={file.thumbnail}
-                                                                                alt={file.name}
-                                                                                className="w-full h-full object-cover"
-                                                                            />
-                                                                        ) : (
-                                                                            React.createElement(getFileIcon(file.type), {
-                                                                                className: "h-12 w-12 text-gray-400"
-                                                                            })
-                                                                        )}
+                                                    </h3>
+                                                    <div className="grid grid-cols-2 xs:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                                                        {receivedFiles.map((file, index) => (
+                                                            <motion.div
+                                                                key={file.fileId}
+                                                                initial={{ opacity: 0, scale: 0.95 }}
+                                                                animate={{ opacity: 1, scale: 1 }}
+                                                                transition={{ delay: index * 0.04 }}
+                                                                className="bg-white dark:bg-gray-800 rounded-md sm:rounded-lg p-2 sm:p-3 shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow"
+                                                            >
+                                                                <div className="h-24 sm:h-32 mb-2 sm:mb-3 bg-gray-100 dark:bg-gray-700 rounded-md flex items-center justify-center overflow-hidden">
+                                                                    {file.thumbnail ? (
+                                                                        <img
+                                                                            src={file.thumbnail}
+                                                                            alt={file.name}
+                                                                            className="w-full h-full object-cover"
+                                                                        />
+                                                                    ) : (
+                                                                        React.createElement(getFileIcon(file.type), {
+                                                                            className: "h-10 w-10 text-gray-400"
+                                                                        })
+                                                                    )}
+                                                                </div>
+                                                                <div className="space-y-1">
+                                                                    <h4 className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">
+                                                                        {file.name}
+                                                                    </h4>
+                                                                    <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">
+                                                                        {formatBytes(file.size)}
+                                                                    </p>
+                                                                    <div className="flex">
+                                                                        <Button
+                                                                            variant="outline"
+                                                                            size="xs"
+                                                                            fullWidth
+                                                                            onClick={() => handleDownload(file)}
+                                                                            leftIcon={<Download className="h-3.5 w-3.5" />}
+                                                                        >
+                                                                            DL
+                                                                        </Button>
                                                                     </div>
-                                                                    <div className="space-y-2">
-                                                                        <h4 className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                                                            {file.name}
-                                                                        </h4>
-                                                                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                                                                            {formatBytes(file.size)} • {/* {users.find(u => u.id === file.uploadedBy)?.name || 'Unknown'} */}
-                                                                        </p>
-                                                                        <div className="flex space-x-1">
-                                                                            <Button
-                                                                                variant="outline"
-                                                                                size="sm"
-                                                                                fullWidth
-                                                                                onClick={() => handleDownload(file)}
-                                                                                leftIcon={<Download className="h-4 w-4" />}
-                                                                            >
-                                                                                Download
-                                                                            </Button>
-                                                                            {file.type.startsWith('image/') && (
-                                                                                <Button
-                                                                                    variant="ghost"
-                                                                                    size="sm"
-                                                                                >
-                                                                                    <Eye className="h-4 w-4" />
-                                                                                </Button>
-                                                                            )}
-                                                                        </div>
-                                                                    </div>
-                                                                </motion.div>
-                                                            ))}
-                                                        </div>
+                                                                </div>
+                                                            </motion.div>
+                                                        ))}
                                                     </div>
-                                                )}
+                                                </div>
+                                            )}
 
-                                                {uploadingFiles.length === 0 && receivedFiles.length === 0 && (
-                                                    <div className="text-center py-12">
-                                                        <FileIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                                                        <p className="text-gray-500 dark:text-gray-400">
-                                                            No files shared yet. Upload files to get started!
-                                                        </p>
-                                                    </div>
-                                                )}
-                                            </div>
+                                            {uploadingFiles.length === 0 && receivedFiles.length === 0 && (
+                                                <div className="text-center py-16 sm:py-20">
+                                                    <FileIcon className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400 mx-auto mb-4" />
+                                                    <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400">
+                                                        No files shared yet.
+                                                    </p>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
-                                ) : (
-                                    /* Chat Tab */
-                                    <div className="h-full flex flex-col">
-                                        <div className="flex-1 overflow-y-auto p-6">
-                                            <div className="space-y-4">
-                                                {chatMessages.map((message) => (
-                                                    <motion.div
-                                                        key={message.id}
-                                                        initial={{ opacity: 0, y: 20 }}
-                                                        animate={{ opacity: 1, y: 0 }}
-                                                        className={`flex ${message.userId === user.id ? 'justify-end' : 'justify-start'}`}
-                                                    >
-                                                        <div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
-                                                        message.type === 'system' 
-                                                            ? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-center text-sm'
-                                                            : message.userId === user.id
+                                </div>
+                            ) : (
+                                /* Chat Tab */
+                                <div className="h-full flex flex-col">
+                                    <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+                                        {chatMessages.map((message) => (
+                                            <motion.div
+                                                key={message.id}
+                                                initial={{ opacity: 0, y: 16 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                className={`flex ${message.userId === user.id ? 'justify-end' : 'justify-start'}`}
+                                            >
+                                                <div className={`max-w-[78%] sm:max-w-md px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm ${
+                                                    message.type === 'system'
+                                                        ? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-center'
+                                                        : message.userId === user.id
                                                             ? 'bg-primary-600 text-white'
                                                             : 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700'
-                                                        }`}>
-                                                            {message.type !== 'system' && message.userId !== user.id && (
-                                                                <p className="text-xs font-medium mb-1 opacity-75">{message.userName}</p>
-                                                            )}
-                                                            <p className="text-sm">{message.message}</p>
-                                                            <p className="text-xs opacity-75 mt-1">
-                                                                {new Date(message.timestamp).toLocaleTimeString()}
-                                                            </p>
-                                                        </div>
-                                                    </motion.div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                        
-                                        <div className="border-t border-gray-200 dark:border-gray-700 p-4">
-                                            <div className="flex space-x-2">
-                                                <Input
-                                                    value={newMessage}
-                                                    onChange={(e) => setNewMessage(e.target.value)}
-                                                    placeholder="Type a message..."
-                                                    onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                                                    fullWidth
-                                                />
-                                                <Button
-                                                    onClick={handleSendMessage}
-                                                    disabled={!newMessage.trim()}
-                                                    leftIcon={<Send className="h-4 w-4" />}
-                                                >
-                                                    Send
-                                                </Button>
-                                            </div>
-                                        </div>
+                                                }`}>
+                                                    {message.type !== 'system' && message.userId !== user.id && (
+                                                        <p className="text-[10px] font-medium mb-1 opacity-75">{message.userName}</p>
+                                                    )}
+                                                    <p>{message.message}</p>
+                                                    <p className="text-[9px] sm:text-[10px] opacity-70 mt-1">
+                                                        {new Date(message.timestamp).toLocaleTimeString()}
+                                                    </p>
+                                                </div>
+                                            </motion.div>
+                                        ))}
                                     </div>
-                                )}
-                            </div>
-                        </div>
 
-                        {/* Sidebar - Users */}
-                        <div className="w-80 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700">
-                            <div className="p-6">
-                                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
-                                    Room Users ({users.length})
-                                </h3>
-                                <div className="space-y-3">
-                                {/* {users.map((roomUser) => (
-                                    <div key={roomUser.id} className="flex items-center space-x-3">
-                                        <div className="relative">
-                                            <div className="h-8 w-8 rounded-full bg-gradient-to-r from-primary-500 to-secondary-500 flex items-center justify-center text-white text-sm font-medium">
-                                            {roomUser?.name?.charAt(0).toUpperCase()}
-                                            </div>
-                                            <div className={`absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white dark:border-gray-800 ${
-                                                roomUser.isOnline ? 'bg-success-500' : 'bg-gray-400'
-                                            }`} />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                                {roomUser.name}
-                                                {roomUser.id === user.id && ' (You)'}
-                                            </p>
-                                            <p className="text-xs text-gray-500 dark:text-gray-400">
-                                                Joined {new Date(roomUser.joinedAt).toLocaleTimeString()}
-                                            </p>
+                                    <div className="border-t border-gray-200 dark:border-gray-700 p-3 sm:p-4">
+                                        <div className="flex gap-2">
+                                            <Input
+                                                value={newMessage}
+                                                onChange={(e) => setNewMessage(e.target.value)}
+                                                placeholder="Type a message..."
+                                                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                                                fullWidth
+                                                className="text-sm"
+                                            />
+                                            <Button
+                                                onClick={handleSendMessage}
+                                                disabled={!newMessage.trim()}
+                                                leftIcon={<Send className="h-4 w-4" />}
+                                                size="sm"
+                                            >
+                                                Send
+                                            </Button>
                                         </div>
                                     </div>
-                                ))} */}
                                 </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Sidebar (Desktop) */}
+                    <div className="hidden md:block w-80 bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700">
+                        <div className="p-6">
+                            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
+                                Room Users ({users.length})
+                            </h3>
+                            <div className="space-y-3">
+                                {/* existing or future user list */}
                             </div>
                         </div>
                     </div>
+
+                    {/* Mobile Sidebar Drawer */}
+                    {showMobileSidebar && (
+                        <div className="md:hidden fixed inset-0 z-50 flex">
+                            <div
+                                className="flex-1 bg-black/40"
+                                onClick={() => setShowMobileSidebar(false)}
+                            />
+                            <div className="w-72 max-w-[80%] h-full bg-white dark:bg-gray-800 shadow-xl flex flex-col">
+                                <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+                                    <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                                        Users ({users.length})
+                                    </h3>
+                                    <button
+                                        onClick={()=> setShowMobileSidebar(false)}
+                                        className="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                                    >
+                                        <PanelLeftClose className="h-4 w-4" />
+                                    </button>
+                                </div>
+                                <div className="overflow-y-auto p-4 space-y-3">
+                                    {/* user list content placeholder */}
+                                    {/* {users.map(...)} */}
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

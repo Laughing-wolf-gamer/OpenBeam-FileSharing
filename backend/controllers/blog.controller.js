@@ -8,7 +8,6 @@ export const createBlog = async (req,res,next)=>{
 		coverImage, gallery = [], isFeatured = false,
 		status = 'draft', seo = {}, author
     } = req.body;
-	console.log('Creating blog with data:', req.body);
 
     if(!title || !content) return res.status(400).json({ message:'Title & content required' });
     if(!author || !author.name) return res.status(400).json({ message:'Author name required' });

@@ -10,6 +10,9 @@ export const SocketProvider = ({ children }) => {
 
 	useEffect(() => {
 		const newSocket = io(SOCKET_APP_BASE_API, {
+			maxHttpBufferSize: 16 * 1024 * 1024, // 16 MB
+			pingTimeout: 30000,
+  			pingInterval: 25000,
 			transports: ['websocket'],
 			withCredentials: true,
 			secure: inProduction ? true : false,

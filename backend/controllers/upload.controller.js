@@ -907,7 +907,6 @@ export const deleteBulk = async (req, res) => {
 			return file?.filePath || null;
 		})
 	);
-	console.log(`Deleted files with Paths: `,filesPaths);
 
 	await Promise.all(
 		filesPaths.filter(Boolean).map((filePath) => fsExtra.remove(filePath))
