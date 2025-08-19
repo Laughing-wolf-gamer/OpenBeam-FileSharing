@@ -11,6 +11,7 @@ import ScrollToTop from './components/ScrollToTop';
 import CookieConsentModal from './components/cookie/CookieConsentModal';
 import { BlogPage } from './pages/BlogPage';
 import { BlogDetailsPage } from './pages/BlogDetailsPage';
+import LoadingSpinner from './components/overlays/LoadingSpinner';
 
 const UploadPage = lazy(()=> import('./pages/UploadPage').then(m=>({ default: m.UploadPage })));
 const SharePage = lazy(()=> import('./pages/SharePage').then(m=>({ default: m.SharePage })));
@@ -42,11 +43,7 @@ const ProtectedRoute = ({ children }) => {
 	const { user, isLoading } = useAuth();
 	
 	if (isLoading) {
-		return (
-			<div className="flex items-center justify-center min-h-screen">
-				<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
-			</div>
-		);
+		return <LoadingSpinner/>
 	}
 	
 	if (!user) {

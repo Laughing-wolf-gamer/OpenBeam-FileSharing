@@ -134,7 +134,7 @@ export const HomePage = () => {
         <div className="bg-gray-50 dark:bg-gray-900">
             {/* Hero Section */}
             <section className="pt-16 pb-24 sm:pt-24 sm:pb-32">
-                <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="lg:grid lg:grid-cols-12 lg:gap-8">
                         <div className="sm:text-center md:max-w-2xl md:mx-auto lg:col-span-6 lg:text-left">
                             <motion.h1
@@ -205,7 +205,7 @@ export const HomePage = () => {
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="text-center">
                             <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-                                Why choose FileTemp?
+                                Why choose OpenBeam?
                             </h2>
                             <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
                                 Simple, secure, and lightning-fast file sharing without compromises.
@@ -227,7 +227,7 @@ export const HomePage = () => {
                                 Platform Statistics
                             </h2>
                             <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-                                Real-time insights into how FileTemp is helping people share files every day.
+                                Real-time insights into how OpenBeam is helping people share files every day.
                             </p>
                         </div>
                         <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 text-center">
@@ -281,29 +281,44 @@ export const HomePage = () => {
 
             {/* CTA Section */}
             <section className="bg-primary-700 dark:bg-primary-900">
-                <div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8 lg:flex lg:items-center lg:justify-between">
-                    <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                        <span className="block">Ready to get started?</span>
-                        <span className="block text-primary-300">Share your first file today.</span>
-                    </h2>
-                    <div className="mt-8 flex lg:mt-0 lg:flex-shrink-0">
-                        <div className="inline-flex rounded-md shadow">
-                            <Link to={HeroContent?.ctaLink || '/upload'}>
-                                <Button size="lg" className="bg-white text-primary-700 hover:bg-gray-100" leftIcon={<Upload size={20} />}>
-                                    {HeroContent?.ctaText}
-                                </Button>
-                            </Link>
-                        </div>
-                        <div className="ml-3 inline-flex rounded-md shadow">
-                            <Link to="/signup">
-                                <Button variant="outline" size="lg" className="border-white text-white hover:bg-primary-600">
-                                    Create a Free File Sharing Account
-                                </Button>
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </section>
+				<div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8 lg:flex lg:items-center lg:justify-between">
+					
+					{/* Text Content */}
+					<h2 className="font-extrabold tracking-tight text-white text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl leading-snug">
+						<span className="block">Ready to get started?</span>
+						<span className="block text-primary-300">
+							Share your first file today.
+						</span>
+					</h2>
+
+					{/* CTA Buttons */}
+					<div className="mt-8 flex flex-col gap-3 sm:flex-row lg:mt-0 lg:flex-shrink-0">
+						<div className="inline-flex rounded-md shadow">
+							<Link to={HeroContent?.ctaLink || "/upload"}>
+							<Button
+								size="lg"
+								className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto"
+								leftIcon={<Upload size={20} />}
+							>
+								{HeroContent?.ctaText}
+							</Button>
+							</Link>
+						</div>
+						<div className="inline-flex rounded-md shadow">
+							<Link to="/signup">
+							<Button
+								variant="outline"
+								size="lg"
+								className="border-white text-white hover:bg-primary-600 w-full sm:w-auto"
+							>
+								Create a Free File Sharing Account
+							</Button>
+							</Link>
+						</div>
+					</div>
+				</div>
+			</section>
+
 
             {/* Testimonials Section */}
             {Testimonials.length > 0 && (
@@ -314,7 +329,7 @@ export const HomePage = () => {
                                 Trusted by thousands
                             </h2>
                             <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-                                See what our users have to say about FileTemp.
+                                See what our users have to say about OpenBeam.
                             </p>
                         </div>
                         <div className="mt-16 grid gap-8 lg:grid-cols-3">

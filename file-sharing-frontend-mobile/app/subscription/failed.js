@@ -135,7 +135,7 @@ export default function SubscriptionFailedScreen() {
                         Need help? Our support team is available 24/7
                     </Text>
                     <Text style={styles.footerSubtext}>
-                        support@FileTemp.com • +1 (555) 123-4567
+                        support@OpenBeam.com • +1 (555) 123-4567
                     </Text>
                 </Animated.View>
             </View>

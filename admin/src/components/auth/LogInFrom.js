@@ -104,11 +104,11 @@ const LogInFrom = () => {
 					</div>
 					<div className="text-center">
 						<button
-						type="button"
-						onClick={switchToRegister}
-						className="text-sm text-indigo-600 hover:text-indigo-500"
+							type="button"
+							onClick={switchToRegister}
+							className="text-sm text-indigo-600 hover:text-indigo-500"
 						>
-						Need an account? Register here
+							Need an account? Register here
 						</button>
 					</div>
 					<div className="text-center text-sm text-gray-600">

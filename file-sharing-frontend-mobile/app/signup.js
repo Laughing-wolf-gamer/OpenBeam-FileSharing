@@ -70,7 +70,7 @@ export default function SignupScreen() {
             <Animated.View entering={FadeInUp.delay(400)} style={styles.heroSection}>
                 <Text style={styles.title}>Create Account</Text>
                 <Text style={styles.subtitle}>
-                    Join FileTemp and start sharing files securely
+                    Join OpenBeam and start sharing files securely
                 </Text>
             </Animated.View>
 

@@ -140,7 +140,7 @@ export const TermsPage = () => {
 						className="mt-4 space-y-2"
 					>
 						<p className="text-xl text-gray-600 dark:text-gray-300">
-							Legal terms and conditions for using FileTemp
+							Legal terms and conditions for using OpenBeam
 						</p>
 						<div className="flex items-center justify-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
 							<span>Last Updated: {new Date(termsOfServiceMeta.lastUpdated).toLocaleDateString()}</span>

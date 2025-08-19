@@ -116,7 +116,7 @@ export const FAQPage = () => {
 					transition={{ delay: 0.1 }}
 					className="mt-4 text-xl text-gray-600 dark:text-gray-300"
 				>
-					Find answers to common questions about FileTemp
+					Find answers to common questions about OpenBeam
 				</motion.p>
 			</div>
 

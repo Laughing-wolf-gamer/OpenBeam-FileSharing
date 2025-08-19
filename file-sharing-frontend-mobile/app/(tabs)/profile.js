@@ -226,7 +226,7 @@ export default function ProfileScreen() {
 
                 {/* Version */}
                 <View style={styles.versionSection}>
-                    <Text style={styles.versionText}>FileTemp v1.0.0</Text>
+                    <Text style={styles.versionText}>OpenBeam v1.0.0</Text>
                 </View>
             </ScrollView>
             <ConfirmationMessage

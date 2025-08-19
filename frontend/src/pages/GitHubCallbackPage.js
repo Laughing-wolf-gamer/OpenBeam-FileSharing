@@ -83,7 +83,7 @@ export const GitHubCallbackPage = () => {
 						</div>
 						<h2 className="text-2xl font-bold dark:text-white text-gray-900 mb-2">Successfully Connected!</h2>
 						<p className="text-gray-600 dark:text-gray-400 mb-4">
-							Welcome to FileTemp, {userInfo?.name || 'GitHub User'}!
+							Welcome to OpenBeam, {userInfo?.name || 'GitHub User'}!
 						</p>
 						{userInfo && (
 							<div className="flex items-center justify-center space-x-3 mb-6">
@@ -129,7 +129,7 @@ export const GitHubCallbackPage = () => {
 			<div className="sm:mx-auto sm:w-full sm:max-w-md">
 				<div className="flex justify-center">
 					<Github className="h-8 w-8 text-primary-600 dark:text-primary-400 mr-2" />
-					<span className="text-2xl font-bold dark:text-white text-gray-900">FileTemp</span>
+					<span className="text-2xl font-bold dark:text-white text-gray-900">OpenBeam</span>
 				</div>
 			</div>
 

@@ -86,7 +86,7 @@ export default function SubscriptionSuccessScreen() {
                             <View style={styles.detailsContent}>
                                 <Crown color="#FFFFFF" size={24} />
                                 <View style={styles.detailsText}>
-                                    <Text style={styles.detailsTitle}>FileTemp Pro</Text>
+                                    <Text style={styles.detailsTitle}>OpenBeam Pro</Text>
                                     <Text style={styles.detailsSubtitle}>Annual Subscription</Text>
                                 </View>
                                 <Text style={styles.detailsPrice}>$99.99/year</Text>
@@ -120,7 +120,7 @@ export default function SubscriptionSuccessScreen() {
                     {/* Footer */}
                     <Animated.View entering={FadeInUp.delay(1800)} style={styles.footer}>
                         <Text style={styles.footerText}>
-                            Thank you for choosing FileTemp Pro! 🎉
+                            Thank you for choosing OpenBeam Pro! 🎉
                         </Text>
                         <Text style={styles.footerSubtext}>
                             You can manage your subscription anytime in your profile settings

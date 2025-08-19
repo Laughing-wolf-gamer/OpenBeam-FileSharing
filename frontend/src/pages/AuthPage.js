@@ -105,7 +105,7 @@ export const LoginPage = () => {
 				>
 					<Card>
 						<CardHeader>
-							<CardTitle className="text-2xl">Log in to FileTemp</CardTitle>
+							<CardTitle className="text-2xl">Log in to OpenBeam</CardTitle>
 							<CardDescription>
 								Welcome back! Log in to access your account.
 							</CardDescription>
@@ -267,7 +267,7 @@ export const SignUpPage = () => {
 						<CardHeader>
 							<CardTitle className="text-2xl">Create an account</CardTitle>
 							<CardDescription>
-								Sign up to unlock all FileTemp features.
+								Sign up to unlock all OpenBeam features.
 							</CardDescription>
 						</CardHeader>
 						<CardContent>
