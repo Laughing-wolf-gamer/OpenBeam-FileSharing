@@ -329,15 +329,18 @@ export const BlogDetailsPage = () => {
 				/>
 			</div>
 
-			<div className="absolute left-2 top-0 py-1">
-				<Button
-					variant="ghost"
-					onClick={() => (navigate('/blog'),dispatch(clearSelected()))}
-					leftIcon={<ArrowLeft className="h-5 w-5" />}
-				>
-					Back to Blog
-				</Button>
-			</div>
+			<div className="absolute left-0 top-0 w-full flex justify-start px-2 pt-2 z-30">
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-2 rounded-full shadow bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                    onClick={() => { navigate('/blog'); dispatch(clearSelected()); }}
+                    leftIcon={<ArrowLeft className="h-5 w-5" />}
+                >
+                    <span className="hidden sm:inline">Back to Blog</span>
+                    <span className="sm:hidden">Back</span>
+                </Button>
+            </div>
 			<article className="max-w-4xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-6 sm:py-8">
 				{/* Article Header */}
 				<header className="mb-8">
@@ -852,17 +855,17 @@ export const BlogDetailsPage = () => {
 						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
 							{relatedPosts.map((relatedPost, index) => (
 								<motion.div
-									key={relatedPost.id}
+									key={relatedPost._id}
 									initial={{ opacity: 0, y: 20 }}
 									animate={{ opacity: 1, y: 0 }}
 									transition={{ delay: 0.1 * index }}
 									className="group cursor-pointer"
-									onClick={() => navigate(`/blog/${relatedPost.id}`)}
+									onClick={() => (navigate(`/blog/${relatedPost.slug}`),dispatch(fetchBlogBySlug(relatedPost.slug)))}
 								>
 									<Card className="overflow-hidden hover:shadow-lg transition-shadow">
 										<div className="relative aspect-video">
 											<img
-												src={relatedPost.featuredImage}
+												src={relatedPost.coverImage}
 												alt={relatedPost.title}
 												className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
 											/>
@@ -872,14 +875,14 @@ export const BlogDetailsPage = () => {
 												<span className={`px-2 py-1 rounded-full text-xs font-medium ${
 													getCategoryColor(categories.find(c => c.id === relatedPost.category)?.color || 'pink')
 												}`}>
-													{categories.find(c => c.id === relatedPost.category)?.name}
+													{relatedPost.category}
 												</span>
 												<span className="text-xs text-gray-500">•</span>
 												<span className="text-xs text-gray-500">{relatedPost.readTime} min read</span>
 											</div>
-											<h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2">
+											<h1 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2">
 												{relatedPost.title}
-											</h3>
+											</h1>
 											<p className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm line-clamp-3 mb-4">
 												{relatedPost.excerpt}
 											</p>

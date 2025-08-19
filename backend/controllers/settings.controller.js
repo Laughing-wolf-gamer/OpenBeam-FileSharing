@@ -141,7 +141,8 @@ export const updateBrandingSettings = async (req,res)=>{
 
 // Update SEO Settings
 export const updateSeoSettings = async (req,res)=>{
-	const { siteTitle, siteDescription, siteKeywords, facebook, twitter, instagram, linkedin } = req.body;
+	const { siteTitle, siteDescription, siteKeywords, facebook, twitter, instagram, linkedin, github,reddit } = req.body;
+	console.log(req.body);
 	let settings = await Settings.findOne();
 	if(!settings){
 		settings = new Settings({});
@@ -154,7 +155,7 @@ export const updateSeoSettings = async (req,res)=>{
 		: (typeof siteKeywords === 'string'
 			? siteKeywords.split(',').map(k=>k.trim()).filter(Boolean)
 			: undefined);
-	const updates = { siteTitle, siteDescription, facebook, twitter, instagram, linkedin };
+	const updates = { siteTitle, siteDescription, facebook, twitter, instagram, linkedin, github,reddit };
 	Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.seo[k] = v; });
 	if(parsedKeywords !== undefined) settings.seo.siteKeywords = parsedKeywords;
 	const updatedSettings = await settings.save();

@@ -7,34 +7,47 @@ export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
 
 
 export const maxFileUploadSize = 20 * 1024 * 1024 * 1024;
-export const openSocial = (platform,link) => {
-	if(!link) return;
-	let raw = link;
-	if(!raw) return;
-	// Trim
-	raw = raw.trim();
-	const isFull = /^https?:\/\//i.test(raw);
-	let url = raw;
-	if(!isFull){
-		if(platform === 'twitter'){
-			// Accept @handle or handle
-			const handle = raw.replace(/^@/,'')
-			url = `https://twitter.com/${handle}`;
-		}else if(platform === 'instagram'){
-			const handle = raw.replace(/^@/,'')
-			url = `https://instagram.com/${handle}`;
-		}else if(platform === 'linkedin'){
-			// Accept company/ or in/ paths or plain handle
-			if(/^in\//i.test(raw) || /^company\//i.test(raw)){
-				url = `https://www.linkedin.com/${raw}`;
-			}else{
-				url = `https://www.linkedin.com/in/${raw}`;
-			}
-		}
-	}
-	window.open(url, '_blank', 'noopener,noreferrer');
-};
+export const openSocial = (platform, link) => {
+    if (!link) return;
+    let raw = link.trim();
+    if (!raw) return;
+    const isFull = /^https?:\/\//i.test(raw);
+    let url = raw;
 
+    if (!isFull) {
+        if (platform === 'twitter') {
+            const handle = raw.replace(/^@/, '');
+            url = `https://twitter.com/${handle}`;
+        } else if (platform === 'instagram') {
+            const handle = raw.replace(/^@/, '');
+            url = `https://instagram.com/${handle}`;
+        } else if (platform === 'linkedin') {
+            if (/^in\//i.test(raw) || /^company\//i.test(raw)) {
+                url = `https://www.linkedin.com/${raw}`;
+            } else {
+                url = `https://www.linkedin.com/in/${raw}`;
+            }
+        } else if (platform === 'github') {
+            const handle = raw.replace(/^@/, '');
+            url = `https://github.com/${handle}`;
+        } else if (platform === 'facebook') {
+            const handle = raw.replace(/^@/, '');
+            url = `https://facebook.com/${handle}`;
+        } else if (platform === 'youtube') {
+            const handle = raw.replace(/^@/, '');
+            url = `https://youtube.com/${handle}`;
+        } else if (platform === 'tiktok') {
+            const handle = raw.replace(/^@/, '');
+            url = `https://www.tiktok.com/@${handle}`;
+        } else if (platform === 'website') {
+            url = `https://${raw}`;
+        }else if (platform === 'reddit') {
+            const handle = raw.replace(/^@/, '');
+            url = `https://reddit.com/user/${handle}`;
+        }
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+};
 export const headerConfig = ()=>{
 	const parseRememberMe = localStorage.getItem('remember-me')
     let token = 'N/A'

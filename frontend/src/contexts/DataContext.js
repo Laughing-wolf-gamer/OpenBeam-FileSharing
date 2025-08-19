@@ -1,10 +1,11 @@
-import { createContext, useContext, useEffect} from 'react';
+import { createContext, useContext, useEffect, useState} from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchLegalSettings } from '../store-slice/legal-slice';
 import logger from '../utils/logger.utils';
 import { fetchCookieConsentStatus, saveCookieConsent } from '../store-slice/cookie-slice';
 import { fetchHomePageContent } from '../store-slice/homepage-slice';
 import { createNewSubmission, fetchContactUsFormData } from '../store-slice/contact-management-slice';
+import { fetchAllBlogs } from '../store-slice/blog-slice';
 const DataContext = createContext(null);
 
 export const DataContextProvider = ({ children }) => {
@@ -21,6 +22,10 @@ export const DataContextProvider = ({ children }) => {
 		teamMembers,
 		contactFormMeta,
 	} = useSelector(state=> state.legalSetting);
+	const {
+		blogs,
+	} = useSelector(state => state.blogs);
+	const [featuredBlogs, setFeaturedBlogs] = useState([]);
 	const { ContactForm } = useSelector(state => state.contactUs);
 	const { HomePageContent } = useSelector(state => state.homePage);
 	const {
@@ -53,12 +58,17 @@ export const DataContextProvider = ({ children }) => {
 			logger.error("Failed to submit contact query:", error);
 		}
 	}
-
+	useEffect(()=>{
+		if(blogs){
+			setFeaturedBlogs(blogs.filter(b => b.isFeatured).slice(0, 6));
+		}
+	},[blogs])
 	useEffect(()=>{
 		dispatch(fetchLegalSettings());
 		loadCookieConcents();
 		dispatch(fetchHomePageContent());
 		dispatch(fetchContactUsFormData());
+		dispatch(fetchAllBlogs({ page: 1, limit: 6}));
 	},[])
 	return (
 		<DataContext.Provider value={{
@@ -91,6 +101,9 @@ export const DataContextProvider = ({ children }) => {
 			contactFormMeta,
 			ContactForm,
 			handleSubmitContactQuery,
+
+
+			featuredBlogs,
 		}}>
 			{children}
 		</DataContext.Provider>

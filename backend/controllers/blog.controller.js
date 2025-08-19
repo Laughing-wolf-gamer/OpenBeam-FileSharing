@@ -141,7 +141,7 @@ export const getBlogBySlug = async (req,res)=>{
 	const { slug } = req.params;
 	const blog = await Blog.findOne({ slug, status:'published' });
 	if(!blog) return res.status(404).json({ message:'Not found'});
-	const relatedBlogs = await Blog.find({ _id: { $ne: blog._id }, category: blog.category, status: 'published' }).limit(3);
+	const relatedBlogs = await Blog.find({ _id: { $ne: blog._id }, status: 'published' }).limit(3);
 	res.status(200).json({ blog,message:"Fetched Successfully", relatedBlogs });
 };
 

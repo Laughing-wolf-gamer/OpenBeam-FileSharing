@@ -95,6 +95,7 @@ const settingsSchema = new mongoose.Schema({
 		instagram: { type: String },
 		linkedin: { type: String },
 		github:{type:String,},
+		reddit:{type:String,},
 		googleAnalyticsId: { type: String },
 		metaPixelId: { type: String }, // Facebook Pixel
 	}

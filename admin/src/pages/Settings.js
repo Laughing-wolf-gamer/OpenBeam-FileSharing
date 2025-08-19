@@ -78,7 +78,7 @@ export const Settings = () => {
 		logo:'',favicon:'',lang:'en',timezone:'UTC',copyright:'',primaryColor:'#4f46e5',secondaryColor:'#f0f4ff',darkPrimaryColor:'#1f2937',darkSecondaryColor:'#4b5563'
 	});
 	const [seo,setSeo] = useState({
-		siteTitle:'',siteDescription:'',siteKeywords:'',facebook:'',twitter:'',instagram:'',linkedin:''
+		siteTitle:'',siteDescription:'',siteKeywords:'',facebook:'',twitter:'',instagram:'',linkedin:'',github:'',reddit:''
 	});
 	const [auth,setAuth] = useState({
 		allowEmailPassword:false,
@@ -631,6 +631,14 @@ export const Settings = () => {
 					<div className="sm:col-span-3">
 						<label className="block text-sm font-medium text-gray-700">LinkedIn URL</label>
 						<input value={seo.linkedin||''} onChange={e=>handleSeoChange('linkedin',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://linkedin.com/company/..." />
+					</div>
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">GitHub URL</label>
+						<input value={seo.github||''} onChange={e=>handleSeoChange('github',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://github.com/..." />
+					</div>
+					<div className="sm:col-span-3">
+						<label className="block text-sm font-medium text-gray-700">Reddit URL</label>
+						<input value={seo?.reddit||''} onChange={e=>handleSeoChange('reddit',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://reddit.com/..." />
 					</div>
 				</div>
 				<div className="flex justify-end"><button onClick={handleSaveSeo} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">{isLoading && <Spinner className='h-4 w-4 mr-2'/>}<Save className='h-4 w-4 mr-2'/>Save SEO</button></div>

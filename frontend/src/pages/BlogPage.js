@@ -134,7 +134,7 @@ export const BlogPage = () => {
 	// Featured (server already filtered list; we still derive featured subset)
 	useEffect(() => {
 		if (items) {
-			setFeatured(items.filter(p => p.isFeatured).slice(0, 3));
+			setFeatured(items.filter(p => p.isFeatured).slice(0, 6));
 			trackPageView({ section: 'knowledge-center' });
 		}
 	}, [items]);

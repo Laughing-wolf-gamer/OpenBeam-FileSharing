@@ -1,7 +1,7 @@
 import React, { useEffect, useState, Suspense, memo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Upload, Shield,Star, Zap, Lock, Clock, CheckCircle, BarChart3, HardDrive, Palette, FolderPlus, Download, Globe, Edit3, Eye, Quote, Save, Plus, Trash2 } from 'lucide-react';
+import { Upload, Shield,Star, Zap, Lock, Clock, CheckCircle, BarChart3, HardDrive, Palette, FolderPlus, Download, Globe, Edit3, Eye, Quote, Save, Plus, Trash2, ArrowRight, Bookmark } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { getInitials } from '../config';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
@@ -9,6 +9,9 @@ import 'react-lazy-load-image-component/src/effects/blur.css';
 import { useData } from '../contexts/DataContext';
 import { useSettings } from '../contexts/SettingContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
+import { useDispatch } from 'react-redux';
+import { incrementMetric, updateBookMark } from '../store-slice/blog-slice';
+import { trackClick } from '../utils/analytics';
 
 const iconMap = {
 	Star,
@@ -109,14 +112,22 @@ const TestimonialCard = memo(({ testimonial, index }) => (
 ));
 
 export const HomePage = () => {
-    const { isLoading,HomePageContent } = useData();
+	const dispatch = useDispatch();
+	const navigate = useNavigate();
+	
+    const { isLoading,HomePageContent,featuredBlogs } = useData();
 	const{Setting} = useSettings();
     const [HeroContent, setHeroContent] = useState({});
     const [Testimonials, setTestimonials] = useState([]);
     const [whyChooseUs, setWhyChooseUs] = useState([]);
     const [statistics, setStatistics] = useState([]);
     const [howItWorks, setHowItWorks] = useState([]);
-
+	const toggleBookmark = id => dispatch(updateBookMark(id));
+	const like = id => {
+		dispatch(incrementMetric({ id, field: 'likes' }));
+		trackClick('content.like', { id });
+	};
+	
 
     useEffect(() => {
         if (HomePageContent) {
@@ -295,24 +306,24 @@ export const HomePage = () => {
 					<div className="mt-8 flex flex-col gap-3 sm:flex-row lg:mt-0 lg:flex-shrink-0">
 						<div className="inline-flex rounded-md shadow">
 							<Link to={HeroContent?.ctaLink || "/upload"}>
-							<Button
-								size="lg"
-								className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto"
-								leftIcon={<Upload size={20} />}
-							>
-								{HeroContent?.ctaText}
-							</Button>
+								<Button
+									size="lg"
+									className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto"
+									leftIcon={<Upload size={20} />}
+								>
+									{HeroContent?.ctaText}
+								</Button>
 							</Link>
 						</div>
 						<div className="inline-flex rounded-md shadow">
 							<Link to="/signup">
-							<Button
-								variant="outline"
-								size="lg"
-								className="border-white text-white hover:bg-primary-600 w-full sm:w-auto"
-							>
-								Create a Free File Sharing Account
-							</Button>
+								<Button
+									variant="outline"
+									size="lg"
+									className="border-white text-white hover:bg-primary-600 w-full sm:w-auto"
+								>
+									Create a Free File Sharing Account
+								</Button>
 							</Link>
 						</div>
 					</div>
@@ -342,6 +353,88 @@ export const HomePage = () => {
                     </div>
                 </section>
             )}
+
+            {/* Blog Section */}
+            <section className="py-16 bg-gray-50 dark:bg-gray-900">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="text-center mb-12">
+                        <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+                            Latest Blog Posts
+                        </h2>
+                        <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
+                            Tips, updates, and stories from the OpenBeam team.
+                        </p>
+                    </div>
+                    <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                        {featuredBlogs.length > 0 ? (
+                            featuredBlogs.map((blog, idx) => (
+                                <motion.div
+                                    key={blog._id || idx}
+                                    initial={{ opacity: 0, y: 20 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.5, delay: idx * 0.1 }}
+                                    viewport={{ once: true }}
+                                    className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden flex flex-col"
+                                >
+                                    <div className="p-6 flex-1 flex flex-col">
+										<div className="relative aspect-video">
+											<Link to={`/blog/${blog.slug}`}>
+												<LazyLoadImage src={blog.coverImage} alt={blog.title || "Blog Cover Image"}
+													className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+											</Link>
+											<div className="absolute top-3 left-3">
+												<span className="bg-primary-600 text-white px-2 py-1 rounded-full text-xs font-medium">
+													Featured
+												</span>
+											</div>
+											<div className="absolute top-3 right-3">
+												<button
+													onClick={e => { e.stopPropagation(); toggleBookmark(blog._id); }}
+													className="p-2 bg-white/80 backdrop-blur rounded-full hover:bg-white transition"
+												>
+													<Bookmark className={`h-4 w-4 ${blog.bookmarked ? 'fill-current text-primary-600' : 'text-gray-600'}`} />
+												</button>
+											</div>
+										</div>
+                                        <button onClick={() => navigate(`/blog/${blog.slug}`)}>
+                                            <h1 className="text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2 hover:text-primary-600 transition-colors">
+                                                {blog.title}
+                                            </h1>
+                                        </button>
+                                        <p className="text-gray-600 dark:text-gray-300 text-sm mb-4 line-clamp-3">
+                                            {blog.excerpt}
+                                        </p>
+                                        <div className="flex items-center justify-between mt-auto">
+                                            <div className="flex items-center gap-2">
+                                                <LazyLoadImage
+                                                    src={blog.author.avatar}
+                                                    alt={blog.author.name || "Author-Avatar"}
+                                                    className="h-7 w-7 rounded-full"
+                                                />
+                                                <span className="text-xs text-gray-500 dark:text-gray-400">{blog.author.name}</span>
+                                            </div>
+                                            <span className="text-xs text-gray-400 dark:text-gray-500">
+                                                {new Date(blog.createdAt).toLocaleDateString()}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            ))
+                        ) : (
+                            <div className="col-span-full text-center text-gray-500 dark:text-gray-400 py-12">
+                                No blog posts available yet.
+                            </div>
+                        )}
+                    </div>
+                    <div className="mt-10 flex justify-center">
+                        <Link to="/blog">
+                            <Button variant="primary" size="lg" leftIcon={<ArrowRight className="h-5 w-5" />}>
+                                View All Blogs
+                            </Button>
+                        </Link>
+                    </div>
+                </div>
+            </section>
         </div>
     );
 };
