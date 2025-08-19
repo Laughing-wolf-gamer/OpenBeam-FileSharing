@@ -243,6 +243,7 @@ export const FolderUploadPage = () => {
 			setProgress(Math.round(progress));
 		});
 	}
+	
 	const FileTree = ({ nodes }) => {
 		return (
 			<ul className="ml-4 border-l border-gray-300">

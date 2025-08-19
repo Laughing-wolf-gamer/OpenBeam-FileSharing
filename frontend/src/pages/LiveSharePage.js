@@ -165,7 +165,6 @@ export const LiveSharePage = () => {
 		}
 		return `${seconds}s remaining`;
 	};
-
 	if (!user) {
 		return (
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -200,9 +199,6 @@ export const LiveSharePage = () => {
 			</div>
 		);
 	}
-
-	
-
 
 	return (
         <div className="bg-gray-50 dark:bg-gray-900">

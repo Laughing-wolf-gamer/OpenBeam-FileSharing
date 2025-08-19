@@ -35,6 +35,7 @@ import { useToast } from '../contexts/ToastingContext';
 import { generateRandomRoomId } from '../config';
 import logger from '../utils/logger.utils';
 import { useSettings } from '../contexts/SettingContext';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
 // If LIVE_SHARE_CHUNK_SIZE is imported and large, override locally (must be < server maxHttpBufferSize / 1.4 to account for base64)
 const EFFECTIVE_CHUNK_SIZE = 64 * 1024; // 64KB safe for base64 & low memory
@@ -645,6 +646,9 @@ export const LiveRoomPage = () => {
 			} catch(_) {}
 		};
 	}, []);
+	if (isLoading) {
+		return <LoadingSpinner/>
+	}
 	if (!room || !user) {
         return (
             <div className="flex items-center justify-center min-h-screen">

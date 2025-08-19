@@ -24,6 +24,7 @@ import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchLegalSettings, setHelpFullAndNotFaqs } from '../store-slice/legal-slice';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
 
 export const FAQPage = () => {
@@ -95,11 +96,7 @@ export const FAQPage = () => {
 	};
 
 	if (isLoading) {
-		return (
-			<div className="flex items-center justify-center min-h-screen">
-				<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
-			</div>
-		);
+		return <LoadingSpinner/>
 	}
 
 	return (

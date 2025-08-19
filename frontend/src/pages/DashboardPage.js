@@ -11,11 +11,12 @@ import { deleteUploads, fetchAllUploads, fetchRecentUploads, fetchAllFolders, se
 import { useToast } from '../contexts/ToastingContext';
 import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
 import logger from '../utils/logger.utils';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
 export const DashboardPage = () => {
 	const navigate = useNavigate();
 	const { user } = useAuth();
-	const { files, RecentUploads, folderTree } = useSelector(state => state.uploads);
+	const { files,isLoading , RecentUploads, folderTree } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const { toast } = useToast();
 
@@ -99,7 +100,9 @@ export const DashboardPage = () => {
 			dispatch(fetchAllFolders({ page: 1, limit: 50 }));
 		}
 	}, [user, navigate, dispatch]);
-
+	if (isLoading) {
+		return <LoadingSpinner/>
+	}
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

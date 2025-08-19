@@ -36,6 +36,7 @@ import { fetchFolderById } from '../store-slice/upload-slice';
 import { BASE_URL } from '../config';
 import axios from 'axios';
 import logger from '../utils/logger.utils';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
 
 export const FolderPreviewPage = () => {
@@ -180,7 +181,7 @@ export const FolderPreviewPage = () => {
 	const selectNode = (path) => {
 		setSelectedPath(path);
 	};
-
+	
 	const renderTreeNode = (node, depth = 0) => {
 		const isExpanded = expandedNodes.has(node.id);
 		const isSelected = selectedPath === node.path;
@@ -289,11 +290,7 @@ export const FolderPreviewPage = () => {
 		: allNodes;
 	}, [selectedFolderTree, searchQuery]);
 	if (isLoading) {
-		return (
-			<div className="flex items-center justify-center min-h-screen">
-				<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
-			</div>
-		);
+		return <LoadingSpinner/>
 	}
 
 	if (!selectedFolderTree) {

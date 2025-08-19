@@ -27,7 +27,8 @@ import {
 	UserCircle,
 	CreditCard,
 	FolderUp,
-	Bell
+	Bell,
+	ChartNoAxesColumn
 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
@@ -111,6 +112,7 @@ export const CookieSettingsPage = () => {
 			Bell,
 			UserCircle,
 			CreditCard,
+			ChartNoAxesColumn
 		};
 		return icons[iconName] || Cookie;
 	};

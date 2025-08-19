@@ -473,8 +473,7 @@ export const MyFilesPage = () => {
 						</Button>
 					</div>
 				)}
-				{
-					Pagination && Pagination.totalPages > 1 && <div className="flex justify-between items-center px-6 py-4 border-t">
+				{Pagination && Pagination.totalPages > 1 && <div className="flex justify-between items-center px-6 py-4 border-t">
 						<div className="text-sm text-gray-500">
 							Page {Pagination?.page || 1} of {Pagination?.totalPages || 1}
 						</div>
@@ -504,9 +503,7 @@ export const MyFilesPage = () => {
 						</div>
 					</div>
 				}
-				
 			</div>
-			
 		</div>
 	);
 };

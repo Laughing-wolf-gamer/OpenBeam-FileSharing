@@ -319,7 +319,7 @@ export const BlogDetailsPage = () => {
 	}
 
 	return (
-		<div className="bg-gray-50 dark:bg-gray-900 min-h-screen">
+		<div className="bg-gray-50 dark:bg-gray-900 relative min-h-screen">
 			<BlogSEO post={post}/>
 			{/* Reading Progress Bar */}
 			<div className="fixed top-0 left-0 w-full h-1 bg-gray-200 dark:bg-gray-700 z-50">
@@ -329,20 +329,16 @@ export const BlogDetailsPage = () => {
 				/>
 			</div>
 
-			{/* Header */}
-			<div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-				<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-					<Button
-						variant="ghost"
-						onClick={() => (navigate('/blog'),dispatch(clearSelected()))}
-						leftIcon={<ArrowLeft className="h-5 w-5" />}
-					>
-						Back to Blog
-					</Button>
-				</div>
+			<div className="absolute left-2 top-0 py-1">
+				<Button
+					variant="ghost"
+					onClick={() => (navigate('/blog'),dispatch(clearSelected()))}
+					leftIcon={<ArrowLeft className="h-5 w-5" />}
+				>
+					Back to Blog
+				</Button>
 			</div>
-
-			<article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+			<article className="max-w-4xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-6 sm:py-8">
 				{/* Article Header */}
 				<header className="mb-8">
 					<motion.div
@@ -351,29 +347,29 @@ export const BlogDetailsPage = () => {
 						className="text-center mb-8"
 					>
 						{/* Category and Meta Info */}
-						<div className="flex items-center justify-center space-x-4 mb-4">
-							<span className={`px-3 py-1 rounded-full text-sm font-medium ${
+						<div className="flex flex-wrap items-center justify-center space-x-2 sm:space-x-4 mb-4">
+							<span className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium ${
 								getCategoryColor(categories.find(c => c.id === post.category)?.color || 'pink')
 							}`}>
 								{post.category}
 							</span>
-							<span className="text-sm text-gray-500 dark:text-gray-400">•</span>
-							<span className="text-sm text-gray-500 dark:text-gray-400">
+							<span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">•</span>
+							<span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
 								{post.readTime} min read
 							</span>
-							<span className="text-sm text-gray-500 dark:text-gray-400">•</span>
-							<span className="text-sm text-gray-500 dark:text-gray-400">
+							<span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">•</span>
+							<span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
 								{new Date(post.createdAt).toLocaleDateString()}
 							</span>
 						</div>
 
 						{/* Title */}
-						<h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white leading-tight mb-6">
+						<h1 className="text-2xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white leading-tight mb-4 sm:mb-6">
 							{post.title}
 						</h1>
 
 						{/* Excerpt */}
-						<p className="text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto">
+						<p className="text-base sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto">
 							{post.excerpt}
 						</p>
 					</motion.div>
@@ -383,22 +379,22 @@ export const BlogDetailsPage = () => {
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ delay: 0.1 }}
-						className="flex items-center justify-between mb-8"
+						className="flex flex-col sm:flex-row items-center justify-between mb-8 gap-4"
 					>
-						<div className="flex items-center space-x-4">
+						<div className="flex items-center space-x-3 sm:space-x-4">
 							<img
 								src={post.author.avatar}
 								alt={post.author.name}
-								className="h-12 w-12 rounded-full"
+								className="h-10 w-10 sm:h-12 sm:w-12 rounded-full"
 							/>
 							<div>
-								<p className="text-lg font-medium text-gray-900 dark:text-white">
+								<p className="text-base sm:text-lg font-medium text-gray-900 dark:text-white">
 									{post.author.name}
 								</p>
-								<p className="text-sm text-gray-600 dark:text-gray-400">
+								<p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
 									{post.author.bio}
 								</p>
-								<div className="flex items-center space-x-4 text-xs text-gray-500 dark:text-gray-400 mt-1">
+								<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-1">
 									<span>{post.author.totalPosts} posts</span>
 									<span>•</span>
 									<span>{post.author.followers.toLocaleString()} followers</span>
@@ -444,12 +440,12 @@ export const BlogDetailsPage = () => {
 							className="mb-6 p-4 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700"
 						>
 							<h3 className="text-sm font-medium text-gray-900 dark:text-white mb-3">Share this article</h3>
-							<div className="flex space-x-2">
+							<div className="flex flex-wrap gap-2">
 								<Button
 									variant="outline"
 									size="sm"
 									onClick={() => handleShare('twitter')}
-									leftIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-twitter-icon lucide-twitter"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>}
+									leftIcon={<svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-twitter-icon lucide-twitter"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>}
 								>
 									Twitter
 								</Button>
@@ -457,7 +453,7 @@ export const BlogDetailsPage = () => {
 									variant="outline"
 									size="sm"
 									onClick={() => handleShare('instagram')}
-									leftIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-instagram-icon lucide-instagram"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>}
+									leftIcon={<svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-instagram-icon lucide-instagram"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>}
 								>
 									Instagram
 								</Button>
@@ -465,7 +461,7 @@ export const BlogDetailsPage = () => {
 									variant="outline"
 									size="sm"
 									onClick={() => handleShare('linkedin')}
-									leftIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-linkedin-icon lucide-linkedin"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>}
+									leftIcon={<svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-linkedin-icon lucide-linkedin"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>}
 								>
 									LinkedIn
 								</Button>
@@ -491,7 +487,7 @@ export const BlogDetailsPage = () => {
 						<img
 							src={post.coverImage}
 							alt={post.title}
-							className="w-full h-64 md:h-96 object-cover rounded-lg shadow-lg"
+							className="w-full h-48 sm:h-64 md:h-96 object-cover rounded-lg shadow-lg"
 						/>
 					</motion.div>
 				</header>
@@ -502,7 +498,7 @@ export const BlogDetailsPage = () => {
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ delay: 0.3 }}
 					id="article-content"
-					className="prose prose-lg prose-gray dark:prose-invert max-w-none mb-12"
+					className="prose prose-base sm:prose-lg prose-gray dark:prose-invert max-w-none dark:text-white mb-12"
 					dangerouslySetInnerHTML={{ __html: processedContent }}
 				/>
 
@@ -517,40 +513,37 @@ export const BlogDetailsPage = () => {
 						<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
 							Gallery
 						</h3>
-
-						{/* Responsive grid (fallback) */}
-						<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+						<div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
 							{post.gallery.map((img, i) => (
 								<div
 									key={i}
 									className="relative group rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800"
 								>
-									<img
-									src={typeof img === 'string' ? img : img.url}
-									alt={typeof img === 'string' ? `Gallery image ${i+1}` : (img.alt || `Gallery image ${i+1}`)}
-									className="h-56 w-full object-cover group-hover:scale-105 transition-transform duration-300"
-									loading="lazy"
-									/>
-									{(typeof img !== 'string' && img.caption) && (
-										<div className="absolute bottom-0 inset-x-0 bg-black/50 backdrop-blur-sm text-xs text-gray-100 px-2 py-1">
-											{img.caption}
-										</div>
-									)}
-								</div>
+                                	<img
+                                        src={typeof img === 'string' ? img : img.url}
+                                        alt={typeof img === 'string' ? `Gallery image ${i+1}` : (img.alt || `Gallery image ${i+1}`)}
+                                        className="h-40 sm:h-56 w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                        loading="lazy"
+                                    />
+                                    {(typeof img !== 'string' && img.caption) && (
+                                        <div className="absolute bottom-0 inset-x-0 bg-black/50 backdrop-blur-sm text-xs text-gray-100 px-2 py-1">
+                                            {img.caption}
+                                        </div>
+                                    )}
+                                </div>
 							))}
 						</div>
-
 						{/* Optional horizontal scroll (mobile) */}
-						<div className="mt-4 -mx-4 px-4 overflow-x-auto flex gap-4 sm:hidden">
+						<div className="mt-4 -mx-2 px-2 overflow-x-auto flex gap-4 sm:hidden">
 							{post.gallery.map((img, i) => (
-								<div key={`h-${i}`} className="min-w-[220px] relative rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
-									<img
-										src={typeof img === 'string' ? img : img.url}
-										alt={typeof img === 'string' ? `Gallery image ${i+1}` : (img.alt || `Gallery image ${i+1}`)}
-										className="h-40 w-full object-cover"
-										loading="lazy"
-									/>
-								</div>
+								<div key={`h-${i}`} className="min-w-[180px] relative rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
+                                    <img
+                                        src={typeof img === 'string' ? img : img.url}
+                                        alt={typeof img === 'string' ? `Gallery image ${i+1}` : (img.alt || `Gallery image ${i+1}`)}
+                                        className="h-32 w-full object-cover"
+                                        loading="lazy"
+                                    />
+                                </div>
 							))}
 						</div>
 					</motion.div>
@@ -568,7 +561,7 @@ export const BlogDetailsPage = () => {
 						{post.tags.map((tag, index) => (
 							<span
 								key={index}
-								className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer transition-colors"
+								className="inline-flex items-center px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer transition-colors"
 							>
 								<Tag className="h-3 w-3 mr-1" />
 								{tag}
@@ -582,28 +575,28 @@ export const BlogDetailsPage = () => {
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ delay: 0.5 }}
-					className="mb-12 p-6 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
+					className="mb-12 p-4 sm:p-6 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
 				>
 					<div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
 						<div>
 							<Eye className="h-6 w-6 text-gray-400 mx-auto mb-2" />
-							<p className="text-2xl font-bold text-gray-900 dark:text-white">{post.views.toLocaleString()}</p>
-							<p className="text-sm text-gray-600 dark:text-gray-400">Views</p>
+							<p className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white">{post.views.toLocaleString()}</p>
+							<p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Views</p>
 						</div>
 						<div>
 							<Heart className="h-6 w-6 text-gray-400 mx-auto mb-2" />
-							<p className="text-2xl font-bold text-gray-900 dark:text-white">{post.likes}</p>
-							<p className="text-sm text-gray-600 dark:text-gray-400">Likes</p>
+							<p className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white">{post.likes}</p>
+							<p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Likes</p>
 						</div>
 						<div>
 							<Share2 className="h-6 w-6 text-gray-400 mx-auto mb-2" />
-							<p className="text-2xl font-bold text-gray-900 dark:text-white">{post.shares}</p>
-							<p className="text-sm text-gray-600 dark:text-gray-400">Shares</p>
+							<p className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white">{post.shares}</p>
+							<p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Shares</p>
 						</div>
 						<div>
 							<MessageCircle className="h-6 w-6 text-gray-400 mx-auto mb-2" />
-							<p className="text-2xl font-bold text-gray-900 dark:text-white">{rootComments?.length}</p>
-							<p className="text-sm text-gray-600 dark:text-gray-400">Comments</p>
+							<p className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white">{rootComments?.length}</p>
+							<p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Comments</p>
 						</div>
 					</div>
 				</motion.div>
@@ -616,21 +609,21 @@ export const BlogDetailsPage = () => {
 					className="mb-12"
 				>
 					<Card>
-						<CardContent className="p-6">
-							<div className="flex items-start space-x-4">
+						<CardContent className="p-4 sm:p-6">
+							<div className="flex flex-col sm:flex-row items-start space-y-3 sm:space-y-0 sm:space-x-4">
 								<img
 									src={post?.author?.avatar}
 									alt={post?.author?.name}
-									className="h-16 w-16 rounded-full"
+									className="h-12 w-12 sm:h-16 sm:w-16 rounded-full"
 								/>
 								<div className="flex-1">
-									<h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+									<h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-2">
 										About {post.author.name}
 									</h3>
-									<p className="text-gray-600 dark:text-gray-300 mb-4">
+									<p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 mb-4">
 										{post.author.bio}
 									</p>
-									<div className="flex items-center space-x-4">
+									<div className="flex items-center space-x-3">
 										{post?.author?.socialLinks?.twitter && (
 											<button
 												type="button"
@@ -685,11 +678,11 @@ export const BlogDetailsPage = () => {
 						<CardContent>
 							{/* Add Comment */}
 							<div className="mb-6">
-								<div className="flex space-x-4">
+								<div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
 									<img
 										src={user?.profileImage || 'https://placehold.co/40'}
 										alt="Your avatar"
-										className="h-10 w-10 rounded-full"
+										className="h-8 w-8 sm:h-10 sm:w-10 rounded-full"
 									/>
 									<div className="flex-1">
 										<textarea
@@ -731,25 +724,25 @@ export const BlogDetailsPage = () => {
 											transition={{ delay: index * 0.05 }}
 											className="border-b border-gray-200 dark:border-gray-700 pb-6 last:border-b-0"
 										>
-											<div className="flex space-x-4">
+											<div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
 												<img
 													src={comment.authorAvatar || 'https://placehold.co/40'}
 													alt={comment.authorName}
-													className="h-10 w-10 rounded-full"
+													className="h-8 w-8 sm:h-10 sm:w-10 rounded-full"
 												/>
 												<div className="flex-1">
-													<div className="flex items-center space-x-2 mb-2">
+													<div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
 														<p className="font-medium text-gray-900 dark:text-white">
 															{comment.authorName}
 														</p>
-														<span className="text-sm text-gray-500 dark:text-gray-400">
+														<span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
 															{new Date(comment.createdAt).toLocaleDateString()}
 														</span>
 													</div>
-													<p className="text-gray-700 dark:text-gray-300 mb-3">
+													<p className="text-gray-700 dark:text-gray-300 mb-3 text-sm sm:text-base">
 														{comment.content}
 													</p>
-													<div className="flex items-center space-x-4 text-sm">
+													<div className="flex items-center space-x-4 text-xs sm:text-sm">
 														<button
 															onClick={() => handleCommentLike(comment._id)}
 															className="flex items-center space-x-1 text-gray-500 hover:text-red-600 transition"
@@ -780,7 +773,7 @@ export const BlogDetailsPage = () => {
 																value={replyText}
 																onChange={e=>setReplyText(e.target.value)}
 																rows={2}
-																className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white text-sm"
+																className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white text-xs sm:text-sm"
 																placeholder="Write a reply..."
 															/>
 															<div className="mt-2 flex gap-2 justify-end">
@@ -800,7 +793,7 @@ export const BlogDetailsPage = () => {
 
 													{/* Replies */}
 													{isOpen && (
-														<div className="mt-4 ml-6 border-l border-gray-200 dark:border-gray-700 pl-4 space-y-4">
+														<div className="mt-4 ml-4 sm:ml-6 border-l border-gray-200 dark:border-gray-700 pl-2 sm:pl-4 space-y-4">
 															{repliesLoading && (
 																<p className="text-xs text-gray-500 dark:text-gray-400">Loading replies...</p>
 															)}
@@ -808,22 +801,22 @@ export const BlogDetailsPage = () => {
 																<p className="text-xs text-gray-500 dark:text-gray-400">No replies yet.</p>
 															)}
 															{replies.map(r=>(
-																<div key={r._id} className="flex space-x-3">
+																<div key={r._id} className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3">
 																	<img
 																		src={r.authorAvatar || 'https://placehold.co/32'}
 																		alt={r.authorName}
-																		className="h-8 w-8 rounded-full"
+																		className="h-7 w-7 sm:h-8 sm:w-8 rounded-full"
 																	/>
 																	<div className="flex-1">
-																		<div className="flex items-center space-x-2 mb-1">
-																			<p className="font-medium text-gray-900 dark:text-white text-sm">
+																		<div className="flex items-center gap-x-2 mb-1">
+																			<p className="font-medium text-gray-900 dark:text-white text-xs sm:text-sm">
 																				{r.authorName}
 																			</p>
 																			<span className="text-xs text-gray-500 dark:text-gray-400">
 																				{new Date(r.createdAt).toLocaleDateString()}
 																			</span>
 																		</div>
-																		<p className="text-gray-700 dark:text-gray-300 text-sm mb-2">
+																		<p className="text-gray-700 dark:text-gray-300 text-xs sm:text-sm mb-2">
 																			{r.content}
 																		</p>
 																		<button
@@ -855,8 +848,8 @@ export const BlogDetailsPage = () => {
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ delay: 0.8 }}
 					>
-						<h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Related Articles</h2>
-						<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+						<h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6">Related Articles</h2>
+						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
 							{relatedPosts.map((relatedPost, index) => (
 								<motion.div
 									key={relatedPost.id}
@@ -874,44 +867,44 @@ export const BlogDetailsPage = () => {
 												className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
 											/>
 										</div>
-										<CardContent className="p-6">
-										<div className="flex items-center space-x-2 mb-3">
-											<span className={`px-2 py-1 rounded-full text-xs font-medium ${
-												getCategoryColor(categories.find(c => c.id === relatedPost.category)?.color || 'pink')
-											}`}>
-												{categories.find(c => c.id === relatedPost.category)?.name}
-											</span>
-											<span className="text-xs text-gray-500">•</span>
-											<span className="text-xs text-gray-500">{relatedPost.readTime} min read</span>
-										</div>
-										<h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2">
-											{relatedPost.title}
-										</h3>
-										<p className="text-gray-600 dark:text-gray-300 text-sm line-clamp-3 mb-4">
-											{relatedPost.excerpt}
-										</p>
-										<div className="flex items-center justify-between">
-											<div className="flex items-center space-x-2">
-												<img
-													src={relatedPost.author.avatar}
-													alt={relatedPost.author.name}
-													className="h-6 w-6 rounded-full"
-												/>
-												<span className="text-sm text-gray-600 dark:text-gray-400">
-													{relatedPost.author.name}
+										<CardContent className="p-4 sm:p-6">
+											<div className="flex items-center space-x-2 mb-3">
+												<span className={`px-2 py-1 rounded-full text-xs font-medium ${
+													getCategoryColor(categories.find(c => c.id === relatedPost.category)?.color || 'pink')
+												}`}>
+													{categories.find(c => c.id === relatedPost.category)?.name}
 												</span>
+												<span className="text-xs text-gray-500">•</span>
+												<span className="text-xs text-gray-500">{relatedPost.readTime} min read</span>
 											</div>
-											<div className="flex items-center space-x-3 text-xs text-gray-500">
-												<span className="flex items-center">
-													<Eye className="h-3 w-3 mr-1" />
-													{relatedPost.views}
-												</span>
-												<span className="flex items-center">
-													<Heart className="h-3 w-3 mr-1" />
-													{relatedPost.likes}
-												</span>
+											<h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2">
+												{relatedPost.title}
+											</h3>
+											<p className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm line-clamp-3 mb-4">
+												{relatedPost.excerpt}
+											</p>
+											<div className="flex items-center justify-between">
+												<div className="flex items-center space-x-2">
+													<img
+														src={relatedPost.author.avatar}
+														alt={relatedPost.author.name}
+														className="h-5 w-5 sm:h-6 sm:w-6 rounded-full"
+													/>
+													<span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+														{relatedPost.author.name}
+													</span>
+												</div>
+												<div className="flex items-center space-x-3 text-xs text-gray-500">
+													<span className="flex items-center">
+														<Eye className="h-3 w-3 mr-1" />
+														{relatedPost.views}
+													</span>
+													<span className="flex items-center">
+														<Heart className="h-3 w-3 mr-1" />
+														{relatedPost.likes}
+													</span>
+												</div>
 											</div>
-										</div>
 										</CardContent>
 									</Card>
 								</motion.div>
@@ -922,7 +915,7 @@ export const BlogDetailsPage = () => {
 			</article>
 
 			{/* Floating Action Bar */}
-			<div className="fixed bottom-6 right-6 flex flex-col space-y-2 z-40">
+			<div className="fixed bottom-4 right-2 sm:bottom-6 sm:right-6 flex flex-col space-y-2 z-40">
 				<Button
 					variant="primary"
 					className="rounded-full shadow-lg"

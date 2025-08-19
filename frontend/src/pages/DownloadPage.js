@@ -12,6 +12,7 @@ import { useToast } from '../contexts/ToastingContext';
 import { BASE_URL } from '../config';
 import logger from '../utils/logger.utils';
 import { decodeBrandConfig, applyBrandConfig } from '../utils/branding';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
 
 export const DownloadPage = () => {
@@ -29,8 +30,6 @@ export const DownloadPage = () => {
 	const {isLoading, downloadingFile,error,message } = useSelector(state => state.uploads);
 	const{toast} = useToast();
 	const dispatch = useDispatch();
-    // const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
-    // const encryptionKeyFromUrl = fragmentParams.get('key');
 	const fetchExpirationTime = async () => {
 		setShare(downloadingFile);
 		if (!downloadingFile) return;
@@ -426,6 +425,9 @@ export const DownloadPage = () => {
         });
         return container.innerHTML;
     };
+	if (isLoading) {
+		return <LoadingSpinner/>
+	}
 	// Updated design with cleaner components and spacing
 	return (
 		<div className="min-h-screen flex items-center justify-center px-4" style={{

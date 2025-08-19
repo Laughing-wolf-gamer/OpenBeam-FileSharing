@@ -1,16 +1,36 @@
 import React, { useEffect, useState, Suspense, memo } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Upload, Shield, Zap, Lock, Clock, CheckCircle, BarChart3, HardDrive, Palette, FolderPlus, Download } from 'lucide-react';
+import { Upload, Shield,Star, Zap, Lock, Clock, CheckCircle, BarChart3, HardDrive, Palette, FolderPlus, Download, Globe, Edit3, Eye, Quote, Save, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { useDispatch, useSelector } from 'react-redux';
-import { fetchHomePageContent } from '../store-slice/homepage-slice';
 import { getInitials } from '../config';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { useData } from '../contexts/DataContext';
+import { useSettings } from '../contexts/SettingContext';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
-const iconMap = { Upload, Lock, Shield, Zap, Clock, CheckCircle, BarChart3, HardDrive, Palette, FolderPlus, Download };
+const iconMap = {
+	Star,
+	Upload, 
+	Lock, 
+	Shield, 
+	Zap, 
+	Clock, 
+	CheckCircle, 
+	BarChart3, 
+	HardDrive, 
+	Palette, 
+	FolderPlus, 
+	Download,
+	Globe,
+	Edit3,
+	Eye,
+	Quote,
+	Save,
+	Plus,
+	Trash2,
+};
 
 // Memoized Feature Card
 const FeatureCard = memo(({ feature, index }) => {
@@ -89,7 +109,8 @@ const TestimonialCard = memo(({ testimonial, index }) => (
 ));
 
 export const HomePage = () => {
-    const { HomePageContent } = useData();
+    const { isLoading,HomePageContent } = useData();
+	const{Setting} = useSettings();
     const [HeroContent, setHeroContent] = useState({});
     const [Testimonials, setTestimonials] = useState([]);
     const [whyChooseUs, setWhyChooseUs] = useState([]);
@@ -106,12 +127,14 @@ export const HomePage = () => {
             setHowItWorks(HomePageContent?.howItWorks.filter(h => h.enable));
         }
     }, [HomePageContent]);
-
+	if(isLoading){
+		return <LoadingSpinner/>
+	}
     return (
         <div className="bg-gray-50 dark:bg-gray-900">
             {/* Hero Section */}
             <section className="pt-16 pb-24 sm:pt-24 sm:pb-32">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="lg:grid lg:grid-cols-12 lg:gap-8">
                         <div className="sm:text-center md:max-w-2xl md:mx-auto lg:col-span-6 lg:text-left">
                             <motion.h1
@@ -143,7 +166,7 @@ export const HomePage = () => {
                                     </Button>
                                 </Link>
                                 <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-                                    No registration required. Free for files up to 20GB.
+                                    No registration required. Free for files up to {Setting?.maximumUploadSizeOffline}GB.
                                 </p>
                             </motion.div>
                         </div>
@@ -158,7 +181,7 @@ export const HomePage = () => {
                                     <LazyLoadImage
                                         className="w-full"
                                         src={HeroContent?.backgroundImageWebp || HeroContent?.backgroundImage}
-                                        alt="File sharing illustration"
+                                        alt={HeroContent?.backgroundImageAlt || "Secure file sharing with end-to-end encryption"}
                                         effect="blur"
                                         width="100%"
                                         height="auto"
@@ -274,7 +297,7 @@ export const HomePage = () => {
                         <div className="ml-3 inline-flex rounded-md shadow">
                             <Link to="/signup">
                                 <Button variant="outline" size="lg" className="border-white text-white hover:bg-primary-600">
-                                    Sign Up Free
+                                    Create a Free File Sharing Account
                                 </Button>
                             </Link>
                         </div>

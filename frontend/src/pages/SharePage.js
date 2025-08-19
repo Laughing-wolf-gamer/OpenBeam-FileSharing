@@ -12,10 +12,11 @@ import { BrandingCustomizer } from '../components/BrandingCustomizer';
 import { encodeBrandConfig } from '../utils/branding';
 import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
 export const SharePage = () => {
 	const { id } = useParams();
-	const {user} = useAuth();
+	const {user,isLoading} = useAuth();
 	const navigate = useNavigate();
     const [copied, setCopied] = useState(false);
     // Lifecycle edit local state (owner only)
@@ -32,7 +33,7 @@ export const SharePage = () => {
     const [expirationText, setExpirationText] = useState('');
     const [brandedLink, setBrandedLink] = useState('');
     const [brandCopied, setBrandCopied] = useState(false);
-	const {isLoading, shareFile,error,message } = useSelector(state => state.uploads);
+	const {shareFile,error,message } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const{toast} = useToast();
 	useEffect(() => {
@@ -197,11 +198,7 @@ export const SharePage = () => {
     };
 	
 	if (isLoading) {
-		return (
-			<div className="flex items-center justify-center bg-gray-50 dark:bg-gray-900 min-h-screen">
-				<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
-			</div>
-		);
+		return <LoadingSpinner/>
 	}
 
 	if (!shareFile) {

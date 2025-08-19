@@ -4,6 +4,7 @@ import { fetchLegalSettings } from '../store-slice/legal-slice';
 import logger from '../utils/logger.utils';
 import { fetchCookieConsentStatus, saveCookieConsent } from '../store-slice/cookie-slice';
 import { fetchHomePageContent } from '../store-slice/homepage-slice';
+import { createNewSubmission, fetchContactUsFormData } from '../store-slice/contact-management-slice';
 const DataContext = createContext(null);
 
 export const DataContextProvider = ({ children }) => {
@@ -18,7 +19,9 @@ export const DataContextProvider = ({ children }) => {
 		aboutMeta,
 		aboutSections,
 		teamMembers,
+		contactFormMeta,
 	} = useSelector(state=> state.legalSetting);
+	const { ContactForm } = useSelector(state => state.contactUs);
 	const { HomePageContent } = useSelector(state => state.homePage);
 	const {
 		saving,
@@ -43,10 +46,19 @@ export const DataContextProvider = ({ children }) => {
 			logger.error("Failed to save cookie consent status:", error);
 		}
 	};
+	const handleSubmitContactQuery = async (data) => {
+		try {
+			await dispatch(createNewSubmission(data)).unwrap();
+		} catch (error) {
+			logger.error("Failed to submit contact query:", error);
+		}
+	}
+
 	useEffect(()=>{
 		dispatch(fetchLegalSettings());
 		loadCookieConcents();
-		dispatch(fetchHomePageContent()); 
+		dispatch(fetchHomePageContent());
+		dispatch(fetchContactUsFormData());
 	},[])
 	return (
 		<DataContext.Provider value={{
@@ -74,6 +86,11 @@ export const DataContextProvider = ({ children }) => {
 
 			// Home Page...
 			HomePageContent,
+
+			// contact page...
+			contactFormMeta,
+			ContactForm,
+			handleSubmitContactQuery,
 		}}>
 			{children}
 		</DataContext.Provider>

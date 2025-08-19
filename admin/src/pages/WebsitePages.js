@@ -31,7 +31,8 @@ import {
 	UserCircle,
 	CreditCard,
 	FolderUp,
-	Bell
+	Bell,
+	ChartNoAxesColumn
 } from 'lucide-react';
 import { fetchLegalSettings, removeTeamMemberById, updateAboutUsTeamMember, updateLegalSettingContent, updateTeamMemberVisiblity } from '../store-slice/legal-slice';
 import { SortableList } from '../components/helpers/SortableList';
@@ -58,6 +59,7 @@ const iconOptions = [
 	{ name: 'Bell', icon: <Bell className="w-5 h-5" /> },
 	{ name: 'UserCircle', icon: <UserCircle className="w-5 h-5" /> },
 	{ name: 'CreditCard', icon: <CreditCard className="w-5 h-5" /> },
+	{ name: 'ChartNoAxesColumn', icon: <ChartNoAxesColumn className="w-5 h-5" /> },
 ];
 export const WebsitePages = () => {
 	const{
@@ -542,7 +544,6 @@ export const WebsitePages = () => {
 			link:'',
 			description:'',
 			visible:true,
-			order: contactFormMeta.contactInfo.length + 1
 		};
 		setContactFormMeta({...contactFormMeta,contactInfo:[...contactFormMeta.contactInfo, newField]});
 		setIsEditing(contactFormMeta.contactInfo.length + 1);

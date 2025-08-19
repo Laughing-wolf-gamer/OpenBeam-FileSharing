@@ -1,6 +1,5 @@
 export const BASE_URL = `${process.env.REACT_APP_BASE_API}/api`;
 
-export const SOCKET_APP_BASE_API = process.env.REACT_APP_BASE_API;
 
 
 
@@ -8,7 +7,33 @@ export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
 
 
 export const maxFileUploadSize = 20 * 1024 * 1024 * 1024;
-
+export const openSocial = (platform,link) => {
+	if(!link) return;
+	let raw = link;
+	if(!raw) return;
+	// Trim
+	raw = raw.trim();
+	const isFull = /^https?:\/\//i.test(raw);
+	let url = raw;
+	if(!isFull){
+		if(platform === 'twitter'){
+			// Accept @handle or handle
+			const handle = raw.replace(/^@/,'')
+			url = `https://twitter.com/${handle}`;
+		}else if(platform === 'instagram'){
+			const handle = raw.replace(/^@/,'')
+			url = `https://instagram.com/${handle}`;
+		}else if(platform === 'linkedin'){
+			// Accept company/ or in/ paths or plain handle
+			if(/^in\//i.test(raw) || /^company\//i.test(raw)){
+				url = `https://www.linkedin.com/${raw}`;
+			}else{
+				url = `https://www.linkedin.com/in/${raw}`;
+			}
+		}
+	}
+	window.open(url, '_blank', 'noopener,noreferrer');
+};
 
 export const headerConfig = ()=>{
 	const parseRememberMe = localStorage.getItem('remember-me')

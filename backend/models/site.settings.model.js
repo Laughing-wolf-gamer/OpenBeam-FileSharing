@@ -74,6 +74,7 @@ const settingsSchema = new mongoose.Schema({
 		fromName: { type: String },
 	},
 	branding:{
+		headerTitle:{type:String,default:"OpenBeam"},
 		logo: { type: String },
 		favicon: { type: String },
 		canonicalUrl:{type:String},

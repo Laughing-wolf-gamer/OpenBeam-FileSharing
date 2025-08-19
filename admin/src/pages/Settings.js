@@ -74,6 +74,7 @@ export const Settings = () => {
 	});
 
 	const [branding,setBranding] = useState({
+		headerTitle:'OpenBeam',
 		logo:'',favicon:'',lang:'en',timezone:'UTC',copyright:'',primaryColor:'#4f46e5',secondaryColor:'#f0f4ff',darkPrimaryColor:'#1f2937',darkSecondaryColor:'#4b5563'
 	});
 	const [seo,setSeo] = useState({
@@ -557,6 +558,10 @@ export const Settings = () => {
 						{
 							branding.favicon && (<img src={branding.favicon} alt="Favicon Preview" className="mt-2 h-10 w-10" />)
 						}
+					</div>
+					<div className="sm:col-span-2">
+						<label className="block text-sm font-medium text-gray-700">Header Title</label>
+						<input value={branding.headerTitle ||''} onChange={e=>handleBrandingChange('headerTitle',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="OpenBeam" />
 					</div>
 					<div className="sm:col-span-2">
 						<label className="block text-sm font-medium text-gray-700">Language</label>

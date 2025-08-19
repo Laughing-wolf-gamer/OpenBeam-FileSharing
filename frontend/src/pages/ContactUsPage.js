@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
 	Mail, 
@@ -21,20 +21,19 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
-import { useDispatch, useSelector } from 'react-redux';
 import { useToast } from '../contexts/ToastingContext';
-import { createNewSubmission, fetchContactUsFormData } from '../store-slice/contact-management-slice';
-import { fetchLegalSettings } from '../store-slice/legal-slice';
+import { useData } from '../contexts/DataContext';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
 export const ContactUsPage = () => {
 	const{user} = useAuth();
 	const{
 		isLoading,
-		contactFormMeta
-	} = useSelector(state=> state.legalSetting);
-	const { ContactForm } = useSelector(state => state.contactUs);
+		contactFormMeta,
+		ContactForm,
+		handleSubmitContactQuery,
+	} = useData();
 	const { toast } = useToast();
-	const dispatch = useDispatch();
 
 	const [formData, setFormData] = useState({});
 	const [errors, setErrors] = useState({});
@@ -138,8 +137,8 @@ export const ContactUsPage = () => {
 		setSubmitStatus('idle');
 
 		try {
-			const userId = user?._id ?? '';
-			await dispatch(createNewSubmission({ ...formData, userId })).unwrap(); // ⬅️ ensure error can be caught
+			const userId = user?._id ?? ''
+			await handleSubmitContactQuery({...formData, userId});
 			setSubmitStatus('success');
 			// Reset form
 			const resetFormData = {};
@@ -345,17 +344,11 @@ export const ContactUsPage = () => {
 					</div>
 				);
 			}
-		};
-	useEffect(()=>{
-		dispatch(fetchContactUsFormData());
-		dispatch(fetchLegalSettings());
-	},[])
+	};
+
+
 	if (isLoading) {
-		return (
-			<div className="flex items-center justify-center min-h-screen">
-				<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
-			</div>
-		);
+		return <LoadingSpinner/>
 	}
 
 	if (!contactFormMeta) {
@@ -402,7 +395,7 @@ export const ContactUsPage = () => {
 				{/* Contact Information */}
 				<div className="lg:col-span-1">
 					<div className="space-y-6 md:sticky md:top-10 md:self-start">
-						{contactFormMeta && contactFormMeta.contactInfo.length > 0 && contactFormMeta.contactInfo.map((info, index) => {
+						{contactFormMeta && contactFormMeta.contactInfo.length > 0 && contactFormMeta.contactInfo.filter(c => c.visible).map((info, index) => {
 							const Icon = getIcon(info.icon);
 							return (
 								<motion.div

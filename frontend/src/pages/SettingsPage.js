@@ -19,9 +19,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastingContext';
 import { fileExpires } from '../config';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
 export const SettingsPage = () => {
-	const { user, UpdateUser,UpdatePassword,error,message } = useAuth();
+	const { user,isLoading, UpdateUser,UpdatePassword,error,message } = useAuth();
 	const { isDarkMode, toggleTheme } = useTheme();
 	const {toast} = useToast();
 
@@ -59,12 +60,11 @@ export const SettingsPage = () => {
 		if(error){
 			toast('error',error)
 		}
-		/* if(message){
-			toast('success',message)
-		} */
 	},[error,message])
 
-
+	if (isLoading) {
+		return <LoadingSpinner/>
+	}
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

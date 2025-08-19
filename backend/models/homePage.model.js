@@ -8,6 +8,7 @@ const HomePageContentSchema = new mongoose.Schema({
         ctaText:{type:String, default:''},
         ctaLink:{type:String, default:''},
         backgroundImage:{type:String, default:''},
+		backgroundImageAlt:{type:String, default:''}
     },
     Testimonials:[{
         name:{type:String, default:''},

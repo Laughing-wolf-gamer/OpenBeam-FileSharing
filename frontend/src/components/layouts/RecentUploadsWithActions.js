@@ -39,6 +39,7 @@ const RecentUploadsWithActions = ({file,index,onDelete,onCopy}) => {
 
 		return () => clearInterval(interval);
 	}, [file?.expiresAt]);
+	
 	return (
 		<motion.div
 			initial={{ opacity: 0, x: -20 }}

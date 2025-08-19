@@ -24,8 +24,8 @@ export const Header = () => {
 		{ path: '/upload', label: 'Upload Files' },
 		...(user
 			? [
-				{ path: '/live-share', label: 'Live Share' },
-				{ path: '/folder-upload', label: 'Folder Upload' },
+				{ path: '/live-share', label: 'Real-Time' },
+				{ path: '/folder-upload', label: 'Folder' },
 			]
 			: []),
 		{ path: '/about', label: 'About' },
@@ -36,9 +36,9 @@ export const Header = () => {
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<div className="flex justify-between h-16">
 					<div className="flex items-center">
-						<Link to="/" className="flex-shrink-0 flex items-center" onClick={closeMenu}>
-							<FileUp className="h-8 w-8 text-primary-600 dark:text-primary-400" />
-							<span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">{Setting?.seo?.siteTitle}</span>
+						<Link to="/" className="flex-shrink-0 flex-1 flex items-center text-start" onClick={closeMenu}>
+							<FileUp className="xl:h-8 xl:w-8 sm:h-6 sm:w-6 w-10 h-10 text-primary-600 dark:text-primary-400" />
+							<h1 className="ml-2 text-sm md:text-lg xl:text-xl font-bold text-wrap text-gray-900 dark:text-white">{Setting?.branding?.headerTitle}</h1>
 						</Link>
 
 						{/* Desktop Navigation */}
@@ -47,7 +47,7 @@ export const Header = () => {
 								<Link
 									key={link.path}
 									to={link.path}
-									className={`inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
+									className={`inline-flex items-center text-center px-1 pt-1 border-b-2 text-sm font-medium ${
 										isActive(link.path)
 											? 'border-primary-500 text-gray-900 dark:text-white'
 											: 'border-transparent text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-200 hover:border-gray-300 dark:hover:border-gray-600'
@@ -206,7 +206,7 @@ export const Header = () => {
 						</motion.div>
 					</>
 				)}
-				</AnimatePresence>
+			</AnimatePresence>
 		</header>
 	);
 };

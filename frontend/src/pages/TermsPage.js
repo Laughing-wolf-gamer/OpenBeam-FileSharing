@@ -4,6 +4,9 @@ import { FileText, Shield, Database, Settings, Share2, ShieldCheck, Clock, Check
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useData } from '../contexts/DataContext';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
+import { useNavigate } from 'react-router-dom'
+import jsPDF from 'jspdf'; // Add this import at the top
 
 const getIcon = (iconName) => {
 		const icons = {
@@ -32,6 +35,8 @@ export const TermsPage = () => {
 		termsMeta,
 		termsSections,
 	} = useData();
+	const navigate = useNavigate();
+	
 	const [termsOfServiceMeta, setTermsOfServiceMeta] = useState(null);
 	const [termsOfService, setTermsOfService] = useState(null);
 	const [activeSection, setActiveSection] = useState('');
@@ -50,14 +55,58 @@ export const TermsPage = () => {
 			setTermsOfService(termsSections);
 		}
 	},[termsMeta,termsSections])
+	
+
+	// PDF generation handler
+	const handleDownloadPdf = () => {
+		const doc = new jsPDF({
+			unit: 'pt',
+			format: 'a4',
+			putOnlyUsedFonts: true
+		});
+		let y = 40;
+		doc.setFontSize(22);
+		doc.text('Open Beam | Terms of Service', 40, y);
+		y += 30;
+		doc.setFontSize(12);
+		doc.text(`Last Updated: ${termsOfServiceMeta?.lastUpdated ? new Date(termsOfServiceMeta.lastUpdated).toLocaleDateString() : ''}`, 40, y);
+		y += 30;
+
+		if (termsOfService && termsOfService.length > 0) {
+			termsOfService.forEach((section, idx) => {
+				doc.setFontSize(16);
+				doc.text(`${idx + 1}. ${section.title}`, 40, y);
+				y += 20;
+				doc.setFontSize(11);
+				const splitContent = doc.splitTextToSize(section.content || '', 500);
+				splitContent.forEach(line => {
+					if (y > 780) { doc.addPage(); y = 40; }
+					doc.text(line, 50, y);
+					y += 15;
+				});
+				if (section.subsections) {
+					section.subsections.forEach((sub, subIdx) => {
+						if (y > 780) { doc.addPage(); y = 40; }
+						doc.setFontSize(13);
+						doc.text(`- ${sub.title}`, 60, y);
+						y += 15;
+						doc.setFontSize(11);
+						const subSplit = doc.splitTextToSize(sub.content || '', 480);
+						subSplit.forEach(line => {
+							if (y > 780) { doc.addPage(); y = 40; }
+							doc.text(line, 70, y);
+							y += 13;
+						});
+					});
+				}
+				y += 10;
+			});
+		}
+
+		doc.save('Terms_of_Service.pdf');
+	};
 	if (isLoading) {
-		return (
-			<div className='bg-gray-50 dark:bg-gray-900'>
-				<div className="flex items-center justify-center min-h-screen">
-					<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
-				</div>
-			</div>
-		);
+		return <LoadingSpinner />;
 	}
 
 	if (!termsOfServiceMeta) {
@@ -72,7 +121,6 @@ export const TermsPage = () => {
 			</div>
 		);
 	}
-
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -205,13 +253,15 @@ export const TermsPage = () => {
 											variant="outline"
 											fullWidth
 											leftIcon={<Mail className="h-5 w-5" />}
+											onClick={() => navigate('/contact')}
 										>
-											Email Legal Team
+											Contact Legal Team
 										</Button>
 										<Button
 											variant="outline"
 											fullWidth
 											leftIcon={<Download className="h-5 w-5" />}
+											onClick={handleDownloadPdf}
 										>
 											Download PDF
 										</Button>

@@ -125,7 +125,7 @@ export const updateEmailSettings = async(req,res)=>{
 
 // Update Branding Settings
 export const updateBrandingSettings = async (req,res)=>{
-	const { logo, favicon, lang, timezone, copyright, primaryColor, secondaryColor,darkPrimaryColor,darkSecondaryColor } = req.body;
+	const {headerTitle, logo, favicon, lang, timezone, copyright, primaryColor, secondaryColor,darkPrimaryColor,darkSecondaryColor } = req.body;
 	let settings = await Settings.findOne();
 	if(!settings){
 		settings = new Settings({});
@@ -133,7 +133,7 @@ export const updateBrandingSettings = async (req,res)=>{
 	if(!settings.branding || typeof settings.branding !== 'object'){
 		settings.branding = {};
 	}
-	const updates = { logo, favicon, lang, timezone, copyright, primaryColor, secondaryColor,darkPrimaryColor,darkSecondaryColor };
+	const updates = { headerTitle, logo, favicon, lang, timezone, copyright, primaryColor, secondaryColor,darkPrimaryColor,darkSecondaryColor };
 	Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.branding[k] = v; });
 	const updatedSettings = await settings.save();
 	res.status(200).json({ success:true, message:'Branding settings updated successfully', settings: updatedSettings });

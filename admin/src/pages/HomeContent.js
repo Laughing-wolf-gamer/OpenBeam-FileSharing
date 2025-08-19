@@ -5,6 +5,8 @@ import { fetchHomePageContent, updateHomePageContent } from '../store-slice/home
 import { SortableList } from '../components/helpers/SortableList';
 import Spinner from '../components/helpers/Spinner';
 import { useData } from '../context/DataContext';
+import * as LucideIcons from 'lucide-react';
+import logger from '../utils/logger.utils';
 
 
 export const HomeContent = () => {
@@ -45,11 +47,9 @@ export const HomeContent = () => {
             title: '',
             description: '',
             icon: 'FolderPlus',
-            order: howItWorks.length + 1,
             enable: true
         };
         setHowItWorks([...howItWorks, newHowItWork]);
-        setIsEditing(howItWorks.length + 1);
     }
     const updateHowItWork = (index, updates) => {
         setHowItWorks(howItWorks.map((h,i) => i === index? {...h,...updates } : h));
@@ -69,7 +69,6 @@ export const HomeContent = () => {
             enable: true
         };
         setTestimonials([...testimonials, newTestimonial]);
-        setIsEditing(testimonials.length + 1);
     };
 
     const updateTestimonial = (index, updates) => {
@@ -82,14 +81,13 @@ export const HomeContent = () => {
 
     const addFeature = () => {
         const newFeature = {
+            id: `feature-${Date.now()}-${Math.random().toString(16).slice(2)}`, // stable unique id
             title: '',
             description: '',
             icon: 'Star',
-            order: whyChooseUs.length + 1,
             enable: true
         };
         setWhyChooseUs([...whyChooseUs, newFeature]);
-        setIsEditing(whyChooseUs.length + 1);
     };
 
     const updateFeature = (index, updates) => {
@@ -105,7 +103,6 @@ export const HomeContent = () => {
             label: '',
             value: '',
             description: '',
-            order: stats.length + 1,
             enable: true
         };
         setStats([...stats, newStat]);
@@ -124,7 +121,7 @@ export const HomeContent = () => {
 		dispatch(updateHomePageContent({
 			HeroContent: heroSection,
 			Testimonials: testimonials,
-			whyChooseUs: whyChooseUs,
+			whyChooseUs: whyChooseUs.filter(f => f.title.trim() !== '' ||  f.description.trim() !== '' || f.icon.trim() !== ''),
 			statistics: stats,
 			howItWorks: howItWorks
 		}));
@@ -142,6 +139,37 @@ export const HomeContent = () => {
     useEffect(()=>{
         dispatch(fetchHomePageContent());
     },[])
+	logger.log("HomePageContent loaded successfully!",whyChooseUs);
+	
+
+    // Helper: List of available icons for selection
+	const ICON_OPTIONS = [
+		'Star', 'Shield', 'Lock', 'Clock', 'FolderPlus', 'Globe', 'Edit3', 'Eye', 'Quote', 'BarChart3', 'Save', 'Plus', 'Trash2'
+		// Add more Lucide icon names as needed
+	];
+
+	// Icon selection grid component
+	function IconGridSelector({ value, onChange }) {
+		return (
+			<div className="grid grid-cols-5 gap-3 py-2">
+				{ICON_OPTIONS.map(iconName => {
+					const IconComp = LucideIcons[iconName];
+					return (
+						<button
+							key={iconName}
+							type="button"
+							onClick={() => onChange(iconName)}
+							className={`flex flex-col items-center justify-center border rounded-md p-2 hover:bg-indigo-50 dark:hover:bg-indigo-900
+							${value === iconName ? 'border-indigo-500 bg-indigo-100 dark:bg-indigo-800' : 'border-gray-200 dark:border-gray-700'}`}
+						>
+							<IconComp className="h-6 w-6 mb-1" />
+							<span className="text-xs">{iconName}</span>
+						</button>
+					);
+				})}
+			</div>
+		);
+	}
 
     const renderHeroSection = () => (
         <div className="space-y-6">
@@ -218,6 +246,15 @@ export const HomeContent = () => {
 								/>
 							)
 						}
+						<div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">backGroundImageAlt</label>
+                            <input
+                                type="text"
+                                value={heroSection?.backgroundImageAlt}
+                                onChange={(e) => setHeroSection({ ...heroSection, backgroundImageAlt: e.target.value })}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            />
+                        </div>
 					</div>
                 </div>
             </div>
@@ -241,7 +278,7 @@ export const HomeContent = () => {
                 <SortableList
                     items={testimonials}
                     onReorder={(newList) => setTestimonials(newList)}
-                    getId={(item) => item._id || item.name || `item-${Math.random()}`} // ensure unique
+                    getId={(item) => item._id ?? `item-${Math.random()}`} // ensure unique
                     renderItem={(testimonial, index) => (
                         <div key={index} className="bg-white shadow rounded-lg p-6">
                             <div className="flex justify-between items-start mb-4">
@@ -322,8 +359,8 @@ export const HomeContent = () => {
 												onChange={(e) => updateTestimonial(index, { rating: parseInt(e.target.value) })}
 												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                             >
-												{[1, 2, 3, 4, 5].map(num => (
-													<option key={num} value={num}>{num} Star{num > 1 ? 's' : ''}</option>
+												{[1, 2, 3, 4, 5].map((num,i) => (
+													<option key={i} value={num}>{num} Star{num > 1 ? 's' : ''}</option>
 												))}
                                             </select>
                                         </div>
@@ -336,8 +373,8 @@ export const HomeContent = () => {
 													onChange={(e) => updateTestimonial(index, { avatar: e.target.value })}
 												>
 													<option value="">Select Avatar</option>
-													{medias.map((media) => (
-														<option key={media.id} value={media.url}>
+													{medias.map((media,i) => (
+														<option key={i} value={media.url}>
 															{media.name}
 														</option>
 													))}
@@ -403,7 +440,7 @@ export const HomeContent = () => {
                 <SortableList
                     items={whyChooseUs}
                     onReorder={(newList) => setWhyChooseUs(newList)}
-                    getId={(item) => item._id || item.title || `item-${Math.random()}`} // ensure unique
+                    getId={(item) => item._id || item.id || `Choose-${Math.random()}`} // use stable id
                     renderItem={(choosing,index)=>(
                         <div key={index} className="bg-white shadow rounded-lg p-6">
                             <div className="flex justify-between items-start mb-4">
@@ -446,26 +483,12 @@ export const HomeContent = () => {
                                             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                         />
                                     </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-1">Icon Name</label>
-                                            <input
-                                                type="text"
-                                                value={choosing.icon}
-                                                onChange={(e) => updateFeature(index, { icon: e.target.value })}
-                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                                placeholder="Shield, Lock, Clock, etc."
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
-                                            <input
-                                                type="number"
-                                                value={choosing.order}
-                                                onChange={(e) => updateFeature(index, { order: parseInt(e.target.value) })}
-                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                            />
-                                        </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Icon</label>
+                                        <IconGridSelector
+                                            value={choosing.icon}
+                                            onChange={icon => updateFeature(index, { icon })}
+                                        />
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <input
@@ -480,10 +503,13 @@ export const HomeContent = () => {
                                 </div>
                             ) : (
                                 <div className="space-y-2">
+                                    <div className="flex items-center gap-2">
+                                      {LucideIcons[choosing.icon] && React.createElement(LucideIcons[choosing.icon], { className: "h-5 w-5" })}
+                                      <span className="text-sm font-medium">{choosing.title}</span>
+                                    </div>
                                     <p className="text-sm text-gray-700">{choosing.description}</p>
                                     <div className="flex items-center justify-between text-xs text-gray-500">
                                         <span>Icon: {choosing.icon}</span>
-                                        <span>Order: {choosing.order}</span>
                                     </div>
                                 </div>
                             )}
@@ -554,17 +580,12 @@ export const HomeContent = () => {
 											className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 										/>
 									</div>
-									<div className="grid grid-cols-2 gap-4">
-										<div>
-											<label className="block text-sm font-medium text-gray-700 mb-1">Icon Name</label>
-											<input
-												type="text"
-												value={howItWork.icon}
-												onChange={(e) => updateHowItWork(index, { icon: e.target.value })}
-												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-												placeholder="Shield, Lock, Clock, etc."
-											/>
-										</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Icon</label>
+										<IconGridSelector
+											value={howItWork.icon}
+											onChange={icon => updateHowItWork(index, { icon })}
+										/>
 									</div>
                                     <div className="flex items-center gap-2">
                                         <input
@@ -663,15 +684,6 @@ export const HomeContent = () => {
                                                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                                 />
                                             </div>
-                                            <div>
-                                                <label className="block text-sm font-medium text-gray-700 mb-1">Display Order</label>
-                                                <input
-                                                    type="number"
-                                                    value={stat.order}
-                                                    onChange={(e) => updateStat(index, { order: parseInt(e.target.value) })}
-                                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                                />
-                                            </div>
                                             <div className="flex items-center gap-2">
                                                 <input
                                                     id={`enable-${index}`}
@@ -687,7 +699,6 @@ export const HomeContent = () => {
                                         <div className="space-y-2">
                                             <div className="text-2xl font-bold text-indigo-600">{stat.value}</div>
                                             <p className="text-sm text-gray-700">{stat.description}</p>
-                                            <div className="text-xs text-gray-500">Order: {stat.order}</div>
                                         </div>
                                     )}
                                 </div>
@@ -726,7 +737,7 @@ export const HomeContent = () => {
                             return (
                                 <button
                                     key={tab.id}
-                                    onClick={() => setActiveTab(tab.id)}
+                                    onClick={() => (setActiveTab(tab.id),setIsEditing(null))}
                                     className={`${
                                         activeTab === tab.id
                                         ? 'border-indigo-500 text-indigo-600'
