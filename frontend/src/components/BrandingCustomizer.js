@@ -1,9 +1,10 @@
-import React, { useState, useRef } from 'react';
-import { encodeBrandConfig, applyBrandConfig, DEFAULT_BRAND } from '../utils/branding';
+import { useState, useRef } from 'react';
+import { applyBrandConfig, DEFAULT_BRAND } from '../utils/branding';
 import { Button } from './ui/Button';
-import { BASE_URL } from '../config';
 import logger from '../utils/logger.utils';
 import axiosInstance from '../utils/axiosInstance';
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
 
 const ColorInput = ({label,value,onChange}) => (
 	<label className="flex flex-col text-xs font-medium gap-1">
@@ -81,10 +82,11 @@ export const BrandingCustomizer = ({ baseShareUrl,fileId, onGenerate }) => {
 				<input ref={bgRef} type="file" accept="image/*" className="hidden" onChange={handleBgUpload} />
 				{backgroundImage && (
 					<div className="flex items-center gap-2">
-						<img
+						<LazyLoadImage
 							src={typeof backgroundImage === 'string' ? backgroundImage : URL.createObjectURL(backgroundImage)}
 							alt="Background Preview"
 							className="h-10 w-16 object-cover rounded border"
+							effect='blur'
 						/>
 						<Button size="xs" variant="ghost" onClick={()=>{setBgImage(''); updatePreview();}}>Remove</Button>
 					</div>
@@ -95,10 +97,11 @@ export const BrandingCustomizer = ({ baseShareUrl,fileId, onGenerate }) => {
 				<input ref={logoRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
 				{logoImage && (
 					<div className="flex items-center gap-2">
-						<img
+						<LazyLoadImage
 							src={typeof logoImage === 'string' ? logoImage : URL.createObjectURL(logoImage)}
 							alt="Logo Preview"
 							className="h-10 w-10 object-cover rounded border"
+							effect='blur'
 						/>
 						<Button size="xs" variant="ghost" onClick={()=>{setLogoImage(''); updatePreview();}}>Remove</Button>
 					</div>

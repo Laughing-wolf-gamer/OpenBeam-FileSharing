@@ -26,7 +26,8 @@ import { Card, CardContent } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchAllFolders } from '../store-slice/upload-slice';
-
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
 
 export const FolderHistoryPage = () => {
 	const{
@@ -452,7 +453,7 @@ export const FolderHistoryPage = () => {
 										onClick={() => toggleFolderSelection(folder.folderId)}
 									>
 										{folder.thumbnail ? (
-											<img
+											<LazyLoadImage
 												src={folder.thumbnail}
 												alt={folder.name}
 												className="w-full h-full object-cover rounded-t-lg"
@@ -566,10 +567,11 @@ export const FolderHistoryPage = () => {
 								>
 									<div className="flex-shrink-0 h-12 w-12">
 										{folder.thumbnail ? (
-											<img
+											<LazyLoadImage
 												src={folder.thumbnail}
 												alt={folder.name}
 												className="h-12 w-12 rounded object-cover"
+												effect='blur'
 											/>
 										) : (
 											<div className="h-12 w-12 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">

@@ -1,7 +1,8 @@
 import React from 'react';
 import { Eye, Heart, Bookmark } from 'lucide-react';
 import { Card, CardContent } from '../ui/Card';
-
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
 const BlogPostCard = ({
     post,
     categoryMeta = [],
@@ -22,7 +23,7 @@ const BlogPostCard = ({
             onClick={onClick}
         >
             <div className="relative aspect-video">
-                <img
+                <LazyLoadImage
                     src={post.coverImage}
                     alt={post.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

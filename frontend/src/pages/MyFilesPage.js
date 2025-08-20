@@ -8,7 +8,6 @@ import {
     List, 
     Download, 
     Share2, 
-    Trash2, 
     File as FileIcon,
     Image,
     FileText,
@@ -29,10 +28,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { deleteBulk, deleteUploads, fetchAllUploads } from '../store-slice/upload-slice';
 import { fileTypeOptions, sortOptions } from '../config';
 import { ProgressBar } from '../components/ui/ProgressBar';
-import { Popover } from '../components/ui/Popover';
 import { useSearchParams } from 'react-router-dom';
 import logger from '../utils/logger.utils';
-
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
 export const MyFilesPage = () => {
 	const{files,Pagination} = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
@@ -604,10 +603,11 @@ const GridFileCard = ({file,index,onShare,getFileIcon,selectedFiles,downloadProg
                 </div>
                 <div className="relative aspect-square">
                     {file?.thumbnail ? (
-                        <img
+                        <LazyLoadImage
                             src={file?.thumbnail}
                             alt={file?.filename}
                             className="w-full h-full object-cover rounded-t-lg"
+							effect='blur'
                         />
                     ) : (
                         <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-t-lg">
@@ -771,10 +771,11 @@ const RowFileCard = ({file,index,onShare,getFileIcon,selectedFiles,toggleFileSel
             </div>
             <div className="flex-shrink-0 h-10 w-10 self-start sm:self-center ml-4 sm:ml-0">
                 {file.thumbnail ? (
-                    <img
+                    <LazyLoadImage
                         src={file?.thumbnail}
                         alt={file?.filename}
                         className="h-10 w-10 rounded object-cover"
+                        effect='blur'
                     />
                 ) : (
                     <div className="h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">

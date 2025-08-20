@@ -37,7 +37,8 @@ import { BASE_URL } from '../config';
 import axios from 'axios';
 import logger from '../utils/logger.utils';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
-
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
@@ -521,10 +522,11 @@ export const FolderPreviewPage = () => {
 												>
 													<div className="text-center">
 														{node.thumbnail ? (
-															<img
+															<LazyLoadImage
 																src={node.thumbnail}
 																alt={node.name}
 																className="w-16 h-16 object-cover rounded mx-auto mb-2"
+																effect='blur'
 															/>
 														) : (
 															<Icon className={`h-16 w-16 mx-auto mb-2 ${

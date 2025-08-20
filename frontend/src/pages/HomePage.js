@@ -1,4 +1,4 @@
-import { useEffect, useState, Suspense, lazy } from 'react';
+import { useEffect, useState, Suspense, lazy, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Upload, ArrowRight, Bookmark } from 'lucide-react';
@@ -174,38 +174,63 @@ export const HomePage = () => {
 				</div>
 			</section>
 			
+			{/* How It Works Section */}
+            {howItWorks.length > 0 && (
+                <section className="py-16 bg-gray-50 dark:bg-gray-900">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center">
+                            <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+                                How It Works
+                            </h2>
+                            <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
+                                Sharing files has never been easier. Just three simple steps.
+                            </p>
+                        </div>
+                        <div className="mt-16 max-w-lg mx-auto grid gap-5 lg:grid-cols-3 lg:max-w-none">
+                            {howItWorks.map((step, index) => (
+                                <motion.div
+                                    key={index}
+                                    initial={{ opacity: 0, y: 20 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.5, delay: index * 0.1 }}
+                                    viewport={{ once: true }}
+                                    className="flex flex-col rounded-lg shadow-lg overflow-hidden"
+                                >
+                                    <div className="flex-1 bg-white dark:bg-gray-800 p-6 flex flex-col justify-between">
+                                        <div className="flex-1">
+                                            <div className="flex items-center">
+                                                <span className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-white text-lg font-bold">
+                                                    {index + 1}
+                                                </span>
+                                                <p className="ml-3 text-xl font-semibold text-gray-900 dark:text-white">{step.title}</p>
+                                            </div>
+                                            <p className="mt-4 text-base text-gray-600 dark:text-gray-300">{step.description}</p>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            )}
 			{/* Demo Video Section */}
-			{
-				HeroContent?.demoVideo && (
-					<section className="py-16 bg-white dark:bg-gray-800">
-						<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-							<div className="text-center mb-8">
-								<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-									Your Files, Fully Encrypted
-								</h1>
-								<p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-									Watch how easy it is to upload and share files while keeping your privacy 100% protected.
-								</p>
-							</div>
-							<div className="aspect-w-16 aspect-video rounded-lg overflow-hidden shadow-lg bg-black">
-								<video 
-									className="w-full h-full"
-									muted
-									controls
-									controlsList="nodownload"
-									onContextMenu={(e) => e.preventDefault()}
-									>
-									<source src={HeroContent?.demoVideo} />
-									Your browser does not support the video tag.
-								</video>
-
-							</div>
+			{HeroContent?.demoVideo && (
+				<section className="py-16 bg-white dark:bg-gray-800">
+					<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+						<div className="text-center mb-8">
+							<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+								Your Files, Fully Encrypted
+							</h1>
+							<p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
+								Watch how easy it is to upload and share files while keeping your privacy 100% protected.
+							</p>
 						</div>
-					</section>
-				)
-			}
+						<DemoVideoSection src={HeroContent.demoVideo} />
+					</div>
+				</section>
+			)}
 
-            {/* Features Section */}
+            {/* Why Choose Us Section */}
             {whyChooseUs.length > 0 && (
                 <section className="py-16 bg-white dark:bg-gray-800">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -247,47 +272,29 @@ export const HomePage = () => {
                 </section>
             )}
 
-            {/* How It Works Section */}
-            {howItWorks.length > 0 && (
-                <section className="py-16 bg-gray-50 dark:bg-gray-900">
+           
+            {/* Testimonials Section */}
+            {Testimonials.length > 0 && (
+                <section className="py-16 bg-white dark:bg-gray-800 overflow-hidden">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="text-center">
                             <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-                                How It Works
+                                Trusted by thousands
                             </h2>
                             <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-                                Sharing files has never been easier. Just three simple steps.
+                                See what our users have to say about OpenBeam.
                             </p>
                         </div>
-                        <div className="mt-16 max-w-lg mx-auto grid gap-5 lg:grid-cols-3 lg:max-w-none">
-                            {howItWorks.map((step, index) => (
-                                <motion.div
-                                    key={index}
-                                    initial={{ opacity: 0, y: 20 }}
-                                    whileInView={{ opacity: 1, y: 0 }}
-                                    transition={{ duration: 0.5, delay: index * 0.1 }}
-                                    viewport={{ once: true }}
-                                    className="flex flex-col rounded-lg shadow-lg overflow-hidden"
-                                >
-                                    <div className="flex-1 bg-white dark:bg-gray-800 p-6 flex flex-col justify-between">
-                                        <div className="flex-1">
-                                            <div className="flex items-center">
-                                                <span className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center text-white text-lg font-bold">
-                                                    {index + 1}
-                                                </span>
-                                                <p className="ml-3 text-xl font-semibold text-gray-900 dark:text-white">{step.title}</p>
-                                            </div>
-                                            <p className="mt-4 text-base text-gray-600 dark:text-gray-300">{step.description}</p>
-                                        </div>
-                                    </div>
-                                </motion.div>
-                            ))}
+                        <div className="mt-16 grid gap-8 lg:grid-cols-3">
+                            <Suspense fallback={<div>Loading testimonials...</div>}>
+                                {Testimonials.map((testimonial, index) => (
+                                    <TestimonialCard key={index} testimonial={testimonial} index={index} />
+                                ))}
+                            </Suspense>
                         </div>
                     </div>
                 </section>
             )}
-
-            
 
             {/* CTA Section */}
             <section className="bg-primary-700 dark:bg-primary-900">
@@ -329,37 +336,13 @@ export const HomePage = () => {
 				</div>
 			</section>
 
-
-            {/* Testimonials Section */}
-            {Testimonials.length > 0 && (
-                <section className="py-16 bg-white dark:bg-gray-800 overflow-hidden">
-                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                        <div className="text-center">
-                            <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-                                Trusted by thousands
-                            </h2>
-                            <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-                                See what our users have to say about OpenBeam.
-                            </p>
-                        </div>
-                        <div className="mt-16 grid gap-8 lg:grid-cols-3">
-                            <Suspense fallback={<div>Loading testimonials...</div>}>
-                                {Testimonials.map((testimonial, index) => (
-                                    <TestimonialCard key={index} testimonial={testimonial} index={index} />
-                                ))}
-                            </Suspense>
-                        </div>
-                    </div>
-                </section>
-            )}
-
             {/* Blog Section */}
             <section className="py-16 bg-gray-50 dark:bg-gray-900">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-12">
-                        <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+                        <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
                             Latest Blog Posts
-                        </h2>
+                        </h1>
                         <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
                             Tips, updates, and stories from the OpenBeam team.
                         </p>
@@ -437,3 +420,51 @@ export const HomePage = () => {
         </div>
     );
 };
+
+// import React, { useRef, useEffect, useState } from 'react';
+function DemoVideoSection({ src }) {
+    const videoRef = useRef(null);
+    const [isPlaying, setIsPlaying] = useState(false);
+    useEffect(() => {
+        const observer = new window.IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setIsPlaying(true);
+                } else {
+                    setIsPlaying(false);
+                }
+            },
+            { threshold: 0.5 }
+        );
+        if (videoRef.current) {
+            observer.observe(videoRef.current);
+        }
+        return () => {
+            if (videoRef.current) observer.unobserve(videoRef.current);
+        };
+    }, []);
+    useEffect(() => {
+        if (videoRef.current) {
+            if (isPlaying) {
+                videoRef.current.play();
+            } else {
+                videoRef.current.pause();
+            }
+        }
+    }, [isPlaying]);
+    return (
+        <div className="aspect-w-16 aspect-video rounded-lg overflow-hidden shadow-lg bg-black">
+            <video
+                ref={videoRef}
+                className="w-full h-full"
+                muted
+                controlsList="nodownload"
+                onContextMenu={e => e.preventDefault()}
+                // controls
+            >
+                <source src={src} />
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    );
+}

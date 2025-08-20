@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Github, CheckCircle, XCircle, Loader2, AlertCircle } from 'lucide-react';
+import { Github, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
 
 export const GitHubCallbackPage = () => {
 	const [searchParams] = useSearchParams();
@@ -87,7 +89,7 @@ export const GitHubCallbackPage = () => {
 						</p>
 						{userInfo && (
 							<div className="flex items-center justify-center space-x-3 mb-6">
-								<img src={userInfo.profileImage} alt={userInfo.name} className="h-12 w-12 rounded-full" />
+								<LazyLoadImage src={userInfo.profileImage} alt={userInfo.name} className="h-12 w-12 rounded-full" effect='blur' />
 								<div className="text-left">
 									<p className="text-sm font-medium dark:text-white text-gray-900">{userInfo.name}</p>
 									<p className="text-xs dark:text-gray-400 text-gray-500">@{userInfo.username || 'github-user'}</p>

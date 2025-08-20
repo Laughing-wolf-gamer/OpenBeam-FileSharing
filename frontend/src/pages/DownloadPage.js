@@ -13,7 +13,8 @@ import { BASE_URL } from '../config';
 import logger from '../utils/logger.utils';
 import { decodeBrandConfig, applyBrandConfig } from '../utils/branding';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
-
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
 
 
 export const DownloadPage = () => {
@@ -464,7 +465,7 @@ export const DownloadPage = () => {
 				</div>
 			) : !share ? (
 				<div className="text-center max-w-md">
-					<img src="/not-found-illustration.svg" alt="Not Found" className="w-48 mx-auto mb-6" />
+					<LazyLoadImage src="/not-found-illustration.svg" alt="Not Found" className="w-48 mx-auto mb-6" effect='blur' />
 					<h2 className="text-2xl font-bold text-gray-900 dark:text-white">Files Not Found</h2>
 					<p className="mt-2 text-gray-600 dark:text-gray-400">
 					    This link may have expired or been removed.

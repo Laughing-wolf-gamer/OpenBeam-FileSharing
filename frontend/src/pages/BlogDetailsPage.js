@@ -19,6 +19,11 @@ import { fetchBlogBySlug, incrementMetric, updateBookMark, fetchComments, addCom
 import logger from '../utils/logger.utils';
 import { BlogSEO } from '../hooks/BlogSeo';
 import { useAuth } from '../contexts/AuthContext';
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
+
+
+
 export const BlogDetailsPage = () => {
 	const { id } = useParams();
 	const{user} = useAuth();
@@ -385,7 +390,8 @@ export const BlogDetailsPage = () => {
 						className="flex flex-col sm:flex-row items-center justify-between mb-8 gap-4"
 					>
 						<div className="flex items-center space-x-3 sm:space-x-4">
-							<img
+							<LazyLoadImage
+								effect='blur'
 								src={post.author.avatar}
 								alt={post.author.name}
 								className="h-10 w-10 sm:h-12 sm:w-12 rounded-full"
@@ -487,10 +493,11 @@ export const BlogDetailsPage = () => {
 						transition={{ delay: 0.2 }}
 						className="mb-8"
 					>
-						<img
+						<LazyLoadImage
 							src={post.coverImage}
 							alt={post.title}
 							className="w-full h-48 sm:h-64 md:h-96 object-cover rounded-lg shadow-lg"
+							effect='blur'
 						/>
 					</motion.div>
 				</header>
@@ -522,11 +529,11 @@ export const BlogDetailsPage = () => {
 									key={i}
 									className="relative group rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800"
 								>
-                                	<img
+                                	<LazyLoadImage
                                         src={typeof img === 'string' ? img : img.url}
-                                        alt={typeof img === 'string' ? `Gallery image ${i+1}` : (img.alt || `Gallery image ${i+1}`)}
+                                        alt={typeof img === 'string' ? `Blog Gallery image ${i+1}` : (img.alt || `Gallery image ${i+1}`)}
                                         className="h-40 sm:h-56 w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                        loading="lazy"
+                                        effect='blur'
                                     />
                                     {(typeof img !== 'string' && img.caption) && (
                                         <div className="absolute bottom-0 inset-x-0 bg-black/50 backdrop-blur-sm text-xs text-gray-100 px-2 py-1">
@@ -540,11 +547,11 @@ export const BlogDetailsPage = () => {
 						<div className="mt-4 -mx-2 px-2 overflow-x-auto flex gap-4 sm:hidden">
 							{post.gallery.map((img, i) => (
 								<div key={`h-${i}`} className="min-w-[180px] relative rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
-                                    <img
+                                    <LazyLoadImage
                                         src={typeof img === 'string' ? img : img.url}
                                         alt={typeof img === 'string' ? `Gallery image ${i+1}` : (img.alt || `Gallery image ${i+1}`)}
                                         className="h-32 w-full object-cover"
-                                        loading="lazy"
+                                        effect='blur'
                                     />
                                 </div>
 							))}
@@ -614,10 +621,11 @@ export const BlogDetailsPage = () => {
 					<Card>
 						<CardContent className="p-4 sm:p-6">
 							<div className="flex flex-col sm:flex-row items-start space-y-3 sm:space-y-0 sm:space-x-4">
-								<img
+								<LazyLoadImage
 									src={post?.author?.avatar}
 									alt={post?.author?.name}
 									className="h-12 w-12 sm:h-16 sm:w-16 rounded-full"
+									effect='blur'
 								/>
 								<div className="flex-1">
 									<h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-2">
@@ -682,10 +690,11 @@ export const BlogDetailsPage = () => {
 							{/* Add Comment */}
 							<div className="mb-6">
 								<div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
-									<img
+									<LazyLoadImage
 										src={user?.profileImage || 'https://placehold.co/40'}
 										alt="Your avatar"
 										className="h-8 w-8 sm:h-10 sm:w-10 rounded-full"
+										effect='blur'
 									/>
 									<div className="flex-1">
 										<textarea
@@ -728,10 +737,11 @@ export const BlogDetailsPage = () => {
 											className="border-b border-gray-200 dark:border-gray-700 pb-6 last:border-b-0"
 										>
 											<div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
-												<img
+												<LazyLoadImage
 													src={comment.authorAvatar || 'https://placehold.co/40'}
 													alt={comment.authorName}
 													className="h-8 w-8 sm:h-10 sm:w-10 rounded-full"
+													effect='blur'
 												/>
 												<div className="flex-1">
 													<div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
@@ -805,10 +815,11 @@ export const BlogDetailsPage = () => {
 															)}
 															{replies.map(r=>(
 																<div key={r._id} className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3">
-																	<img
+																	<LazyLoadImage
 																		src={r.authorAvatar || 'https://placehold.co/32'}
 																		alt={r.authorName}
 																		className="h-7 w-7 sm:h-8 sm:w-8 rounded-full"
+																		effect='blur'
 																	/>
 																	<div className="flex-1">
 																		<div className="flex items-center gap-x-2 mb-1">
@@ -864,10 +875,11 @@ export const BlogDetailsPage = () => {
 								>
 									<Card className="overflow-hidden hover:shadow-lg transition-shadow">
 										<div className="relative aspect-video">
-											<img
+											<LazyLoadImage
 												src={relatedPost.coverImage}
 												alt={relatedPost.title}
 												className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+												effect='blur'
 											/>
 										</div>
 										<CardContent className="p-4 sm:p-6">
@@ -888,10 +900,11 @@ export const BlogDetailsPage = () => {
 											</p>
 											<div className="flex items-center justify-between">
 												<div className="flex items-center space-x-2">
-													<img
+													<LazyLoadImage
 														src={relatedPost.author.avatar}
 														alt={relatedPost.author.name}
 														className="h-5 w-5 sm:h-6 sm:w-6 rounded-full"
+														effect='blur'
 													/>
 													<span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
 														{relatedPost.author.name}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { 
 	Users, 
 	Upload, 
@@ -14,31 +14,25 @@ import {
 	FileText,
 	Copy,
 	Check,
-	Settings,
 	LogOut,
 	Pause,
 	Play,
-	Trash2,
-	Eye,
-	Share2,
-	MessageCircle,
 	Send,
-	Menu,
 	PanelLeftClose
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
-import { formatBytes, getOrCreateThumbnail, LIVE_SHARE_CHUNK_SIZE } from '../utils/fileUtils';
+import { formatBytes, getOrCreateThumbnail } from '../utils/fileUtils';
 import { useSocket } from '../contexts/SocketContext';
 import { useToast } from '../contexts/ToastingContext';
 import { generateRandomRoomId } from '../config';
 import logger from '../utils/logger.utils';
 import { useSettings } from '../contexts/SettingContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
-
-// If LIVE_SHARE_CHUNK_SIZE is imported and large, override locally (must be < server maxHttpBufferSize / 1.4 to account for base64)
-const EFFECTIVE_CHUNK_SIZE = 64 * 1024; // 64KB safe for base64 & low memory
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
+const EFFECTIVE_CHUNK_SIZE = 64 * 1024;
 
 export const LiveRoomPage = () => {
     const { roomId } = useParams();
@@ -915,10 +909,11 @@ export const LiveRoomPage = () => {
                                                             >
                                                                 <div className="h-24 sm:h-32 mb-2 sm:mb-3 bg-gray-100 dark:bg-gray-700 rounded-md flex items-center justify-center overflow-hidden">
                                                                     {file.thumbnail ? (
-                                                                        <img
+                                                                        <LazyLoadImage
                                                                             src={file.thumbnail}
                                                                             alt={file.name}
                                                                             className="w-full h-full object-cover"
+                                                                            effect='blur'
                                                                         />
                                                                     ) : (
                                                                         React.createElement(getFileIcon(file.type), {

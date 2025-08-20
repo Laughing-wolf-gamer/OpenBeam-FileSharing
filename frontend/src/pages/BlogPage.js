@@ -11,7 +11,8 @@ import { Card, CardContent } from '../components/ui/Card';
 import { trackClick, trackPageView } from '../utils/analytics';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchAllBlogs, incrementMetric, updateBookMark } from '../store-slice/blog-slice';
-
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
 const CATEGORY_META = [
 	{ id: 'use-cases', name: 'Use Cases', icon: Layers, color: 'indigo' },
 	{ id: 'encryption', name: 'Encryption', icon: Shield, color: 'red' },
@@ -186,20 +187,31 @@ export const BlogPage = () => {
 		<div className="bg-gray-50 dark:bg-gray-900">
 			<div className="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				{/* Header */}
-				<div className="text-center mb-12">
+				<section 
+					className="text-center mb-12" 
+					aria-labelledby="knowledge-center-heading"
+					>
 					<motion.h1
-						initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+						id="knowledge-center-heading"
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
 						className="text-4xl font-bold text-gray-900 dark:text-white sm:text-5xl"
 					>
-						File Sharing Knowledge Center
+						Secure File Sharing Knowledge Center
 					</motion.h1>
+
 					<motion.p
-						initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .1 }}
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ delay: 0.1 }}
 						className="mt-4 text-lg text-gray-600 dark:text-gray-300 max-w-3xl mx-auto"
 					>
-						Guides, security insights, performance tuning, and release updates for secure & ephemeral file delivery.
+						Explore expert guides, cybersecurity insights, performance optimization tips, 
+						and product release updates. Learn how to securely share files online 
+						with <strong>end-to-end encryption</strong> and <strong>ephemeral delivery</strong>.
 					</motion.p>
-				</div>
+				</section>
+
 
 				{/* Featured */}
 				{featured.length > 0 && (
@@ -218,7 +230,8 @@ export const BlogPage = () => {
 								>
 									<Card className="overflow-hidden hover:shadow-lg transition-shadow">
 										<div className="relative aspect-video">
-											<img src={post.coverImage} alt={post.title}
+											<LazyLoadImage src={post.coverImage} alt={post.title}
+												effect='blur'
 												className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
 											<div className="absolute top-3 left-3">
 												<span className="bg-primary-600 text-white px-2 py-1 rounded-full text-xs font-medium">
@@ -501,7 +514,7 @@ export const BlogPage = () => {
 					<div className="flex items-center justify-between mb-5">
 						<h2 className="text-2xl font-semibold text-gray-900 dark:text-white">
 							{category === 'all'
-								? 'All Content'
+								? 'All BLOGS'
 								: CATEGORY_META.find(c => c.id === category)?.name}
 						</h2>
 						<span className="text-sm text-gray-500 dark:text-gray-400">
@@ -540,15 +553,16 @@ export const BlogPage = () => {
 								>
 									<Card className="overflow-hidden hover:shadow-lg transition-shadow">
 										<div className="relative aspect-video">
-											<img
+											<LazyLoadImage
 												src={post.coverImage}
 												alt={post.title}
 												className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+												effect='blur'
 											/>
 											<div className="absolute top-3 right-3">
 												<button
 													onClick={e => { e.stopPropagation(); toggleBookmark(post._id); }}
-													className="p-2 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition"
+													className="p-2 bg-white/80 backdrop-blur rounded-full hover:bg-white transition"
 												>
 													<Bookmark className={`h-4 w-4 ${post.bookmarked ? 'fill-current text-primary-600' : 'text-gray-600'}`} />
 												</button>
@@ -596,36 +610,41 @@ export const BlogPage = () => {
 										navigate(`/blog/${post.slug}`);
 									}}
 								>
-									<Card className="overflow-hidden hover:shadow-lg transition-shadow">
-										<div className="md:flex">
-											<div className="md:w-1/3">
-												<div className="relative aspect-video md:aspect-square">
-													<img
-														src={post.coverImage}
-														alt={post.title}
-														className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-													/>
+									<Card className="overflow-hidden hover:shadow-lg transition-shadow h-[340px] flex flex-col">
+										<div className="md:flex h-full">
+											<div className="md:w-1/3 h-full">
+												<div className="relative h-full w-full flex items-center justify-center">
+													<div className="w-full h-full aspect-square overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+														<LazyLoadImage
+															src={post.coverImage}
+															alt={post.title}
+															className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+															effect='blur'
+														/>
+													</div>
 												</div>
 											</div>
-											<CardContent className="md:w-2/3 p-6">
-												<div className="flex items-center gap-2 mb-2 text-xs">
-													<span className={`px-2 py-0.5 rounded-full font-medium ${categoryColor(post.category)}`}>
-														{CATEGORY_META.find(c => c.id === post.category)?.name}
-													</span>
-													<span className="text-gray-400">&bull;</span>
-													<span className="text-gray-500">{post.readTime} min</span>
-													<span className="text-gray-400">&bull;</span>
-													<time className="text-gray-500" dateTime={post.publishedAt}>
-														{new Date(post.publishedAt).toLocaleDateString()}
-													</time>
+											<CardContent className="md:w-2/3 p-6 flex flex-col h-full justify-between">
+												<div>
+													<div className="flex items-center gap-2 mb-2 text-xs">
+														<span className={`px-2 py-0.5 rounded-full font-medium ${categoryColor(post.category)}`}>
+															{CATEGORY_META.find(c => c.id === post.category)?.name}
+														</span>
+														<span className="text-gray-400">&bull;</span>
+														<span className="text-gray-500">{post.readTime} min</span>
+														<span className="text-gray-400">&bull;</span>
+														<time className="text-gray-500" dateTime={post.publishedAt}>
+															{new Date(post.publishedAt).toLocaleDateString()}
+														</time>
+													</div>
+													<h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2 line-clamp-2">{post.title}</h3>
+													<p className="text-sm text-gray-600 dark:text-gray-300 mb-4 line-clamp-3">{post.excerpt}</p>
 												</div>
-												<h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">{post.title}</h3>
-												<p className="text-sm text-gray-600 dark:text-gray-300 mb-4 line-clamp-3">{post.excerpt}</p>
-												<div className="flex items-center justify-between">
+												<div className="flex items-center justify-between mt-auto">
 													<div className="flex items-center gap-3">
 														<div>
-															<p className="text-sm font-medium text-gray-900 dark:text-white">{post.author.name}</p>
-															<p className="text-xs text-gray-500 dark:text-gray-400">{post.author.bio}</p>
+															<p className="text-sm font-medium text-gray-900 dark:text-white line-clamp-1">{post.author.name}</p>
+															<p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-1">{post.author.bio}</p>
 														</div>
 													</div>
 													<div className="flex items-center gap-4 text-xs text-gray-500">
