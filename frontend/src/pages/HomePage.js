@@ -148,7 +148,7 @@ export const HomePage = () => {
 															ease: "linear",
 														}}
 													/>
-													<span className="relative z-10">Register Now</span>
+													<span className="relative z-10">Register Now - Get 100 GB for Upload Space</span>
 												</Button>
 											</motion.div>
 										</Link>

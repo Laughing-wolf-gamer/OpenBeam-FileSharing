@@ -1,6 +1,20 @@
 import Media from "../../models/media.model.js";
 
-
+export const generateBGImageLink = async(req,res)=>{
+	const image = req.image;
+	if (!image) {
+		return res.status(400).json({
+			success: false,
+			message: { text: "No file uploaded", type: 'error' },
+		});
+	}
+	console.log("Generated background image link:", image);
+	res.status(200).json({
+		success: true,
+		message: { text: "Background image link generated successfully", type: 'success' },
+		url: image,
+	});
+}
 
 export const createNewMedia = async(req, res) => {
 	const images = req.sizesWithImages;

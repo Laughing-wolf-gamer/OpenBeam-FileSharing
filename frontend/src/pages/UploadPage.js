@@ -1,4 +1,4 @@
-import { Upload, X, Lock, Clock, Shield } from 'lucide-react';
+import { Upload, X,ChevronUp, Lock, Clock, Shield } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
@@ -18,6 +18,9 @@ import logger from '../utils/logger.utils';
 import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
+import { AnimatePresence,motion } from 'framer-motion';
+import { Button } from '../components/ui/Button';
+import AdvanceSettings from '../components/layouts/AdvanceSettings';
 
 export const UploadPage = () => {
 	const { uploadFile, uploading, progresses } = useUploading();
@@ -38,6 +41,7 @@ export const UploadPage = () => {
 	const [unlockTime, setUnlockTime] = useState('');
 	const [isEncrypted, setIsEncrypted] = useState(false);
 	const [password, setPassword] = useState('');
+	const [showAdvanced, setShowAdvanced] = useState(false);
 	// Smart Expiry & Ephemeral
 	const [deleteAfterDownload, setDeleteAfterDownload] = useState(false);
 	const [deleteAfterFirstView, setDeleteAfterFirstView] = useState(false);
@@ -61,8 +65,7 @@ export const UploadPage = () => {
 
 	const removeFile = useCallback((id) => setFiles(f => f.filter(x => x.id !== id)), []);
 	const toggleEncryption = useCallback(() => {
-		if (!user) {
-			toast('error', 'You must be logged in to encrypt files');
+		if(!user){
 			return;
 		}
 		setIsEncrypted(prev => {
@@ -108,17 +111,17 @@ export const UploadPage = () => {
 					createdAt: Date.now(),
 					expiresAt: expiration,
 					downloadCount: 0,
-					encrypted: isEncrypted,
-					password: isEncrypted ? password : '',
+					encrypted: user ? isEncrypted : false,
+					password: user ? (isEncrypted ? password : '') : '',
 					isLocked,
-					unlockTime: isLocked ? unlockTime : null,
-					deleteAfterDownload,
-					deleteAfterFirstView,
-					maxAccesses: maxAccesses ? parseInt(maxAccesses,10) : null,
-					inactivityDays: inactivityDays ? parseInt(inactivityDays,10) : null,
-					autoExtend,
-					autoExtendThreshold: autoExtend ? parseInt(autoExtendThreshold,10) : null,
-					autoExtendBy: autoExtend ? autoExtendBy : null,
+					unlockTime: user ? (isLocked ? unlockTime : null) : null,
+					deleteAfterDownload: user ? deleteAfterDownload : false,
+					deleteAfterFirstView: user ? deleteAfterFirstView : false,
+					maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
+					inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
+					autoExtend: user ? autoExtend : false,
+					autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
+					autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
 				};
 				
 				const { fileUrl } = await uploadFile(shareDetails) || {};
@@ -145,17 +148,17 @@ export const UploadPage = () => {
 					createdAt: Date.now(),
 					expiresAt: expiration,
 					downloadCount: 0,
-					encrypted: isEncrypted,
-					password: isEncrypted ? password : '',
+					encrypted: user ? isEncrypted : false,
+					password: user ? (isEncrypted ? password : '') : '',
 					isLocked,
-					unlockTime: isLocked ? unlockTime : null,
-					deleteAfterDownload,
-					deleteAfterFirstView,
-					maxAccesses: maxAccesses ? parseInt(maxAccesses,10) : null,
-					inactivityDays: inactivityDays ? parseInt(inactivityDays,10) : null,
-					autoExtend,
-					autoExtendThreshold: autoExtend ? parseInt(autoExtendThreshold,10) : null,
-					autoExtendBy: autoExtend ? autoExtendBy : null,
+					unlockTime: user ? (isLocked ? unlockTime : null) : null,
+					deleteAfterDownload: user ? deleteAfterDownload : false,
+					deleteAfterFirstView: user ? deleteAfterFirstView : false,
+					maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
+					inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
+					autoExtend: user ? autoExtend : false,
+					autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
+					autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
 				};
 				
 				const { fileUrl } = await uploadFile(shareDetails) || {};
@@ -192,6 +195,11 @@ export const UploadPage = () => {
 		autoExtendThreshold,
 		autoExtendBy,
 	]);
+	useEffect(()=>{
+		if(!user){
+			setShowAdvanced(false);
+		}
+	},[user])
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -248,7 +256,7 @@ export const UploadPage = () => {
 										/>
 									</div>
 
-									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+									<div className="mt-6 space-y-4">
 										<div>
 											<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 												<Clock className="h-4 w-4 mr-1" />
@@ -257,7 +265,7 @@ export const UploadPage = () => {
 											<select
 												value={expiration}
 												onChange={(e) => setExpiration(e.target.value)}
-												className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+												className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
 											>
 												{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
 													let locked = false;
@@ -270,132 +278,30 @@ export const UploadPage = () => {
 												})}
 											</select>
 										</div>
-										{/* Smart Expiry & Ephemeral Options */}
-										<div className="mt-6 border-t border-gray-200 dark:border-gray-700 pt-6 space-y-4">
-											<h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Smart Expiry & Ephemeral</h3>
-											<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-												<label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-													<input type="checkbox" className="h-4 w-4" checked={deleteAfterDownload} onChange={e=>setDeleteAfterDownload(e.target.checked)} />
-													Delete After Download
-												</label>
-												<label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-													<input type="checkbox" className="h-4 w-4" checked={deleteAfterFirstView} onChange={e=>setDeleteAfterFirstView(e.target.checked)} />
-													Delete After First View
-												</label>
-												<div>
-													<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Max Accesses (Total)</label>
-													<Input type="number" min="1" value={maxAccesses} onChange={e=>setMaxAccesses(e.target.value)} placeholder="e.g. 10" />
-												</div>
-												<div>
-													<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Inactivity Days</label>
-													<Input type="number" min="1" value={inactivityDays} onChange={e=>setInactivityDays(e.target.value)} placeholder="e.g. 7" />
-												</div>
-												<label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-													<input type="checkbox" className="h-4 w-4" checked={autoExtend} onChange={e=>setAutoExtend(e.target.checked)} />
-													Auto Extend Near Expiry
-												</label>
-												{autoExtend && (
-													<>
-														<div>
-															<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Extend Threshold (Activity)</label>
-															<Input type="number" min="1" value={autoExtendThreshold} onChange={e=>setAutoExtendThreshold(e.target.value)} placeholder="Downloads+Shares" />
-														</div>
-														<div>
-															<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Extend By</label>
-															<select value={autoExtendBy} onChange={e=>setAutoExtendBy(e.target.value)} className="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm px-2 py-2">
-																<option value="30m">30 Minutes</option>
-																<option value="1h">1 Hour</option>
-																<option value="6h">6 Hours</option>
-																<option value="12h">12 Hours</option>
-																<option value="1d">1 Day</option>
-																<option value="3d">3 Days</option>
-																<option value="7d">7 Days</option>
-															</select>
-														</div>
-													</>
-												)}
-											</div>
-											<p className="text-[11px] leading-snug text-gray-500 dark:text-gray-400">
-												Ephemeral options let you enforce single-use links, cap total accesses, remove files after inactivity, or auto-extend popular files before expiry.
-											</p>
-										</div>
-										<div>
-											<div className="flex items-center mb-2">
-												<button
-													type="button"
-													disabled={!user}
-													onClick={() => setIsLocked(!isLocked)}
-													className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${isLocked ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
-													role="switch"
-													aria-checked={isLocked}
-												>
-													<span
-														className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${isLocked ? 'translate-x-5' : 'translate-x-0'}`}
-													></span>
-												</button>
-												<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-													<Clock className="h-4 w-4 inline-block mr-1" />
-													Set Unlock Time
-												</span>
-											</div>
-											{isLocked && (
-												<div className="space-y-1">
-													<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-														<Clock className="h-4 w-4 inline-block mr-1" />
-														Unlock Time
-													</label>
-													<div className="relative">
-														<span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-															<Clock className="h-5 w-5 text-gray-400 dark:text-gray-500" />
-														</span>
-														<Input
-															type="datetime-local"
-															value={unlockTime}
-															onChange={(e) => setUnlockTime(e.target.value)}
-															className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-														/>
-													</div>
-												</div>
-											)}
-										</div>
-										<div>
-											<div className="flex items-center mb-2">
-												<button
-													type="button"
-													disabled={!user}
-													onClick={toggleEncryption}
-													className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors ease-in-out duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${isEncrypted ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
-													role="switch"
-													aria-checked={isEncrypted}
-												>
-													<span
-														className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition ease-in-out duration-200 ${isEncrypted ? 'translate-x-5' : 'translate-x-0'}`}
-													></span>
-												</button>
-												<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
-													<Shield className="h-4 w-4 inline-block mr-1" />
-													Enable Encryption
-												</span>
-											</div>
-											{isEncrypted && (
-												<div className="space-y-1">
-													<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-														<Shield className="h-4 w-4 inline-block mr-1" />
-														Encryption Password
-													</label>
-													<div className="relative">
-														<Input
-															type="text"
-															value={password}
-															onChange={(e) => setPassword(e.target.value)}
-															placeholder="Password for encryption"
-															leftIcon={<Lock className="h-4 w-4" />}
-															className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
-														/>
-													</div>
-												</div>
-											)}
-										</div>
+										<AdvanceSettings
+											unlockTime ={unlockTime}
+											setUnlockTime ={	setUnlockTime}
+											isLocked ={	isLocked}
+											setIsLocked ={	setIsLocked}
+											isEncrypted ={	isEncrypted}
+											toggleEncryption ={	toggleEncryption}
+											password ={	password}
+											setPassword ={	setPassword}
+											deleteAfterDownload ={	deleteAfterDownload}
+											setDeleteAfterDownload ={	setDeleteAfterDownload}
+											deleteAfterFirstView ={	deleteAfterFirstView}
+											setDeleteAfterFirstView ={	setDeleteAfterFirstView}
+											maxAccesses ={	maxAccesses}
+											setMaxAccesses ={	setMaxAccesses}
+											autoExtend ={	autoExtend}
+											setAutoExtend ={	setAutoExtend}
+											autoExtendThreshold ={	autoExtendThreshold}
+											setAutoExtendThreshold ={	setAutoExtendThreshold}
+											autoExtendBy ={	autoExtendBy}
+											setAutoExtendBy ={	setAutoExtendBy}
+											inactivityDays={inactivityDays}
+											setInactivityDays={setInactivityDays}
+										/>
 									</div>
 								</div>
 

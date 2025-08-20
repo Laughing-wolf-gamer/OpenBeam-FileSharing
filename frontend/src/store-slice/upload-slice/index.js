@@ -69,16 +69,16 @@ const uploadsSlice = createSlice({
 			state.downloadingFile = action.payload;
 		}).addCase(fetchShareFile.pending,(state,action) => {
 			state.isLoading = true;
-            state.shareFile = null;
 		}).addCase(fetchShareFile.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
             state.shareFile = null;
+			state.isLoading = false;
+			state.error = action.payload?.message;
 		}).addCase(fetchShareFile.fulfilled, (state,action) => {
+			state.shareFile = action.payload
+
+			state.message = action.payload?.message;
 			state.isLoading = false;
 			state.error = null;
-			state.message = action.payload?.message;
-			state.shareFile = action.payload
 		})
 		.addCase(fetchAllFolders.pending, (state, action) => {
 			state.isLoading = true;
@@ -130,6 +130,15 @@ const uploadsSlice = createSlice({
 				}
 				state.message = 'Lifecycle updated';
 			}
+		})
+		.addCase(setShareFile.rejected, (state, action) => {
+			state.isLoading = false;
+			state.error = action.payload?.message || 'Failed to set share file';
+		})
+		.addCase(setShareFile.fulfilled, (state, action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.shareFile = action.payload.file;
 		})
 	},
 });
@@ -230,7 +239,7 @@ export const fetchShareFile = createAsyncThunk(
 )
 
 export const setShareFile = createAsyncThunk(
-	'/uploads/share', // Action type
+	'/uploads/share-increment', // Action type
 	async ({id,userId}, { rejectWithValue }) => {
 		try {
 			const response = await axios.put(`${BASE_URL}/upload/share-file/${id}`,{userId}, headerConfig());

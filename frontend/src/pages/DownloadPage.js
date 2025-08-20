@@ -15,6 +15,7 @@ import { decodeBrandConfig, applyBrandConfig } from '../utils/branding';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
 
+
 export const DownloadPage = () => {
 	const { id } = useParams();
 	const navigate = useNavigate();
@@ -24,12 +25,14 @@ export const DownloadPage = () => {
 	const [isUnlocked, setIsUnlocked] = useState(false);
 	const [downloadProgress, setDownloadProgress] = useState(0);
 	const [expirationText, setExpirationText] = useState('');
-	const [estimatedTime, setEstimatedTime] = useState(null);
     const [unlockTime, setUnlockTime] = useState(null);
     const [unlockCountdown, setUnlockCountdown] = useState('');
-	const {isLoading, downloadingFile,error,message } = useSelector(state => state.uploads);
+	const {isLoading, downloadingFile,error } = useSelector(state => state.uploads);
 	const{toast} = useToast();
 	const dispatch = useDispatch();
+
+
+
 	const fetchExpirationTime = async () => {
 		setShare(downloadingFile);
 		if (!downloadingFile) return;
@@ -70,11 +73,10 @@ export const DownloadPage = () => {
 			try {
 				const params = new URLSearchParams(window.location.search);
 				const brandToken = params.get('brand');
-				if(!brandToken) return;
-				if(brandToken.startsWith('P')){
-					const id = brandToken.slice(1);
+				if (brandToken && brandToken.startsWith('P')) {
+    				const id = brandToken.slice(1);
 					try {
-						const res = await fetch(`/api/branding/preset/${id}`);
+						const res = await fetch(`${BASE_URL}/branding/preset/${id}`);
 						if(res.ok){
 							const json = await res.json();
 							if(json?.preset){
@@ -84,7 +86,7 @@ export const DownloadPage = () => {
 									backgroundEnd: json.preset.backgroundEnd,
 									textColor: json.preset.textColor,
 									logoUrl: json.preset.logoUrl,
-									backgroundUrl: json.preset.backgroundUrl
+									backgroundImage: json.preset.backgroundUrl
 								});
 							}
 						}
@@ -430,10 +432,31 @@ export const DownloadPage = () => {
 	}
 	// Updated design with cleaner components and spacing
 	return (
-		<div className="min-h-screen flex items-center justify-center px-4" style={{
-			background: 'var(--brand-bg-gradient, linear-gradient(to bottom right, #f8fafc,#fff))',
-			color: 'var(--brand-text)'
-		}}>
+		<div
+			className="min-h-screen flex items-center justify-center px-4"
+			style={{
+				background: 'var(--brand-bg-gradient, linear-gradient(to bottom right, #f8fafc,#fff))',
+				color: 'var(--brand-text)',
+				backgroundImage: 'var(--brand-background-image, none)',
+				backgroundSize: 'cover',
+				backgroundPosition: 'center',
+				backgroundRepeat: 'no-repeat'
+			}}
+		>
+			{/* Show logo if present in brand config */}
+			<div className="absolute top-20 left-1/2 -translate-x-1/2 z-10 flex justify-center items-center">
+				<div
+					style={{
+						width: '80px',
+						height: '80px',
+						backgroundImage: 'var(--brand-logo-url, none)',
+						backgroundSize: 'contain',
+						backgroundRepeat: 'no-repeat',
+						backgroundPosition: 'center',
+						borderRadius: '1rem',
+					}}
+				/>
+			</div>
 			{isLoading ? (
 				<div className="text-center">
 					<div className="animate-spin rounded-full h-14 w-14 border-t-4 border-primary-600 border-opacity-70 mx-auto mb-4" />

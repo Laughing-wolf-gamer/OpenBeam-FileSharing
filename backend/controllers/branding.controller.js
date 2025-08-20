@@ -7,27 +7,34 @@ function genId(){
 }
 
 export const createBrandingPreset = async (req,res) => {
-	const { primaryColor, backgroundStart, backgroundEnd, textColor } = req.body;
-	const files = req.files || {};
-	let logoUrl, backgroundUrl;
-	const uploadOne = async (file) => {
-		if(!file) return undefined;
-		const dataUri = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
-		const result = await cloudinary.uploader.upload(dataUri, { resource_type:'image', format:'webp', quality:'auto' });
-		return result.secure_url;
-	};
-	if(files.logo?.[0]) logoUrl = await uploadOne(files.logo[0]);
-	if(files.background?.[0]) backgroundUrl = await uploadOne(files.background[0]);
+	const images = req.sizesWithImages;
+	const {
+		fileId,
+		primaryColor, 
+		backgroundStart, 
+		backgroundEnd, 
+		textColor,
+	} = req.body;
+	console.log("Creating branding preset with images:", images,req.body);
+	const {
+		names,
+	} = req.body;
+	const imagesNames = Array.isArray(names) ? names : [names];
 	const id = genId();
+	const allImages = imagesNames.map((name, index) => ({
+		name,
+		url: images[index]?.secure_url || '',
+	}));
 	await BrandingPreset.create({
 		_id: id,
+		fileId,
 		primaryColor, 
 		backgroundStart,
 		backgroundEnd,
 		textColor,
-		logoUrl, 
-		backgroundUrl,
-		userId: req.user?._id
+		logoUrl:allImages.find(f => f.name === 'logo')?.url || '',
+		backgroundUrl:allImages.find(f => f.name === 'background')?.url || '',
+		userId: req.user?.id
 	});
 	res.status(200).json({ success:true, id });
 };

@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchFullMedia, removeBulkMedia, removeSingleMedia, updateMedia } from "../store-slice/media-slice";
+import { clearError, clearMessage, fetchFullMedia, removeBulkMedia, removeSingleMedia, updateMedia } from "../store-slice/media-slice";
 import { useAuth } from "./AuthContext";
+import { useToast } from "./ToastContext";
 
 const DataContext = createContext(undefined);
 
@@ -14,6 +15,7 @@ export function useData() {
 }
 export function DataProvider({ children }) {
 	const{user} = useAuth();
+	const{toast} = useToast();
 	const {
 		isLoading:mediaLoading,
 		medias,
@@ -37,9 +39,28 @@ export function DataProvider({ children }) {
 	};
 	useEffect(()=>{
 		if(user){
-			refreshAllMedia(1, 10);
+			refreshAllMedia(1, 40);
 		}
 	},[user])
+	useEffect(()=>{
+		if(mediaError){
+			toast(mediaError.type, mediaError.text);
+			const timeOut = setTimeout(() => {
+				dispatch(clearError());
+			}, 1000);
+			return () => clearTimeout(timeOut);
+		}
+	},[mediaError])
+	useEffect(()=>{
+		if(mediaMessage){
+			toast(mediaMessage.type, mediaMessage.text);
+			const timeOut = setTimeout(() => {
+				dispatch(clearMessage());
+			}, 1000);
+			return () => clearTimeout(timeOut);
+		}
+	},[mediaMessage])
+
 	return <DataContext.Provider value={{
 		mediaLoading,
 		medias,

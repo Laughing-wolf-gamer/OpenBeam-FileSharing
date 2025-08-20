@@ -1244,13 +1244,13 @@ export const setShareFiles = async(req,res)=>{
         return res.status(404).json({ message: 'File has expired and was removed' });
     }
 	file.sharedWith++;
-	await file.save();
+	const updatedFile = await file.save();
 	if(req.body.userId){
 		const user = await User.findById(req.body.userId);
 		user.totalFileShares++;
 		await user.save();
 	}
-	res.status(200).json({success:true,message:"File shared successfully"});
+	res.status(200).json({success:true,message:"File shared successfully",file:updatedFile});
 }
 
 

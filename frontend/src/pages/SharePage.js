@@ -9,14 +9,14 @@ import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearError, clearMessage, fetchShareFile, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
 import { BrandingCustomizer } from '../components/BrandingCustomizer';
-import { encodeBrandConfig } from '../utils/branding';
 import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
+import logger from '../utils/logger.utils';
 
 export const SharePage = () => {
 	const { id } = useParams();
-	const {user,isLoading} = useAuth();
+	const {user} = useAuth();
 	const navigate = useNavigate();
     const [copied, setCopied] = useState(false);
     // Lifecycle edit local state (owner only)
@@ -33,9 +33,11 @@ export const SharePage = () => {
     const [expirationText, setExpirationText] = useState('');
     const [brandedLink, setBrandedLink] = useState('');
     const [brandCopied, setBrandCopied] = useState(false);
-	const {shareFile,error,message } = useSelector(state => state.uploads);
+	const {shareFile,isLoading:fileLoading,error,message } = useSelector(state => state.uploads);
+
 	const dispatch = useDispatch();
 	const{toast} = useToast();
+	const[shareUrl,setShareUrl] = useState(`${window.location.origin}/d/${id}`);
 	useEffect(() => {
 		if (!shareFile?.expiresAt) return;
 
@@ -103,17 +105,17 @@ export const SharePage = () => {
         }
     };
     useEffect(() => {
-        if (!id || isLoading) return;
+        if (!id && fileLoading) return;
 
         // If fetch is complete and shareFile is still null
         if (shareFile === null || shareFile === undefined) {
-            toast("error", "Share file not found or expired");
             const timer = setTimeout(() => {
+            	toast("error", "Share file not found or expired");
                 navigate('/upload');
             }, 3000);
             return () => clearTimeout(timer);
         }
-    }, [id, isLoading, shareFile]);
+    }, [id,fileLoading, shareFile]);
 
 	
 	const fetchShareData = async () => {
@@ -170,38 +172,40 @@ export const SharePage = () => {
 
 	const handleCopy = async (url) => {
 		try {
-			await navigator.clipboard.writeText(url);
-			const userId = user?._id ?? '';
-			await dispatch(setShareFile({id:shareFile?.fileId,userId})).unwrap();
-			toast('success',"Link Copied!");
 			setCopied(true);
+			await navigator.clipboard.writeText(url);
+			toast('success',"Link Copied!");
+			const userId = user?._id ?? '';
+			dispatch(setShareFile({id:shareFile?.fileId,userId}));
 		} catch (error) {
 			toast("error","Copy failed");
-			setCopied(false);
 		}finally{
-			dispatch(fetchShareFile(id));
+			setTimeout(() => {
+				setCopied(false);
+			}, 100);
 		}
 	};
 
-    const shareUrl = `${window.location.origin}/d/${id}`;
+    
 
     const handleCopyBranded = async () => {
         if(!brandedLink) return;
         try {
-            await navigator.clipboard.writeText(brandedLink);
             setBrandCopied(true);
+            await navigator.clipboard.writeText(brandedLink);
             toast('success','Branded link copied');
-            setTimeout(()=>setBrandCopied(false),2000);
+            
         } catch(e){
             toast('error','Failed to copy branded link');
-        }
+        }finally{
+			setTimeout(()=> setBrandCopied(false),100);
+		}
     };
 	
-	if (isLoading) {
+	if (fileLoading) {
 		return <LoadingSpinner/>
 	}
-
-	if (!shareFile) {
+	if (!shareFile && !fileLoading) {
 		return (
 			<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
 				<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -245,7 +249,7 @@ export const SharePage = () => {
 				</motion.div>
 
 				<div className="max-w-3xl mx-auto">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div className="flex flex-col-reverse md:flex-row gap-8">
                         <motion.div
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -419,7 +423,7 @@ export const SharePage = () => {
                                 </CardContent>
                                 <CardFooter className="flex flex-col gap-4">
                                     <Button 
-                                        disabled={expirationText === "Expired" || isLoading || shareFile === null || shareFile === undefined}
+                                        disabled={expirationText === "Expired" || fileLoading || shareFile === null || shareFile === undefined}
                                         variant="outline" 
                                         fullWidth
                                         onClick={()=> window.location.href = shareFile?.shareUrl}
@@ -432,7 +436,7 @@ export const SharePage = () => {
                                             <Sparkles className="h-4 w-4 mr-1 text-primary-500" />
                                             Branded Link
                                         </div>
-                                        <BrandingCustomizer baseShareUrl={shareUrl} onGenerate={({url})=>{setBrandedLink(url); setBrandCopied(false);}} />
+                                        <BrandingCustomizer baseShareUrl={shareUrl} fileId={shareFile?.fileId} onGenerate={({url})=>{setBrandedLink(url); setBrandCopied(false);}} />
                                         {brandedLink && (
                                             <div className="mt-2 flex items-start gap-2">
                                                 <div className="flex-1 bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs break-all max-h-24 overflow-auto">{brandedLink}</div>

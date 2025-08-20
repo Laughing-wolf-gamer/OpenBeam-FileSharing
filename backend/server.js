@@ -26,6 +26,7 @@ import adminFilesRoute from './routes/admin-routes/files.route.js';
 import adminLiveShareRoute from './routes/admin-routes/liveShare.route.js';
 /* Common routes */
 import settingRoute from './routes/site.settings.route.js';
+import brandingRoute from './routes/branding.route.js'
 import homePageRoute from './routes/homepage.content.route.js';
 import legalRoute from './routes/legal.route.js';
 import contactManagementRoute from './routes/contactManagement.route.js';
@@ -118,7 +119,7 @@ app.use('/api/contact-management',contactManagementRoute)
 app.use('/api/cookie-consent', cookieConsentRoute);
 app.use('/api/analytics', analyticsRoute);
 app.use('/api/captcha', captchRoute);
-
+app.use('/api/branding',brandingRoute)
 
 /* Utils Route */
 app.use('/api/v1/logs',frontendLogRoutes)

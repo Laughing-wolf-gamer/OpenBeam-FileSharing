@@ -76,8 +76,8 @@ export function applyBrandConfig(cfg){
 	} else if(cfg.backgroundStart){
 		root.style.setProperty('--brand-bg-gradient', cfg.backgroundStart);
 	}
-	if(cfg.logoDataUrl){
-		root.style.setProperty('--brand-logo-url', `url(${cfg.logoDataUrl})`);
+	if(cfg.logoUrl){
+		root.style.setProperty('--brand-logo-url', `url(${cfg.logoUrl})`);
 	}
 	if(cfg.backgroundImage){
 		root.style.setProperty('--brand-background-image', `url(${cfg.backgroundImage})`);

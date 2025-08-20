@@ -182,31 +182,6 @@ export const MyInboxPage = () => {
 							</CardHeader>
 							<CardContent>
 								<form onSubmit={handleSubmit}>
-									{/* <div
-										{...getRootProps()} 
-										className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
-										isDragActive 
-											? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20' 
-											: 'border-gray-300 dark:border-gray-700 hover:border-primary-500 dark:hover:border-primary-500'
-										}`}
-									>
-										<input {...getInputProps()} />
-										<div className="flex flex-col items-center justify-center">
-											<Upload className="h-12 w-12 text-primary-500 mb-4" />
-											{isDragActive ? (
-												<p className="text-lg text-gray-900 dark:text-white font-medium">Drop the files here...</p>
-											) : (
-												<>
-													<p className="text-lg text-gray-900 dark:text-white font-medium">
-														Drag & drop files here, or click to select files
-													</p>
-													<p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-														(Up to {maxUploadingSize}GB per file for free users)
-													</p>
-												</>
-											)}
-										</div>
-									</div> */}
 									<FileDropZone
 										getRootProps={getRootProps}
 										getInputProps={getInputProps}
@@ -260,7 +235,7 @@ export const MyInboxPage = () => {
 												<select
 													value={expiration}
 													onChange={(e) => setExpiration(e.target.value)}
-													className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+													className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
 												>
 													{
 														fileExpires.map((expire, index) => (
