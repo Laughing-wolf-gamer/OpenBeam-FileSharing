@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { LogIn, UserPlus, Mail, Lock, User, ArrowRight, Github, AtSign } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -11,6 +11,7 @@ import { Button } from '../components/ui/Button';
 import { useSettings } from '../contexts/SettingContext';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
+import logger from '../utils/logger.utils';
 
 const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub }) => {
 	if (!allowGit && !allowGoogle) return null;
@@ -61,7 +62,7 @@ export const LoginPage = () => {
 	const [rememberMe, setRememberMe] = useState(false);
 	const navigate = useNavigate();
 	const { toast } = useToast();
-
+	
 	const handleSubmit = useCallback((e) => {
 		e.preventDefault();
 		if (!allowEmailPassword) return;
@@ -85,12 +86,18 @@ export const LoginPage = () => {
 		setRememberMe(e.target.checked);
 		localStorage.setItem('remember-me', e.target.checked);
 	}, []);
-
+	const location = useLocation()
+	const from = location.state?.from?.pathname || '/';
+	logger.log("Navigating from:", from)
 	useEffect(() => {
 		if (user) {
-			navigate('/upload');
+			if(from){
+				navigate(from, { replace: true });
+			}else{
+				navigate('/upload');
+			}
 		}
-	}, [user]);
+	}, [user,from,navigate]);
 
 	const allDisabled = !allowEmailPassword && !allowGit && !allowGoogle;
 
@@ -246,11 +253,18 @@ export const SignUpPage = () => {
 		localStorage.setItem('remember-me', e.target.checked);
 	}, []);
 
+	const location = useLocation()
+	const from = location.state?.from?.pathname || '/';
+	logger.log("Navigating from:", from)
 	useEffect(() => {
 		if (user) {
-			navigate('/upload');
+			if(from){
+				navigate(from, { replace: true });
+			}else{
+				navigate('/upload');
+			}
 		}
-	}, [user]);
+	}, [user,from,navigate]);
 
 	const allDisabled = !allowEmailPassword && !allowGit && !allowGoogle;
 

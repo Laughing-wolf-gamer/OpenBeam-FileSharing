@@ -7,13 +7,13 @@ import { router } from 'expo-router';
 import Animated, { FadeInUp, FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-
 export default function LoginScreen() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const { login,user, isLoading } = useAuth();
     const{toast} = useToast();
+	
     const handleLogin = async () => {
         if (!email || !password) {
             toast('error','Field Empty!', 'Please fill in all fields');

@@ -285,7 +285,12 @@ const SimpleFileUploader = () => {
 					setAutoExtendBy ={	setAutoExtendBy}
 					inactivityDays={inactivityDays}
 					setInactivityDays={setInactivityDays}
+					files={files}
+					uploading={uploading}
+					progresses={progresses}
+					handleSubmit={handleSubmit}
 				/>
+				
 			</div>
 		</div>
 	)

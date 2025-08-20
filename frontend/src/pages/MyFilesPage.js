@@ -24,7 +24,7 @@ import { Input } from '../components/ui/Input';
 import { Card, CardContent } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { deleteBulk, deleteUploads, fetchAllUploads } from '../store-slice/upload-slice';
 import { fileTypeOptions, sortOptions } from '../config';
@@ -72,11 +72,11 @@ export const MyFilesPage = () => {
 			refreshAllUploads();
 		}
     }
-	
 
+	const location = useLocation();
 	useEffect(()=>{
 		if(!user && !isLoading){
-			navigate('/login');
+			navigate('/login',{ state: { from: location } });
 		}else{
 			dispatch(fetchAllUploads());
 		}

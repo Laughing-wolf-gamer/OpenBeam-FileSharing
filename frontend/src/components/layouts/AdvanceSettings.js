@@ -3,10 +3,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../ui/Button';
 import { useSettings } from '../../contexts/SettingContext';
 import { useToast } from '../../contexts/ToastingContext';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Upload, X,ChevronUp, Lock, Clock, Shield } from 'lucide-react';
 import { Input } from '../ui/Input';
 import { AnimatePresence, motion } from 'framer-motion';
+import UploadButtonWithProgress from './UploadButtonWithProgress';
 const AdvanceSettings = ({
 	unlockTime,
 	setUnlockTime,
@@ -29,12 +30,17 @@ const AdvanceSettings = ({
 	autoExtendBy,
 	setAutoExtendBy,
 	inactivityDays,
-	setInactivityDays
+	setInactivityDays,
+	files,
+	uploading,
+	progresses,
+	handleSubmit,
 
 }) => {
 	const [showAdvanced, setShowAdvanced] = useState(false);
 	const { user } = useAuth();
 	const navigate = useNavigate();
+	const location = useLocation();
 	return (
 		<div className='relative'>
 			{!user && (
@@ -49,7 +55,7 @@ const AdvanceSettings = ({
 								variant="primary"
 								size="md"
 								className="px-6 py-2 rounded-full shadow w-full sm:w-auto"
-								onClick={() => navigate("/login")}
+								onClick={() => navigate("/login", { state: { from: location } })}
 							>
 								Login
 							</Button>
@@ -57,7 +63,7 @@ const AdvanceSettings = ({
 								variant="outline"
 								size="md"
 								className="border-primary-600 text-primary-600 px-6 py-2 rounded-full shadow w-full sm:w-auto"
-								onClick={() => navigate("/signup")}
+								onClick={() => navigate("/signup", { state: { from: location } })}
 							>
 								Register
 							</Button>
@@ -304,6 +310,13 @@ const AdvanceSettings = ({
 					)}
 				</AnimatePresence>
 			</div>
+			<UploadButtonWithProgress
+				className='mt-12'
+				handleSubmit={handleSubmit}
+				uploading={uploading}
+				files={files}
+				progresses={progresses}
+			/>
 		</div>
 	)
 }

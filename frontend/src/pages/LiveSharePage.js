@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
     Users, 
@@ -72,8 +72,9 @@ export const LiveSharePage = () => {
 			navigate('/');
 		}
     }, [socket]);
+	const location = useLocation();
 	useEffect(()=>{
-		if(!user) navigate('/login');
+		if(!user) navigate('/login',{ state: { from: location } });
 	},[user])
     useEffect(()=>{
         if(socket) socket.emit('room-list');
@@ -183,14 +184,14 @@ export const LiveSharePage = () => {
 					<div className="space-y-4">
 						<Button
 							fullWidth
-							onClick={() => navigate('/login')}
+							onClick={() => navigate('/login',{ state: { from: location } })}
 						>
 							Login to Continue
 						</Button>
 						<Button
 							variant="outline"
 							fullWidth
-							onClick={() => navigate('/signup')}
+							onClick={() => navigate('/signup',{ state: { from: location } })}
 						>
 							Create Account
 						</Button>

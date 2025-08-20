@@ -6,6 +6,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSettings } from '../../contexts/SettingContext';
+import { getInitials } from '../../config';
 
 export const Header = () => {
 	const { isDarkMode, toggleTheme } = useTheme();
@@ -73,26 +74,20 @@ export const Header = () => {
 							{user ? (
 								<>
 									<Link to="/profile">
-										<Button
-											variant="outline"
-											size="sm"
-											className={`${isDarkMode ? 'text-white' : 'text-gray-800 dark:text-gray-200'}`}
-										>
-											{user.name || user.email}
-										</Button>
+										{getInitials(user.name || user.email)}
 									</Link>
-									{/* <Button variant="outline" size="sm" className="ml-2" onClick={logout}>
+									<Button variant="outline" size="sm" className="ml-2" onClick={logout}>
 										Logout
-									</Button> */}
+									</Button>
 								</>
 							) : (
 								<Fragment>
-									<Link to="/login">
+									<Link to="/login" state={{ from: location }} replace>
 										<Button variant="ghost" size="sm">
 											Login
 										</Button>
 									</Link>
-									<Link to="/signup" className="ml-2">
+									<Link to="/signup" state={{ from: location }} replace className="ml-2">
 										<Button size="sm">Sign Up</Button>
 									</Link>
 								</Fragment>
@@ -181,7 +176,7 @@ export const Header = () => {
 												{user.name || user.email}
 											</Button>
 										</Link>
-										{/* <Button
+										<Button
 											onClick={() => {
 												logout();
 												closeMenu();
@@ -189,12 +184,13 @@ export const Header = () => {
 											className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-200 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
 										>
 											Logout
-										</Button> */}
+										</Button>
 									</>
 								) : (
 									<>
 										<Link
 											to="/login"
+											state={{ from: location }} replace
 											onClick={closeMenu}
 											className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
 										>
@@ -202,6 +198,7 @@ export const Header = () => {
 										</Link>
 										<Link
 											to="/signup"
+											state={{ from: location }} replace
 											onClick={closeMenu}
 											className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
 										>

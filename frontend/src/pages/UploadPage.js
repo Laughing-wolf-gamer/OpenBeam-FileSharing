@@ -301,16 +301,13 @@ export const UploadPage = () => {
 											setAutoExtendBy ={	setAutoExtendBy}
 											inactivityDays={inactivityDays}
 											setInactivityDays={setInactivityDays}
+											handleSubmit={handleSubmit}
+											uploading={uploading}
+											files={files}
+											progresses={progresses}
 										/>
 									</div>
 								</div>
-
-								<UploadButtonWithProgress
-									handleSubmit={handleSubmit}
-									uploading={uploading}
-									files={files}
-									progresses={progresses}
-								/>
 							</div>
 						</CardContent>
 					</Card>

@@ -1,9 +1,8 @@
-import React, { useEffect, useState, Suspense, memo, lazy } from 'react';
+import { useEffect, useState, Suspense, lazy } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Upload, Shield,Star, Zap, Lock, Clock, CheckCircle, BarChart3, HardDrive, Palette, FolderPlus, Download, Globe, Edit3, Eye, Quote, Save, Plus, Trash2, ArrowRight, Bookmark, Users, Folder, FileUp } from 'lucide-react';
+import { Upload, ArrowRight, Bookmark } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { getInitials } from '../config';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { useData } from '../contexts/DataContext';

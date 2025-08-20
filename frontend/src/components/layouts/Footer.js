@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FileUp } from 'lucide-react';
+import { FileUp,Newspaper } from 'lucide-react';
 import { useSettings } from '../../contexts/SettingContext';
 import { openSocial } from '../../config';
 import { useToast } from '../../contexts/ToastingContext';
@@ -186,15 +186,21 @@ export const Footer = () => {
 				</div>
 
 				{/* Add your custom section here */}
-				<div className="mt-12">
-					<h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Newsletter</h3>
-					<form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
+				<div className="mt-12 text-center">
+					<h3 className="text-lg font-semibold items-center justify-center flex space-x-2 text-gray-900 dark:text-white mb-4">
+						<Newspaper className="h-8 w-8 text-primary-600 dark:text-primary-400" />
+						<span className='ml-2 text-xl font-bold text-gray-900 dark:text-white'>Newsletter</span>
+					</h3>
+					<form
+						onSubmit={handleSubmit}
+						className="flex flex-col sm:flex-row items-center justify-center gap-2 max-w-lg mx-auto"
+					>
 						<input
 							type="email"
 							value={email}
 							onChange={(e) => setEmail(e.target.value)}
 							placeholder="Your email address"
-							className="flex-1 px-4 py-2 rounded-md border border-gray-300 dark:border-gray-600"
+							className="flex-1 w-full px-4 py-2 rounded-md border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
 						/>
 						<button
 							type="submit"
@@ -204,6 +210,7 @@ export const Footer = () => {
 						</button>
 					</form>
 				</div>
+
 				{/* End custom section */}
 
 				<div className="mt-12 border-t border-gray-200 dark:border-gray-700 pt-8">

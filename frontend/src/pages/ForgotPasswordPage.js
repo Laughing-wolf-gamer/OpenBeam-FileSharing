@@ -4,6 +4,7 @@ import { BASE_URL } from '../config';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useToast } from '../contexts/ToastingContext';
+import { useNavigate } from 'react-router-dom';
 
 export const ForgotPasswordPage = () => {
 	const [step,setStep] = useState(1);
@@ -12,7 +13,7 @@ export const ForgotPasswordPage = () => {
 	const [resetToken,setResetToken] = useState('');
 	const [newPassword,setNewPassword] = useState('');
 	const { toast } = useToast();
-
+	const navigate = useNavigate();
 	const requestOtp = async ()=>{
 		try {
 			await axios.post(`${BASE_URL}/auth/forgot-password`, { email });
@@ -32,7 +33,7 @@ export const ForgotPasswordPage = () => {
 		try {
 			await axios.post(`${BASE_URL}/auth/reset-password`, { email, resetToken, newPassword });
 			toast('success','Password reset, please login');
-			window.location.href = '/login';
+			navigate('/login')
 		} catch(e){ toast('error', e.response?.data?.message || 'Reset failed'); }
 	};
 

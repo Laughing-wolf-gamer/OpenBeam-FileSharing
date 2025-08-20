@@ -231,11 +231,9 @@ export const LiveRoomPage = () => {
         };
     }, [socket, room]);
 
-	
-
     useEffect(()=>{
         if(!user && !isLoading){
-            navigate('/login');
+            navigate('/login',{ state: { from: location } });
         }
     },[user]);
 	

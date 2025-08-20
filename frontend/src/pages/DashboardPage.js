@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useCallback } from 'react';
 import { motion, LazyMotion, domAnimation } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { FileUp, Clock, Settings, Inbox, FolderOpen, Files, Download, Lock } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -19,7 +19,7 @@ export const DashboardPage = () => {
 	const { files,isLoading , RecentUploads, folderTree } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const { toast } = useToast();
-
+	const location = useLocation();
 	/** ⚡ Optimize stats calculation using useMemo */
 	const stats = useMemo(() => {
 		const totalUploads = user?.totalUploads ?? (files?.length || 0);
@@ -93,7 +93,7 @@ export const DashboardPage = () => {
 	/** ✅ fetch data on mount */
 	useEffect(() => {
 		if (!user) {
-			navigate('/login');
+			navigate('/login',{ state: { from: location } });
 		} else {
 			dispatch(fetchAllUploads({ page: 1, limit: 10 }));
 			dispatch(fetchRecentUploads());
