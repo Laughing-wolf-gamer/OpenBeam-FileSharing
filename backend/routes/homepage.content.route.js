@@ -3,7 +3,7 @@ import { getHomePageContent, updateHomePageContent } from '../controllers/homePa
 import { protectAdminRoute } from '../middleware/authentication.Middleware.js';
 
 const router = express.Router();
-router.patch('/update-home-page',protectAdminRoute,updateHomePageContent);
 router.get('/', getHomePageContent);
+router.patch('/update-home-page',protectAdminRoute,updateHomePageContent);
 
 export default router;

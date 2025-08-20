@@ -7,13 +7,16 @@ import {
 	updateEmailSettings,
 	updateBrandingSettings,
 	updateSeoSettings,
-	updateAuthSettings
+	updateAuthSettings,
+	subscribeUserToNewsletter
 } from '../controllers/settings.controller.js';
 
 const router = express.Router();
 
 
 router.get('/',getFullSettings);
+router.post('/subscribe-newsletter', subscribeUserToNewsletter);
+
 
 router.use(protectAdminRoute);
 

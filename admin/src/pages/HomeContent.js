@@ -256,6 +256,30 @@ export const HomeContent = () => {
                             />
                         </div>
 					</div>
+                    <div className='flex flex-col gap-4 justify-center items-center'>
+						<label className="block text-sm font-medium text-gray-700 mb-2">Demo Video File</label>
+						<select
+							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							value={heroSection?.demoVideo}
+							onChange={(e) => setHeroSection({ ...heroSection, demoVideo: e.target.value })}
+						>
+							<option value="">Select Demo Video</option>
+							{medias
+								.filter(media => media.type && media.type.startsWith('video'))
+								.map((media) => (
+									<option key={media._id} value={media.url}>
+										{media.name}
+									</option>
+								))}
+						</select>
+						{heroSection?.demoVideo && (
+							<video
+								src={heroSection.demoVideo}
+								controls
+								className="mt-2 w-full max-w-md rounded shadow"
+							/>
+						)}
+					</div>
                 </div>
             </div>
         </div>

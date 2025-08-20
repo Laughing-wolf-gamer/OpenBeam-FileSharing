@@ -1,14 +1,14 @@
 import { Upload } from 'lucide-react';
 
-export default function FileDropZone({ getRootProps, getInputProps, isDragActive, user, Setting }) {
+export default function FileDropZone({ getRootProps, getInputProps, isDragActive, user, Setting, className = 'rounded-lg' }) {
 	return (
 		<div
 			{...getRootProps()}
-			className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+			className={`border-2 border-dashed  p-8 text-center cursor-pointer transition-colors ${
 				isDragActive
 				? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
 				: 'border-gray-300 dark:border-gray-700 hover:border-primary-500 dark:hover:border-primary-500'
-			}`}
+			} ${className}`}
 		>
 			<input {...getInputProps()} />
 			<div className="flex flex-col items-center justify-center">

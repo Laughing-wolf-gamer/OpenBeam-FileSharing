@@ -1,18 +1,45 @@
 import { createContext, useContext, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchFullSettings } from '../store-slice/setting-slice';
+import { clearError, clearMessage, fetchFullSettings, subscribeToNewsLetter } from '../store-slice/setting-slice';
+import { useToast } from './ToastingContext';
 const SettingContext = createContext(undefined);
 
 export const SettingsProvider = ({ children }) => {
-	const{Setting,isLoading} = useSelector((state) => state.setting);
+	const{Setting,isLoading,error,message} = useSelector((state) => state.setting);
+	const {toast} = useToast();
 	const dispatch = useDispatch();
-
+	const subscribeToNewsletter = async (email) => {
+		dispatch(subscribeToNewsLetter(email));
+	}
 	useEffect(()=>{
 		dispatch(fetchFullSettings());
-	},[dispatch])
+	},[])
 	const authFlags = Setting?.authSettings || {};
+	useEffect(()=>{
+		if(error){
+			toast('error', error);
+			const timer = setTimeout(() => {
+				dispatch(clearError());
+			},3000)
+			return () => clearTimeout(timer);
+		}
+	},[error])
+	useEffect(()=>{
+		if(message){
+			toast('success', message);
+			const timer = setTimeout(() => {
+				dispatch(clearMessage());
+			},3000)
+			return () => clearTimeout(timer);
+		}
+	},[message])
 	return (
-		<SettingContext.Provider value={{Setting,isLoading, authFlags}}>
+		<SettingContext.Provider value={{
+			Setting,
+			isLoading,
+			authFlags,
+			subscribeToNewsletter,
+		}}>
 			{children}
 		</SettingContext.Provider>
 	);

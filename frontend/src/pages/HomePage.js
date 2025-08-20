@@ -1,7 +1,7 @@
-import React, { useEffect, useState, Suspense, memo } from 'react';
+import React, { useEffect, useState, Suspense, memo, lazy } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Upload, Shield,Star, Zap, Lock, Clock, CheckCircle, BarChart3, HardDrive, Palette, FolderPlus, Download, Globe, Edit3, Eye, Quote, Save, Plus, Trash2, ArrowRight, Bookmark } from 'lucide-react';
+import { Upload, Shield,Star, Zap, Lock, Clock, CheckCircle, BarChart3, HardDrive, Palette, FolderPlus, Download, Globe, Edit3, Eye, Quote, Save, Plus, Trash2, ArrowRight, Bookmark, Users, Folder, FileUp } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { getInitials } from '../config';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
@@ -12,117 +12,29 @@ import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { useDispatch } from 'react-redux';
 import { incrementMetric, updateBookMark } from '../store-slice/blog-slice';
 import { trackClick } from '../utils/analytics';
+import SimpleFileUploader from '../components/layouts/SimpleFileUploader';
 
-const iconMap = {
-	Star,
-	Upload, 
-	Lock, 
-	Shield, 
-	Zap, 
-	Clock, 
-	CheckCircle, 
-	BarChart3, 
-	HardDrive, 
-	Palette, 
-	FolderPlus, 
-	Download,
-	Globe,
-	Edit3,
-	Eye,
-	Quote,
-	Save,
-	Plus,
-	Trash2,
-};
 
-// Memoized Feature Card
-const FeatureCard = memo(({ feature, index }) => {
-    const IconComponent = iconMap[feature.icon?.trim()] || null;
-    return (
-        <motion.div
-            whileHover={{ y: -5 }}
-            transition={{ duration: 0.3, delay: index * 0.1 }}
-            className="pt-6 rounded-lg bg-gray-50 dark:bg-gray-900"
-        >
-            <div className="flow-root px-6 pb-8">
-                <div className="-mt-6">
-                    <div>
-                        <span className="inline-flex items-center justify-center p-3 bg-primary-500 rounded-md shadow-lg">
-                            {IconComponent && <IconComponent className="h-6 w-6 text-white" aria-hidden="true" />}
-                        </span>
-                    </div>
-                    <h3 className="mt-8 text-lg font-medium text-gray-900 dark:text-white">{feature.title}</h3>
-                    <p className="mt-5 text-base text-gray-600 dark:text-gray-400">{feature.description}</p>
-                </div>
-            </div>
-        </motion.div>
-    );
-});
 
-// Memoized Statistic Card
-const StatisticCard = memo(({ stat, index }) => {
-    const IconComponent = iconMap[stat.icon?.trim()] || null;
-    return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
-            viewport={{ once: true }}
-            className="bg-gray-50 dark:bg-gray-900 rounded-lg shadow p-6 text-center"
-        >
-            {IconComponent && (
-                <div className="flex justify-center mb-4">
-                    <IconComponent className="h-8 w-8 text-primary-600 dark:text-primary-400" />
-                </div>
-            )}
-            <p className="text-3xl font-bold text-gray-900 dark:text-white">{stat.value}</p>
-            <p className="mt-1 text-lg font-medium text-gray-600 dark:text-gray-300">{stat.label}</p>
-            {stat.description && <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{stat.description}</p>}
-        </motion.div>
-    );
-});
-
-// Memoized Testimonial Card
-const TestimonialCard = memo(({ testimonial, index }) => (
-    <motion.div
-        whileHover={{ y: -5 }}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: index * 0.1 }}
-        className="bg-gray-50 dark:bg-gray-900 rounded-lg shadow-md p-6"
-    >
-        <div className="flex items-center mb-4">
-            <div className="h-12 w-12 rounded-full bg-gradient-to-r from-purple-500 to-indigo-600 flex items-center justify-center text-white font-bold">
-                {getInitials(testimonial.name)}
-            </div>
-            <div className="ml-4">
-                <h4 className="text-lg font-bold text-gray-900 dark:text-white">{testimonial.name}</h4>
-                <span className="text-gray-600 dark:text-gray-400">•</span>
-                <span className="text-gray-600 dark:text-gray-400">{testimonial.role}</span>
-                <span className="text-gray-600 dark:text-gray-400">•</span>
-                <span className="text-gray-600 dark:text-gray-400">{testimonial.company}</span>
-            </div>
-        </div>
-        <p className="text-gray-700 dark:text-gray-300">{testimonial.content}</p>
-        <div className="mt-4 flex">
-            {[...Array(testimonial.rating)].map((_, i) => <span key={i} className="text-yellow-400">★</span>)}
-            {[...Array(5 - testimonial.rating)].map((_, i) => <span key={i} className="text-gray-300">★</span>)}
-        </div>
-    </motion.div>
-));
+const FeatureCard = lazy(() => import("../components/home/FeatureCard"));
+const StatisticCard = lazy(() => import("../components/home/StatisticCard"));
+const TestimonialCard = lazy(() => import("../components/home/TestimonialCard"));
 
 export const HomePage = () => {
 	const dispatch = useDispatch();
 	const navigate = useNavigate();
 	
     const { isLoading,HomePageContent,featuredBlogs } = useData();
+
 	const{Setting} = useSettings();
+
     const [HeroContent, setHeroContent] = useState({});
     const [Testimonials, setTestimonials] = useState([]);
     const [whyChooseUs, setWhyChooseUs] = useState([]);
     const [statistics, setStatistics] = useState([]);
     const [howItWorks, setHowItWorks] = useState([]);
 	const toggleBookmark = id => dispatch(updateBookMark(id));
+
 	const like = id => {
 		dispatch(incrementMetric({ id, field: 'likes' }));
 		trackClick('content.like', { id });
@@ -144,7 +56,7 @@ export const HomePage = () => {
     return (
         <div className="bg-gray-50 dark:bg-gray-900">
             {/* Hero Section */}
-            <section className="pt-16 pb-24 sm:pt-24 sm:pb-32">
+            <section className="pt-16 pb-24 sm:pt-24 sm:pb-32 bg-white dark:bg-gray-800">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="lg:grid lg:grid-cols-12 lg:gap-8">
                         <div className="sm:text-center md:max-w-2xl md:mx-auto lg:col-span-6 lg:text-left">
@@ -165,6 +77,7 @@ export const HomePage = () => {
                             >
                                 {HeroContent?.description}
                             </motion.p>
+							
                             <motion.div
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -180,6 +93,7 @@ export const HomePage = () => {
                                     No registration required. Free for files up to {Setting?.maximumUploadSizeOffline}GB.
                                 </p>
                             </motion.div>
+							
                         </div>
                         <div className="mt-12 relative sm:max-w-lg sm:mx-auto lg:mt-0 lg:max-w-none lg:mx-0 lg:col-span-6 lg:flex lg:items-center">
                             <motion.div
@@ -197,12 +111,49 @@ export const HomePage = () => {
                                         width="100%"
                                         height="auto"
                                     />
+									
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end">
                                         <div className="p-6">
-                                            <h2 className="text-white text-xl font-bold">Secure File Sharing</h2>
-                                            <p className="text-white/80 mt-1">With end-to-end encryption</p>
+                                            <h2 className="text-white text-xl font-bold">
+												Share Files Instantly – Securely Up to 100GB
+											</h2>
+											<p className="text-white/80 mt-1">
+												Fast transfers with end-to-end encryption you can trust
+											</p>
                                         </div>
                                     </div>
+									<div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+										<Link to="/signup" className="pointer-events-auto">
+											<motion.div
+												initial={{ scale: 0.9, opacity: 0 }}
+												animate={{ scale: 1, opacity: 1 }}
+												transition={{ type: "spring", stiffness: 200, damping: 15 }}
+												whileHover={{
+													scale: 1.1,
+													boxShadow: "0px 0px 25px rgba(59, 130, 246, 0.6)",
+												}}
+												whileTap={{ scale: 0.95 }}
+											>
+												<Button
+													size="lg"
+													className="bg-gradient-to-r from-primary-500 to-primary-700 text-white font-semibold rounded-full shadow-lg px-10 py-3 relative overflow-hidden"
+												>
+													<motion.span
+														className="absolute inset-0 bg-gradient-to-r from-primary-300 to-primary-500 h-full w-full"
+														initial={{ x: "-100%" }}
+														animate={{ x: "100%" }}
+														transition={{
+															repeat: Infinity,
+															duration: 2,
+															ease: "linear",
+														}}
+													/>
+													<span className="relative z-10">Register Now</span>
+												</Button>
+											</motion.div>
+										</Link>
+									</div>
+
                                 </div>
                             </motion.div>
                         </div>
@@ -210,14 +161,59 @@ export const HomePage = () => {
                 </div>
             </section>
 
+			<section className="pt-16 pb-24 sm:pt-24 sm:pb-32 bg-white dark:bg-gray-800">
+				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+					<div className="text-center mb-8">
+						<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+							File Sharing Made Effortless
+						</h1>
+						<p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
+							Drag. Drop. Done. Share your files in seconds with zero friction and maximum security.
+						</p>
+					</div>
+					<SimpleFileUploader/>
+				</div>
+			</section>
+			
+			{/* Demo Video Section */}
+			{
+				HeroContent?.demoVideo && (
+					<section className="py-16 bg-white dark:bg-gray-800">
+						<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+							<div className="text-center mb-8">
+								<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+									Your Files, Fully Encrypted
+								</h1>
+								<p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
+									Watch how easy it is to upload and share files while keeping your privacy 100% protected.
+								</p>
+							</div>
+							<div className="aspect-w-16 aspect-video rounded-lg overflow-hidden shadow-lg bg-black">
+								<video 
+									className="w-full h-full"
+									muted
+									controls
+									controlsList="nodownload"
+									onContextMenu={(e) => e.preventDefault()}
+									>
+									<source src={HeroContent?.demoVideo} />
+									Your browser does not support the video tag.
+								</video>
+
+							</div>
+						</div>
+					</section>
+				)
+			}
+
             {/* Features Section */}
             {whyChooseUs.length > 0 && (
                 <section className="py-16 bg-white dark:bg-gray-800">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="text-center">
-                            <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+                            <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
                                 Why choose OpenBeam?
-                            </h2>
+                            </h1>
                             <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
                                 Simple, secure, and lightning-fast file sharing without compromises.
                             </p>
@@ -229,14 +225,16 @@ export const HomePage = () => {
                 </section>
             )}
 
+
+
             {/* Statistics Section */}
             {statistics.length > 0 && (
                 <section className="py-16 bg-white dark:bg-gray-800">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="text-center">
-                            <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+                            <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
                                 Platform Statistics
-                            </h2>
+                            </h1>
                             <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
                                 Real-time insights into how OpenBeam is helping people share files every day.
                             </p>
@@ -290,6 +288,8 @@ export const HomePage = () => {
                 </section>
             )}
 
+            
+
             {/* CTA Section */}
             <section className="bg-primary-700 dark:bg-primary-900">
 				<div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8 lg:flex lg:items-center lg:justify-between">
@@ -308,19 +308,19 @@ export const HomePage = () => {
 							<Link to={HeroContent?.ctaLink || "/upload"}>
 								<Button
 									size="lg"
-									className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto"
+									className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
 									leftIcon={<Upload size={20} />}
 								>
 									{HeroContent?.ctaText}
 								</Button>
 							</Link>
 						</div>
-						<div className="inline-flex rounded-md shadow">
+						<div className="rounded-md shadow">
 							<Link to="/signup">
 								<Button
 									variant="outline"
 									size="lg"
-									className="border-white text-white hover:bg-primary-600 w-full sm:w-auto"
+									className="border-white text-white flex flex-col items-center text-center hover:bg-primary-600 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
 								>
 									Create a Free File Sharing Account
 								</Button>

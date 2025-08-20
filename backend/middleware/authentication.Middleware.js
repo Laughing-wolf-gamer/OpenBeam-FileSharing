@@ -5,13 +5,12 @@ import logger from '../lib/winston.utils.js';
 const verifyLoginToken = (req, res, next)=>{
 	const header = req.headers['authorization'];
     if(!header){
-        logger.error("No headers provided");
-        return res.status(403).json({success:false,message:"No headers provided"});
+        return res.status(403).json({success:false});
     }
     const token = header && header.split(' ')[1];
     if (!token) {
         logger.error("No token provided");
-        return res.status(403).json({success:false,message:"User token has been expired or not been generated"});
+        return res.status(403).json({success:false});
     }
     jwt.verify(token, process.env.JWT_SECRET,(err, data) => {
         if(err) {

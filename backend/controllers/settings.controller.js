@@ -1,3 +1,4 @@
+import NewsletterSubscriber from "../models/newsLetter.model.js";
 import Settings from "../models/site.settings.model.js";
 
 
@@ -161,6 +162,19 @@ export const updateSeoSettings = async (req,res)=>{
 	const updatedSettings = await settings.save();
 	res.status(200).json({ success:true, message:'SEO settings updated successfully', settings: updatedSettings });
 }
+export const subscribeUserToNewsletter = async (req,res)=>{
+	const { email } = req.body;
+	if(!email){
+		return res.status(400).json({ success:false, message:'Email is required' });
+	}
+	const existingSubscriber = await NewsletterSubscriber.findOne({ email });
+	if(existingSubscriber){
+		return res.status(400).json({ success:false, message:'Email is already subscribed' });
+	}
+	const newSubscriber = new NewsletterSubscriber({ email });
+	await newSubscriber.save();
+	res.status(200).json({ success:true, message:`Subscribed ${email} to newsletter successfully` });
+};
 
 // Update Auth Settings (enable/disable auth methods)
 export const updateAuthSettings = async (req,res)=>{

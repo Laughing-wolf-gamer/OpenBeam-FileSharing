@@ -2,9 +2,20 @@ import { Link } from 'react-router-dom';
 import { FileUp } from 'lucide-react';
 import { useSettings } from '../../contexts/SettingContext';
 import { openSocial } from '../../config';
+import { useToast } from '../../contexts/ToastingContext';
+import { useState } from 'react';
+import { useAuth } from '../../contexts/AuthContext';
 
 export const Footer = () => {
-	const { Setting } = useSettings();
+	const {user} = useAuth();
+	const { Setting, subscribeToNewsletter } = useSettings();
+	const { toast } = useToast();
+	const [email, setEmail] = useState('');
+	const handleSubmit = (e) => {
+		e.preventDefault();
+		subscribeToNewsletter(email);
+		setEmail('');
+	}
 	return (
 		<footer className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
 			<div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8">
@@ -72,7 +83,7 @@ export const Footer = () => {
 											stroke-width="2"
 											stroke-linecap="round"
 											stroke-linejoin="round"
-											>
+										>
 											<circle cx="12" cy="12" r="10"/>
 											<circle cx="18.5" cy="6.5" r="1.3"/>
 											<path d="M14 9l3.2-1"/>
@@ -88,7 +99,7 @@ export const Footer = () => {
 					<div className="mt-12 grid grid-cols-2 gap-8 xl:mt-0 xl:col-span-2">
 						<div className="md:grid md:grid-cols-2 md:gap-8">
 							<div>
-								<h3 className="text-sm font-semibold text-gray-500 dark:text-gray-300 tracking-wider uppercase">Product</h3>
+								<h3 className="text-sm font-semibold text-gray-500 dark:text-gray-300 tracking-wider uppercase">Features</h3>
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
 										<Link to="/" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
@@ -100,11 +111,22 @@ export const Footer = () => {
 											Upload
 										</Link>
 									</li>
-									<li>
-										<Link to="/blog" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-											Blog
-										</Link>
-									</li>
+									{
+										user && (
+											<>
+												<li>
+													<Link to="/folder-upload" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+														Upload Folders
+													</Link>
+												</li>
+												<li>
+													<Link to="/live-share" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+														Real-Time Share
+													</Link>
+												</li>
+											</>
+										)
+									}
 								</ul>
 							</div>
 							<div className="mt-12 md:mt-0">
@@ -118,11 +140,6 @@ export const Footer = () => {
 									<li>
 										<Link to="/contact" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Help Center
-										</Link>
-									</li>
-									<li>
-										<Link to="/about" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-											About
 										</Link>
 									</li>
 								</ul>
@@ -167,6 +184,28 @@ export const Footer = () => {
 						</div>
 					</div>
 				</div>
+
+				{/* Add your custom section here */}
+				<div className="mt-12">
+					<h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Newsletter</h3>
+					<form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
+						<input
+							type="email"
+							value={email}
+							onChange={(e) => setEmail(e.target.value)}
+							placeholder="Your email address"
+							className="flex-1 px-4 py-2 rounded-md border border-gray-300 dark:border-gray-600"
+						/>
+						<button
+							type="submit"
+							className="px-6 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700"
+						>
+							Subscribe
+						</button>
+					</form>
+				</div>
+				{/* End custom section */}
+
 				<div className="mt-12 border-t border-gray-200 dark:border-gray-700 pt-8">
 					<p className="text-base text-gray-500 dark:text-gray-400 text-center">
 						{Setting?.branding?.copyright}
