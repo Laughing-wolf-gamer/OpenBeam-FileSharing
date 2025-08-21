@@ -6,7 +6,7 @@ import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
 const router = express.Router();
 
-router.use(verifyLoginToken);
+// router.use(verifyLoginToken);
 router.post('/preset',upload.array('files', 2), processMultipleImage, createBrandingPreset);
 router.get('/preset/:id', getBrandingPreset);
 

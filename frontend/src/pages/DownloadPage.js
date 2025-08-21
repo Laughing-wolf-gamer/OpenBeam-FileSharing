@@ -11,15 +11,112 @@ import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 import { BASE_URL } from '../config';
 import logger from '../utils/logger.utils';
-import { decodeBrandConfig, applyBrandConfig } from '../utils/branding';
+// import { decodeBrandConfig, applyBrandConfig } from '../utils/branding';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import axiosInstance from '../utils/axiosInstance';
+import streamSaver from "streamsaver";
+const MAX_RETRIES_PER_CHUNK = 3;
+const RETRY_BASE_DELAY_MS = 500;
+const CHUNK_SIZE_DEFAULT = 1024 * 1024; // 1MB default
+// Branding utilities: encode/decode brand config and apply CSS variables dynamically
+// Brand config structure:
+// {
+//   primaryColor: string,
+//   backgroundStart: string,
+//   backgroundEnd: string,
+//   textColor: string,
+//   logoDataUrl?: string, // optional data URL for logo
+//   backgroundImage?: string // optional data URL or URL
+// }
+
+// Encode brand config into a compact, URL-safe token.
+// Strategy:
+// 1. Omit values that match defaults.
+// 2. Use short keys (p,s,e,t,l,i) for (primary,start,end,text,logo,image).
+// 3. Strip leading '#' from colors (re-added on decode).
+// 4. Base64URL (no padding) of the minimized JSON.
+// Backward compatibility: decode also supports legacy (encodeURIComponent+base64) format.
+function encodeBrandConfig(cfg){
+	try {
+		const out = {};
+		if(cfg.primaryColor && cfg.primaryColor !== DEFAULT_BRAND.primaryColor) out.p = cfg.primaryColor.replace(/^#/,'');
+		if(cfg.backgroundStart && cfg.backgroundStart !== DEFAULT_BRAND.backgroundStart) out.s = cfg.backgroundStart.replace(/^#/,'');
+		if(cfg.backgroundEnd && cfg.backgroundEnd !== DEFAULT_BRAND.backgroundEnd) out.e = cfg.backgroundEnd.replace(/^#/,'');
+		if(cfg.textColor && cfg.textColor !== DEFAULT_BRAND.textColor) out.t = cfg.textColor.replace(/^#/,'');
+		if(cfg.logoDataUrl) out.l = cfg.logoDataUrl; // Large – consider server persistence for further shortening
+		if(cfg.backgroundImage) out.i = cfg.backgroundImage; // Large – same note
+		const json = JSON.stringify(out);
+		const b64 = btoa(json).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+		return b64;
+	} catch(e){
+		return '';
+	}
+}
+
+function decodeBrandConfig(str){
+	if(!str) return null;
+	// Try new base64url first
+	const tryDecodeNew = () => {
+		let b64 = str.replace(/-/g,'+').replace(/_/g,'/');
+		while(b64.length % 4) b64 += '='; // pad
+		const json = atob(b64);
+		return JSON.parse(json);
+	};
+	const tryDecodeLegacy = () => {
+		return JSON.parse(decodeURIComponent(atob(str)));
+	};
+	let raw;
+	try { raw = tryDecodeNew(); } catch(e){
+		try { raw = tryDecodeLegacy(); } catch(e2){ return null; }
+	}
+	if(!raw || typeof raw !== 'object') return null;
+	// Detect short-key format vs full.
+	if('p' in raw || 's' in raw || 'e' in raw || 't' in raw || 'l' in raw || 'i' in raw){
+		return {
+			primaryColor: raw.p ? addHash(raw.p) : DEFAULT_BRAND.primaryColor,
+			backgroundStart: raw.s ? addHash(raw.s) : DEFAULT_BRAND.backgroundStart,
+			backgroundEnd: raw.e ? addHash(raw.e) : DEFAULT_BRAND.backgroundEnd,
+			textColor: raw.t ? addHash(raw.t) : DEFAULT_BRAND.textColor,
+			logoDataUrl: raw.l,
+			backgroundImage: raw.i
+		};
+	}
+	return raw; // Legacy full object
+}
+
+function addHash(v){ return v.startsWith('#') ? v : `#${v}`; }
+
+function applyBrandConfig(cfg){
+	if(!cfg) return;
+	const root = document.documentElement;
+	if(cfg.primaryColor) root.style.setProperty('--brand-primary', cfg.primaryColor);
+	if(cfg.textColor) root.style.setProperty('--brand-text', cfg.textColor);
+	if(cfg.backgroundStart && cfg.backgroundEnd){
+		root.style.setProperty('--brand-bg-gradient', `linear-gradient(135deg, ${cfg.backgroundStart}, ${cfg.backgroundEnd})`);
+	} else if(cfg.backgroundStart){
+		root.style.setProperty('--brand-bg-gradient', cfg.backgroundStart);
+	}
+	if(cfg.logoUrl){
+		root.style.setProperty('--brand-logo-url', `url(${cfg.logoUrl})`);
+	}
+	if(cfg.backgroundImage){
+		root.style.setProperty('--brand-background-image', `url(${cfg.backgroundImage})`);
+	}
+}
+
+const DEFAULT_BRAND = {
+	primaryColor:'#6366f1',
+	backgroundStart:'#0f172a',
+	backgroundEnd:'#1e293b',
+	textColor:'#ffffff'
+};
 
 
 export const DownloadPage = () => {
 	const { id } = useParams();
+	const {isLoading, downloadingFile,error } = useSelector(state => state.uploads);
 	const navigate = useNavigate();
 	const [share, setShare] = useState(null);
 	const [password, setPassword] = useState('');
@@ -29,9 +126,14 @@ export const DownloadPage = () => {
 	const [expirationText, setExpirationText] = useState('');
     const [unlockTime, setUnlockTime] = useState(null);
     const [unlockCountdown, setUnlockCountdown] = useState('');
-	const {isLoading, downloadingFile,error } = useSelector(state => state.uploads);
 	const{toast} = useToast();
 	const dispatch = useDispatch();
+	const [brandSettings, setBrandSettings] = useState({
+        primaryColor: '',
+        backgroundStart: '',
+        backgroundEnd: '',
+        textColor: ''
+    });
 
 
 
@@ -78,29 +180,50 @@ export const DownloadPage = () => {
 				if (brandToken && brandToken.startsWith('P')) {
     				const id = brandToken.slice(1);
 					try {
-						const res = await fetch(`${BASE_URL}/branding/preset/${id}`);
-						if(res.ok){
-							const json = await res.json();
-							if(json?.preset){
-								applyBrandConfig({
-									primaryColor: json.preset.primaryColor,
-									backgroundStart: json.preset.backgroundStart,
-									backgroundEnd: json.preset.backgroundEnd,
-									textColor: json.preset.textColor,
-									logoUrl: json.preset.logoUrl,
-									backgroundImage: json.preset.backgroundUrl
-								});
-							}
+						const res = await axiosInstance.get(`${BASE_URL}/branding/preset/${id}`);
+						const json = await res.data;
+						logger.info('Brand preset fetched:', json.preset);
+						if(json?.preset){
+							applyBrandConfig({
+								primaryColor: json.preset.primaryColor,
+								backgroundStart: json.preset.backgroundStart,
+								backgroundEnd: json.preset.backgroundEnd,
+								textColor: json.preset.textColor,
+								logoUrl: json.preset.logoUrl,
+								backgroundImage: json.preset.backgroundUrl
+							});
+							/* setBrandSettings({
+								primaryColor: json.preset.primaryColor ,
+								backgroundStart: json.preset.backgroundStart,
+								backgroundEnd: json.preset.backgroundEnd,
+								textColor: json.preset.textColor
+							}); */
 						}
 					} catch(e){
-						logger.warn('Preset fetch failed '+e.message);
+						logger.error('Preset fetch failed '+e.message);
+					}
+				} else if (brandToken) {
+					const cfg = decodeBrandConfig(brandToken);
+					if(cfg) {
+						applyBrandConfig(cfg);
+						/* setBrandSettings({
+							primaryColor: cfg.primaryColor || '#1dc98f',
+							backgroundStart: cfg.backgroundStart || '#ff0505',
+							backgroundEnd: cfg.backgroundEnd || '#1e293b',
+							textColor: cfg.textColor || '#222222'
+						}); */
 					}
 				} else {
-					const cfg = decodeBrandConfig(brandToken);
-					if(cfg) applyBrandConfig(cfg);
+					// No brand token, apply defaults only once
+					applyBrandConfig({
+						primaryColor: '#1dc98f',
+						backgroundStart: '#ff0505',
+						backgroundEnd: '#1e293b',
+						textColor: '#222222'
+					});
 				}
 			} catch (e){
-				logger.warn('Brand parse failed: '+ e.message);
+				logger.error('Brand parse failed: '+ e.message);
 			}
 		})();
 	},[]);
@@ -220,8 +343,239 @@ export const DownloadPage = () => {
         	dispatch(tryDownloadFile(id));
 		}
     };
+	
+	const downloadInChunk = async () => {
+		if (!share) {
+			toast('error', 'File is not found!');
+			return;
+		}
+		if (!share.fileUrl) {
+			toast('error', 'File URL not found!');
+			return;
+		}
+		if (unlockTime && unlockCountdown !== 'Unlocked!') {
+			toast('error', 'File is Locked!');
+			return;
+		}
+
+		const fileId = downloadingFile.fileId;
+		const fileName = share.filename;
+
+		// Metadata
+		let authoritativeTotalChunks = null;
+		let authoritativeChunkSize = null;
+		let authoritativeSize = null;
+		try {
+			const metaRes = await fetch(`${BASE_URL}/upload/chunk-metadata/${fileId}`);
+			if (metaRes.ok) {
+				const meta = await metaRes.json();
+				authoritativeTotalChunks = meta.totalChunks;
+				authoritativeChunkSize = meta.chunkSize;
+				authoritativeSize = meta.size;
+				logger.info(`Using authoritative metadata: totalChunks=${authoritativeTotalChunks} size=${authoritativeSize}`);
+			} else {
+				logger.warn('Metadata fetch failed status=' + metaRes.status);
+			}
+		} catch (e) {
+			logger.warn('Metadata fetch error: ' + e.message);
+		}
+
+		let serverReportedTotalChunks = authoritativeTotalChunks;
+		let CHUNK_SIZE = authoritativeChunkSize || CHUNK_SIZE_DEFAULT;
+		let totalSizeFromProgress = authoritativeSize || share.size || 0;
+		const expectedChunksFromMeta = (authoritativeTotalChunks)
+			? authoritativeTotalChunks
+			: (share.size ? Math.ceil(share.size / CHUNK_SIZE) : null);
+
+		const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+		const fetchChunk = async (index) => {
+			if (expectedChunksFromMeta && index >= expectedChunksFromMeta + 2) {
+				logger.warn(`Prevented request for chunk ${index} beyond expected meta bound ${expectedChunksFromMeta}`);
+				return { done: true };
+			}
+			for (let attempt = 1; attempt <= MAX_RETRIES_PER_CHUNK; attempt++) {
+				try {
+					const controller = new AbortController();
+					const timeoutId = setTimeout(() => controller.abort(), 30000);
+					const res = await fetch(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`, { signal: controller.signal });
+					clearTimeout(timeoutId);
+					if (res.status === 416) {
+						logger.info(`416 at chunk ${index} => completion`);
+						return { done: true };
+					}
+					if (!res.ok) throw new Error(`Status ${res.status}`);
+
+					if (serverReportedTotalChunks == null) {
+						const headerTotal = res.headers.get('x-total-chunks');
+						const headerChunkSize = res.headers.get('x-chunk-size');
+						if (headerChunkSize) {
+							const parsedSize = parseInt(headerChunkSize, 10);
+							if (!Number.isNaN(parsedSize) && parsedSize > 0) CHUNK_SIZE = parsedSize;
+						}
+						if (headerTotal) {
+							const parsed = parseInt(headerTotal, 10);
+							if (!Number.isNaN(parsed)) serverReportedTotalChunks = parsed;
+						}
+						const contentRange = res.headers.get('content-range');
+						if (contentRange) {
+							const match = /bytes\s+\d+-\d+\/(\d+)/i.exec(contentRange);
+							if (match) {
+								const parsedTotal = parseInt(match[1], 10);
+								if (!Number.isNaN(parsedTotal)) totalSizeFromProgress = parsedTotal;
+							}
+						}
+					}
+
+					const buf = await res.arrayBuffer();
+					return { buffer: buf };
+				} catch (err) {
+					logger.error(`Chunk ${index} attempt ${attempt} failed: ${err.message}`);
+					if (attempt === MAX_RETRIES_PER_CHUNK) throw err;
+					const backoff = RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1) + Math.random() * 200;
+					await sleep(backoff);
+				}
+			}
+		};
+
+		// Decide whether to stream or keep in memory
+		const useStreaming = (share.size && share.size > 1e9); // >1GB => stream
+
+		if (useStreaming) {
+			// --- STREAMING MODE (for large files) ---
+			logger.info(`Streaming download for ${fileName} (${share.size} bytes)`);
+
+			const fileStream = streamSaver.createWriteStream(fileName);
+			const writer = fileStream.getWriter();
+
+			let receivedBytes = 0;
+			let index = 0;
+
+			try {
+				while (true) {
+					if (serverReportedTotalChunks != null && index >= serverReportedTotalChunks) break;
+
+					const { buffer, done } = await fetchChunk(index) || {};
+					if (done) break;
+					if (!buffer) break;
+
+					await writer.write(new Uint8Array(buffer));
+					receivedBytes += buffer.byteLength;
+					index++;
+
+					const progress = totalSizeFromProgress > 0
+						? Math.min(100, Math.round((receivedBytes / totalSizeFromProgress) * 100))
+						: 0;
+					setDownloadProgress(progress);
+				}
+
+				await writer.close();
+				toast('success', 'Download complete!');
+			} catch (err) {
+				toast('error', `Download failed: ${err.message}`);
+				logger.error(`Streaming download failed: ${err.message}`);
+				await writer.abort(err);
+			} finally {
+				setDownloadProgress(0);
+			}
+		} else {
+			// --- IN-MEMORY MODE (for small files) ---
+			logger.info(`Buffering download for ${fileName} (small file)`);
+
+			const chunkBuffers = [];
+			let receivedBytes = 0;
+			let failed = false;
+			let index = 0;
+
+			while (true) {
+				if (serverReportedTotalChunks != null && index >= serverReportedTotalChunks) break;
+
+				try {
+					const { buffer, done } = await fetchChunk(index) || {};
+					if (done) break;
+					if (!buffer) {
+						failed = true;
+						toast('error', `Chunk ${index + 1} missing.`);
+						break;
+					}
+
+					chunkBuffers[index] = buffer;
+					receivedBytes += buffer.byteLength;
+					index++;
+
+					const progress = totalSizeFromProgress > 0
+						? Math.min(100, Math.round((receivedBytes / totalSizeFromProgress) * 100))
+						: 0;
+					setDownloadProgress(progress);
+				} catch (err) {
+					failed = true;
+					toast('error', `Download failed at chunk ${index + 1}.`);
+					logger.error(`Failed at chunk ${index}: ${err.message}`);
+					break;
+				}
+			}
+
+			if (failed) return;
+
+			try {
+				const totalLength = chunkBuffers.reduce((sum, b) => sum + (b?.byteLength || 0), 0);
+				const merged = new Uint8Array(totalLength);
+				let offset = 0;
+				for (const b of chunkBuffers) {
+					if (!b) continue;
+					merged.set(new Uint8Array(b), offset);
+					offset += b.byteLength;
+				}
+
+				// Integrity check
+				if (share.contentHash && window.crypto?.subtle) {
+					try {
+						const digest = await window.crypto.subtle.digest('SHA-256', merged.buffer);
+						const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+						if (hex !== share.contentHash) {
+							toast('error', 'Integrity check failed.');
+							logger.error(`Expected ${share.contentHash} got ${hex}`);
+							return;
+						}
+					} catch (err) {
+						logger.warn('Integrity check skipped: ' + err.message);
+					}
+				}
+
+				const blob = new Blob([merged.buffer], { type: 'application/octet-stream' });
+				const link = document.createElement('a');
+				link.href = URL.createObjectURL(blob);
+				link.download = fileName;
+				document.body.appendChild(link);
+				link.click();
+				document.body.removeChild(link);
+				URL.revokeObjectURL(link.href);
+
+				toast('success', 'Download complete!');
+			} catch (err) {
+				toast('error', 'Failed to assemble file');
+				logger.error('Failed merging chunks: ' + err.message);
+			} finally {
+				setDownloadProgress(0);
+			}
+		}
+
+		// Notify server that download is complete
+		try {
+			const resp = await fetch(`${BASE_URL}/upload/mark-complete/${fileId}`, { method: 'POST' });
+			if (resp.ok) {
+				const json = await resp.json();
+				if (json.deleted) {
+					toast('info', 'File deleted after download');
+					setTimeout(() => navigate('/upload'), 1500);
+				}
+			}
+		} catch (e) {
+			logger.warn('mark-complete failed ' + e.message);
+		}
+	};
     
-    const downloadInChunk = async()=>{
+    /* const downloadInChunk = async()=>{
         if (!share) {
             toast('error', 'File is not found!');
             return;
@@ -418,7 +772,7 @@ export const DownloadPage = () => {
 			toast('error', 'Failed to assemble file');
 			logger.error('Failed merging chunks: ' + err.message);
 		}
-    }
+    } */
     const formatHtmlWithImageResize = (html) => {
         const container = document.createElement('div');
         container.innerHTML = html;

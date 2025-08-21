@@ -639,6 +639,7 @@ export const uploadChunk = async (req, res) => {
 export const mergeChunks = async (req, res) => {
 	const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
+	// console.log(`Merging chunks for fileId: ${fileId}, chunkDir: ${chunkDir}`);
 	if (global.__activeMerges == null) global.__activeMerges = new Set();
 	if (global.__activeMerges.has(fileId)) {
 		return res.status(409).json({ success:false, message: 'Merge already running' });
@@ -664,6 +665,15 @@ export const mergeChunks = async (req, res) => {
 				await new Promise(res => writeStream.once('drain', res));
 			}
 		}
+		/* for (const chunk of chunkFiles) {
+			const chunkPath = path.join(chunkDir, chunk);
+			await new Promise((resolve, reject) => {
+				const readStream = fs.createReadStream(chunkPath);
+				readStream.on('error', reject);
+				readStream.on('end', resolve);
+				readStream.pipe(writeStream, { end: false });
+			});
+		} */
 		await new Promise((resolve, reject) => {
 			writeStream.on('error', reject);
 			writeStream.end(resolve);
@@ -1339,7 +1349,7 @@ export const getRecentUploads = async(req,res)=>{
 
 export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
-	logger.debug(`Chunk request start id=${id} index=${chunkIndex} secure=${req.secure}`);
+	// logger.debug(`Chunk request start id=${id} index=${chunkIndex} secure=${req.secure}`);
 	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
 	if (!file) return res.status(404).json({ message: 'File not found' });
 
