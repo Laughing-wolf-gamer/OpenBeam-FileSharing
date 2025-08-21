@@ -1,11 +1,10 @@
-// utils/axiosInstance.js
 import axios from 'axios';
 import { BASE_URL } from '../config';
 import logger from './logger.utils';
 
 const axiosInstance = axios.create({
 	baseURL: BASE_URL,
-	headers: { },
+	headers: {},
 });
 
 // Interceptor to add Authorization and cache-control headers
@@ -28,6 +27,7 @@ axiosInstance.interceptors.request.use((config) => {
 	}else{
 		token = sessionStorage.getItem('token')
 	}
+	logger.info("Using token:", token);
 	if (token) {
 		config.headers.Authorization = `Bearer ${token}`;
 		config.headers['Cache-Control'] = 'no-cache, must-revalidate, proxy-revalidate';

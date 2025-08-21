@@ -351,12 +351,32 @@ export const SharePage = () => {
                                         <div className="mt-8 border-t pt-6">
                                             <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-3">Lifecycle Settings</h3>
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                                                <label className="flex items-center gap-2">
-                                                    <input type="checkbox" checked={lifecycleEdit.deleteAfterDownload} onChange={e=>setLifecycleEdit(v=>({...v,deleteAfterDownload:e.target.checked}))} className="h-4 w-4" /> Delete After Download
-                                                </label>
-                                                <label className="flex items-center gap-2">
-                                                    <input type="checkbox" checked={lifecycleEdit.deleteAfterFirstView} onChange={e=>setLifecycleEdit(v=>({...v,deleteAfterFirstView:e.target.checked}))} className="h-4 w-4" /> Delete After First View
-                                                </label>
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setLifecycleEdit(v => ({ ...v, deleteAfterDownload: !v.deleteAfterDownload }))
+                                                        }
+                                                        className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${lifecycleEdit.deleteAfterDownload ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
+                                                        role="switch"
+                                                        aria-checked={lifecycleEdit.deleteAfterDownload}
+                                                    >
+                                                        <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition duration-200 ${lifecycleEdit.deleteAfterDownload ? 'translate-x-5' : 'translate-x-0'}`}></span>
+                                                    </button>
+                                                    <span>Delete After Download</span>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setLifecycleEdit(v => ({ ...v, deleteAfterFirstView: !v.deleteAfterFirstView }))
+                                                        }
+                                                        className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${lifecycleEdit.deleteAfterFirstView ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
+                                                        role="switch"
+                                                        aria-checked={lifecycleEdit.deleteAfterFirstView}
+                                                    >
+                                                        <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition duration-200 ${lifecycleEdit.deleteAfterFirstView ? 'translate-x-5' : 'translate-x-0'}`}></span>
+                                                    </button>
+                                                    <span>Delete After First View</span>
+                                                </div>
                                                 <div>
                                                     <label className="block mb-1">Max Accesses</label>
                                                     <input type="number" value={lifecycleEdit.maxAccesses} onChange={e=>setLifecycleEdit(v=>({...v,maxAccesses:e.target.value}))} className="w-full rounded border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1" placeholder="e.g. 10" />
@@ -365,29 +385,19 @@ export const SharePage = () => {
                                                     <label className="block mb-1">Inactivity Days</label>
                                                     <input type="number" value={lifecycleEdit.inactivityDays} onChange={e=>setLifecycleEdit(v=>({...v,inactivityDays:e.target.value}))} className="w-full rounded border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1" placeholder="e.g. 7" />
                                                 </div>
-                                                <label className="flex items-center gap-2">
-                                                    <input type="checkbox" checked={lifecycleEdit.autoExtend} onChange={e=>setLifecycleEdit(v=>({...v,autoExtend:e.target.checked}))} className="h-4 w-4" /> Auto Extend
-                                                </label>
-                                                {lifecycleEdit.autoExtend && (
-                                                    <>
-                                                        <div>
-                                                            <label className="block mb-1">Extend Threshold</label>
-                                                            <input type="number" value={lifecycleEdit.autoExtendThreshold} onChange={e=>setLifecycleEdit(v=>({...v,autoExtendThreshold:e.target.value}))} className="w-full rounded border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1" />
-                                                        </div>
-                                                        <div>
-                                                            <label className="block mb-1">Extend By</label>
-                                                            <select value={lifecycleEdit.autoExtendBy} onChange={e=>setLifecycleEdit(v=>({...v,autoExtendBy:e.target.value}))} className="w-full rounded border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1">
-                                                                <option value="30m">30m</option>
-                                                                <option value="1h">1h</option>
-                                                                <option value="6h">6h</option>
-                                                                <option value="12h">12h</option>
-                                                                <option value="1d">1d</option>
-                                                                <option value="3d">3d</option>
-                                                                <option value="7d">7d</option>
-                                                            </select>
-                                                        </div>
-                                                    </>
-                                                )}
+                                                <div className="flex items-center gap-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setLifecycleEdit(v => ({ ...v, autoExtend: !v.autoExtend }))
+                                                        }
+                                                        className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${lifecycleEdit.autoExtend ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
+                                                        role="switch"
+                                                        aria-checked={lifecycleEdit.autoExtend}
+                                                    >
+                                                        <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition duration-200 ${lifecycleEdit.autoExtend ? 'translate-x-5' : 'translate-x-0'}`}></span>
+                                                    </button>
+                                                    <span>Auto Extend</span>
+                                                </div>
                                             </div>
                                             <div className="mt-4 flex gap-2">
                                                 <button onClick={submitLifecycle} className="px-3 py-1 text-xs rounded bg-primary-600 text-white hover:bg-primary-700">Save Lifecycle</button>
@@ -426,7 +436,7 @@ export const SharePage = () => {
                                         disabled={expirationText === "Expired" || fileLoading || shareFile === null || shareFile === undefined}
                                         variant="outline" 
                                         fullWidth
-                                        onClick={()=> window.location.href = shareFile?.shareUrl}
+                                        onClick={()=> window.open(shareFile?.shareUrl, '_blank')}
                                         leftIcon={<Download className="h-5 w-5" />}
                                     >
                                         View Download Page
@@ -436,16 +446,42 @@ export const SharePage = () => {
                                             <Sparkles className="h-4 w-4 mr-1 text-primary-500" />
                                             Branded Link
                                         </div>
-                                        <BrandingCustomizer baseShareUrl={shareUrl} fileId={shareFile?.fileId} onGenerate={({url})=>{setBrandedLink(url); setBrandCopied(false);}} />
-                                        {brandedLink && (
-                                            <div className="mt-2 flex items-start gap-2">
-                                                <div className="flex-1 bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs break-all max-h-24 overflow-auto">{brandedLink}</div>
-                                                <Button size="sm" variant="ghost" onClick={handleCopyBranded} aria-label="Copy branded link">
-                                                    {brandCopied ? <Check className="h-4 w-4 text-success-500" /> : <Copy className="h-4 w-4" />}
-                                                </Button>
+                                        {!user ? (
+                                            <div className="bg-white dark:bg-gray-900 rounded-lg shadow p-4 flex flex-col items-center justify-center">
+                                                <p className="text-sm text-gray-700 dark:text-gray-300 mb-4 text-center">Register or Login to customize your branded share link and unlock more features.</p>
+                                                <div className="flex gap-3">
+                                                    <Button
+                                                        variant="primary"
+                                                        size="md"
+                                                        className="px-6 py-2 rounded-full shadow"
+                                                        onClick={() => navigate('/register')}
+                                                    >
+                                                        Register
+                                                    </Button>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="md"
+                                                        className="border-primary-600 text-primary-600 px-6 py-2 rounded-full shadow"
+                                                        onClick={() => navigate('/login')}
+                                                    >
+                                                        Login
+                                                    </Button>
+                                                </div>
                                             </div>
+                                        ) : (
+                                            <>
+                                                <BrandingCustomizer baseShareUrl={shareUrl} fileId={shareFile?.fileId} onGenerate={({url})=>{setBrandedLink(url); setBrandCopied(false);}} />
+                                                {brandedLink && (
+                                                    <div className="mt-2 flex items-start gap-2">
+                                                        <div className="flex-1 bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs break-all max-h-24 overflow-auto">{brandedLink}</div>
+                                                        <Button size="sm" variant="ghost" onClick={handleCopyBranded} aria-label="Copy branded link">
+                                                            {brandCopied ? <Check className="h-4 w-4 text-success-500" /> : <Copy className="h-4 w-4" />}
+                                                        </Button>
+                                                    </div>
+                                                )}
+                                                {!brandedLink && <p className="mt-2 text-[10px] text-gray-500">Customize colors, upload logo/background, then generate to get a themed share link.</p>}
+                                            </>
                                         )}
-                                        {!brandedLink && <p className="mt-2 text-[10px] text-gray-500">Customize colors, upload logo/background, then generate to get a themed share link.</p>}
                                     </div>
                                 </CardFooter>
                             </Card>

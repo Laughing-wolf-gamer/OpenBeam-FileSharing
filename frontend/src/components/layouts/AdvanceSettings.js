@@ -178,14 +178,32 @@ const AdvanceSettings = ({
 						>
 							<h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Smart Expiry & Ephemeral</h3>
 							<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-								<label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-									<Input disabled={!user} type="checkbox" className="h-4 w-4" checked={deleteAfterDownload} onChange={e=>setDeleteAfterDownload(e.target.checked)} />
-									Delete After Download
-								</label>
-								<label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-									<Input disabled={!user} type="checkbox" className="h-4 w-4" checked={deleteAfterFirstView} onChange={e=>setDeleteAfterFirstView(e.target.checked)} />
-									Delete After First View
-								</label>
+								<div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+									<button
+										type="button"
+										disabled={!user}
+										onClick={() => setDeleteAfterDownload(v => !v)}
+										className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${deleteAfterDownload ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
+										role="switch"
+										aria-checked={deleteAfterDownload}
+									>
+										<span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition duration-200 ${deleteAfterDownload ? 'translate-x-5' : 'translate-x-0'}`}></span>
+									</button>
+									<span>Delete After Download</span>
+								</div>
+								<div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+									<button
+										type="button"
+										disabled={!user}
+										onClick={() => setDeleteAfterFirstView(v => !v)}
+										className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${deleteAfterFirstView ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
+										role="switch"
+										aria-checked={deleteAfterFirstView}
+									>
+										<span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition duration-200 ${deleteAfterFirstView ? 'translate-x-5' : 'translate-x-0'}`}></span>
+									</button>
+									<span>Delete After First View</span>
+								</div>
 								<div>
 									<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Max Accesses (Total)</label>
 									<Input disabled={!user} type="number" min="1" value={maxAccesses} onChange={e=>setMaxAccesses(e.target.value)} placeholder="e.g. 10" />
@@ -194,34 +212,19 @@ const AdvanceSettings = ({
 									<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Inactivity Days</label>
 									<Input disabled={!user} type="number" min="1" value={inactivityDays} onChange={e=>setInactivityDays(e.target.value)} placeholder="e.g. 7" />
 								</div>
-								<label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-									<Input disabled={!user} type="checkbox" className="h-4 w-4" checked={autoExtend} onChange={e=>setAutoExtend(e.target.checked)} />
-									Auto Extend Near Expiry
-								</label>
-								{autoExtend && (
-									<>
-										<div>
-											<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Extend Threshold (Activity)</label>
-											<Input 
-												disabled={!user}
-												type="number" min="1" value={autoExtendThreshold} onChange={e=>setAutoExtendThreshold(e.target.value)} placeholder="Downloads+Shares" />
-										</div>
-										<div>
-											<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Extend By</label>
-											<select 
-												disabled={!user}
-												value={autoExtendBy} onChange={e=>setAutoExtendBy(e.target.value)} className="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm px-2 py-2">
-												<option value="30m">30 Minutes</option>
-												<option value="1h">1 Hour</option>
-												<option value="6h">6 Hours</option>
-												<option value="12h">12 Hours</option>
-												<option value="1d">1 Day</option>
-												<option value="3d">3 Days</option>
-												<option value="7d">7 Days</option>
-											</select>
-										</div>
-									</>
-								)}
+								<div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+									<button
+										type="button"
+										disabled={!user}
+										onClick={() => setAutoExtend(v => !v)}
+										className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${autoExtend ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
+										role="switch"
+										aria-checked={autoExtend}
+									>
+										<span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition duration-200 ${autoExtend ? 'translate-x-5' : 'translate-x-0'}`}></span>
+									</button>
+									<span>Auto Extend Near Expiry</span>
+								</div>
 							</div>
 							<p className="text-[11px] leading-snug text-gray-500 dark:text-gray-400">
 								Ephemeral options let you enforce single-use links, cap total accesses, remove files after inactivity, or auto-extend popular files before expiry.

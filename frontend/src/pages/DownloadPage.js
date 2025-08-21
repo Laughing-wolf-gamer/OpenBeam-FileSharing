@@ -15,6 +15,7 @@ import { decodeBrandConfig, applyBrandConfig } from '../utils/branding';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import axiosInstance from '../utils/axiosInstance';
 
 
 export const DownloadPage = () => {
@@ -277,7 +278,7 @@ export const DownloadPage = () => {
 				try {
 					const controller = new AbortController();
 					const timeoutId = setTimeout(() => controller.abort(), 30000);
-					const res = await fetch(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`, { signal: controller.signal });
+					const res = await axiosInstance.get(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`, { signal: controller.signal });
 					clearTimeout(timeoutId);
 					if (res.status === 416) {
 						logger.info(`416 Range Not Satisfiable at chunk ${index}. Treating as completion.`);

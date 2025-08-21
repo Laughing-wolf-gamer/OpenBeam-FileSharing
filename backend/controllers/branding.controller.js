@@ -1,6 +1,5 @@
 import crypto from 'crypto';
 import { BrandingPreset } from '../models/brandingPreset.model.js';
-import { cloudinary } from '../lib/cloudinary.utils.js';
 
 function genId(){
   	return crypto.randomBytes(6).toString('base64').replace(/[^a-zA-Z0-9]/g,'').slice(0,8);
@@ -14,17 +13,18 @@ export const createBrandingPreset = async (req,res) => {
 		backgroundStart, 
 		backgroundEnd, 
 		textColor,
-	} = req.body;
-	console.log("Creating branding preset with images:", images,req.body);
-	const {
 		names,
 	} = req.body;
-	const imagesNames = Array.isArray(names) ? names : [names];
+	console.log("Creating branding preset with images:", images,req.body);
 	const id = genId();
-	const allImages = imagesNames.map((name, index) => ({
-		name,
-		url: images[index]?.secure_url || '',
-	}));
+	let allImages = [];
+	if(names !== undefined && images && Array.isArray(images) && images.length > 0){
+		const imagesNames = Array.isArray(names) ? names : [names];
+		allImages = imagesNames.map((name, index) => ({
+			name,
+			url: images[index]?.secure_url || '',
+		}));
+	}
 	await BrandingPreset.create({
 		_id: id,
 		fileId,

@@ -5,6 +5,7 @@ import logger from '../utils/logger.utils';
 import axiosInstance from '../utils/axiosInstance';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import { useToast } from '../contexts/ToastingContext';
 
 const ColorInput = ({label,value,onChange}) => (
 	<label className="flex flex-col text-xs font-medium gap-1">
@@ -14,6 +15,7 @@ const ColorInput = ({label,value,onChange}) => (
 );
 
 export const BrandingCustomizer = ({ baseShareUrl,fileId, onGenerate }) => {
+	const {toast} = useToast();
 	const [primaryColor,setPrimary] = useState(DEFAULT_BRAND.primaryColor);
 	const [bgStart,setBgStart] = useState(DEFAULT_BRAND.backgroundStart);
 	const [bgEnd,setBgEnd] = useState(DEFAULT_BRAND.backgroundEnd);
@@ -64,6 +66,7 @@ export const BrandingCustomizer = ({ baseShareUrl,fileId, onGenerate }) => {
 			onGenerate?.({url});
 		} catch (error) {
 			logger.error("Error creating branding preset:", error);
+			toast("error","Failed to create branding preset");
 		}
 		updatePreview();
 	};

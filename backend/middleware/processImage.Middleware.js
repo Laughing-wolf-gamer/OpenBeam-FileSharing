@@ -95,7 +95,8 @@ export const processAllImages = async (req, res, next) => {
 export const processMultipleImage = async (req, res, next) => {
 	try {
 		if (!req.files || req.files.length === 0) {
-			return res.status(400).json({ success: false, message: "No media files were provided!" });
+			req.sizesWithImages = [];
+			return next();
 		}
 
 		const uploadResults = await Promise.all(
