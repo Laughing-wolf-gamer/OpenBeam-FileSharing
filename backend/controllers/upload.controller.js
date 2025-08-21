@@ -637,162 +637,153 @@ export const uploadChunk = async (req, res) => {
 
 
 export const mergeChunks = async (req, res) => {
-	const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
-	const chunkDir = path.join(UPLOAD_DIR, fileId);
-	// console.log(`Merging chunks for fileId: ${fileId}, chunkDir: ${chunkDir}`);
-	if (global.__activeMerges == null) global.__activeMerges = new Set();
-	if (global.__activeMerges.has(fileId)) {
-		return res.status(409).json({ success:false, message: 'Merge already running' });
-	}
-	global.__activeMerges.add(fileId);
+    const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
+    const chunkDir = path.join(UPLOAD_DIR, fileId);
+    if (global.__activeMerges == null) global.__activeMerges = new Set();
+    if (global.__activeMerges.has(fileId)) {
+        return res.status(409).json({ success:false, message: 'Merge already running' });
+    }
+    global.__activeMerges.add(fileId);
 
-	if (canceled) {
-		await cleanupChunks(fileId);
-		return res.status(200).json({ fileUrl: '', fileId: '' });
-	}
+    if (canceled) {
+        await cleanupChunks(fileId);
+        return res.status(200).json({ fileUrl: '', fileId: '' });
+    }
 
-	const finalFilename = `${Date.now()}-${filename}`;
-	const finalFilePath = path.join(UPLOAD_DIR, finalFilename);
-	const chunkFiles = (await readdir(chunkDir)).sort((a, b) => Number(a) - Number(b));
+    const finalFilename = `${Date.now()}-${filename}`;
+    const finalFilePath = path.join(UPLOAD_DIR, finalFilename);
+    const chunkFiles = (await readdir(chunkDir)).sort((a, b) => Number(a) - Number(b));
 
-	const writeStream = createWriteStream(finalFilePath);
-	writeStream.setMaxListeners(0);
-	try {
-		for (const chunk of chunkFiles) {
-			const chunkPath = path.join(chunkDir, chunk);
-			const data = await fs.promises.readFile(chunkPath);
-			if (!writeStream.write(data)) {
-				await new Promise(res => writeStream.once('drain', res));
-			}
-		}
-		/* for (const chunk of chunkFiles) {
-			const chunkPath = path.join(chunkDir, chunk);
-			await new Promise((resolve, reject) => {
-				const readStream = fs.createReadStream(chunkPath);
-				readStream.on('error', reject);
-				readStream.on('end', resolve);
-				readStream.pipe(writeStream, { end: false });
-			});
-		} */
-		await new Promise((resolve, reject) => {
-			writeStream.on('error', reject);
-			writeStream.end(resolve);
-		});
-	} catch (e) {
-		writeStream.destroy();
-		global.__activeMerges.delete(fileId);
-		return res.status(500).json({ message: 'Merge failed', error: e.message });
-	}
+    const writeStream = createWriteStream(finalFilePath);
+    writeStream.setMaxListeners(0);
+    try {
+        for (const chunk of chunkFiles) {
+            const chunkPath = path.join(chunkDir, chunk);
+            await new Promise((resolve, reject) => {
+                const readStream = fs.createReadStream(chunkPath);
+                readStream.on('error', reject);
+                readStream.on('end', resolve);
+                readStream.pipe(writeStream, { end: false });
+            });
+        }
+        await new Promise((resolve, reject) => {
+            writeStream.on('error', reject);
+            writeStream.end(resolve);
+        });
+    } catch (e) {
+        writeStream.destroy();
+        global.__activeMerges.delete(fileId);
+        return res.status(500).json({ message: 'Merge failed', error: e.message });
+    }
 
-	await remove(chunkDir);
-	// remove from active set early to avoid stale lock if hashing/email fails later
-	global.__activeMerges.delete(fileId);
+    await remove(chunkDir);
+    global.__activeMerges.delete(fileId);
 
-	// Hash file for integrity (post-merge, pre-encryption to reflect original content)
-	let contentHash;
-	try {
-		contentHash = await hashFileStream(createReadStream(finalFilePath));
-	} catch (err){
-		logger.error('Failed to hash file: '+ err.message);
-	}
+    // Hash file for integrity (post-merge, pre-encryption to reflect original content)
+    let contentHash;
+    try {
+        contentHash = await hashFileStream(createReadStream(finalFilePath));
+    } catch (err){
+        logger.error('Failed to hash file: '+ err.message);
+    }
     const expiresAt = getExpiresTime(req.body.expiresAt);
-	const hashedPassword = req.body.password
-		? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
-		: '';
+    const hashedPassword = req.body.password
+        ? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
+        : '';
 
-	// Stat actual file size on disk to avoid trusting client-reported size
-	let actualSize = size;
-	try {
-		const stat = await fsExtra.stat(finalFilePath);
-		actualSize = stat.size;
-		if (size && size !== actualSize) {
-			logger.warn(`Size mismatch (single file): reported=${size} actual=${actualSize} file=${finalFilename}`);
-		}
-	} catch (e) {
-		logger.error('Failed to stat merged file: ' + e.message);
-	}
+    // Stat actual file size on disk to avoid trusting client-reported size
+    let actualSize = size;
+    try {
+        const stat = await fsExtra.stat(finalFilePath);
+        actualSize = stat.size;
+        if (size && size !== actualSize) {
+            logger.warn(`Size mismatch (single file): reported=${size} actual=${actualSize} file=${finalFilename}`);
+        }
+    } catch (e) {
+        logger.error('Failed to stat merged file: ' + e.message);
+    }
 
-	const {
-		deleteAfterDownload = false,
-		inactivityDays = null,
-		autoExtend = false,
-		autoExtendThreshold = 5,
-		autoExtendBy = '1d',
-		deleteAfterFirstView = false,
-		maxAccesses = null
-	} = req.body || {};
+    const {
+        deleteAfterDownload = false,
+        inactivityDays = null,
+        autoExtend = false,
+        autoExtendThreshold = 5,
+        autoExtendBy = '1d',
+        deleteAfterFirstView = false,
+        maxAccesses = null
+    } = req.body || {};
 
-	const fileRecordPayload = {
-		fileId,
-		filename: finalFilename,
-		filePath: finalFilePath,
-		size: actualSize,
-		shareUrl: `${process.env.CLIENT_URL}/d/${fileId}`,
-		fileUrl: `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`,
-		downloadCount: 0,
-		encrypted: encrypted ?? false,
-		password: hashedPassword,
-		userId: userId || null,
-		note: req.body.note || '',
-		sendingEmail: sendingEmail && sendingEmail.length > 0 ? sendingEmail : [],
-		uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
-		expiresAt: expiresAt ? new Date(expiresAt) : null,
-		isLocked: req.body.isLocked || false,
-		unlockTime: req.body.unlockTime || null,
-		fileType: 'file',
-		contentHash,
-		deleteAfterDownload,
-		inactivityDays: inactivityDays ?? null,
-		autoExtend,
-		autoExtendThreshold,
-		autoExtendBy,
-		lastAccessAt: new Date(),
-		deleteAfterFirstView,
-		maxAccesses: maxAccesses ?? null
-	};
+    const fileRecordPayload = {
+        fileId,
+        filename: finalFilename,
+        filePath: finalFilePath,
+        size: actualSize,
+        shareUrl: `${process.env.CLIENT_URL}/d/${fileId}`,
+        fileUrl: `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`,
+        downloadCount: 0,
+        encrypted: encrypted ?? false,
+        password: hashedPassword,
+        userId: userId || null,
+        note: req.body.note || '',
+        sendingEmail: sendingEmail && sendingEmail.length > 0 ? sendingEmail : [],
+        uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
+        expiresAt: expiresAt ? new Date(expiresAt) : null,
+        isLocked: req.body.isLocked || false,
+        unlockTime: req.body.unlockTime || null,
+        fileType: 'file',
+        contentHash,
+        deleteAfterDownload,
+        inactivityDays: inactivityDays ?? null,
+        autoExtend,
+        autoExtendThreshold,
+        autoExtendBy,
+        lastAccessAt: new Date(),
+        deleteAfterFirstView,
+        maxAccesses: maxAccesses ?? null
+    };
 
-	const fileRecord = await File.create(fileRecordPayload);
+    const fileRecord = await File.create(fileRecordPayload);
 
-	if (userId) {
-		try {
-			const user = await User.findById(userId);
-			if (user) {
-				user.currentUploadedSize += size;
-				user.totalUploads += 1;
-				await user.save();
-			}
-		} catch (err) {
-			logger.error('Error updating user:' + err.message);
-		}
-	}
+    if (userId) {
+        try {
+            const user = await User.findById(userId);
+            if (user) {
+                user.currentUploadedSize += size;
+                user.totalUploads += 1;
+                await user.save();
+            }
+        } catch (err) {
+            logger.error('Error updating user:' + err.message);
+        }
+    }
 
-	if (sendingEmail) {
-		const{branding,emailTemplate} = await getSettingsFull();
-		const{downloadNotificationEmail} = emailTemplate;
-		const sendingEmailPromise = sendingEmail.map(async (email) => {
-			try {
-				const data = {
-					filename: `${fileRecord.filename}`,
-					link: `${process.env.CLIENT_URL}/d/${fileId}`,
-					note: `${fileRecord.note}`,
-					copyright: `${branding.copyright}`,
-				};
-				const template = fillTemplate(downloadNotificationEmail, data);
-				sendEmail(email, 'Your file is ready', '', template);
-			} catch (err) {
-				logger.error('Error sending email:' + err.message);
-			}
-		})
-		Promise.all(sendingEmailPromise);
-	}
+    if (sendingEmail) {
+        const{branding,emailTemplate} = await getSettingsFull();
+        const{downloadNotificationEmail} = emailTemplate;
+        const sendingEmailPromise = sendingEmail.map(async (email) => {
+            try {
+                const data = {
+                    filename: `${fileRecord.filename}`,
+                    link: `${process.env.CLIENT_URL}/d/${fileId}`,
+                    note: `${fileRecord.note}`,
+                    copyright: `${branding.copyright}`,
+                };
+                const template = fillTemplate(downloadNotificationEmail, data);
+                sendEmail(email, 'Your file is ready', '', template);
+            } catch (err) {
+                logger.error('Error sending email:' + err.message);
+            }
+        })
+        Promise.all(sendingEmailPromise);
+    }
 
-	res.status(200).json({
-		fileUrl: fileRecord.fileUrl,
-		fileId: fileRecord.fileId,
-		filePath: finalFilePath,
-		downloadUrl: fileRecord.shareUrl,
-	});
-	global.__activeMerges.delete(fileId);
+    res.status(200).json({
+        fileUrl: fileRecord.fileUrl,
+        fileId: fileRecord.fileId,
+        filePath: finalFilePath,
+        downloadUrl: fileRecord.shareUrl,
+    });
+    global.__activeMerges.delete(fileId);
 };
 
 // Return reliable metadata for chunked download (avoids trusting stale DB size/client-size)
@@ -1383,19 +1374,6 @@ export const downloadChunkFiles = async (req, res) => {
 	}
 	file.lastAccessAt = nowChunk;
 	await file.save();
-	/* if(file.userId){
-		if(file.userId.email){
-			const {someoneDownloadingNotificationEmail} = await getSettings();
-			const data ={
-				filename: `${file.filename}`,
-				downloaderName:'UnAnonymous',
-				downloadTime: new Date().toLocaleString(),
-				downloaderEmail: file.userId.email
-			}
-			const template = fillTemplate(someoneDownloadingNotificationEmail, data);
-			sendEmail(file.userId.email, 'Your file is Downloaded', '', template);
-		}
-	} */
 
 	const CHUNK_SIZE = 1024 * 1024; // 1MB
 	const index = Number(chunkIndex);
