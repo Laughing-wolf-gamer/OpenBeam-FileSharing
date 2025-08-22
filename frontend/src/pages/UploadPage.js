@@ -221,7 +221,7 @@ export const UploadPage = () => {
 						Securely share files with anyone, anywhere. No account required.
 					</p>
 				</div>
-				<div className='flex flex-col md:flex-row gap-8 mb-8'>
+				{/* <div className='flex flex-col md:flex-row gap-8 mb-8'>
 					{uploading && (
 						<div className="flex items-center justify-center h-full">
 							<div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 flex flex-col items-center">
@@ -230,106 +230,106 @@ export const UploadPage = () => {
 							</div>
 						</div>
 					)}
-					<div className="mx-auto">
-						<Card>
-							<CardHeader>
-								<CardTitle>Select Files</CardTitle>
-							</CardHeader>
-							<CardContent>
-								<div>
-									<FileDropZone
-										getRootProps={getRootProps}
-										getInputProps={getInputProps}
-										isDragActive={isDragActive}
-										user={user}
-										Setting={Setting}
+				</div> */}
+				<div className="mx-auto max-w-3xl">
+					<Card>
+						<CardHeader>
+							<CardTitle>Select Files</CardTitle>
+						</CardHeader>
+						<CardContent>
+							<div>
+								<FileDropZone
+									getRootProps={getRootProps}
+									getInputProps={getInputProps}
+									isDragActive={isDragActive}
+									user={user}
+									Setting={Setting}
+								/>
+								{files.length > 0 && (
+									<SelectedFilesList
+										files={files}
+										isExpanded={isExpanded}
+										toggleExpand={() => setIsExpanded(!isExpanded)}
+										removeFile={removeFile}
+										clearAllFiles={() => setFiles([])}
+										shareIds={shareIds}
 									/>
-									{files.length > 0 && (
-										<SelectedFilesList
-											files={files}
-											isExpanded={isExpanded}
-											toggleExpand={() => setIsExpanded(!isExpanded)}
-											removeFile={removeFile}
-											clearAllFiles={() => setFiles([])}
-											shareIds={shareIds}
+								)}
+
+								<div className="mt-6 space-y-4">
+									<div>
+										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+											Add a Message (Optional)
+										</label>
+										<NotesForm onChangeNotes={(value) => setNote(value)} />
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+											Add Recipient Email (Optional)
+										</label>
+										<TagInputForm
+											isEditing
+											placeholder='Add the recipient email...'
+											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
+											onChange={(value) => setSendingEmails(value)}
 										/>
-									)}
+									</div>
 
 									<div className="mt-6 space-y-4">
 										<div>
-											<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-												Add a Message (Optional)
+											<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+												<Clock className="h-4 w-4 mr-1" />
+												Set Expiration
 											</label>
-											<NotesForm onChangeNotes={(value) => setNote(value)} />
+											<select
+												value={expiration}
+												onChange={(e) => setExpiration(e.target.value)}
+												className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+											>
+												{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
+													let locked = false;
+													if (expire?.requiredLogin) {
+														locked = !user;
+													}
+													return (
+														<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
+													);
+												})}
+											</select>
 										</div>
-										<div>
-											<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-												Add Recipient Email (Optional)
-											</label>
-											<TagInputForm
-												isEditing
-												placeholder='Add the recipient email...'
-												className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
-												onChange={(value) => setSendingEmails(value)}
-											/>
-										</div>
-
-										<div className="mt-6 space-y-4">
-											<div>
-												<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-													<Clock className="h-4 w-4 mr-1" />
-													Set Expiration
-												</label>
-												<select
-													value={expiration}
-													onChange={(e) => setExpiration(e.target.value)}
-													className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-												>
-													{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
-														let locked = false;
-														if (expire?.requiredLogin) {
-															locked = !user;
-														}
-														return (
-															<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
-														);
-													})}
-												</select>
-											</div>
-											<AdvanceSettings
-												unlockTime ={unlockTime}
-												setUnlockTime ={	setUnlockTime}
-												isLocked ={	isLocked}
-												setIsLocked ={	setIsLocked}
-												isEncrypted ={	isEncrypted}
-												toggleEncryption ={	toggleEncryption}
-												password ={	password}
-												setPassword ={	setPassword}
-												deleteAfterDownload ={	deleteAfterDownload}
-												setDeleteAfterDownload ={	setDeleteAfterDownload}
-												deleteAfterFirstView ={	deleteAfterFirstView}
-												setDeleteAfterFirstView ={	setDeleteAfterFirstView}
-												maxAccesses ={	maxAccesses}
-												setMaxAccesses ={	setMaxAccesses}
-												autoExtend ={	autoExtend}
-												setAutoExtend ={	setAutoExtend}
-												autoExtendThreshold ={	autoExtendThreshold}
-												setAutoExtendThreshold ={	setAutoExtendThreshold}
-												autoExtendBy ={	autoExtendBy}
-												setAutoExtendBy ={	setAutoExtendBy}
-												inactivityDays={inactivityDays}
-												setInactivityDays={setInactivityDays}
-												handleSubmit={handleSubmit}
-												uploading={uploading}
-												files={files}
-												progresses={progresses}
-											/>
-										</div>
+										<AdvanceSettings
+											unlockTime ={unlockTime}
+											setUnlockTime ={	setUnlockTime}
+											isLocked ={	isLocked}
+											setIsLocked ={	setIsLocked}
+											isEncrypted ={	isEncrypted}
+											toggleEncryption ={	toggleEncryption}
+											password ={	password}
+											setPassword ={	setPassword}
+											deleteAfterDownload ={	deleteAfterDownload}
+											setDeleteAfterDownload ={	setDeleteAfterDownload}
+											deleteAfterFirstView ={	deleteAfterFirstView}
+											setDeleteAfterFirstView ={	setDeleteAfterFirstView}
+											maxAccesses ={	maxAccesses}
+											setMaxAccesses ={	setMaxAccesses}
+											autoExtend ={	autoExtend}
+											setAutoExtend ={	setAutoExtend}
+											autoExtendThreshold ={	autoExtendThreshold}
+											setAutoExtendThreshold ={	setAutoExtendThreshold}
+											autoExtendBy ={	autoExtendBy}
+											setAutoExtendBy ={	setAutoExtendBy}
+											inactivityDays={inactivityDays}
+											setInactivityDays={setInactivityDays}
+											handleSubmit={handleSubmit}
+											uploading={uploading}
+											files={files}
+											progresses={progresses}
+										/>
 									</div>
 								</div>
-							</CardContent>
-						</Card>
-					</div>
+							</div>
+						</CardContent>
+					</Card>
 				</div>
 			</div>
 			
