@@ -237,7 +237,7 @@ const AdvanceSettings = ({
 				</AnimatePresence>
 			</div>
 			<UploadButtonWithProgress
-				className='mt-24 md:mt-12'
+				className='mt-44 md:mt-28'
 				handleSubmit={handleSubmit}
 				uploading={uploading}
 				files={files}
