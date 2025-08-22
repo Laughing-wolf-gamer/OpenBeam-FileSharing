@@ -81,7 +81,7 @@ export const MyInboxPage = () => {
 
 	const handleSubmit = useCallback(
         async (e) => {
-            e.preventDefault();
+            // e.preventDefault();
             if (files.length === 0) return;
 
             if (isLocked && unlockTime) {

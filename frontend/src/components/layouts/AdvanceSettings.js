@@ -1,10 +1,8 @@
-import React, { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../ui/Button';
-import { useSettings } from '../../contexts/SettingContext';
-import { useToast } from '../../contexts/ToastingContext';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Upload, X,ChevronUp, Lock, Clock, Shield } from 'lucide-react';
+import { ChevronUp, Lock, Clock, Shield } from 'lucide-react';
 import { Input } from '../ui/Input';
 import { AnimatePresence, motion } from 'framer-motion';
 import UploadButtonWithProgress from './UploadButtonWithProgress';
@@ -38,19 +36,61 @@ const AdvanceSettings = ({
 
 }) => {
 	const [showAdvanced, setShowAdvanced] = useState(false);
+	const [guestEmail, setGuestEmail] = useState('');
+	const [emailError, setEmailError] = useState('');
 	const { user } = useAuth();
-	const navigate = useNavigate();
 	const location = useLocation();
+	const navigate = useNavigate();
+	const handleUploadClick = useCallback((e) => {
+		e.preventDefault();
+		if (!user) {
+			if (!guestEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail)) {
+				setEmailError('Please enter a valid email address.');
+				return;
+			}
+			setEmailError('');
+			
+			handleSubmit?.(guestEmail);
+			return;
+		}
+		handleSubmit?.();
+	}, [user, guestEmail, handleSubmit]);
+
 	return (
 		<div className='relative'>
 			{!user && (
-				<div className="absolute inset-0 z-20 flex flex-col h-56 md:h-32 items-center justify-center bg-white/80 dark:bg-gray-900/80 rounded-xl backdrop-blur-lg">
-					<div className="p-6 text-center">
-						<h2 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Unlock More Features</h2>
-						<p className="text-gray-700 dark:text-gray-300 mb-4 text-sm">
-							Register to get up to <span className="font-semibold text-primary-600">100GB</span> upload space, encryption, unlock time, and more.
-						</p>
-						<div className="flex flex-col sm:flex-row gap-3 justify-center items-center w-full">
+				<>
+					{/* Guest Email Input */}
+					<div className="mb-6">
+						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+							Enter your email to upload
+						</label>
+						<input
+							type="email"
+							value={guestEmail}
+							onChange={e => setGuestEmail(e.target.value)}
+							className="border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2 w-full text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none"
+							placeholder="you@example.com"
+							required
+						/>
+						{emailError && (
+							<div className="text-red-600 text-xs mt-1">{emailError}</div>
+						)}
+					</div>
+
+					{/* Upgrade Prompt */}
+					<div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-4 bg-white/80 dark:bg-gray-900/80 rounded-xl p-6 backdrop-blur-lg shadow">
+						<div className="text-center md:text-left">
+							<h2 className="text-base md:text-lg font-semibold text-gray-900 dark:text-white">
+								Unlock More Features 🚀
+							</h2>
+							<p className="text-gray-700 dark:text-gray-300 text-sm mt-1">
+								Register to get up to{" "}
+							<span className="font-semibold text-primary-600">100GB</span> upload
+								space, encryption, link expiry controls, and more.
+							</p>
+						</div>
+						<div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
 							<Button
 								variant="primary"
 								size="md"
@@ -69,10 +109,11 @@ const AdvanceSettings = ({
 							</Button>
 						</div>
 					</div>
-				</div>
+				</>
 			)}
 
-			<div className={`${!user ? 'pointer-events-none opacity-85' : ''}`}>
+
+			<div className={`${!user ? 'pointer-events-none opacity-0' : ''}`}>
 				<div className="mb-4">
 					<Button
 						variant="outline"
@@ -134,6 +175,14 @@ const AdvanceSettings = ({
 								<div>
 									<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Inactivity Days</label>
 									<Input disabled={!user} type="number" min="1" value={inactivityDays} onChange={e=>setInactivityDays(e.target.value)} placeholder="e.g. 7" />
+								</div>
+								<div>
+									<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Auto Extend Threshold</label>
+									<Input disabled={!user} type="number" min="1" value={autoExtendThreshold} onChange={e=>setAutoExtendThreshold(e.target.value)} placeholder="e.g. 7" />
+								</div>
+								<div>
+									<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Auto Extend By</label>
+									<Input disabled={!user} type="number" min="1" value={autoExtendBy} onChange={e=>setAutoExtendBy(e.target.value)} placeholder="e.g. 7" />
 								</div>
 								<div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
 									<button
@@ -237,8 +286,7 @@ const AdvanceSettings = ({
 				</AnimatePresence>
 			</div>
 			<UploadButtonWithProgress
-				className={`${user ? '' : 'mt-52 md:mt-28'}`}
-				handleSubmit={handleSubmit}
+				handleSubmit={handleUploadClick}
 				uploading={uploading}
 				files={files}
 				progresses={progresses}

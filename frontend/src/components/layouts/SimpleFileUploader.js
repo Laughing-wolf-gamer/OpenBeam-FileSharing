@@ -78,8 +78,8 @@ const SimpleFileUploader = () => {
 		});
 	}, [handleLockedFeature, password]);
 
-	const handleSubmit = useCallback(async (e) => {
-		e.preventDefault();
+	const handleSubmit = useCallback(async (guestEmail) => {
+		// e.preventDefault();
 		if (!files.length) return;
 
 		// Validate unlock time
@@ -108,6 +108,7 @@ const SimpleFileUploader = () => {
 				setShareIds(prev => ({ ...prev, [tempId]: id }));
 				const shareDetails = {
 					id,
+					uploadedBy: user ? user.email : guestEmail,
 					file: files[0],
 					sendingEmail: sendingEmails.length ? sendingEmails : [],
 					note: note.trim(),
@@ -146,6 +147,7 @@ const SimpleFileUploader = () => {
 				const shareDetails = {
 					id,
 					file: f,
+					uploadedBy: user ? user.email : guestEmail,
 					sendingEmail: sendingEmails.length ? sendingEmails : [],
 					note: note.trim(),
 					type: f.type,

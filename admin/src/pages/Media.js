@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Upload, Search, Filter, Image, Video, FileText, Trash2, Download, Eye, Grid, List } from 'lucide-react';
+import { Upload, Search, Filter, Image, Video, FileText, Trash2, Download, Eye, Grid, List, RefreshCw } from 'lucide-react';
 import { formatBytes, paginationOptions } from '../config';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -166,6 +166,13 @@ export function Media() {
 							Upload Files
 						</button>
 					)}
+					<button
+						onClick={() => refreshAllMedia(page, limit)}
+						className="bg-gray-100 text-gray-700 px-4 py-2 rounded-md flex items-center hover:bg-gray-200 transition-colors border border-gray-300"
+					>
+						<RefreshCw className="w-4 h-4 mr-2" />
+						Refresh
+					</button>
 				</div>
 			</div>
 

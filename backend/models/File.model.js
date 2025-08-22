@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 
 const fileSchema = new mongoose.Schema({
     fileId: { type: String, required: true },
+	uploadedBy:{type:String},
 	filename: { type: String, required: true },
 	sendingEmail:[{type:String}],
 	sharedWith:{type:Number,default:0},

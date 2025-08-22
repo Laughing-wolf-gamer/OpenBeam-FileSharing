@@ -2,7 +2,7 @@ import { Upload } from "lucide-react";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Button } from "../ui/Button";
 
-export default function UploadButtonWithProgress({ handleSubmit, uploading, files, progresses,className="mt-12" }) {
+export default function UploadButtonWithProgress({ handleSubmit, uploading, files, progresses,className="" }) {
 	return (
 		<div className={`${className} relative gap-4`}>
 			<Button

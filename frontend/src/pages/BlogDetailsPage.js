@@ -21,6 +21,7 @@ import { BlogSEO } from '../hooks/BlogSeo';
 import { useAuth } from '../contexts/AuthContext';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
 
 
@@ -300,11 +301,7 @@ export const BlogDetailsPage = () => {
 	}, [post?.content]);
 
 	if (loading) {
-		return (
-			<div className="flex items-center justify-center min-h-screen">
-				<div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
-			</div>
-		);
+		return<LoadingSpinner/>
 	}
 
 	if (!post) {

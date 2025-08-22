@@ -730,6 +730,7 @@ export const mergeChunks = async (req, res) => {
 
     const fileRecordPayload = {
         fileId,
+		uploadedBy: req.body.uploadedBy || '',
         filename: finalFilename,
         filePath: finalFilePath,
         size: actualSize,
@@ -771,6 +772,22 @@ export const mergeChunks = async (req, res) => {
             logger.error('Error updating user:' + err.message);
         }
     }
+	if(req.body.uploadedBy){
+		const{branding,emailTemplate} = await getSettingsFull();
+        const{downloadNotificationEmail} = emailTemplate;
+		try {
+			const data = {
+				filename: `${fileRecord.filename}`,
+				link: `${process.env.CLIENT_URL}/d/${fileId}`,
+				note: `${fileRecord.note}`,
+				copyright: `${branding.copyright}`,
+			};
+			const template = fillTemplate(downloadNotificationEmail, data);
+			sendEmail(req.body.uploadedBy, 'Your file is ready', '', template);
+		} catch (err) {
+			logger.error('Error sending email:' + err.message);
+		}
+	}
 
     if (sendingEmail) {
         const{branding,emailTemplate} = await getSettingsFull();
@@ -784,7 +801,7 @@ export const mergeChunks = async (req, res) => {
                     copyright: `${branding.copyright}`,
                 };
                 const template = fillTemplate(downloadNotificationEmail, data);
-                sendEmail(email, 'Your file is ready', '', template);
+                sendEmail(email, `${req.body.uploadedBy} has Shared a file with You`, '', template);
             } catch (err) {
                 logger.error('Error sending email:' + err.message);
             }

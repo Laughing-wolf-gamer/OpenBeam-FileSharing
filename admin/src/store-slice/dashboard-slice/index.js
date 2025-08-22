@@ -16,6 +16,7 @@ const initialState = {
 	},
 	AverageExpiresTime: null,
 	DashboardChart: null,
+	singleUser:null,
 };
 
 const dashboardSlice = createSlice({
@@ -28,6 +29,9 @@ const dashboardSlice = createSlice({
 		clearMessage: (state) => {
 			state.message = null;
 		},
+		clearSingleUser: (state) => {
+			state.singleUser = null;
+		}
 	},
 	extraReducers: (builder) => {
 		builder
@@ -95,6 +99,39 @@ const dashboardSlice = createSlice({
 			.addCase(getAverageFiles.rejected, (state, action) => {
 				state.isLoading = false;
 				state.error = action.payload?.message;
+			})
+
+			.addCase(getSingleUser.pending, (state) => {
+				state.isLoading = true;
+			})
+			.addCase(getSingleUser.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.singleUser = action.payload?.user;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(getSingleUser.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
+			}).addCase(deleteUserById.pending, (state) => {
+				state.isLoading = true;
+			}).addCase(deleteUserById.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.message = action.payload?.message || null;
+				state.AllUser = state.AllUser?.filter(user => user._id !== action.payload?.userId);
+			}).addCase(deleteUserById.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
+			}).addCase(banUserById.pending, (state) => {
+				state.isLoading = true;
+			}).addCase(banUserById.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.message = action.payload?.message || null;
+				state.AllUser = state.AllUser?.map(user =>
+					user._id === action.payload?.userId ? { ...user, isBanned: action.payload?.isBanned } : user
+				);
+			}).addCase(banUserById.rejected, (state, action) => {
+				state.isLoading = false;
+				state.error = action.payload?.message;
 			});
 	},
 });
@@ -138,6 +175,54 @@ export const getDashboardUser = createAsyncThunk(
 	}
 );
 
+export const getSingleUser = createAsyncThunk(
+	'dashboard/getSingleUser',
+	async (id, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.get(`/admin/dashboard/fetch-user-id/${id}`);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(handleError(error));
+		}
+	}
+);
+
+export const deleteUserById = createAsyncThunk(
+	'dashboard/deleteUserById',
+	async (id, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.delete(`/admin/dashboard/user/${id}`);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(handleError(error));
+		}
+	}
+);
+
+export const banUserById = createAsyncThunk(
+	'dashboard/banUserById',
+	async (id, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.patch(`/admin/dashboard/user-ban/${id}`);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(handleError(error));
+		}
+	}
+);
+
+export const trySendMail = createAsyncThunk(
+	'dashboard/trySendMail',
+	async (emailData, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.post('/admin/dashboard/send-email', emailData);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(handleError(error));
+		}
+	}
+);
+
 export const getAverageUser = createAsyncThunk(
 	'dashboard/getAverageUser',
 	async (_, { rejectWithValue }) => {
@@ -162,5 +247,5 @@ export const getAverageFiles = createAsyncThunk(
 	}
 );
 
-export const { clearError, clearMessage } = dashboardSlice.actions;
+export const { clearError, clearMessage,clearSingleUser } = dashboardSlice.actions;
 export default dashboardSlice.reducer;

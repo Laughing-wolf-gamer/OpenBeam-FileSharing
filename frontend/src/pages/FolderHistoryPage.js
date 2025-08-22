@@ -31,7 +31,6 @@ import 'react-lazy-load-image-component/src/effects/blur.css';
 
 export const FolderHistoryPage = () => {
 	const{
-		isLoading,
 		folderTree
 	} = useSelector(state=> state.uploads)
 	const dispatch = useDispatch();

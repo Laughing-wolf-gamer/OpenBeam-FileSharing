@@ -110,6 +110,7 @@ export const UploadingProvider = ({ children }) => {
 		await requestWakeLock(); // ⬅️ acquire lock
         const {
             id,
+			uploadedBy,
             file,
             note,
             sendingEmail,
@@ -167,6 +168,7 @@ export const UploadingProvider = ({ children }) => {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     fileId: id,
+					uploadedBy: user ? user.email : uploadedBy,
                     size: targetFile.size,
                     filename: file.name,
                     fileType: file.type || "application/octet-stream",
@@ -216,11 +218,9 @@ export const UploadingProvider = ({ children }) => {
         setUploading(true);
         setMergeProgress(1);
         try {
-            logger.log("Merging");
             const mergedFile = await streamZipLargeFiles(selectedFiles, setMergeProgress);
             return mergedFile;
         } catch (err) {
-            logger.log("mergin!");
             const message = err?.message || "Failed to merge files";
             toast("error", message);
             setError(message);

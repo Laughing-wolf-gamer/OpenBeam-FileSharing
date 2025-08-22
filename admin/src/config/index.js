@@ -11,6 +11,15 @@ export const headerConfig = ()=>{
     }
     return headers;
 }
+export function getInitials(name) {
+  if (!name) return 'N/A';
+
+  return name
+    .split(' ')                      // Split by spaces
+    .filter(word => word.length > 0) // Remove empty strings
+    .map(word => word[0].toUpperCase()) // Take first letter and capitalize
+    .join('');
+}
 export const paginationOptions = [
 	{ value: 2, label: '2 items' },
 	{ value: 4, label: '4 items' },

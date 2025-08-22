@@ -50,7 +50,8 @@ const userSchema = new mongoose.Schema({
 	totalUploads:{type:Number,default:0},
 	authType:{type:String,enum:["email","google","github"]},
 	provider:{type:String,enum:['github','google','email'],default:'email'},
-    subscription: {type: mongoose.Schema.Types.ObjectId, ref:"Subscription"}
+    subscription: {type: mongoose.Schema.Types.ObjectId, ref:"Subscription"},
+	isBanned:{type:Boolean,default:false}
 }, { timestamps: true });
 
 const User = mongoose.model('User', userSchema);

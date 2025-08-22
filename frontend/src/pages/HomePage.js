@@ -51,6 +51,8 @@ export const HomePage = () => {
             setHowItWorks(HomePageContent?.howItWorks.filter(h => h.enable));
         }
     }, [HomePageContent]);
+
+	
 	if(isLoading){
 		return <LoadingSpinner/>
 	}

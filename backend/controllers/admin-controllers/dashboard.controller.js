@@ -1,7 +1,28 @@
 import mongoose from "mongoose";
 import File from "../../models/File.model.js";
 import User from "../../models/user.model.js";
+import { sendEmail } from "../../lib/email.controller.js";
 
+
+
+
+export const getUserById = async (req, res) => {
+	const { id } = req.params;
+
+	if (!mongoose.Types.ObjectId.isValid(id)) {
+		return res.status(400).json({ message: "Invalid user ID" });
+	}
+
+	const user = await User.findById(id);
+	if (!user) {
+		return res.status(404).json({ message: "User not found" });
+	}
+	res.status(200).json({
+		user,
+		success:true,
+		message: "User fetched successfully",
+	});
+}
 
 export const getAllUser = async(req,res)=>{
 	const{page = 1,limit = 10,sortBy} = req.query
@@ -72,11 +93,13 @@ export const getAverageUserIncrease = async (req, res) => {
 
     // Get user count for current period
     const currentPeriodCount = await User.countDocuments({
-      createdAt: { $gte: currentPeriodStart, $lt: now },
+		role: 'user',
+      	createdAt: { $gte: currentPeriodStart, $lt: now },
     });
 
     // Get user count for previous period
     const previousPeriodCount = await User.countDocuments({
+		role: 'user',
       	createdAt: { $gte: previousPeriodStart, $lt: currentPeriodStart },
     });
 
@@ -149,20 +172,20 @@ export const getAverageExpireTime = async(req,res)=>{
 
     // Helper function to calculate average expiration duration
     const calculateAverageExpireTime = async (startDate, endDate) => {
-      const files = await File.find({
-        createdAt: { $gte: startDate, $lt: endDate },
-        expiresAt: { $exists: true }
-      });
+		const files = await File.find({
+			createdAt: { $gte: startDate, $lt: endDate },
+			expiresAt: { $exists: true }
+		});
 
-      if (files.length === 0) return 0;
+		if (files.length === 0) return 0;
 
-      const totalDurationInMs = files.reduce((acc, file) => {
-        const createdAt = new Date(file.createdAt);
-        const expiresAt = new Date(file.expiresAt);
-        return acc + (expiresAt - createdAt);
-      }, 0);
+		const totalDurationInMs = files.reduce((acc, file) => {
+			const createdAt = new Date(file.createdAt);
+			const expiresAt = new Date(file.expiresAt);
+			return acc + (expiresAt - createdAt);
+		}, 0);
 
-      return totalDurationInMs / files.length / (1000 * 60 * 60 * 24); // days
+		return totalDurationInMs / files.length / (1000 * 60 * 60 * 24); // days
     };
 
     const currentAvg = await calculateAverageExpireTime(currentStart, now);
@@ -261,4 +284,51 @@ export const getUploadingChart = async(req,res)=>{
 export const fetchRecentFiles = async(req,res)=>{
 	const files = await File.find({}).sort({ createdAt: -1 }).populate('userId').limit(10);
 	res.status(200).json(files);
+}
+
+export const removeUserById = async(req,res)=>{
+	const { id } = req.params;
+
+	const user = await User.findByIdAndDelete(id);
+	res.status(200).json({ message: 'User removed successfully', userId: user._id });
+}
+export const banUserById = async(req,res)=>{
+	const { id } = req.params;
+	const user = await User.findById(id);
+	if (!user) return res.status(404).json({ message: 'User not found' });
+	user.isBanned = !user.isBanned;
+	const updatedUser = await user.save();
+	res.status(200).json({ message: user.isBanned ? 'User banned successfully' : 'User unbanned successfully', userId: updatedUser._id ,isBanned: updatedUser.isBanned});
+}
+
+export const trySendingEmail = async (req, res) => {
+	const { to, type, subject, body } = req.body;
+	let html = '';
+	if (type === 'promotion') {
+		html = `<div style="font-family:sans-serif;padding:24px;background:#f8fafc;color:#222">
+			<h2 style="color:#2563eb">${subject}</h2>
+			<div style="margin-top:16px;font-size:16px;">${body}</div>
+			<div style="margin-top:32px;font-size:13px;color:#888;">Enjoy exclusive offers and updates from File Storage App!</div>
+		</div>`;
+	} else if (type === 'notification') {
+		html = `<div style="font-family:sans-serif;padding:24px;background:#f3f4f6;color:#222">
+			<h2 style="color:#059669">${subject}</h2>
+			<div style="margin-top:16px;font-size:16px;">${body}</div>
+			<div style="margin-top:32px;font-size:13px;color:#888;">This is a notification from File Storage App.</div>
+		</div>`;
+	} else if (type === 'alert') {
+		html = `<div style="font-family:sans-serif;padding:24px;background:#fef2f2;color:#b91c1c">
+			<h2 style="color:#b91c1c">${subject}</h2>
+			<div style="margin-top:16px;font-size:16px;">${body}</div>
+			<div style="margin-top:32px;font-size:13px;color:#b91c1c;">Please review this alert from File Storage App.</div>
+		</div>`;
+	} else {
+		html = `<div style="font-family:sans-serif;padding:24px;background:#fff;color:#222">
+			<h2>${subject}</h2>
+			<div style="margin-top:16px;font-size:16px;">${body}</div>
+		</div>`;
+	}
+
+	await sendEmail(to, subject, '', html);
+	res.status(200).json({ message: 'Email sent successfully' });
 }
