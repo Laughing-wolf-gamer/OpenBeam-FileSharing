@@ -24,6 +24,7 @@ import adminAuthRoute from './routes/admin-routes/auth.route.js';
 import adminDashboardRoute from './routes/admin-routes/dashboard.route.js';
 import adminFilesRoute from './routes/admin-routes/files.route.js';
 import adminLiveShareRoute from './routes/admin-routes/liveShare.route.js';
+import adminEmailRoute from './routes/admin-routes/admin.email.route.js';
 /* Common routes */
 import settingRoute from './routes/site.settings.route.js';
 import brandingRoute from './routes/branding.route.js'
@@ -123,7 +124,7 @@ app.use('/api/branding',brandingRoute)
 
 /* Utils Route */
 app.use('/api/v1/logs',frontendLogRoutes)
-
+app.use('/api/admin/email', adminEmailRoute);
 app.use('/api/admin/auth', adminAuthRoute);
 app.use('/api/admin/dashboard', adminDashboardRoute);
 app.use('/api/admin/files', adminFilesRoute);

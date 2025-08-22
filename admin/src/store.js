@@ -10,6 +10,7 @@ import contactManagementSlice from './store-slice/contact-management-slice';
 import analyticsSlice from './store-slice/analytics-slice';
 import liveShareSlice from './store-slice/live-share-slice';
 import blogsReducer from './store-slice/blog-slice';
+import emailSlice from './store-slice/email-slice';
 const store = configureStore({
 	reducer:{
 		auth:authSlice,
@@ -22,7 +23,8 @@ const store = configureStore({
 		media:mediaSlice,
 		analytics:analyticsSlice,
 		liveShares:liveShareSlice,
-		blogs: blogsReducer
+		blogs: blogsReducer,
+		emails: emailSlice
 	}
 })
 

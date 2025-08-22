@@ -12,7 +12,8 @@ import {
 	IndianRupee,
 	Camera,
 	Radio,
-	Rss
+	Rss,
+	Mail
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -37,11 +38,12 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
 		{ id: 'website-pages', name: 'Website Pages', icon: Scale },
         { id: 'analytics', name: 'Analytics', icon: LayoutDashboard },
         { id: 'live-shares', name: 'Live Shares', icon: Radio },
-		{ id: 'settings', name: 'Settings', icon: Settings },
+		{ id: 'admin-blogs', name: 'Admin Blogs', icon: Rss },
 		{ id: 'pricing-plans', name: 'Pricing Plans', icon: IndianRupee },
 		{ id: 'media', name: 'Media', icon: Camera },
 		{ id: 'contact-management', name: 'Contact Management', icon: Phone },
-		{ id: 'admin-blogs', name: 'Admin Blogs', icon: Rss },
+		{ id: 'settings', name: 'Settings', icon: Settings },
+		{ id: 'email-management', name: 'Email Management', icon: Mail },
 	];
 
 	return (

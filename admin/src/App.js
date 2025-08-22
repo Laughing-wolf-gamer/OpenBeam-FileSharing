@@ -18,6 +18,7 @@ import { Media } from './pages/Media';
 import { AnalyticsPage } from './pages/Analytics';
 import { LiveShares } from './pages/LiveShares';
 import { DataProvider } from './context/DataContext';
+import { EmailManagement } from './pages/EmailManagment';
 
 const AdminBlogsList = React.lazy(() =>
 	import('./pages/AdminBlogsList').then((m) => ({ default: m.AdminBlogsList }))
@@ -58,6 +59,7 @@ function AppContent() {
 					{currentPage === 'analytics' && <AnalyticsPage />}
 					{currentPage === 'live-shares' && <LiveShares />}
 					{currentPage === 'settings' && <Settings />}
+					{currentPage === 'email-management' && <EmailManagement />}
 					{/* Admin Routes */}
 					{currentPage === 'admin-blogs' && <AdminBlogsList />}
 				</main>

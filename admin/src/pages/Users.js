@@ -302,9 +302,10 @@ function UserDetailsOverlay({ user, open, onClose }) {
 	const dispatch = useDispatch();
     const [showEmailModal, setShowEmailModal] = useState(false);
     const [emailType, setEmailType] = useState('Promotion');
+    const [sending, setSending] = useState(false);
+	
     const [subject, setSubject] = useState('');
     const [body, setBody] = useState('');
-    const [sending, setSending] = useState(false);
     const bodyRef = useRef(null);
 
     const handleBodyChange = (e) => {

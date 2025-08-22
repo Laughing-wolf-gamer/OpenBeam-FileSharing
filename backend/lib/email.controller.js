@@ -29,7 +29,7 @@ const createTransporterFromConfig = (cfg) => {
         }
         base.auth = {
             user: smtpUser || process.env.ADMIN_EMAIL,
-            pass: smtpPass || process.env.ADMIN_PASSWORD
+            	pass: smtpPass || process.env.ADMIN_PASSWORD
         };
         // Sensible fallbacks
         if (base.port === undefined) {
