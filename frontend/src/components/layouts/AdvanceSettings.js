@@ -44,7 +44,7 @@ const AdvanceSettings = ({
 	return (
 		<div className='relative'>
 			{!user && (
-				<div className="absolute inset-0 z-20 flex flex-col h-44 md:h-32 items-center justify-center bg-white/80 dark:bg-gray-900/80 rounded-xl backdrop-blur-lg">
+				<div className="absolute inset-0 z-20 flex flex-col h-56 md:h-32 items-center justify-center bg-white/80 dark:bg-gray-900/80 rounded-xl backdrop-blur-lg">
 					<div className="p-6 text-center">
 						<h2 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Unlock More Features</h2>
 						<p className="text-gray-700 dark:text-gray-300 mb-4 text-sm">
@@ -237,7 +237,7 @@ const AdvanceSettings = ({
 				</AnimatePresence>
 			</div>
 			<UploadButtonWithProgress
-				className={`${user ? '' : 'mt-44 md:mt-28'}`}
+				className={`${user ? '' : 'mt-52 md:mt-28'}`}
 				handleSubmit={handleSubmit}
 				uploading={uploading}
 				files={files}
