@@ -38,6 +38,7 @@ export const Dashboard = ({moveToView}) => {
 		{ name: 'Storage Used', value: '64.2 GB', icon: HardDrive, change: '+18.7%', changeType: 'increase' },
 		{ name: 'Avg. Expiry Time', value: '7 days', icon: Clock, change: '-2.3%', changeType: 'decrease' },
 	])
+	const [lastRefreshed, setLastRefreshed] = useState(new Date());
 	// Mock data for dashboard
 	useEffect(()=>{
 		dispatch(getDashboardData());
@@ -46,7 +47,7 @@ export const Dashboard = ({moveToView}) => {
 		dispatch(getAverageUser())
 		dispatch(getAverageFiles())
 		dispatch(fetchAllFilesByQuery({ page: 1, limit: 5,keyWord:'' }));
-	},[dispatch])
+	},[])
 	useEffect(()=>{
 		if(AverageUser){
 			const ActiveUser = {
@@ -84,6 +85,16 @@ export const Dashboard = ({moveToView}) => {
 		dispatch(getDashboardChart(`?chartType=${range}`));
 	},[range])
 
+	const refreshDashboard = () => {
+		dispatch(getDashboardData());
+		dispatch(getDashboardChart(`?chartType=${range}`));
+		dispatch(getDashboardUser());
+		dispatch(getAverageUser());
+		dispatch(getAverageFiles());
+		dispatch(fetchAllFilesByQuery({ page: 1, limit: 5, keyWord: '' }));
+		setLastRefreshed(new Date());
+	};
+
 	const chartConfig = {
 		labels: DashboardChart?.labels,
 		datasets: [
@@ -100,8 +111,16 @@ export const Dashboard = ({moveToView}) => {
 		<div className="space-y-6">
 			<div className="flex items-center justify-between">
 				<h1 className="text-2xl font-semibold text-gray-900">Dashboard</h1>
+				<div className="flex items-center space-x-3">
+					<button
+						onClick={refreshDashboard}
+						className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 focus:outline-none"
+					>
+						Refresh
+					</button>
 					<div className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-indigo-100 text-indigo-800">
-					<span className="mr-1">Last updated:</span> {new Date().toLocaleString()}
+						<span className="mr-1">Last refreshed:</span> {lastRefreshed.toLocaleString()}
+					</div>
 				</div>
 			</div>
 

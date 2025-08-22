@@ -1,5 +1,3 @@
-// cleanupExpiredFiles.js
-
 import cron from 'node-cron';
 import { Worker } from 'worker_threads';
 import path from 'path';

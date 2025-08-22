@@ -43,14 +43,10 @@ export const getAllUser = async(req,res)=>{
 		filter.$or = orFilters;
 	}
     const skip = (pageInt - 1) * limit;
-
-    const users = await User.find(filter)
-      .sort(sort) // optional: newest first
-      .skip(skip)
-      .limit(limitInt);
-
-    const total = await User.countDocuments(); // total for pagination UI
-
+	const [total,users] = await Promise.all([
+		User.countDocuments(filter),
+		User.find(filter).sort(sort).skip(skip).limit(limitInt)
+	]);
     res.status(200).json({
 		users,
 		pagination: {

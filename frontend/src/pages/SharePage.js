@@ -201,7 +201,16 @@ export const SharePage = () => {
 			setTimeout(()=> setBrandCopied(false),100);
 		}
     };
-	
+	const formatHtmlWithImageResize = (html) => {
+        const container = document.createElement('div');
+        container.innerHTML = html;
+        const images = container.querySelectorAll('img');
+        images.forEach(img => {
+            img.style.maxWidth = '200px';
+            img.style.height = 'auto';
+        });
+        return container.innerHTML;
+    };
 	if (fileLoading) {
 		return <LoadingSpinner/>
 	}
@@ -220,16 +229,7 @@ export const SharePage = () => {
 			</div>
 		);
 	}
-    const formatHtmlWithImageResize = (html) => {
-        const container = document.createElement('div');
-        container.innerHTML = html;
-        const images = container.querySelectorAll('img');
-        images.forEach(img => {
-            img.style.maxWidth = '200px';
-            img.style.height = 'auto';
-        });
-        return container.innerHTML;
-    };
+    
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
@@ -248,8 +248,80 @@ export const SharePage = () => {
 					</p>
 				</motion.div>
 
-				<div className="max-w-3xl mx-auto">
+				<div className="max-w-7xl mx-auto">
                     <div className="flex flex-col-reverse md:flex-row gap-8">
+						<motion.div 
+							initial={{ opacity: 0, y: 30 }} 
+							animate={{ opacity: 1, y: 0 }} 
+							transition={{ duration: 0.6, delay: 0.3 }}
+							className="text-center md:top-0 md:sticky md:self-start"
+						>
+							<div className="relative inline-block max-w-md w-full">
+								{/* Glow background */}
+								<div className="absolute inset-0 bg-gradient-to-r from-primary-500 via-purple-500 to-pink-500 rounded-2xl blur opacity-30 animate-pulse"></div>
+
+								<div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6">
+									<div className="flex items-center justify-center gap-2 mb-3">
+										<Sparkles className="h-5 w-5 text-primary-500" />
+										<h3 className="text-lg font-bold text-gray-900 dark:text-white">
+											Invite & Earn
+										</h3>
+									</div>
+									<p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+										Share your referral link and invite friends to try <span className="font-semibold text-primary-600">OpenBeam</span>.  
+										Unlock faster transfers and extra storage when they join 🚀
+									</p>
+
+									{/* Referral Link Box */}
+									<div className="flex items-center justify-between bg-gray-50 dark:bg-gray-900 rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700">
+										<span className="truncate text-xs text-gray-700 dark:text-gray-300">
+											{window.location.origin}
+										</span>
+										<Button
+											size="sm"
+											variant="secondary"
+											className="bg-gradient-to-r from-primary-600 to-purple-600 text-white rounded-lg hover:scale-105 transition"
+											onClick={async () => {
+												await navigator.clipboard.writeText(window.location.origin);
+												toast('success', 'Referral link copied!');
+											}}
+										>
+											Copy
+										</Button>
+									</div>
+
+									{/* Share Buttons */}
+									<div className="mt-4 grid grid-cols-3 gap-3">
+										<Button
+											variant="outline"
+											onClick={() => window.open(`mailto:?subject=Try OpenBeam&body=Check out OpenBeam: ${window.location.origin}`)}
+										>
+											<Mail className="h-4 w-4 mr-2" /> Email
+										</Button>
+										<Button
+											variant="outline"
+											onClick={() => window.open(`https://wa.me/?text=Try OpenBeam for free file sharing: ${window.location.origin}`)}
+										>
+											<Phone className="h-4 w-4 mr-2" /> WhatsApp
+										</Button>
+										<Button
+											variant="outline"
+											onClick={() => {
+												if (navigator.share) {
+													navigator.share({
+														title: 'OpenBeam Referral',
+														text: 'Check out OpenBeam for fast, free file sharing',
+														url: window.location.origin,
+													});
+												}
+											}}
+										>
+											<Share2 className="h-4 w-4 mr-2" /> More
+										</Button>
+									</div>
+								</div>
+							</div>
+						</motion.div>
                         <motion.div
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
@@ -495,7 +567,7 @@ export const SharePage = () => {
                         >
                             <Card>
 								<CardHeader>
-									<CardTitle>QR Code</CardTitle>
+									<CardTitle>QR Code to Start Download</CardTitle>
 								</CardHeader>
 								<CardContent className="flex flex-col items-center">
 									<div className="bg-white p-4 rounded-lg">
@@ -518,6 +590,9 @@ export const SharePage = () => {
 							Upload More Files
 						</Button>
 					</div>
+
+					{/* Referral Section */}
+					
 				</div>
 			</div>
 		</div>

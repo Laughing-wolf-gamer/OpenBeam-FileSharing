@@ -1,4 +1,4 @@
-import path, { extname } from 'path';
+import { extname } from 'path';
 import { db } from './firebaseAdmin.js';
 import logger from './lib/winston.utils.js';
 

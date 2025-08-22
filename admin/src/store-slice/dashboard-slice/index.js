@@ -63,6 +63,7 @@ const dashboardSlice = createSlice({
 			.addCase(getDashboardUser.fulfilled, (state, action) => {
 				state.isLoading = false;
 				state.AllUser = action.payload?.users;
+				state.pagination = action.payload?.pagination || null;
 				state.message = action.payload?.message || null;
 			})
 			.addCase(getDashboardUser.rejected, (state, action) => {

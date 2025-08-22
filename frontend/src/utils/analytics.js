@@ -65,9 +65,13 @@ async function flush(){
 
 export function track(event, data={}){
 	if(!isAllowed()) {
-		if(process.env.REACT_APP_NODE_ENV !== 'production') logger.error('[analytics] blocked (consent missing) event:', event);
 		return;
 	}
+	if(process.env.REACT_APP_NODE_ENV !== 'production') {
+		logger.error('[analytics] blocked (consent missing) event:', event);
+		return;
+	}
+	
 	logger.log("[analytics] event queued", event);
 	queue.push({ event, path: window.location.pathname, meta: data });
 	// Flush aggressively for low volume to help debugging

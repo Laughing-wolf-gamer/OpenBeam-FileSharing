@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { getDashboardUser } from '../store-slice/dashboard-slice';
 import { paginationOptions } from '../config';
 import { useSearchParams } from 'react-router-dom';
+import logger from '../utils/logger.utils';
 
 export const Users = () => {
 	const [searchTerm, setSearchTerm] = useState('');
@@ -62,6 +63,7 @@ export const Users = () => {
 			setFilteredUsers(AllUser);
 		}
 	}, [AllUser, searchTerm]);
+	logger.log("total", pagination);
 	return (
 		<div className="space-y-6">
 			<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -80,6 +82,9 @@ export const Users = () => {
 					<button className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
 						<UserPlus className="h-4 w-4 mr-2" />
 						Add New User
+					</button>
+					<button onClick={()=>dispatch(getDashboardUser({page,limit}))} className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+						Refresh
 					</button>
 				</div>
 			</div>
@@ -192,7 +197,7 @@ export const Users = () => {
 					<div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
 						<div>
 							<p className="text-sm text-gray-700">
-								Page <span className="font-medium">{pagination?.page || page}</span> of <span className="font-medium">{pagination?.totalPages || 1}</span> — Showing <span className="font-medium">{AllUser?.length || 0}</span> / <span className="font-medium">{pagination?.totalUsers || pagination?.total || 0}</span>
+								Page <span className="font-medium">{pagination?.page || page}</span> of <span className="font-medium">{pagination?.totalPages || 1}</span> — Showing <span className="font-medium">{AllUser?.length || 0}</span> / <span className="font-medium">{pagination?.total}</span>
 							</p>
 						</div>
 						<div>

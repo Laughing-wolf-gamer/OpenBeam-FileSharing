@@ -20,10 +20,16 @@ export const AdminBlogsList = () => {
 		<div className="p-6 relative">
 			<div className="flex justify-between mb-6">
 				<h1 className="text-2xl font-semibold">Blogs</h1>
-				<button
-					onClick={openNew}
-					className="px-4 py-2 bg-primary-600 text-white rounded text-sm"
-				>New Blog</button>
+				<div className="flex gap-2">
+					<button
+						onClick={openNew}
+						className="px-4 py-2 bg-primary-600 text-white rounded text-sm"
+					>New Blog</button>
+					<button
+						onClick={()=>dispatch(fetchAdminBlogs({page:1,limit:10}))}
+						className="px-4 py-2 bg-gray-200 text-gray-800 rounded text-sm"
+					>Refresh</button>
+				</div>
 			</div>
 			{loading && <p>Loading…</p>}
 			{error && <p className="text-red-500 text-sm">{String(error)}</p>}

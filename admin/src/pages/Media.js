@@ -104,7 +104,6 @@ export function Media() {
 		});
 		formData.append('category', uploadCategory);
 		formData.append('uploadedBy', user?.name || 'Unknown');
-		// dispatch(updateMedia(formData));
 		createNewMedia(formData);
 		setShowUpload(false);
 		setUploadFiles([]);

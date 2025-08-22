@@ -656,24 +656,39 @@ export const mergeChunks = async (req, res) => {
 
     const writeStream = createWriteStream(finalFilePath);
     writeStream.setMaxListeners(0);
+    let mergeError = null;
     try {
         for (const chunk of chunkFiles) {
             const chunkPath = path.join(chunkDir, chunk);
             await new Promise((resolve, reject) => {
                 const readStream = fs.createReadStream(chunkPath);
-                readStream.on('error', reject);
+                readStream.on('error', err => {
+                    logger.error('Chunk read error: ' + err.message);
+                    mergeError = err;
+                    reject(err);
+                });
                 readStream.on('end', resolve);
                 readStream.pipe(writeStream, { end: false });
             });
+            if (mergeError) break;
         }
         await new Promise((resolve, reject) => {
-            writeStream.on('error', reject);
+            writeStream.on('error', err => {
+                logger.error('Write stream error: ' + err.message);
+                mergeError = err;
+                reject(err);
+            });
             writeStream.end(resolve);
         });
     } catch (e) {
         writeStream.destroy();
         global.__activeMerges.delete(fileId);
         return res.status(500).json({ message: 'Merge failed', error: e.message });
+    }
+    if (mergeError) {
+        writeStream.destroy();
+        global.__activeMerges.delete(fileId);
+        return res.status(500).json({ message: 'Merge failed', error: mergeError.message });
     }
 
     await remove(chunkDir);
