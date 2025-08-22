@@ -110,7 +110,7 @@ export const loginUser = createAsyncThunk('/authentication/login', async (data,{
 		const response = await axiosInstance.post(`/auth/login`, data);
 		return response.data
 	} catch (error) {
-		return rejectWithValue(error.response.data || 'An error occurred');
+		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 	}
 })
 
@@ -126,7 +126,7 @@ export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me'
 		const response = await axiosInstance.get(`/auth/github/me`);
 		return response.data
 	} catch (error) {
-		return rejectWithValue(error.response.data || 'An error occurred');
+		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 	}
 })
 
@@ -135,7 +135,7 @@ export const getUser = createAsyncThunk('/authentication/get-user', async (_,{re
 		const response = await axiosInstance.get(`/auth/get-user`);
 		return response.data
 	} catch (error) {
-		return rejectWithValue(error.response.data || 'An error occurred');
+		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 	}
 })
 
@@ -144,7 +144,7 @@ export const updateUser = createAsyncThunk('/authentication/update-user', async 
 		const response = await axiosInstance.put(`/auth/update-user`,data);
 		return response.data
 	} catch (error) {
-		return rejectWithValue(error.response.data || 'An error occurred');
+		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 	}
 })
 
@@ -153,7 +153,7 @@ export const updatePassword = createAsyncThunk('/authentication/update-password'
 		const response = await axiosInstance.put(`/auth/update-password`,data);
 		return response.data
 	} catch (error) {
-		return rejectWithValue(error.response.data || 'An error occurred');
+		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 	}
 })
 export const logOutbackend = createAsyncThunk('/authentication/logout', async (_,{rejectWithValue}) => {
@@ -163,7 +163,7 @@ export const logOutbackend = createAsyncThunk('/authentication/logout', async (_
 		});
 		return response.data
 	} catch (error) {
-		return rejectWithValue(error.response.data || 'An error occurred');
+		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 	}
 })
 

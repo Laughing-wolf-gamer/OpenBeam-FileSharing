@@ -17,7 +17,7 @@ export const Footer = () => {
 		setEmail('');
 	}
 	return (
-		<footer className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+		<footer className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 min-h-[400px]">
 			<div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8">
 				<div className="xl:grid xl:grid-cols-3 xl:gap-8">
 					<div className="space-y-8 xl:col-span-1">
@@ -33,7 +33,18 @@ export const Footer = () => {
 								Setting?.seo?.linkedin && (
 									<button onClick={()=> openSocial("linkedin", Setting.seo.linkedin)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white">
 										<span className="sr-only">LinkedIn</span>
-										<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-linkedin-icon lucide-linkedin"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
+										<svg
+											xmlns="http://www.w3.org/2000/svg"
+											width="24"
+											height="24"
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke="currentColor"
+											strokeWidth="2"
+											strokeLinecap="round"
+											strokeLinejoin="round"
+											className="lucide lucide-linkedin"
+										><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
 									</button>
 								)
 							}
@@ -99,7 +110,7 @@ export const Footer = () => {
 					<div className="mt-12 grid grid-cols-2 gap-8 xl:mt-0 xl:col-span-2">
 						<div className="md:grid md:grid-cols-2 md:gap-8">
 							<div>
-								<h3 className="text-sm font-semibold text-gray-500 dark:text-gray-300 tracking-wider uppercase">Features</h3>
+								<h3 className="text-lg font-semibold text-gray-500 dark:text-gray-300 tracking-wider">FEATURES</h3>
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
 										<Link to="/" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
@@ -130,7 +141,7 @@ export const Footer = () => {
 								</ul>
 							</div>
 							<div className="mt-12 md:mt-0">
-								<h3 className="text-sm font-semibold text-gray-500 dark:text-gray-300 tracking-wider uppercase">Support</h3>
+								<h3 className="text-lg font-semibold text-gray-500 dark:text-gray-300 tracking-wider">SUPPORT</h3>
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
 										<Link to="/faq" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
@@ -147,7 +158,7 @@ export const Footer = () => {
 						</div>
 						<div className="md:grid md:grid-cols-2 md:gap-8">
 							<div>
-								<h3 className="text-sm font-semibold text-gray-500 dark:text-gray-300 tracking-wider uppercase">Legal</h3>
+								<h3 className="text-lg font-semibold text-gray-500 dark:text-gray-300 tracking-wider">LEGAL</h3>
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
 										<Link to="/privacy" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
@@ -167,7 +178,7 @@ export const Footer = () => {
 								</ul>
 							</div>
 							<div className="mt-12 md:mt-0">
-								<h3 className="text-sm font-semibold text-gray-500 dark:text-gray-300 tracking-wider uppercase">Company</h3>
+								<h3 className="text-lg font-semibold text-gray-500 dark:text-gray-300 tracking-wider">COMPANY</h3>
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
 										<Link to="/about" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
@@ -186,10 +197,10 @@ export const Footer = () => {
 				</div>
 
 				{/* Add your custom section here */}
-				<div className="mt-12 text-center">
-					<h3 className="text-lg font-semibold items-center justify-center flex space-x-2 text-gray-900 dark:text-white mb-4">
+				<div className="mt-12 text-center min-h-[120px]">
+					 <h3 className="text-lg font-semibold flex items-center justify-center space-x-2 text-gray-900 dark:text-white mb-4">
 						<Newspaper className="h-8 w-8 text-primary-600 dark:text-primary-400" />
-						<span className='ml-2 text-xl font-bold text-gray-900 dark:text-white'>Newsletter</span>
+						<span className='ml-2 text-xl font-bold'>Newsletter</span>
 					</h3>
 					<form
 						onSubmit={handleSubmit}
@@ -215,8 +226,9 @@ export const Footer = () => {
 
 				<div className="mt-12 border-t border-gray-200 dark:border-gray-700 pt-8">
 					<p className="text-base text-gray-500 dark:text-gray-400 text-center">
-						{Setting?.branding?.copyright}
+						{Setting?.branding?.copyright || "© 2025 OpenBeam. All rights reserved."}
 					</p>
+
 				</div>
 			</div>
 		</footer>

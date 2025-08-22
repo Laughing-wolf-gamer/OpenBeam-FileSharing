@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { HomePage } from './pages/HomePage';
-import { LoginPage, SignUpPage } from './pages/AuthPage';
+// import { HomePage } from './pages/HomePage';
+// import { LoginPage, SignUpPage } from './pages/AuthPage';
 import { useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
 import React, { useEffect, useRef, Suspense, lazy } from 'react';
@@ -12,6 +12,12 @@ import CookieConsentModal from './components/cookie/CookieConsentModal';
 import { BlogPage } from './pages/BlogPage';
 import { BlogDetailsPage } from './pages/BlogDetailsPage';
 import LoadingSpinner from './components/overlays/LoadingSpinner';
+
+
+const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
+const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));
+const SignUpPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.SignUpPage })));
+
 
 const UploadPage = lazy(()=> import('./pages/UploadPage').then(m=>({ default: m.UploadPage })));
 const SharePage = lazy(()=> import('./pages/SharePage').then(m=>({ default: m.SharePage })));

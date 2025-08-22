@@ -133,7 +133,7 @@ export default function CookieConsentModal(){
 					<button onClick={acceptAll} className="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white text-xs font-medium rounded-md">Accept All</button>
 					<button onClick={essentialOnly} className="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 text-xs font-medium rounded-md">Essential Only</button>
 					<button onClick={()=> setExpanded(e=> !e)} className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-md">{expanded ? 'Hide' : 'Customize'}</button>
-					<button onClick={save} className="ml-auto px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded-md">Save</button>
+					<button onClick={save} className="ml-auto px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded">Save</button>
 				</div>
 			</div>
 		</div>

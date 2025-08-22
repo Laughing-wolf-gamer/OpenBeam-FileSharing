@@ -109,8 +109,11 @@ export const HomePage = () => {
                                         src={HeroContent?.backgroundImageWebp || HeroContent?.backgroundImage}
                                         alt={HeroContent?.backgroundImageAlt || "Secure file sharing with end-to-end encryption"}
                                         effect="blur"
-                                        width="100%"
-                                        height="auto"
+                                        loading="eager"
+                                        fetchpriority="high"
+                                        placeholderSrc={HeroContent?.backgroundImagePlaceholder || undefined}
+                                        srcSet={HeroContent?.backgroundImageSrcSet || `${HeroContent?.backgroundImageWebp || HeroContent?.backgroundImage} 853w`}
+                                        sizes="(max-width: 600px) 100vw, 570px"
                                     />
 									
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end">
@@ -281,7 +284,6 @@ export const HomePage = () => {
                 </section>
             )}
 
-           
             {/* Testimonials Section */}
             {Testimonials.length > 0 && (
                 <section className="py-16 bg-white dark:bg-gray-800 overflow-hidden">
@@ -366,12 +368,20 @@ export const HomePage = () => {
                                     transition={{ duration: 0.5, delay: idx * 0.1 }}
                                     viewport={{ once: true }}
                                     className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden flex flex-col"
+									data-discover="true"
+  									aria-label={`Read blog: ${blog.title} - ${blog.excerpt}`}
                                 >
                                     <div className="p-6 flex-1 flex flex-col">
 										<div className="relative aspect-video">
-											<Link to={`/blog/${blog.slug}`}>
-												<LazyLoadImage src={blog.coverImage} alt={blog.title || "Blog Cover Image"}
-													className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+											<Link 
+												to={`/blog/${blog.slug}`}
+												aria-label={`Read blog: ${blog.title}`}
+											>
+												<LazyLoadImage 
+													src={blog.coverImage} 
+													alt={blog.title || "Blog Cover Image"}
+													className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
+												/>
 											</Link>
 											<div className="absolute top-3 left-3">
 												<span className="bg-primary-600 text-white px-2 py-1 rounded-full text-xs font-medium">

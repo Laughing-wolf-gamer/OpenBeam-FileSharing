@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { inProduction } from '../config';
+import logger from '../utils/logger.utils';
 
 const SocketContext = createContext(null);
 
@@ -16,6 +17,16 @@ export const SocketProvider = ({ children }) => {
 			transports: ['websocket'],
 			withCredentials: true,
 			secure: inProduction ? true : false,
+		});
+
+		newSocket.on('connect_error', (err) => {
+			logger.error('Socket connect_error:', err);
+		});
+		newSocket.on('error', (err) => {
+			logger.error('Socket error:', err);
+		});
+		newSocket.on('disconnect', (reason) => {
+			logger.error('Socket disconnected:', reason);
 		});
 
 		setSocket(newSocket);

@@ -936,24 +936,30 @@ export const BlogDetailsPage = () => {
 					variant="primary"
 					className="rounded-full shadow-lg"
 					onClick={handleLike}
+					aria-label={isLiked ? "Unlike" : "Like"}
 				>
 					<Heart className={`h-5 w-5 ${isLiked ? 'fill-current' : ''}`} />
 				</Button>
+
 				<Button
 					variant="outline"
 					className="rounded-full shadow-lg bg-white dark:bg-gray-800"
 					onClick={handleBookmark}
+					aria-label={isBookmarked ? "Remove bookmark" : "Add bookmark"}
 				>
 					<Bookmark className={`h-5 w-5 ${isBookmarked ? 'fill-current text-primary-600' : ''}`} />
 				</Button>
+
 				<Button
 					variant="outline"
 					className="rounded-full shadow-lg bg-white dark:bg-gray-800"
 					onClick={() => handleShare()}
+					aria-label="Share"
 				>
 					<Share2 className="h-5 w-5" />
 				</Button>
 			</div>
+
 		</div>
 	);
 };
