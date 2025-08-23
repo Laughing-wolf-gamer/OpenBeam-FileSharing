@@ -80,7 +80,7 @@ const uploadsSlice = createSlice({
 		.addCase(fetchAllFolders.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.error = null;
-			state.message = action.payload?.message;
+			// state.message = action.payload?.message;
 			state.folderTree = action.payload?.folders
 		})
 		.addCase(fetchFolderById.pending, setPending)
