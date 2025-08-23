@@ -181,7 +181,7 @@ export const Files = () => {
                                             </div>
                                             <div className="ml-4">
                                                 <div className="text-sm font-medium text-gray-900">{file?.filename}</div>
-                                                <div className="text-sm text-gray-500">Uploaded on {new Date(file.createdAt).toLocaleString()}</div>
+                                                <div className="text-sm text-gray-500">Uploaded on {new Date(file.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</div>
                                             </div>
                                         </div>
                                     </td>

@@ -1,22 +1,25 @@
-import { useEffect, useMemo, useCallback } from 'react';
+import { useEffect, useMemo, useCallback, useState } from 'react';
 import { motion, LazyMotion, domAnimation } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { FileUp, Clock, Settings, Inbox, FolderOpen, Files, Download, Lock } from 'lucide-react';
+import { FileUp, Clock, Settings, Inbox, FolderOpen, Files, Download, Lock, Trash } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { deleteUploads, fetchAllUploads, fetchRecentUploads, fetchAllFolders, setShareFile } from '../store-slice/upload-slice';
+import { deleteUploads, fetchAllUploads, fetchRecentUploads, fetchAllFolders, setShareFile, deleteBulk } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
 import logger from '../utils/logger.utils';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
+import { useUploading } from '../contexts/UploadingContext';
 
 export const DashboardPage = () => {
+	const [selectedFiles,setSelectedFiles] = useState([]);
+	const{RecentUploads,fetchRecentFiles} = useUploading();
 	const navigate = useNavigate();
 	const { user } = useAuth();
-	const { files,isLoading , RecentUploads, folderTree } = useSelector(state => state.uploads);
+	const { files,isLoading , folderTree } = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const { toast } = useToast();
 	const location = useLocation();
@@ -56,7 +59,7 @@ export const DashboardPage = () => {
 		];
 	}, [files, folderTree, user]);
 
-	logger.log("Dashboard Stats: ", { files, user, RecentUploads });
+	logger.log("Dashboard Stats: ", { files, user });
 
 	/** ✅ Move quick actions out of render for stability */
 	const quickActions = useMemo(() => [
@@ -68,16 +71,24 @@ export const DashboardPage = () => {
 	], []);
 
 	/** ✅ useCallback for stable references (avoids re-renders) */
-	const removeFile = useCallback(async (fileId) => {
-		try {
-			await dispatch(deleteUploads(fileId)).unwrap();
-		} catch (error) {
-			logger.error("Error deleting file:", error);
-		} finally {
-			dispatch(fetchAllUploads({ page: 1, limit: 10 }));
-			dispatch(fetchRecentUploads());
-			dispatch(fetchAllFolders({ page: 1, limit: 50 }));
+	const handleSelect = (id)=>{
+		if(selectedFiles.includes(id)){
+			setSelectedFiles(selectedFiles.filter(fileId => fileId !== id));
+		}else{
+			setSelectedFiles([...selectedFiles, id]);
 		}
+		
+	}
+
+	const HandleDeletFiles = useCallback(async () => {
+		if(selectedFiles.length === 0) return;
+		if(selectedFiles.length > 1){
+			dispatch(deleteBulk(selectedFiles))
+		}else{
+			dispatch(deleteUploads(selectedFiles[0]))
+		}
+		dispatch(fetchAllUploads({ page: 1, limit: 10 }));
+		dispatch(fetchAllFolders({ page: 1, limit: 10 }));
 	}, [dispatch]);
 
 	const handleCopy = useCallback((fileId) => {
@@ -96,8 +107,8 @@ export const DashboardPage = () => {
 			navigate('/login',{ state: { from: location } });
 		} else {
 			dispatch(fetchAllUploads({ page: 1, limit: 10 }));
-			dispatch(fetchRecentUploads());
 			dispatch(fetchAllFolders({ page: 1, limit: 50 }));
+			fetchRecentFiles?.();
 		}
 	}, [user, navigate, dispatch]);
 	if (isLoading) {
@@ -197,8 +208,17 @@ export const DashboardPage = () => {
 					</Card>
 
 					<Card>
-						<CardHeader>
-							<CardTitle>Recent Activity</CardTitle>
+						<CardHeader className="pb-2 flex flex-row">
+							<CardTitle>Recent Uploads ({RecentUploads?.length || 0})</CardTitle>
+							<Button
+								variant="danger"
+								size="sm"
+								className={`ml-2 rounded-lg ${selectedFiles.length === 0 ? 'opacity-0 cursor-not-allowed' : ''}`}
+								onClick={HandleDeletFiles}
+							>
+								<Trash color='red' className="h-4 w-4 mr-1" />
+								Delete Selected
+							</Button>
 						</CardHeader>
 						<CardContent>
 							<div className="space-y-4">
@@ -207,7 +227,8 @@ export const DashboardPage = () => {
 										key={activity._id || index} 
 										file={activity} 
 										index={index} 
-										onDelete={removeFile} 
+										selectedFiles={selectedFiles}
+										onSelect={handleSelect} 
 										onCopy={handleCopy} 
 									/>
 								))}

@@ -35,12 +35,20 @@ export const HomeContent = () => {
 
     const[howItWorks,setHowItWorks] = useState([])
     
+    const [demoVideosSection, setDemoVideosSection] = useState({
+        title: '',
+        description: '',
+        demoVideos: [],
+        enable: true
+    });
+
     const tabs = [
         { id: 'hero', name: 'Hero Section', icon: Globe },
         { id: 'testimonials', name: 'Testimonials', icon: Edit3 },
         { id: 'features', name: 'Why Choose Us', icon: Plus },
         { id: 'howItWorks', name: 'How It Works', icon: Quote },
-        { id: 'stats', name: 'Statistics', icon: BarChart3 }
+        { id: 'stats', name: 'Statistics', icon: BarChart3 },
+        { id: 'demoVideos', name: 'Demo Video', icon: Eye }
     ];
     const addNewHowItWork = () => {
         const newHowItWork = {
@@ -117,13 +125,44 @@ export const HomeContent = () => {
         setStats(stats.filter((_,i) => i !== index));
     };
 
+    const addDemoVideo = () => {
+		setDemoVideosSection(section => ({
+			...section,
+			demoVideos: [
+				...section.demoVideos,
+				{
+					id: `feature-${Date.now()}-${Math.random().toString(16).slice(2)}`, // stable unique id
+					title: '',
+					description: '',
+					videoUrl: '',
+					thumbnailUrl: '',
+					cta: { text: '', link: '' }
+				}
+			]
+		}));
+    };
+	logger.log("demoVideosSection",demoVideosSection);
+    const updateDemoVideo = (index, updates) => {
+        setDemoVideosSection(section => ({
+            ...section,
+            demoVideos: section.demoVideos.map((v, i) => i === index ? { ...v, ...updates } : v)
+        }));
+    };
+    const deleteDemoVideo = (index) => {
+        setDemoVideosSection(section => ({
+            ...section,
+            demoVideos: section.demoVideos.filter((_, i) => i !== index)
+        }));
+    };
+
     const handleSaveChanges = () => {
 		dispatch(updateHomePageContent({
 			HeroContent: heroSection,
 			Testimonials: testimonials,
 			whyChooseUs: whyChooseUs.filter(f => f.title.trim() !== '' ||  f.description.trim() !== '' || f.icon.trim() !== ''),
 			statistics: stats,
-			howItWorks: howItWorks
+			howItWorks: howItWorks,
+            demoVideos: demoVideosSection
 		}));
 	};
 
@@ -134,6 +173,7 @@ export const HomeContent = () => {
             setWhyChooseUs(HomePageContent.whyChooseUs)
 			setHowItWorks(HomePageContent.howItWorks)
             setStats(HomePageContent.statistics)
+            setDemoVideosSection(HomePageContent.DemoVideos || { title: '', description: '', demoVideos: [], enable: true });
         }
     },[HomePageContent])
     useEffect(()=>{
@@ -735,6 +775,280 @@ export const HomeContent = () => {
         </div>
     );
 
+    const renderDemoVideosSection = () => (
+        <div className="space-y-6">
+            <div className="flex justify-between items-center">
+                <h3 className="text-lg font-medium text-gray-900">Demo Video Section</h3>
+                <button
+                    onClick={addDemoVideo}
+                    className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+                >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Demo Video
+                </button>
+            </div>
+            <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">Section Title</label>
+                <input
+                    type="text"
+                    value={demoVideosSection.title}
+                    onChange={e => setDemoVideosSection(s => ({ ...s, title: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+            </div>
+            <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">Section Description</label>
+                <textarea
+                    rows={2}
+                    value={demoVideosSection.description}
+                    onChange={e => setDemoVideosSection(s => ({ ...s, description: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+            </div>
+            <div className="mb-4 flex items-center gap-2">
+                <input
+                    id="enable-demo-section"
+                    type="checkbox"
+                    checked={demoVideosSection.enable !== false}
+                    onChange={e => setDemoVideosSection(s => ({ ...s, enable: e.target.checked }))}
+                    className="h-4 w-4 text-indigo-600 border-gray-300 rounded"
+                />
+                <label htmlFor="enable-demo-section" className="text-sm text-gray-700">Enabled (show on site)</label>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+				{
+					demoVideosSection && demoVideosSection.demoVideos && demoVideosSection.demoVideos.length > 0 && (
+						<SortableList
+							items={demoVideosSection.demoVideos}
+                            onReorder={(newList) => setDemoVideosSection(s => ({ ...s, demoVideos: newList }))}
+                            getId={(item) => item.id ?? `item-${Math.random()}`} // ensure unique
+							renderItem={((video, index) => (
+								<div key={index} className="bg-white shadow rounded-lg p-6">
+									<div className="flex justify-between items-start mb-4">
+										<h4 className="text-md font-medium text-gray-900">{video.title || 'New Demo Video'}</h4>
+										<div className="flex space-x-2">
+											<button
+												onClick={() => setIsEditing(isEditing === index ? null : index)}
+												className="text-indigo-600 hover:text-indigo-900"
+											>
+												<Edit3 className="h-4 w-4" />
+											</button>
+											<button
+												onClick={() => deleteDemoVideo(index)}
+												className="text-red-600 hover:text-red-900"
+											>
+												<Trash2 className="h-4 w-4" />
+											</button>
+										</div>
+									</div>
+									{isEditing === index ? (
+										<div className="space-y-4">
+											<div>
+												<label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+												<input
+													type="text"
+													value={video.title}
+													onChange={e => updateDemoVideo(index, { title: e.target.value })}
+													className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+												/>
+											</div>
+											<div>
+												<label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+												<textarea
+													rows={2}
+													value={video.description}
+													onChange={e => updateDemoVideo(index, { description: e.target.value })}
+													className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+												/>
+											</div>
+											<div>
+												<label className="block text-sm font-medium text-gray-700 mb-1">Video</label>
+												<select
+													value={video.videoUrl}
+													onChange={e => updateDemoVideo(index, { videoUrl: e.target.value })}
+													className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+												>
+													<option value="">Select Video</option>
+													{medias.filter(m => m.type && m.type.startsWith('video')).map((media) => (
+														<option key={media._id} value={media.url}>{media.name}</option>
+													))}
+												</select>
+												{video.videoUrl && (
+													<video src={video.videoUrl} controls className="mt-2 w-full max-w-md rounded shadow" />
+												)}
+											</div>
+											<div>
+												<label className="block text-sm font-medium text-gray-700 mb-1">Thumbnail</label>
+												<select
+													value={video.thumbnailUrl}
+													onChange={e => updateDemoVideo(index, { thumbnailUrl: e.target.value })}
+													className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+												>
+													<option value="">Select Thumbnail</option>
+													{medias.filter(m => m.type && m.type.startsWith('image')).map((media) => (
+														<option key={media._id} value={media.url}>{media.name}</option>
+													))}
+												</select>
+												{video.thumbnailUrl && (
+													<img src={video.thumbnailUrl} alt="Thumbnail" className="mt-2 h-20 w-20 object-cover rounded" />
+												)}
+											</div>
+											<div>
+												<label className="block text-sm font-medium text-gray-700 mb-1">CTA Text</label>
+												<input
+													type="text"
+													value={video.cta?.text || ''}
+													onChange={e => updateDemoVideo(index, { cta: { ...video.cta, text: e.target.value } })}
+													className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+												/>
+											</div>
+											<div>
+												<label className="block text-sm font-medium text-gray-700 mb-1">CTA Link</label>
+												<input
+													type="text"
+													value={video.cta?.link || ''}
+													onChange={e => updateDemoVideo(index, { cta: { ...video.cta, link: e.target.value } })}
+													className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+												/>
+											</div>
+										</div>
+									) : (
+										<div className="space-y-2">
+											<div className="flex items-center gap-2">
+												{video.thumbnailUrl && (
+													<img src={video.thumbnailUrl} alt="Thumbnail" className="h-10 w-10 object-cover rounded" />
+												)}
+												<span className="text-sm font-medium">{video.title}</span>
+											</div>
+											<p className="text-sm text-gray-700">{video.description}</p>
+											{video.videoUrl && (
+												<video src={video.videoUrl} controls className="mt-2 w-full max-w-xs rounded shadow" />
+											)}
+											<div className="flex items-center text-xs text-gray-500">
+												<span>CTA: {video.cta?.text}</span>
+												<span className="ml-2">Link: {video.cta?.link}</span>
+											</div>
+										</div>
+									)}
+								</div>
+							))}
+						/>
+					)
+				}
+                {/* {demoVideosSection.demoVideos.map((video, index) => (
+                    <div key={index} className="bg-white shadow rounded-lg p-6">
+                        <div className="flex justify-between items-start mb-4">
+                            <h4 className="text-md font-medium text-gray-900">{video.title || 'New Demo Video'}</h4>
+                            <div className="flex space-x-2">
+                                <button
+                                    onClick={() => setIsEditing(isEditing === index ? null : index)}
+                                    className="text-indigo-600 hover:text-indigo-900"
+                                >
+                                    <Edit3 className="h-4 w-4" />
+                                </button>
+                                <button
+                                    onClick={() => deleteDemoVideo(index)}
+                                    className="text-red-600 hover:text-red-900"
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                </button>
+                            </div>
+                        </div>
+                        {isEditing === index ? (
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+                                    <input
+                                        type="text"
+                                        value={video.title}
+                                        onChange={e => updateDemoVideo(index, { title: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                                    <textarea
+                                        rows={2}
+                                        value={video.description}
+                                        onChange={e => updateDemoVideo(index, { description: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Video</label>
+                                    <select
+                                        value={video.videoUrl}
+                                        onChange={e => updateDemoVideo(index, { videoUrl: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    >
+                                        <option value="">Select Video</option>
+                                        {medias.filter(m => m.type && m.type.startsWith('video')).map((media) => (
+                                            <option key={media._id} value={media.url}>{media.name}</option>
+                                        ))}
+                                    </select>
+                                    {video.videoUrl && (
+                                        <video src={video.videoUrl} controls className="mt-2 w-full max-w-md rounded shadow" />
+                                    )}
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Thumbnail</label>
+                                    <select
+                                        value={video.thumbnailUrl}
+                                        onChange={e => updateDemoVideo(index, { thumbnailUrl: e.target.value })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    >
+                                        <option value="">Select Thumbnail</option>
+                                        {medias.filter(m => m.type && m.type.startsWith('image')).map((media) => (
+                                            <option key={media._id} value={media.url}>{media.name}</option>
+                                        ))}
+                                    </select>
+                                    {video.thumbnailUrl && (
+                                        <img src={video.thumbnailUrl} alt="Thumbnail" className="mt-2 h-20 w-20 object-cover rounded" />
+                                    )}
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">CTA Text</label>
+                                    <input
+                                        type="text"
+                                        value={video.cta?.text || ''}
+                                        onChange={e => updateDemoVideo(index, { cta: { ...video.cta, text: e.target.value } })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">CTA Link</label>
+                                    <input
+                                        type="text"
+                                        value={video.cta?.link || ''}
+                                        onChange={e => updateDemoVideo(index, { cta: { ...video.cta, link: e.target.value } })}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="space-y-2">
+                                <div className="flex items-center gap-2">
+                                    {video.thumbnailUrl && (
+                                        <img src={video.thumbnailUrl} alt="Thumbnail" className="h-10 w-10 object-cover rounded" />
+                                    )}
+                                    <span className="text-sm font-medium">{video.title}</span>
+                                </div>
+                                <p className="text-sm text-gray-700">{video.description}</p>
+                                {video.videoUrl && (
+                                    <video src={video.videoUrl} controls className="mt-2 w-full max-w-xs rounded shadow" />
+                                )}
+                                <div className="flex items-center text-xs text-gray-500">
+                                    <span>CTA: {video.cta?.text}</span>
+                                    <span className="ml-2">Link: {video.cta?.link}</span>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                ))} */}
+            </div>
+        </div>
+    );
+
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -784,6 +1098,7 @@ export const HomeContent = () => {
                     {activeTab === 'features' && renderFeatures()}
                     {activeTab === 'howItWorks' && renderHowIteWorks()}
                     {activeTab === 'stats' && renderStats()}
+                    {activeTab === 'demoVideos' && renderDemoVideosSection()}
                 </div>
             </div>
         </div>

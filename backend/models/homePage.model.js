@@ -9,8 +9,23 @@ const HomePageContentSchema = new mongoose.Schema({
         ctaLink:{type:String, default:''},
         backgroundImage:{type:String, default:''},
 		backgroundImageAlt:{type:String, default:''},
-		demoVideo:{type:String,default:''}
+		
     },
+	DemoVideos:{
+		title:{type:String, default:''},
+		description:{type:String, default:''},
+		demoVideos:[{
+			title:{type:String, default:''},
+			description:{type:String, default:''},
+			videoUrl:{type:String, default:''},
+			thumbnailUrl:{type:String, default:''},
+			cta:{
+				text:{type:String, default:''},
+				link:{type:String, default:''}
+			}
+		}],
+		enable:{type:Boolean, default:true}
+	},
     Testimonials:[{
         name:{type:String, default:''},
         role:{type:String, default:''},
@@ -24,21 +39,18 @@ const HomePageContentSchema = new mongoose.Schema({
         title:{type:String, default:''},
         description:{type:String, default:''},
         icon:{type:String, default:''},
-        order:{type:Number, default:1},
 		enable:{type:Boolean, default:true}
     }],
     howItWorks:[{
         title:{type:String, default:''},
         description:{type:String, default:''},
         icon:{type:String, default:''},
-        order:{type:Number, default:1},
 		enable:{type:Boolean, default:true}
     }],
     statistics:[{
         label:{type:String, default:''},
         value:{type:String, default:'5.5M+'},
         description:{type:String, default:'5.5M+'},
-        order:{type:Number, default:1},
         icon:{type:String, default:''},
 		enable:{type:Boolean, default:true}
     }]

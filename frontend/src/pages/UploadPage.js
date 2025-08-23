@@ -375,12 +375,12 @@ const RecentUploadsCard = ({RecentUploads}) => {
 
 	return (
 		<Card className="shadow-md rounded-2xl mt-10 md:mt-1 border min-w-full md:min-w-[400px] border-gray-200 dark:border-gray-700">
-			<CardHeader className="pb-2">
-				<CardTitle>Recent Activity</CardTitle>
+			<CardHeader className="pb-2 flex flex-row">
+				<CardTitle>Recent Uploads ({RecentUploads?.length || 0})</CardTitle>
 				<Button
 					variant="danger"
 					size="sm"
-					className={`ml-2 rounded-lg ${selectedFiles.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+					className={`ml-2 rounded-lg ${selectedFiles.length === 0 ? 'opacity-0 cursor-not-allowed' : ''}`}
 					onClick={HandleDeletFiles}
 				>
 					<Trash color='red' className="h-4 w-4 mr-1" />
@@ -388,7 +388,7 @@ const RecentUploadsCard = ({RecentUploads}) => {
 				</Button>
 			</CardHeader>
 			<CardContent>
-				<div className="space-y-3">
+				<div className="space-y-4">
 					{RecentUploads?.length > 0 && RecentUploads.map((activity, index) => (
 						<RecentUploadsWithActions 
 							key={activity._id || index} 
