@@ -1,50 +1,59 @@
 import React, { useRef, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
+import { Play, Pause } from "lucide-react"; // fancy icons
 
 function DemoVideoSection({ video }) {
 	const videoRef = useRef(null);
 	const [isPlaying, setIsPlaying] = useState(false);
+	const [progress, setProgress] = useState(0);
 	const location = useLocation();
 	const navigate = useNavigate();
+
+	// Auto play/pause on viewport
 	useEffect(() => {
 		const observer = new window.IntersectionObserver(
-			([entry]) => {
-				if (entry.isIntersecting) {
-				setIsPlaying(true);
-				} else {
-				setIsPlaying(false);
-				}
-			},
-			{ threshold: 0.5 }
+		([entry]) => setIsPlaying(entry.isIntersecting),
+		{ threshold: 0.5 }
 		);
-		if (videoRef.current) {
-			observer.observe(videoRef.current);
-		}
-		return () => {
-			if (videoRef.current) observer.unobserve(videoRef.current);
-		};
+		if (videoRef.current) observer.observe(videoRef.current);
+		return () => videoRef.current && observer.unobserve(videoRef.current);
 	}, []);
 
 	useEffect(() => {
-		if (videoRef.current) {
-		if (isPlaying) {
+		if (!videoRef.current) return;
+		if (isPlaying) videoRef.current.play();
+		else videoRef.current.pause();
+	}, [isPlaying]);
+
+	// Progress bar updater
+	const handleTimeUpdate = () => {
+		if (!videoRef.current) return;
+		const progress =
+		(videoRef.current.currentTime / videoRef.current.duration) * 100;
+		setProgress(progress);
+	};
+
+	const togglePlay = () => {
+		if (!videoRef.current) return;
+		if (videoRef.current.paused) {
 			videoRef.current.play();
+			setIsPlaying(true);
 		} else {
 			videoRef.current.pause();
+			setIsPlaying(false);
 		}
-		}
-	}, [isPlaying]);
+	};
 
 	return (
 		<motion.div
-			className="max-w-md w-full bg-white dark:bg-gray-900 rounded-xl shadow-lg overflow-hidden flex flex-col items-center mx-auto"
+			className="max-w-lg w-full bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col items-center mx-auto border border-gray-200 dark:border-gray-700"
 			initial={{ opacity: 0, y: 40, scale: 0.95 }}
 			whileInView={{ opacity: 1, y: 0, scale: 1 }}
 			transition={{ duration: 0.6, ease: "easeOut" }}
 			viewport={{ once: true, amount: 0.4 }}
 		>
-			<div className="p-4 w-full flex flex-col items-center">
+			<div className="p-5 w-full flex flex-col items-center">
 				<motion.h3
 					className="text-lg font-bold text-gray-900 dark:text-white mb-2 text-center"
 					initial={{ opacity: 0, y: 10 }}
@@ -63,28 +72,55 @@ function DemoVideoSection({ video }) {
 					{video.description}
 				</motion.p>
 
+				{/* Fancy video player */}
 				<motion.div
-					className="aspect-w-16 aspect-video w-full mb-4"
+					className="relative aspect-video w-full mb-4 rounded-xl overflow-hidden shadow-lg"
 					whileHover={{ scale: 1.02 }}
 					transition={{ type: "spring", stiffness: 200 }}
 				>
 				<video
-					ref={videoRef}
-					loop
-					className="w-full h-full rounded-lg bg-black"
-					muted
-					controls
+						ref={videoRef}
+						loop
+						muted
+						onTimeUpdate={handleTimeUpdate}
+						className={`w-full h-full object-cover bg-black transition-all ${
+						isPlaying ? "ring-4 ring-primary-500" : ""
+					}`}
+					controls={false}
 					controlsList="nodownload"
 					onContextMenu={(e) => e.preventDefault()}
 				>
 					<source src={video.videoUrl} />
 					Your browser does not support the video tag.
 				</video>
+
+				{/* Overlay Play/Pause button */}
+				<motion.button
+					onClick={togglePlay}
+					className="absolute inset-0 flex items-center justify-center bg-black/40 hover:bg-black/50 transition"
+					whileTap={{ scale: 0.9 }}
+				>
+					{isPlaying ? (
+						<Pause className="w-14 h-14 text-white drop-shadow-lg" />
+					) : (
+						<Play className="w-14 h-14 text-white drop-shadow-lg" />
+					)}
+				</motion.button>
+
+				{/* Progress bar */}
+				<div className="absolute bottom-0 left-0 w-full h-1 bg-gray-700">
+					<motion.div
+						className="h-1 bg-primary-500"
+						initial={{ width: "0%" }}
+						animate={{ width: `${progress}%` }}
+						transition={{ ease: "linear" }}
+					/>
+				</div>
 				</motion.div>
 
 				{video.cta?.text && video.cta?.link && (
 					<motion.div
-						onClick={()=> navigate(video.cta.link,{state:location})}
+						onClick={() => navigate(video.cta.link, { state: location })}
 						className="mt-2 inline-block cursor-pointer px-6 py-2 bg-primary-600 text-white font-semibold rounded-full shadow hover:bg-primary-700 transition"
 						whileHover={{ scale: 1.05 }}
 						whileTap={{ scale: 0.95 }}
