@@ -60,7 +60,7 @@ function DemoVideoSection({ video }) {
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ delay: 0.2, duration: 0.5 }}
 				>
-				{video.title}
+					{video.title}
 				</motion.h3>
 
 				<motion.p
@@ -89,11 +89,18 @@ function DemoVideoSection({ video }) {
 					controls={false}
 					controlsList="nodownload"
 					onContextMenu={(e) => e.preventDefault()}
+					// poster={video.thumbnailUrl}  // <-- thumbnail support
 				>
 					<source src={video.videoUrl} />
 					Your browser does not support the video tag.
 				</video>
-
+				{!isPlaying && video.thumbnailUrl && (
+					<img
+						src={video.thumbnailUrl}
+						alt="Video thumbnail"
+						className="absolute inset-0 w-full h-full object-cover"
+					/>
+				)}
 				{/* Overlay Play/Pause button */}
 				<motion.button
 					onClick={togglePlay}
