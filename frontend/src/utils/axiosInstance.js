@@ -27,7 +27,6 @@ axiosInstance.interceptors.request.use((config) => {
 	}else{
 		token = sessionStorage.getItem('token')
 	}
-	logger.info("Using token:", token);
 	if (token) {
 		config.headers.Authorization = `Bearer ${token}`;
 		config.headers['Cache-Control'] = 'no-cache, must-revalidate, proxy-revalidate';

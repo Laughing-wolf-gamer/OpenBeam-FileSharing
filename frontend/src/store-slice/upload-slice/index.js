@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axios from "axios"
-import { BASE_URL, headerConfig } from "../../config";
+import axiosInstance from "../../utils/axiosInstance";
+import { BASE_URL } from "../../config";
 import logger from "../../utils/logger.utils";
 
 
@@ -13,6 +13,17 @@ const initialState = {
 	selectedFolderTree:null,
 	downloadingFile:null,
 	shareFile:null,
+}
+
+const setPending = (state)=>{
+	state.isLoading = true;
+	state.error = null;
+	state.message = null;
+}
+const setRejected = (state, action) => {
+	state.isLoading = false;
+	state.error = action.payload?.message;
+	state.message = null;
 }
 
 const uploadsSlice = createSlice({
@@ -33,88 +44,55 @@ const uploadsSlice = createSlice({
 		}
 	},
 	extraReducers: (builder) => {
-		builder.addCase(fetchAllUploads.pending, (state, action) => {
-			state.isLoading = true;
-		})
-		.addCase(fetchAllUploads.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		})
+		builder.addCase(fetchAllUploads.pending, setPending)
+		.addCase(fetchAllUploads.rejected, setRejected)
 		.addCase(fetchAllUploads.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
 			state.Pagination = action.payload?.pagination;
 			state.files = action.payload?.files
-		}).addCase(fetchRecentUploads.pending, (state, action) => {
-			state.isLoading = true;
-		}).addCase(fetchRecentUploads.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		}).addCase(fetchRecentUploads.fulfilled, (state,action) => {
+		}).addCase(fetchRecentUploads.pending, setPending)
+		.addCase(fetchRecentUploads.rejected, setRejected)
+		.addCase(fetchRecentUploads.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
 			state.RecentUploads = action.payload.files
-		}).addCase(tryDownloadFile.pending, (state, action) => {
-			state.isLoading = true;
-		}).addCase(tryDownloadFile.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-            state.downloadingFile = null;
-		}).addCase(tryDownloadFile.fulfilled, (state,action) => {
+		}).addCase(tryDownloadFile.pending, setPending)
+		.addCase(tryDownloadFile.rejected, setRejected)
+		.addCase(tryDownloadFile.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
 			state.downloadingFile = action.payload;
-		}).addCase(fetchShareFile.pending,(state,action) => {
-			state.isLoading = true;
-		}).addCase(fetchShareFile.rejected, (state, action) => {
-            state.shareFile = null;
-			state.isLoading = false;
-			state.error = action.payload?.message;
-		}).addCase(fetchShareFile.fulfilled, (state,action) => {
+		}).addCase(fetchShareFile.pending, setPending)
+		.addCase(fetchShareFile.rejected, setRejected)
+		.addCase(fetchShareFile.fulfilled, (state,action) => {
 			state.shareFile = action.payload
 
 			state.message = action.payload?.message;
 			state.isLoading = false;
 			state.error = null;
 		})
-		.addCase(fetchAllFolders.pending, (state, action) => {
-			state.isLoading = true;
-		})
-		.addCase(fetchAllFolders.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		})
+		.addCase(fetchAllFolders.pending, setPending)
+		.addCase(fetchAllFolders.rejected, setRejected)
 		.addCase(fetchAllFolders.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
 			state.folderTree = action.payload?.folders
 		})
-		.addCase(fetchFolderById.pending, (state, action) => {
-			state.isLoading = true;
-			state.error = null;
-			state.message = null;
-		})
-		.addCase(fetchFolderById.rejected, (state, action) => {
-			state.error = action.payload?.message;
-			state.isLoading = false;
-		})
+		.addCase(fetchFolderById.pending, setPending)
+		.addCase(fetchFolderById.rejected, setRejected)
 		.addCase(fetchFolderById.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
 			state.selectedFolderTree = action.payload?.metaData
 		})
-		.addCase(updateLifecycle.pending, (state) => {
-			state.isLoading = true;
-		})
-		.addCase(updateLifecycle.rejected, (state, action) => {
-			state.isLoading = false;
-			state.error = action.payload?.message || 'Failed to update lifecycle';
-		})
+		.addCase(updateLifecycle.pending, setPending)
+		.addCase(updateLifecycle.rejected, setRejected)
 		.addCase(updateLifecycle.fulfilled, (state, action) => {
 			state.isLoading = false;
 			state.error = null;
@@ -131,14 +109,53 @@ const uploadsSlice = createSlice({
 				state.message = 'Lifecycle updated';
 			}
 		})
-		.addCase(setShareFile.rejected, (state, action) => {
-			state.isLoading = false;
-			state.error = action.payload?.message || 'Failed to set share file';
-		})
+		.addCase(setShareFile.pending, setPending)
+		.addCase(setShareFile.rejected, setRejected)
 		.addCase(setShareFile.fulfilled, (state, action) => {
 			state.isLoading = false;
 			state.error = null;
 			state.shareFile = action.payload.file;
+		})
+
+		.addCase(removeFoldersBulk.pending, setPending)
+		.addCase(removeFoldersBulk.rejected, setRejected)
+		.addCase(removeFoldersBulk.fulfilled, (state, action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
+			action.payload?.folderIds.forEach(folderId => {
+				state.folderTree = state.folderTree.filter(f => f.folderId !== folderId);
+			});
+		})
+		.addCase(removeFolder.pending, setPending)
+		.addCase(removeFolder.rejected, setRejected)
+		.addCase(removeFolder.fulfilled, (state, action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
+			state.folderTree = state.folderTree.filter(f=> f.folderId !== action.payload?.folderId);
+		})
+		.addCase(deleteBulk.pending, setPending)
+		.addCase(deleteBulk.rejected, setRejected)
+		.addCase(deleteBulk.fulfilled, (state, action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
+			action.payload?.ids.forEach(fileId => {
+				state.RecentUploads = state.RecentUploads?.filter(f => f.fileId !== fileId);
+			})
+			action.payload?.ids.forEach(fileId => {
+				state.uploadedFiles = state.uploadedFiles?.filter(f => f.fileId !== fileId);
+			})
+		})
+		.addCase(deleteUploads.pending, setPending)
+		.addCase(deleteUploads.rejected, setRejected)
+		.addCase(deleteUploads.fulfilled, (state, action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
+			state.RecentUploads = state.RecentUploads?.filter(f => f.fileId !== action.payload?.fileId);
+			state.uploadedFiles = state.uploadedFiles?.filter(f => f.fileId !== action.payload?.fileId);
 		})
 	},
 });
@@ -149,8 +166,7 @@ export const fetchAllUploads = createAsyncThunk(
 		try {
 			let url = window.location.href
 			let link = url.includes('?') ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`
-			logger.log('Fetching all uploads:', link);
-			const response = await axios.get(`${BASE_URL}/upload/get-uploads-user${link}`, headerConfig());
+			const response = await axiosInstance.get(`${BASE_URL}/upload/get-uploads-user${link}`);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
@@ -158,11 +174,13 @@ export const fetchAllUploads = createAsyncThunk(
 		}
 	}
 );
+
+
 export const fetchRecentUploads = createAsyncThunk(
 	'/uploads/get-recent', // Action type
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/upload/get-recent-uploads`, headerConfig());
+			const response = await axiosInstance.get(`${BASE_URL}/upload/get-recent-uploads`);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
@@ -175,7 +193,7 @@ export const deleteUploads = createAsyncThunk(
 	'/uploads/delete', // Action type
 	async (id, { rejectWithValue }) => {
 		try {
-			const response = await axios.delete(`${BASE_URL}/upload/delete/${id}`, headerConfig());
+			const response = await axiosInstance.delete(`${BASE_URL}/upload/delete/${id}`);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
@@ -183,13 +201,13 @@ export const deleteUploads = createAsyncThunk(
 		}
 	}
 )
+
 export const deleteBulk = createAsyncThunk(
 	'/uploads/delete-bulk', // Action type
 	async (ids, { rejectWithValue }) => {
 		try {
-			const response = await axios.delete(`${BASE_URL}/upload/delete-bulk`, {
+			const response = await axiosInstance.delete(`${BASE_URL}/upload/delete-bulk`, {
 				data: { ids },
-				...headerConfig()
 			});
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
@@ -203,7 +221,7 @@ export const tryDownloadFile = createAsyncThunk(
 	'/uploads/download', // Action type
 	async (id, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/upload/download-data/${id}`, headerConfig());
+			const response = await axiosInstance.get(`${BASE_URL}/upload/download-data/${id}`);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
@@ -216,7 +234,7 @@ export const tryDecryptFile = createAsyncThunk(
 	'/uploads/decrypt', // Action type
 	async ({id,password}, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/upload/decrypt/${id}?password=${password}`, headerConfig());
+			const response = await axiosInstance.get(`${BASE_URL}/upload/decrypt/${id}?password=${password}`);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
@@ -229,7 +247,7 @@ export const fetchShareFile = createAsyncThunk(
 	'/uploads/share', // Action type
 	async (id, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/upload/share-data/${id}`, headerConfig());
+			const response = await axiosInstance.get(`${BASE_URL}/upload/share-data/${id}`);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
@@ -242,7 +260,7 @@ export const setShareFile = createAsyncThunk(
 	'/uploads/share-increment', // Action type
 	async ({id,userId}, { rejectWithValue }) => {
 		try {
-			const response = await axios.put(`${BASE_URL}/upload/share-file/${id}`,{userId}, headerConfig());
+			const response = await axiosInstance.put(`${BASE_URL}/upload/share-file/${id}`,{userId});
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
@@ -257,34 +275,60 @@ export const fetchAllFolders = createAsyncThunk(
 		try {
 			let url = window.location.href
 			let link = url.includes('?') ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`
-			const response = await axios.get(`${BASE_URL}/upload/folders/all-folders${link}`, headerConfig());
+			const response = await axiosInstance.get(`${BASE_URL}/upload/folders/all-folders${link}`);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 		}
-	}	
+	}
 )
-
 
 export const fetchFolderById = createAsyncThunk(
 	'/uploads/folder', // Action type
 	async (id, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/upload/folders/folder/${id}`, headerConfig());
+			const response = await axiosInstance.get(`${BASE_URL}/upload/folders/folder/${id}`);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 		}
-	}	
+	}
+)
+
+
+export const removeFoldersBulk = createAsyncThunk(
+	'/uploads/folders/remove-bulk',
+	async (folderIds, { rejectWithValue }) => {
+		try {
+			const response = await axiosInstance.delete(`${BASE_URL}/upload/folders/delete-bulk`, {
+				data: { folderIds },
+			});
+			return response.data;
+		} catch (error) {
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
+);
+
+export const removeFolder = createAsyncThunk(
+	'/uploads/folder/remove',
+	async (id, { rejectWithValue }) => {
+		try {
+			const response = await axiosInstance.delete(`${BASE_URL}/upload/folders/delete/${id}`);
+			return response.data;
+		} catch (error) {
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
 )
 
 export const updateLifecycle = createAsyncThunk(
 	'/uploads/lifecycle/update',
 	async ({ id, data }, { rejectWithValue }) => {
 		try {
-			const response = await axios.patch(`${BASE_URL}/upload/lifecycle/${id}`, data, headerConfig());
+			const response = await axiosInstance.patch(`${BASE_URL}/upload/lifecycle/${id}`, data);
 			return response.data;
 		} catch (error){
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');

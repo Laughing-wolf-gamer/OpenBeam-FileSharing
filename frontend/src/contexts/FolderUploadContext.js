@@ -4,7 +4,8 @@ import { BASE_URL } from '../config';
 import { useAuth } from './AuthContext';
 import logger from '../utils/logger.utils';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchAllFolders } from '../store-slice/upload-slice';
+import { clearError, clearMessage, fetchAllFolders } from '../store-slice/upload-slice';
+import { useToast } from './ToastingContext';
 
 const FolderUploadContext = createContext();
 export const useFolderUpload = () => useContext(FolderUploadContext);
@@ -13,9 +14,12 @@ const CHUNK_SIZE = 1 * 1024 * 1024; // 1MB
 
 export const FolderUploadProvider = ({ children }) => {
 	const{
-		folderTree
+		folderTree,
+		error,
+		message,
 	} = useSelector(state=> state.uploads)
 	const dispatch = useDispatch();
+	const {toast} = useToast();
 	const [uploads, setUploads] = useState(null);
 	const { user } = useAuth();
 	const uploadFolder = useCallback(async (files, options = {}, onProgress) => {
@@ -133,6 +137,24 @@ export const FolderUploadProvider = ({ children }) => {
 			dispatch(fetchAllFolders({page,limit}));
 		}
 	}
+	useEffect(()=>{
+		if(error){
+			toast("error",error);
+			const timer = setTimeout(() => {
+				dispatch(clearError());
+			}, 3000);
+			return () => clearTimeout(timer);
+		}
+	},[error])
+	useEffect(()=>{
+		if(message){
+			toast("success",message);
+			const timer = setTimeout(() => {
+				dispatch(clearMessage());
+			}, 3000);
+			return () => clearTimeout(timer);
+		}
+	},[message])
 	return (
 		<FolderUploadContext.Provider value={{
 			uploadFolder,

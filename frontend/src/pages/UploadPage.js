@@ -1,4 +1,4 @@
-import { Upload, X,ChevronUp, Lock, Clock, Shield } from 'lucide-react';
+import { Upload, X,ChevronUp, Lock, Clock, Shield, Trash } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
@@ -20,11 +20,15 @@ import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import AdvanceSettings from '../components/layouts/AdvanceSettings';
 import FlappyBirdGame from '../components/gams/FlappyBirdGame';
+import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
+import { useDispatch } from 'react-redux';
+import { deleteBulk, deleteUploads, fetchRecentUploads, setShareFile } from '../store-slice/upload-slice';
+import { Button } from '../components/ui/Button';
 
 
 
 export const UploadPage = () => {
-	const { uploadFile, uploading, progresses } = useUploading();
+	const { uploadFile, uploading, progresses, RecentUploads, fetchRecentFiles } = useUploading();
 	const { Setting } = useSettings();
 	const { user } = useAuth();
 	const { toast } = useToast();
@@ -201,9 +205,10 @@ export const UploadPage = () => {
 	useEffect(()=>{
 		if(!user){
 			setShowAdvanced(false);
+			fetchRecentFiles();
 		}
 	},[user])
-	useEffect(() => {
+	/* useEffect(() => {
 		const handleKeyDown = (e) => {
 			if (e.code === 'Space') {
 				document.getElementById('flappy-jump-btn')?.click();
@@ -211,10 +216,12 @@ export const UploadPage = () => {
 		};
 		window.addEventListener('keydown', handleKeyDown);
 		return () => window.removeEventListener('keydown', handleKeyDown);
-	}, []);
+	}, []); */
+
+
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
-			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<div className="text-center mb-12">
 					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
 						Upload & Share Files
@@ -223,118 +230,177 @@ export const UploadPage = () => {
 						Securely share files with anyone, anywhere. No account required.
 					</p>
 				</div>
-				{/* <div className='flex flex-col md:flex-row gap-8 mb-8'>
-					{uploading && (
-						<div className="flex items-center justify-center h-full">
-							<div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 flex flex-col items-center">
-								<FlappyBirdGame />
-								<div className="mt-2 text-xs text-gray-500 dark:text-gray-400 text-center">Enjoy a quick game while your files upload!</div>
-							</div>
-						</div>
-					)}
-				</div> */}
-				<div className="mx-auto max-w-3xl">
-					<Card>
-						<CardHeader>
-							<CardTitle>Select Files</CardTitle>
-						</CardHeader>
-						<CardContent>
-							<div>
-								<FileDropZone
-									getRootProps={getRootProps}
-									getInputProps={getInputProps}
-									isDragActive={isDragActive}
-									user={user}
-									Setting={Setting}
-								/>
-								{files.length > 0 && (
-									<SelectedFilesList
-										files={files}
-										isExpanded={isExpanded}
-										toggleExpand={() => setIsExpanded(!isExpanded)}
-										removeFile={removeFile}
-										clearAllFiles={() => setFiles([])}
-										shareIds={shareIds}
+				<div className='py-12 flex flex-col md:flex-row'>
+					<div className="mx-auto max-w-3xl">
+						<Card>
+							<CardHeader>
+								<CardTitle>Select Files</CardTitle>
+							</CardHeader>
+							<CardContent>
+								<div>
+									<FileDropZone
+										getRootProps={getRootProps}
+										getInputProps={getInputProps}
+										isDragActive={isDragActive}
+										user={user}
+										Setting={Setting}
 									/>
-								)}
-
-								<div className="mt-6 space-y-4">
-									<div>
-										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-											Add a Message (Optional)
-										</label>
-										<NotesForm onChangeNotes={(value) => setNote(value)} />
-									</div>
-									<div>
-										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-											Add Recipient Email (Optional)
-										</label>
-										<TagInputForm
-											isEditing
-											placeholder='Add the recipient email...'
-											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
-											onChange={(value) => setSendingEmails(value)}
+									{files.length > 0 && (
+										<SelectedFilesList
+											files={files}
+											isExpanded={isExpanded}
+											toggleExpand={() => setIsExpanded(!isExpanded)}
+											removeFile={removeFile}
+											clearAllFiles={() => setFiles([])}
+											shareIds={shareIds}
 										/>
-									</div>
+									)}
 
 									<div className="mt-6 space-y-4">
 										<div>
-											<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-												<Clock className="h-4 w-4 mr-1" />
-												Set Expiration
+											<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+												Add a Message (Optional)
 											</label>
-											<select
-												value={expiration}
-												onChange={(e) => setExpiration(e.target.value)}
-												className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-											>
-												{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
-													let locked = false;
-													if (expire?.requiredLogin) {
-														locked = !user;
-													}
-													return (
-														<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
-													);
-												})}
-											</select>
+											<NotesForm onChangeNotes={(value) => setNote(value)} />
 										</div>
-										<AdvanceSettings
-											unlockTime ={unlockTime}
-											setUnlockTime ={	setUnlockTime}
-											isLocked ={	isLocked}
-											setIsLocked ={	setIsLocked}
-											isEncrypted ={	isEncrypted}
-											toggleEncryption ={	toggleEncryption}
-											password ={	password}
-											setPassword ={	setPassword}
-											deleteAfterDownload ={	deleteAfterDownload}
-											setDeleteAfterDownload ={	setDeleteAfterDownload}
-											deleteAfterFirstView ={	deleteAfterFirstView}
-											setDeleteAfterFirstView ={	setDeleteAfterFirstView}
-											maxAccesses ={	maxAccesses}
-											setMaxAccesses ={	setMaxAccesses}
-											autoExtend ={	autoExtend}
-											setAutoExtend ={	setAutoExtend}
-											autoExtendThreshold ={	autoExtendThreshold}
-											setAutoExtendThreshold ={	setAutoExtendThreshold}
-											autoExtendBy ={	autoExtendBy}
-											setAutoExtendBy ={	setAutoExtendBy}
-											inactivityDays={inactivityDays}
-											setInactivityDays={setInactivityDays}
-											handleSubmit={handleSubmit}
-											uploading={uploading}
-											files={files}
-											progresses={progresses}
-										/>
+										<div>
+											<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+												Add Recipient Email (Optional)
+											</label>
+											<TagInputForm
+												isEditing
+												placeholder='Add the recipient email...'
+												className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
+												onChange={(value) => setSendingEmails(value)}
+											/>
+										</div>
+
+										<div className="mt-6 space-y-4">
+											<div>
+												<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+													<Clock className="h-4 w-4 mr-1" />
+													Set Expiration
+												</label>
+												<select
+													value={expiration}
+													onChange={(e) => setExpiration(e.target.value)}
+													className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+												>
+													{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
+														let locked = false;
+														if (expire?.requiredLogin) {
+															locked = !user;
+														}
+														return (
+															<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
+														);
+													})}
+												</select>
+											</div>
+											<AdvanceSettings
+												unlockTime ={unlockTime}
+												setUnlockTime ={	setUnlockTime}
+												isLocked ={	isLocked}
+												setIsLocked ={	setIsLocked}
+												isEncrypted ={	isEncrypted}
+												toggleEncryption ={	toggleEncryption}
+												password ={	password}
+												setPassword ={	setPassword}
+												deleteAfterDownload ={	deleteAfterDownload}
+												setDeleteAfterDownload ={	setDeleteAfterDownload}
+												deleteAfterFirstView ={	deleteAfterFirstView}
+												setDeleteAfterFirstView ={	setDeleteAfterFirstView}
+												maxAccesses ={	maxAccesses}
+												setMaxAccesses ={	setMaxAccesses}
+												autoExtend ={	autoExtend}
+												setAutoExtend ={	setAutoExtend}
+												autoExtendThreshold ={	autoExtendThreshold}
+												setAutoExtendThreshold ={	setAutoExtendThreshold}
+												autoExtendBy ={	autoExtendBy}
+												setAutoExtendBy ={	setAutoExtendBy}
+												inactivityDays={inactivityDays}
+												setInactivityDays={setInactivityDays}
+												handleSubmit={handleSubmit}
+												uploading={uploading}
+												files={files}
+												progresses={progresses}
+											/>
+										</div>
 									</div>
 								</div>
-							</div>
-						</CardContent>
-					</Card>
+							</CardContent>
+						</Card>
+					</div>
+					<RecentUploadsCard
+						RecentUploads={RecentUploads}
+					/>
 				</div>
 			</div>
-			
 		</div>
 	);
 };
+
+const RecentUploadsCard = ({RecentUploads}) => {
+	const dispatch = useDispatch();
+	const {toast} = useToast();
+	const [selectedFiles,setSelectedFiles] = useState([]);
+	const HandleDeletFiles = useCallback(async () => {
+		if(selectedFiles.length === 0) return;
+		if(selectedFiles.length > 1){
+			dispatch(deleteBulk(selectedFiles))
+		}else{
+			dispatch(deleteUploads(selectedFiles[0]))
+		}
+		setSelectedFiles([])
+	}, [dispatch,selectedFiles]);
+	
+	const handleSelectFile = (id)=>{
+		if(selectedFiles.includes(id)){
+			setSelectedFiles(selectedFiles.filter(fileId => fileId !== id));
+		}else{
+			setSelectedFiles([...selectedFiles, id]);
+		}
+		
+	}
+
+	const handleCopy = useCallback((fileId) => {
+		const shareUrl = `${window.location.origin}/d/${fileId}`;
+		navigator.clipboard.writeText(shareUrl)
+		.then(() => {
+			toast('success', "Link Copied!");
+			dispatch(setShareFile(fileId));
+		})
+		.catch(() => toast("error", "Copy failed"));
+	}, [dispatch, toast]);
+
+	return (
+		<Card className="shadow-md rounded-2xl mt-10 md:mt-1 border min-w-full md:min-w-[400px] border-gray-200 dark:border-gray-700">
+			<CardHeader className="pb-2">
+				<CardTitle>Recent Activity</CardTitle>
+				<Button
+					variant="danger"
+					size="sm"
+					className={`ml-2 rounded-lg ${selectedFiles.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+					onClick={HandleDeletFiles}
+				>
+					<Trash color='red' className="h-4 w-4 mr-1" />
+					Delete Selected
+				</Button>
+			</CardHeader>
+			<CardContent>
+				<div className="space-y-3">
+					{RecentUploads?.length > 0 && RecentUploads.map((activity, index) => (
+						<RecentUploadsWithActions 
+							key={activity._id || index} 
+							file={activity}
+							index={index} 
+							selectedFiles={selectedFiles}
+							onCopy={handleCopy}
+							onSelect={handleSelectFile}
+						/>
+					))}
+				</div>
+			</CardContent>
+		</Card>
+	);
+}

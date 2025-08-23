@@ -2,43 +2,40 @@ import { useCallback, useEffect, useState } from 'react';
 import {
 	FolderOpen,
 	File as FileIcon,
-	Upload,
 	Folder,
 	Clock,
-	Shield,
-	Lock,
 	Eye,
-	Download,
-	MoreVertical
+	Trash
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
+import { Card, CardContent, CardHeader } from '../components/ui/Card';
 import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { useNavigate } from 'react-router-dom';
 import NotesForm from '../components/layouts/NotesForm';
 import TagInputForm from '../components/layouts/TagInputForm';
-import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
 import { useSettings } from '../contexts/SettingContext';
 import { useToast } from '../contexts/ToastingContext';
-import { ProgressBar } from '../components/ui/ProgressBar';
 import AdvanceSettings from '../components/layouts/AdvanceSettings';
 import logger from '../utils/logger.utils';
 import { getExpiresTime } from '../config';
 import {motion} from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
+import { useDispatch } from 'react-redux';
+import { removeFolder, removeFoldersBulk } from '../store-slice/upload-slice';
+
 export const FolderUploadPage = () => {
 
 	const navigate = useNavigate();
-	const{folderTree,uploadFolder,uploads,clearUpload} = useFolderUpload();
+	const{folderTree,fetchRecentFolders,uploadFolder,uploads,clearUpload} = useFolderUpload();
 	const { Setting } = useSettings();
 	const { user } = useAuth();
 	const { toast } = useToast();
 	const [progress,setProgress] = useState(0);
 
 	const [folders, setFolders] = useState([]);
-	const [maxUploadingSize,setMaxUploadingSize] = useState(Setting?.maxUploadSize || 1048576000); // 1GB default
+	const [maxUploadingSize,setMaxUploadingSize] = useState(Setting?.maximumUploadSizeOffline * 1024 * 1024 * 1024); // 1GB default
 	const[uploadingFolder,setUploadFolder] = useState([]);
 	const [isUploading, setIsUploading] = useState(false);
 	const [note, setNote] = useState('');
@@ -59,9 +56,7 @@ export const FolderUploadPage = () => {
 	const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
 	const [autoExtendBy, setAutoExtendBy] = useState('1d');
 
-	useEffect(() => {
-		setMaxUploadingSize(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1) * 1024 * 1024 * 1024);
-	}, [Setting]);
+	
 
 
 	const getFilesFromDataTransferItems = async (items) => {
@@ -322,12 +317,22 @@ export const FolderUploadPage = () => {
 		autoExtendBy,
 	]);
 	useEffect(()=>{
+		fetchRecentFolders()
+	},[])
+	useEffect(()=>{
 		if(uploads){
 			navigate(`/folder-preview/${uploads?.folderId}`);
 			clearUpload();
 		}
 	},[uploads])
-	logger.log("folderTree: ",folderTree);
+	useEffect(() => {
+		const size = user 
+			? (Setting?.maximumUploadSizeRegistered ?? 1) * 1024 * 1024 * 1024 
+			: (Setting?.maximumUploadSizeOffline ?? 1) * 1024 * 1024 * 1024;
+
+		setMaxUploadingSize(size);
+		logger.log("maxUploadingSize: ", size); // log the actual calculated size
+	}, [Setting, user]);
 
 	const FileTree = ({ nodes }) => {
 		return (
@@ -486,15 +491,23 @@ export const FolderUploadPage = () => {
 						</div>
 					</div>
 				</div>
-				<RecentFolderCard
-					folderTree={folderTree}
-				/>
+				{
+					user && (
+						<div className="mt-4">
+							<h3 className="text-lg font-semibold">📂 Your Folders</h3>
+							<RecentFolderCard
+								folderTree={folderTree}
+							/>
+						</div>
+					)
+				}
 			</div>
 		</div>
 	);
 };
+
 const RecentFolderCard = ({ folderTree }) => {
-	const navigate = useNavigate();
+	const dispatch = useDispatch();
 	const [selectedFolders, setSelectedFolders] = useState([]);
 
 	const toggleFolderSelection = (folderId) => {
@@ -508,11 +521,27 @@ const RecentFolderCard = ({ folderTree }) => {
 	const handlePreviewFolder = (folderId) => {
 		window.open(`/folder-preview/${folderId}`, "_blank", "noopener,noreferrer");
 	};
+	const HandleDeleteFolders = () => {
+		if(selectedFolders.length > 1) {
+			dispatch(removeFoldersBulk(selectedFolders));
+		}else{
+			dispatch(removeFolder(selectedFolders[0]));
+		}
+		setSelectedFolders([]);
+	};
 
 	return (
-		<Card className="shadow-md rounded-2xl border border-gray-200 dark:border-gray-700">
+		<Card className="shadow-md rounded-2xl mt-12 border min-w-full md:min-w-[400px] border-gray-200 dark:border-gray-700">
 			<CardHeader className="pb-2">
-				<CardTitle className="text-lg font-semibold">📂 Recent Activity</CardTitle>
+				<Button
+					variant="danger"
+					size="sm"
+					className={`ml-2 rounded-lg ${selectedFolders.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+					onClick={HandleDeleteFolders}
+				>
+					<Trash color='red' className="h-4 w-4 mr-1" />
+					Delete Selected
+				</Button>
 			</CardHeader>
 			<CardContent>
 				<div className="space-y-3">
@@ -566,7 +595,7 @@ const RecentFolderCard = ({ folderTree }) => {
 							<Button
 								variant="outline"
 								size="sm"
-								className="ml-auto rounded-lg"
+								className="rounded-lg"
 								onClick={(e) => {
 									e.stopPropagation();
 									handlePreviewFolder(folder.folderId);

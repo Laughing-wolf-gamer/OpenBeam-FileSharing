@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { Upload,FileUp,Trash2,Share2 } from 'lucide-react';
+import { Download, FileUp,Share2 } from 'lucide-react';
 import { Button } from '../ui/Button';
-const RecentUploadsWithActions = ({file,index,onDelete,onCopy}) => {
+const RecentUploadsWithActions = ({file,index,onCopy,onSelect,selectedFiles}) => {
 	const[expirationText,setExpirationText] = useState('');
-	const navigate = useNavigate();
+	const VisiteDownloadPage = ()=>{
+		window.open(`/d/${file.fileId}`);
+	}
 	useEffect(() => {
 		if (!file?.expiresAt) return;
 
@@ -45,8 +46,8 @@ const RecentUploadsWithActions = ({file,index,onDelete,onCopy}) => {
 			initial={{ opacity: 0, x: -20 }}
 			animate={{ opacity: 1, x: 0 }}
 			transition={{ duration: 0.3, delay: index * 0.1 }}
-			className="flex items-center justify-between p-3 hover:cursor-pointer bg-gray-50 dark:bg-gray-800 rounded-lg"
-			onClick={()=> navigate(`/share/${file.fileId}`)}
+			className={`flex items-center ${selectedFiles.includes(file.fileId) ? 'border-blue-500 border-[0.5px] dark:border-blue-800' : ''} justify-between p-3 hover:cursor-pointer bg-gray-50 dark:bg-gray-800 rounded-lg`}
+			onClick={()=> {onSelect?.(file.fileId)}}
 		>
 			<div className="flex flex-1 items-center">
 				<FileUp className="h-5 w-5 text-gray-500 dark:text-gray-400 mr-3" />
@@ -65,20 +66,15 @@ const RecentUploadsWithActions = ({file,index,onDelete,onCopy}) => {
 			<div className='gap-3 flex'>
 				<Button 
 					onClick = {(e)=> (e.stopPropagation(),onCopy(file?.fileId))}
-					variant="outline" size="sm" leftIcon={<Share2 className="h-4 w-4" />}>
+					variant="outline" size="sm" leftIcon={<Share2 className="h-4 w-full flex" />}>
 					Share
 				</Button>
-				<Button
-					onClick={(e) => (e.stopPropagation(),onDelete(file?.fileId))}
-					variant="outline"
-					size="sm"
-					leftIcon={<Trash2 className="h-4 w-4" />}
-					className="text-error-600 hover:text-error-700"
-				>
-					Delete
+				<Button 
+					onClick = {(e)=> (e.stopPropagation(),VisiteDownloadPage())}
+					variant="outline" size="sm" leftIcon={<Download className="h-4 w-full flex" />}>
+					Download
 				</Button>
 			</div>
-
 		</motion.div>
 	)
 }

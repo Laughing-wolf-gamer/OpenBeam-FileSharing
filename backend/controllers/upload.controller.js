@@ -10,7 +10,6 @@ import mime from 'mime-types';
 import fs, { createReadStream } from 'fs';
 import { promises as prm } from 'fs';
 import { createDecipheriv } from 'crypto';
-import { pipeline } from 'stream/promises';
 import { v4 as uuidv4 } from 'uuid'; // install with: npm install uuid
 import { hashFileStream } from '../lib/crypto.utils.js';
 import { fillTemplate, getExpiresTime, getSettingsFull } from '../lib/other.utils.js';
@@ -399,7 +398,6 @@ export const downloadFolderById = async (req, res) => {
 
 export const getAllFolders = async (req, res) => {
 	const userId = req.user.id;
-	console.log("Fetching all folders for user:", userId);
 	if (!userId) return res.status(400).json({ error: 'User ID is required' });
 	try {
 		const allUserFiles = await File.find({ userId }).lean();
@@ -483,6 +481,52 @@ export const getAllFolders = async (req, res) => {
 		logger.error('Error in getAllFolders:' + err.message);
 		return res.status(500).json({ error: 'Failed to fetch folders' });
 	}
+};
+
+export const deleteFolderBullk = async (req, res) => {
+	const { folderIds } = req.body;
+	console.log(`[WORKER][FOLDER DELETE REQUEST] folderIds: `,folderIds);
+	if (!Array.isArray(folderIds) || folderIds.length === 0) {
+		return res.status(400).json({ error: 'Invalid folderIds' });
+	}
+
+	for (const folderId of folderIds) {
+		const folderPath = path.join(UPLOAD_DIR, folderId);
+
+		try {
+			if (await pathExists(folderPath)) {
+				await remove(folderPath); // This removes the entire folder recursively
+				logger.info(`[WORKER][FOLDER DELETED] Entire folder removed: ${folderPath}`);
+			} else {
+				logger.warn(`[WORKER][SKIP] Folder already missing: ${folderPath}`);
+			}
+		} catch (err) {
+			logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
+		}
+	}
+	await File.deleteMany({ fileId: { $in: folderIds } });
+	res.status(200).json({ success: true, message: 'Folders deleted successfully', folderIds });
+};
+
+export const deleteFolderById = async (req, res) => {
+	const { folderId } = req.params;
+	if (!folderId) return res.status(400).json({ error: 'Missing folderId' });
+	const folderPath = path.join(UPLOAD_DIR, folderId);
+	if (!await fsExtra.pathExists(folderPath)) {
+		logger.error(`[UPLOADS FOLDER] Folder already missing: ${folderPath}`);
+		return res.status(404).json({ error: 'Folder not found on disk' });
+	}
+	await fsExtra.remove(folderPath); // This removes the entire folder recursively
+	logger.info(`[UPLOADS FOLDER] Entire folder removed: ${folderPath}`);
+	// Find the folder by ID
+	const folder = await File.deleteMany({ fileId: { $in: [folderId] } });
+	if (!folder) return res.status(404).json({ message: 'Folder not found' });
+	logger.info(`[DATABASE] Folder records deleted for folderId: ${folderId}`);
+	res.status(200).json({
+		success: true,
+		message: 'Folder deleted successfully',
+		folderId
+	});
 };
 
 
@@ -923,7 +967,7 @@ export const deleteFile = async (req, res) => {
 		return res.status(404).json({ message: 'File not found' });
 	}
 	await remove(file.filePath);
-	res.status(200).json({ message: 'File deleted successfully' });
+	res.status(200).json({ message: 'File deleted successfully',fileId });
 }
 
 export const deleteBulk = async (req, res) => {
@@ -948,7 +992,7 @@ export const deleteBulk = async (req, res) => {
 	// Optionally, you can also remove the files from the filesystem
 
 
-	res.status(200).json({ message: 'Files deleted successfully', deletedCount: deletedFiles.length });
+	res.status(200).json({ message: 'Files deleted successfully',ids });
 };
 
 export const getDownloadUrl = async(req,res)=>{

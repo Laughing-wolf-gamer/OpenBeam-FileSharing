@@ -4,11 +4,14 @@ import { useAuth } from "./AuthContext";
 import { streamZipLargeFiles } from "../utils/fileUtils";
 import { BASE_URL, CHUNK_SIZE, MAX_RETRIES } from "../config";
 import logger from "../utils/logger.utils";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchRecentUploads } from "../store-slice/upload-slice";
 
 const UploadingContext = createContext();
 
 export const UploadingProvider = ({ children }) => {
-
+	const {RecentUploads } = useSelector(state => state.uploads);
+	const dispatch = useDispatch();
 	// 1. Add this at the top
 	let wakeLock = null;
 
@@ -210,6 +213,7 @@ export const UploadingProvider = ({ children }) => {
             setUploading(false);
             clearProgresses();
 			await releaseWakeLock();
+			fetchRecentFiles();
         }
     };
 
@@ -252,6 +256,14 @@ export const UploadingProvider = ({ children }) => {
         return Math.max(mergeProgress, uploadProgress);
     };
     const getFileProgress = (id) => fileProgresses[id] ?? 0;
+	const fetchRecentFiles =()=>{
+		dispatch(fetchRecentUploads());
+	}
+	useEffect(()=>{
+		if(user){
+			fetchRecentFiles();
+		}
+	},[user])
     return (
         <UploadingContext.Provider
             value={{
@@ -263,6 +275,11 @@ export const UploadingProvider = ({ children }) => {
                 error,
                 fileProgresses,
                 getFileProgress,
+
+
+				// uploads files.
+				RecentUploads,
+				fetchRecentFiles
             }}
         >
             {children}

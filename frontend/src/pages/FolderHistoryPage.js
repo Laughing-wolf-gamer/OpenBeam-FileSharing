@@ -25,7 +25,7 @@ import { Input } from '../components/ui/Input';
 import { Card, CardContent } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchAllFolders } from '../store-slice/upload-slice';
+import { fetchAllFolders, removeFolder, removeFoldersBulk } from '../store-slice/upload-slice';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 
@@ -80,6 +80,13 @@ export const FolderHistoryPage = () => {
 			setSearchParams(newParams);
 		}
 	};
+	const handleDeleteFolder = () => {
+		if(selectedFolders.length > 1) {
+			dispatch(removeFoldersBulk(selectedFolders));
+		}else{
+			dispatch(removeFolder(selectedFolders[0]));
+		}
+	}
 	useEffect(() => {
 		const newParams = new URLSearchParams(searchParams.toString());
 
@@ -397,6 +404,7 @@ export const FolderHistoryPage = () => {
 								Archive
 							</Button>
 							<Button
+								onClick={handleDeleteFolder}
 								variant="outline"
 								size="sm"
 								leftIcon={<Trash2 className="h-4 w-4" />}
