@@ -88,7 +88,6 @@ export const LoginPage = () => {
 	}, []);
 	const location = useLocation()
 	const from = location.state?.from?.pathname || '/';
-	logger.log("Navigating from:", from)
 	useEffect(() => {
 		if (user) {
 			if(from){
@@ -106,9 +105,9 @@ export const LoginPage = () => {
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.5 }}
-						className="max-w-md mx-auto"
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ duration: 0.5 }}
+					className="max-w-md mx-auto"
 				>
 					<Card>
 						<CardHeader>

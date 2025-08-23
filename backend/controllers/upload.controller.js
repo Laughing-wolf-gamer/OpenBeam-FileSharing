@@ -102,7 +102,6 @@ export const mergeFolderChunks = async (req, res) => {
 	if (!folderId || !Array.isArray(files) || files.length === 0) {
 		return res.status(400).json({ error: 'Invalid folder upload data' });
 	}
-
 	const uploadedFiles = [];
 
 	for (const file of files) {
@@ -400,8 +399,8 @@ export const downloadFolderById = async (req, res) => {
 
 export const getAllFolders = async (req, res) => {
 	const userId = req.user.id;
+	console.log("Fetching all folders for user:", userId);
 	if (!userId) return res.status(400).json({ error: 'User ID is required' });
-
 	try {
 		const allUserFiles = await File.find({ userId }).lean();
 
@@ -489,7 +488,6 @@ export const getAllFolders = async (req, res) => {
 
 export const getFolderTree = async (req, res) => {
 	const { folderId } = req.params;
-
 	if (!folderId) return res.status(400).json({ error: 'Missing folderId' });
 
 	const files = await File.find({ fileId: folderId });

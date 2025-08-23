@@ -136,40 +136,40 @@ export const UploadPage = () => {
 			const uploadedIds = [];
 			for (let i = 0; i < files.length; i++) {
 				const f = files[i];
-			const tempId = f.id;
-			const id = generateId();
-			// map early for progress tracking
-			setShareIds(prev => ({ ...prev, [tempId]: id }));
-				toast('info', `Uploading ${f.name} (${i + 1}/${files.length})`);
-				const shareDetails = {
-					id,
-					file: f,
-					uploadedBy: user ? user.email : guestEmail,
-					sendingEmail: sendingEmails.length ? sendingEmails : [],
-					note: note.trim(),
-					type: f.type,
-					createdAt: Date.now(),
-					expiresAt: expiration,
-					downloadCount: 0,
-					encrypted: user ? isEncrypted : false,
-					password: user ? (isEncrypted ? password : '') : '',
-					isLocked,
-					unlockTime: user ? (isLocked ? unlockTime : null) : null,
-					deleteAfterDownload: user ? deleteAfterDownload : false,
-					deleteAfterFirstView: user ? deleteAfterFirstView : false,
-					maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
-					inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
-					autoExtend: user ? autoExtend : false,
-					autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
-					autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
-				};
-				
-				const { fileUrl } = await uploadFile(shareDetails) || {};
-				if (fileUrl) {
-					uploadedIds.push(id);
-					setShareIds(prev => ({ ...prev, [tempId]: id }));
-				} else break;
-			}
+				const tempId = f.id;
+				const id = generateId();
+				// map early for progress tracking
+				setShareIds(prev => ({ ...prev, [tempId]: id }));
+					toast('info', `Uploading ${f.name} (${i + 1}/${files.length})`);
+					const shareDetails = {
+						id,
+						file: f,
+						uploadedBy: user ? user.email : guestEmail,
+						sendingEmail: sendingEmails.length ? sendingEmails : [],
+						note: note.trim(),
+						type: f.type,
+						createdAt: Date.now(),
+						expiresAt: expiration,
+						downloadCount: 0,
+						encrypted: user ? isEncrypted : false,
+						password: user ? (isEncrypted ? password : '') : '',
+						isLocked,
+						unlockTime: user ? (isLocked ? unlockTime : null) : null,
+						deleteAfterDownload: user ? deleteAfterDownload : false,
+						deleteAfterFirstView: user ? deleteAfterFirstView : false,
+						maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
+						inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
+						autoExtend: user ? autoExtend : false,
+						autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
+						autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
+					};
+					
+					const { fileUrl } = await uploadFile(shareDetails) || {};
+					if (fileUrl) {
+						uploadedIds.push(id);
+						setShareIds(prev => ({ ...prev, [tempId]: id }));
+					} else break;
+				}
 			if (uploadedIds.length) {
 				toast('success', `Uploaded ${uploadedIds.length} file${uploadedIds.length > 1 ? 's' : ''}`);
 				// navigate(`/share/${uploadedIds[0]}`);

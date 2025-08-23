@@ -127,12 +127,10 @@ export const FolderHistoryPage = () => {
 	};
 
 	const handlePreviewFolder = (folderId) => {
-		navigate(`/folder-preview/${folderId}`);
+		window.open(`/folder-preview/${folderId}`, "_blank", "noopener,noreferrer");
 	};
 	const hasActiveFilters = () => {
 		const filterKeys = [
-			// 'sortBy',
-			// 'sortDirection',
 			'dateRangeStart',
 			'dateRangeEnd',
 			'fileType',
@@ -527,24 +525,15 @@ export const FolderHistoryPage = () => {
 											</div>
 										)} */}
 
-										<div className="mt-4 flex space-x-2">
-											<Button
-												variant="outline"
-												size="sm"
-												fullWidth
-												onClick={() => handlePreviewFolder(folder.folderId)}
-												leftIcon={<Eye className="h-4 w-4" />}
-											>
-												Preview
-											</Button>
-											<Button
-												variant="ghost"
-												size="sm"
-												leftIcon={<Download className="h-4 w-4" />}
-											>
-												Download
-											</Button>
-										</div>
+										<Button
+											variant="outline"
+											size="sm"
+											fullWidth
+											onClick={() => handlePreviewFolder(folder.folderId)}
+											leftIcon={<Eye className="h-4 mt-4 w-full flex space-x-2" />}
+										>
+											Preview
+										</Button>
 									</CardContent>
 								</Card>
 							</motion.div>
@@ -554,79 +543,67 @@ export const FolderHistoryPage = () => {
 					<Card>
 						<div className="divide-y divide-gray-200 dark:divide-gray-700">
 							{folderTree.map((folder, index) => (
-								<motion.div
-									key={index}
-									initial={{ opacity: 0, x: -20 }}
-									animate={{ opacity: 1, x: 0 }}
-									transition={{ duration: 0.2, delay: index * 0.05 }}
-									className={`p-4 flex items-center hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer ${
-										selectedFolders.includes(folder.folderId) ? 'bg-primary-50 dark:bg-primary-900/20' : ''
-									}`}
-									onClick={() => toggleFolderSelection(folder.folderId)}
+							<motion.div
+								key={index}
+								initial={{ opacity: 0, y: 10 }}
+								animate={{ opacity: 1, y: 0 }}
+								transition={{ duration: 0.25, delay: index * 0.05 }}
+								className={`group flex items-center p-4 rounded-lg transition-colors ${
+								selectedFolders.includes(folder.folderId)
+									? 'bg-primary-50 dark:bg-primary-900/20'
+									: 'hover:bg-gray-50 dark:hover:bg-gray-800'
+								} cursor-pointer`}
+								onClick={() => toggleFolderSelection(folder.folderId)}
+							>
+								{/* Thumbnail */}
+								<div className="flex-shrink-0 h-12 w-12">
+								{folder.thumbnail ? (
+									<LazyLoadImage
+									src={folder.thumbnail}
+									alt={folder.name}
+									className="h-12 w-12 rounded-lg object-cover shadow-sm"
+									effect="blur"
+									/>
+								) : (
+									<div className="h-12 w-12 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center shadow-sm">
+									<FolderOpen className="h-6 w-6 text-gray-400" />
+									</div>
+								)}
+								</div>
+
+								{/* Info */}
+								<div className="ml-4 flex-1 min-w-0">
+									<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+										{folder.name}
+									</p>
+									<p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+										{folder?.description || 'No description'}
+									</p>
+
+									{/* Meta */}
+									<div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+										<span>{folder.totalFiles} files</span>
+										<span>{formatBytes(folder.totalFolderSize)}</span>
+										<span>{new Date(folder.createdAt).toLocaleDateString()}</span>
+									</div>
+								</div>
+
+								{/* Actions */}
+								<div className="ml-4 opacity-0 group-hover:opacity-100 transition-opacity">
+								<Button
+									variant="outline"
+									size="sm"
+									onClick={(e) => {
+										e.stopPropagation();
+										handlePreviewFolder(folder.folderId);
+									}}
+									className="flex items-center gap-1"
 								>
-									<div className="flex-shrink-0 h-12 w-12">
-										{folder.thumbnail ? (
-											<LazyLoadImage
-												src={folder.thumbnail}
-												alt={folder.name}
-												className="h-12 w-12 rounded object-cover"
-												effect='blur'
-											/>
-										) : (
-											<div className="h-12 w-12 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-												<FolderOpen className="h-6 w-6 text-gray-400" />
-											</div>
-										)}
-									</div>
-									<div className="ml-4 flex-1 min-w-0">
-										<div className="flex items-center justify-between">
-											<div className="flex-1 min-w-0">
-												<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-													{folder.name}
-												</p>
-												<p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-													{folder.note}
-												</p>
-											</div>
-											<div className="ml-4 flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
-												<span>{folder.totalFiles} files</span>
-												<span>{formatBytes(folder.totalSize)}</span>
-												<span>{new Date(folder.uploadedAt).toLocaleDateString()}</span>
-												{/* <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(folder.status)}`}>
-													{folder.status}
-												</span> */}
-											</div>
-										</div>
-									</div>
-									<div className="ml-4 flex items-center gap-2">
-										<Button
-											variant="outline"
-											size="sm"
-											onClick={(e) => {
-												e.stopPropagation();
-												handlePreviewFolder(folder.folderId);
-											}}
-											leftIcon={<Eye className="h-4 w-4" />}
-										>
-											Preview
-										</Button>
-										<Button
-											variant="ghost"
-											size="sm"
-											onClick={(e) => e.stopPropagation()}
-											leftIcon={<Download className="h-4 w-4" />}
-										>
-											Download
-										</Button>
-										<Button
-											variant="ghost"
-											size="sm"
-											onClick={(e) => e.stopPropagation()}
-										>
-											<MoreVertical className="h-4 w-4" />
-										</Button>
-									</div>
-								</motion.div>
+									<Eye className="h-4 w-4" />
+									Preview
+								</Button>
+								</div>
+							</motion.div>
 							))}
 						</div>
 					</Card>

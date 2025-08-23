@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
 	ArrowLeft,
@@ -39,14 +39,17 @@ import logger from '../utils/logger.utils';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import { useToast } from '../contexts/ToastingContext';
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
+	const { toast } = useToast();
 	const{
 		isLoading,
-		selectedFolderTree
+		selectedFolderTree,
 	} = useSelector(state=> state.uploads)
 	const dispatch = useDispatch();
+	const location = useLocation();
 	const navigate = useNavigate();
 	const [viewMode, setViewMode] = useState('tree');
 	const [searchQuery, setSearchQuery] = useState('');
@@ -92,6 +95,14 @@ export const FolderPreviewPage = () => {
 		
 		return FileIcon;
 	};
+	const copyToClipboard = (text) => {
+		navigator.clipboard.writeText(text).then(() => {
+			logger.info('Copied to clipboard');
+			toast("success", "Text copied to clipboard");
+		}).catch(err => {
+			logger.error('Failed to copy: ', err);
+		});
+	};
 	const handleDownloadAll = async () => {
 		const getFileIds = (nodes) => {
 			let ids = [];
@@ -109,22 +120,22 @@ export const FolderPreviewPage = () => {
 		if (fileIds.length === 0) return;
 
 		try {
-			const res = await axios.post(`${BASE_URL}/upload/folders/download-all`, {
-				fileIds: fileIds, // ✅ correct usage here
-			}, {
-				responseType: 'blob' // important to receive binary data
+			const res = await fetch(`${BASE_URL}/upload/folders/download-all`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({ fileIds }),
 			});
-
-			const blob = new Blob([res.data], { type: 'application/zip' });
+			if (!res.ok) throw new Error('Network response was not ok');
+			const blob = await res.blob();
 			const url = window.URL.createObjectURL(blob);
 			const a = document.createElement('a');
 			a.href = url;
 			a.download = 'files.zip';
 			document.body.appendChild(a);
 			a.click();
-			a.remove(); // optional: clean up
-
-			// Revoke URL after a short timeout to release memory
+			a.remove();
 			setTimeout(() => window.URL.revokeObjectURL(url), 5000);
 		} catch (err) {
 			logger.error("Download failed", err);
@@ -290,6 +301,8 @@ export const FolderPreviewPage = () => {
 			)
 		: allNodes;
 	}, [selectedFolderTree, searchQuery]);
+
+	const from = location.state?.from?.pathname || '/folder-upload';
 	if (isLoading) {
 		return <LoadingSpinner/>
 	}
@@ -302,8 +315,8 @@ export const FolderPreviewPage = () => {
 					The requested folder could not be found.
 				</p>
 				<div className="mt-8">
-					<Button onClick={() => navigate('/folder-history')}>
-						Back to Folders
+					<Button onClick={() => navigate(from,{replace:true})}>
+						Back
 					</Button>
 				</div>
 			</div>
@@ -318,10 +331,10 @@ export const FolderPreviewPage = () => {
 					<div className="flex items-center mb-4">
 						<Button
 							variant="ghost"
-							onClick={() => navigate('/folder-history')}
+							onClick={() => navigate(from,{replace:true})}
 							leftIcon={<ArrowLeft className="h-5 w-5" />}
 						>
-							Back to Folders
+							Back
 						</Button>
 					</div>
 					
@@ -395,6 +408,7 @@ export const FolderPreviewPage = () => {
 									Download All
 								</Button>
 								<Button
+									onClick ={()=> copyToClipboard(`${window.location.origin}/folder-preview/${selectedFolderTree.folderId}`)}
 									variant="outline"
 									leftIcon={<Share2 className="h-5 w-5" />}
 								>
@@ -640,22 +654,6 @@ export const FolderPreviewPage = () => {
 										</div>
 									</div>
 								</div>
-								
-								{/* {folder.tags.length > 0 && (
-									<div className="mt-4">
-										<p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Tags</p>
-										<div className="flex flex-wrap gap-1">
-											{folder.tags.map((tag, index) => (
-												<span
-													key={index}
-													className="px-2 py-1 bg-primary-100 dark:bg-primary-900 text-primary-800 dark:text-primary-200 text-xs rounded-full"
-												>
-													{tag}
-												</span>
-											))}
-										</div>
-									</div>
-								)} */}
 							</CardContent>
 						</Card>
 					</div>

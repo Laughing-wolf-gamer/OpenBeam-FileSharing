@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send, Mail, Plus, Trash2, Edit3, Eye, Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { adminSendEmail } from '../store-slice/email-slice';
+import { adminSendEmail, fetchAllEmails } from '../store-slice/email-slice';
+import logger from '../utils/logger.utils';
 
 
 export const EmailManagement = () => {
@@ -20,7 +21,6 @@ export const EmailManagement = () => {
 		cc: '',
 		bcc: '',
 		subject: '',
-		content: '',
 		priority: 'normal'
 	});
 	const [body, setBody] = useState('');
@@ -272,15 +272,13 @@ export const EmailManagement = () => {
 			cc: emailData.cc ? emailData.cc.split(',').map(email => email.trim()) : undefined,
 			bcc: emailData.bcc ? emailData.bcc.split(',').map(email => email.trim()) : undefined,
 			subject: emailData.subject,
-			content: emailData.content,
+			content: body,
 			template: selectedTemplate ? templates.find(t => t.id === selectedTemplate)?.name : undefined,
 			status: 'sent',
 			sentAt: new Date().toISOString().replace('T', ' ').split('.')[0],
 			priority: emailData.priority
 		};
 		dispatch(adminSendEmail(newEmail));
-		// setSentEmails([newEmail, ...sentEmails]);
-		
 		// Reset form
 		setEmailData({
 			from: 'admin@fileshare.com',
@@ -288,34 +286,30 @@ export const EmailManagement = () => {
 			cc: '',
 			bcc: '',
 			subject: '',
-			content: '',
 			priority: 'normal'
 		});
 		setSelectedTemplate('');
-		
-		// Update template last used
-		if (selectedTemplate) {
-		updateTemplate(selectedTemplate, { lastUsed: new Date().toISOString().split('T')[0] });
-		}
 	};
-
+	useEffect(()=>{
+		dispatch(fetchAllEmails())
+	},[dispatch])
 	const getStatusIcon = (status) => {
 		switch (status) {
-		case 'sent': return <Clock className="h-4 w-4 text-blue-500" />;
-		case 'delivered': return <CheckCircle className="h-4 w-4 text-green-500" />;
-		case 'opened': return <Eye className="h-4 w-4 text-purple-500" />;
-		case 'failed': return <XCircle className="h-4 w-4 text-red-500" />;
-		default: return <AlertCircle className="h-4 w-4 text-gray-500" />;
+			case 'sent': return <Clock className="h-4 w-4 text-blue-500" />;
+			case 'delivered': return <CheckCircle className="h-4 w-4 text-green-500" />;
+			case 'opened': return <Eye className="h-4 w-4 text-purple-500" />;
+			case 'failed': return <XCircle className="h-4 w-4 text-red-500" />;
+			default: return <AlertCircle className="h-4 w-4 text-gray-500" />;
 		}
 	};
 
 	const getStatusColor = (status) => {
 		switch (status) {
-		case 'sent': return 'bg-blue-100 text-blue-800';
-		case 'delivered': return 'bg-green-100 text-green-800';
-		case 'opened': return 'bg-purple-100 text-purple-800';
-		case 'failed': return 'bg-red-100 text-red-800';
-		default: return 'bg-gray-100 text-gray-800';
+			case 'sent': return 'bg-blue-100 text-blue-800';
+			case 'delivered': return 'bg-green-100 text-green-800';
+			case 'opened': return 'bg-purple-100 text-purple-800';
+			case 'failed': return 'bg-red-100 text-red-800';
+			default: return 'bg-gray-100 text-gray-800';
 		}
 	};
 
@@ -465,7 +459,7 @@ export const EmailManagement = () => {
 						</button>
 						<button
 							onClick={sendEmail}
-							disabled={!emailData.from || !emailData.to || !emailData.subject || !emailData.content}
+							disabled={!emailData.to || !emailData.subject || !body}
 							className="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
 						>
 							<Send className="h-4 w-4 mr-2" />

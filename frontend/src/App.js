@@ -94,6 +94,8 @@ function App() {
 			<Routes>
 				<Route path="/" element={<HomePage />} />
 				<Route path="/upload" element={<UploadPage />} />
+				<Route path="/folder-upload" element={<FolderUploadPage />} />
+				<Route path="/folder-preview/:folderId" element={<FolderPreviewPage />} />
 				<Route path="/share/:id" element={<SharePage />} />
 				<Route path="/d/:id" element={<DownloadPage />} />
 				<Route path="/login" element={<LoginPage />} />
@@ -115,11 +117,11 @@ function App() {
 						<MyFilesPage />
 					</ProtectedRoute>
 				} />
-				<Route path="/folder-upload" element={
+				{/* <Route path="/folder-upload" element={
 					<ProtectedRoute>
 						<FolderUploadPage />
 					</ProtectedRoute>
-				} />
+				} /> */}
 				{/* Folder History and Preview Routes */}
 				<Route path="/folder-history" element={
 					<ProtectedRoute>
@@ -127,11 +129,11 @@ function App() {
 					</ProtectedRoute>
 				} />
 				
-				<Route path="/folder-preview/:folderId" element={
+				{/* <Route path="/folder-preview/:folderId" element={
 					<ProtectedRoute>
 						<FolderPreviewPage />
 					</ProtectedRoute>
-				} />
+				} /> */}
 				<Route path="/inbox" element={
 					<ProtectedRoute>
 						<MyInboxPage />

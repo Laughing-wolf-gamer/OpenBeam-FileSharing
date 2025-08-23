@@ -1,8 +1,10 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { BASE_URL } from '../config';
 import { useAuth } from './AuthContext';
 import logger from '../utils/logger.utils';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchAllFolders } from '../store-slice/upload-slice';
 
 const FolderUploadContext = createContext();
 export const useFolderUpload = () => useContext(FolderUploadContext);
@@ -10,6 +12,10 @@ export const useFolderUpload = () => useContext(FolderUploadContext);
 const CHUNK_SIZE = 1 * 1024 * 1024; // 1MB
 
 export const FolderUploadProvider = ({ children }) => {
+	const{
+		folderTree
+	} = useSelector(state=> state.uploads)
+	const dispatch = useDispatch();
 	const [uploads, setUploads] = useState(null);
 	const { user } = useAuth();
 	const uploadFolder = useCallback(async (files, options = {}, onProgress) => {
@@ -65,6 +71,7 @@ export const FolderUploadProvider = ({ children }) => {
 
 			uploadItems.push({
 				originalName: file.name,
+				uploadedBy: user ? user.email : options.uploadedBy,
 				relativePath,
 				size: file.size,
 				userId: user?._id ?? "",
@@ -80,6 +87,7 @@ export const FolderUploadProvider = ({ children }) => {
 				password: options?.password || '',
 				isLocked: options?.isLocked || false,
 				unlockTime: options?.unlockTime || null,
+				...options
 			});
 		}
 		const response = await fetch(`${BASE_URL}/upload/folder-merge`, {
@@ -114,12 +122,26 @@ export const FolderUploadProvider = ({ children }) => {
 		const data = await response.json();
 		setUploads(data);
 	}, [user]);
-
 	const clearUpload = ()=>{
 		setUploads(null);
 	}
+	useEffect(()=>{
+		fetchRecentFolders(1,10);
+	},[user])
+	const fetchRecentFolders = (page = 1,limit = 10)=>{
+		if(user){
+			dispatch(fetchAllFolders({page,limit}));
+		}
+	}
 	return (
-		<FolderUploadContext.Provider value={{ uploadFolder,clearUpload, uploads }}>
+		<FolderUploadContext.Provider value={{
+			uploadFolder,
+			clearUpload,
+			uploads,
+
+			folderTree,
+			fetchRecentFolders
+		}}>
 			{children}
 		</FolderUploadContext.Provider>
 	);

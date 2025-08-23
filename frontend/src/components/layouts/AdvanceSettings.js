@@ -2,11 +2,12 @@ import { useCallback, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../ui/Button';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronUp, Lock, Clock, Shield } from 'lucide-react';
+import { ChevronUp, Lock, Clock, Shield, Upload } from 'lucide-react';
 import { Input } from '../ui/Input';
 import { AnimatePresence, motion } from 'framer-motion';
 import UploadButtonWithProgress from './UploadButtonWithProgress';
 const AdvanceSettings = ({
+	uploadType = 'file',
 	unlockTime,
 	setUnlockTime,
 	isLocked,
@@ -29,7 +30,12 @@ const AdvanceSettings = ({
 	setAutoExtendBy,
 	inactivityDays,
 	setInactivityDays,
+
+
+	uploadingFolder,
+	folderUploadProgress,
 	files,
+	
 	uploading,
 	progresses,
 	handleSubmit,
@@ -285,12 +291,28 @@ const AdvanceSettings = ({
 					)}
 				</AnimatePresence>
 			</div>
-			<UploadButtonWithProgress
-				handleSubmit={handleUploadClick}
-				uploading={uploading}
-				files={files}
-				progresses={progresses}
-			/>
+			{
+				uploadType === 'file' ? (
+					<UploadButtonWithProgress
+						handleSubmit={handleUploadClick}
+						uploading={uploading}
+						files={files}
+						progresses={progresses}
+					/>
+				) :(
+					<Button
+						onClick={handleUploadClick}
+						fullWidth
+						size="lg"
+						isLoading={uploading}
+						disabled={uploadingFolder.length === 0 || uploading}
+						leftIcon={<Upload className="h-5 w-5" />}
+					>
+						Upload & Generate Link {folderUploadProgress > 0 && `(${folderUploadProgress}%)`}
+					</Button>
+				)
+			}
+			
 		</div>
 	)
 }

@@ -73,12 +73,14 @@ const getTransporter = async () => {
 };
 
 // Generic function to send an email using dynamic settings
-export const sendEmail = async (to, subject, text, html = '') => {
+export const sendEmail = async (to, subject, text, html = '', options = {}) => {
     try {
         const { transporter, cfg } = await getTransporter();
         const sendMailAsync = promisify(transporter.sendMail.bind(transporter));
         const from = cfg.fromName ? `${cfg.fromName} <${cfg.fromEmail}>` : cfg.fromEmail;
         const mailOptions = { from, to, subject, text, html };
+        if (options.cc) mailOptions.cc = options.cc;
+        if (options.bcc) mailOptions.bcc = options.bcc;
         const response = await sendMailAsync(mailOptions);
         logger.info('Email sent. MessageId=' + response?.messageId);
         return true;
@@ -94,3 +96,12 @@ export const sendVerificationEmail = async (email, otp) => {
     const html = `<p>Your OTP for email verification is: <strong>${otp}</strong></p>`;
     return await sendEmail(email, subject, text, html);
 };
+
+/* // Utility to generate and copy shareable link for a file
+export const generateShareableLink = (fileId) => {
+    const link = `${process.env.BASE_URL || 'https://yourdomain.com'}/share/file/${fileId}`;
+    if (typeof window !== 'undefined' && window.navigator?.clipboard) {
+        window.navigator.clipboard.writeText(link);
+    }
+    return link;
+}; */

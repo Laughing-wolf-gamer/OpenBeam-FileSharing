@@ -23,12 +23,13 @@ export const Header = () => {
 	const navLinks = [
 		{ path: '/', label: 'Home' },
 		{ path: '/upload', label: 'Upload Files' },
+		{ path: '/folder-upload', label: 'Folder' },
 		...(user
 			? [
 				{ path: '/live-share', label: 'Real-Time' },
-				{ path: '/folder-upload', label: 'Folder' },
 			]
 			: []),
+		{ path: '/blog', label: 'Blog' },
 		{ path: '/about', label: 'About' },
 	];
 
