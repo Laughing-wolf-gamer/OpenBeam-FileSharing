@@ -821,7 +821,7 @@ export const HomeContent = () => {
 						<SortableList
 							items={demoVideosSection.demoVideos}
                             onReorder={(newList) => setDemoVideosSection(s => ({ ...s, demoVideos: newList }))}
-                            getId={(item) => item.id ?? `item-${Math.random()}`} // ensure unique
+                            getId={(item) => item._id ?? `item-${Math.random()}`} // ensure unique
 							renderItem={((video, index) => (
 								<div key={index} className="bg-white shadow rounded-lg p-6">
 									<div className="flex justify-between items-start mb-4">

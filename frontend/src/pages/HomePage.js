@@ -14,12 +14,22 @@ import { trackClick } from '../utils/analytics';
 import SimpleFileUploader from '../components/layouts/SimpleFileUploader';
 import { useAuth } from '../contexts/AuthContext';
 import DemoVideoSection from '../components/home/DemoVideoSection';
+import logger from '../utils/logger.utils';
 
 
 
 const FeatureCard = lazy(() => import("../components/home/FeatureCard"));
 const StatisticCard = lazy(() => import("../components/home/StatisticCard"));
 const TestimonialCard = lazy(() => import("../components/home/TestimonialCard"));
+const containerVariants = {
+	hidden: { opacity: 0 },
+	show: {
+		opacity: 1,
+		transition: {
+		staggerChildren: 0.2, // delay between each child
+		},
+	},
+};
 
 export const HomePage = () => {
 	const dispatch = useDispatch();
@@ -35,6 +45,7 @@ export const HomePage = () => {
     const [whyChooseUs, setWhyChooseUs] = useState([]);
     const [statistics, setStatistics] = useState([]);
     const [howItWorks, setHowItWorks] = useState([]);
+    const [howDemoVideos, setHowDemoVideos] = useState({});
 	const toggleBookmark = id => dispatch(updateBookMark(id));
 
 	const like = id => {
@@ -50,10 +61,11 @@ export const HomePage = () => {
             setWhyChooseUs(HomePageContent?.whyChooseUs.filter(f => f.enable));
             setStatistics(HomePageContent?.statistics.filter(s => s.enable));
             setHowItWorks(HomePageContent?.howItWorks.filter(h => h.enable));
+			setHowDemoVideos(HomePageContent?.DemoVideos.enable ? HomePageContent?.DemoVideos : null);
         }
     }, [HomePageContent]);
 
-	
+	logger.log("howDemoVideos.demoVideos: ",howDemoVideos.demoVideos)
 	if(isLoading){
 		return <LoadingSpinner/>
 	}
@@ -228,19 +240,47 @@ export const HomePage = () => {
                     </div>
                 </section>
             )}
-			{/* Demo Video Section */}
-			{HeroContent?.demoVideo && (
+			{howDemoVideos?.enable && (
 				<section className="py-16 bg-white dark:bg-gray-800">
 					<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-						<div className="text-center mb-8">
+						{/* Section Heading */}
+						<motion.div
+							className="text-center mb-8"
+							initial={{ opacity: 0, y: 20 }}
+							whileInView={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.6 }}
+							viewport={{ once: true }}
+						>
 							<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-								Your Files, Fully Encrypted
+								{howDemoVideos.title}
 							</h1>
 							<p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-								Watch how easy it is to upload and share files while keeping your privacy 100% protected.
+								{howDemoVideos.description}
 							</p>
-						</div>
-						<DemoVideoSection src={HeroContent.demoVideo} />
+						</motion.div>
+
+						{/* Videos Grid */}
+						<motion.div
+							className="flex flex-row w-full flex-wrap items-center justify-center gap-8"
+							variants={containerVariants}
+							initial="hidden"
+							whileInView="show"
+							viewport={{ once: true, amount: 0.2 }}
+						>
+						{howDemoVideos.demoVideos?.length > 0 &&
+							howDemoVideos.demoVideos.map((video, index) => (
+								<motion.div
+									key={index}
+									variants={{
+									hidden: { opacity: 0, y: 40, scale: 0.95 },
+									show: { opacity: 1, y: 0, scale: 1 },
+									}}
+									transition={{ duration: 0.5, ease: "easeOut" }}
+								>
+									<DemoVideoSection video={video} />
+								</motion.div>
+							))}
+						</motion.div>
 					</div>
 				</section>
 			)}
