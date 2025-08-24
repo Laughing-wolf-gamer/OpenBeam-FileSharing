@@ -90,6 +90,18 @@ export const Files = () => {
 		}
 	},[message])
 
+	const getTimeAgo = (date) => {
+		const now = new Date();
+		const created = new Date(date);
+		const diffMs = now - created;
+		const diffMins = Math.floor(diffMs / (1000 * 60));
+		if (diffMins < 60) return `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
+		const diffHours = Math.floor(diffMins / 60);
+		if (diffHours < 24) return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
+		const diffDays = Math.floor(diffHours / 24);
+		return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
+	};
+
 	return (
 		<div className="space-y-6">
 			<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -181,7 +193,10 @@ export const Files = () => {
                                             </div>
                                             <div className="ml-4">
                                                 <div className="text-sm font-medium text-gray-900">{file?.filename}</div>
-                                                <div className="text-sm text-gray-500">Uploaded on {new Date(file.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</div>
+                                                <div className="text-sm text-gray-500">
+                                                    Uploaded on {new Date(file.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                                                    <span className="ml-2 text-xs text-gray-400">({getTimeAgo(file.createdAt)})</span>
+                                                </div>
                                             </div>
                                         </div>
                                     </td>
