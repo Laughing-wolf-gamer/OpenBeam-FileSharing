@@ -17,7 +17,6 @@ export const adminSendEmail = async(req,res)=>{
 	const settings = await Settings.findOne({}).lean();
 	const emailSettings = settings?.emailSettings || {};
 	const fromEmail = emailSettings.fromEmail || process.env.ADMIN_EMAIL;
-	console.log("Email: ",req.body,fromEmail);
 	let html = '';
 	if (type === 'promotion') {
 		html = `<div style="font-family:sans-serif;padding:24px;background:#f8fafc;color:#222">

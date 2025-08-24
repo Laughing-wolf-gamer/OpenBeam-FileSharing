@@ -75,8 +75,7 @@ const authSlice = createSlice({
             state.token = null;
             state.error = null;
         }).addCase(getUser.rejected, (state, action) => {
-            console.log("Error Occurred: ",action.payload);
-            state.error = action.payload?.message;
+            // state.error = action.payload?.message;
             state.isLoading = false;
         }).addCase(getUser.fulfilled, (state,action) => {
             state.isLoading = false;

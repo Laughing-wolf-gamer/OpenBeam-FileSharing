@@ -20,7 +20,6 @@ const cleanupExpiredFiles = async () => {
 	logger.info('[WORKER] Connecting to MongoDB...');
 
 	try {
-		
 		await mongoose.connect(MONGO_URI);
 		logger.info('[WORKER] Connected to MongoDB');
 		const now = new Date();
@@ -71,6 +70,19 @@ const cleanupExpiredFiles = async () => {
 			}
 		}
 
+		// Remove abandoned files (files present in directory but not in DB)
+		const allFilesInDir = await fs.readdir(UPLOAD_DIR);
+		for (const fileName of allFilesInDir) {
+			const fullPath = path.join(UPLOAD_DIR, fileName);
+			const stat = await fs.lstat(fullPath);
+			if (stat.isFile()) {
+				const dbFile = await File.findOne({ filePath: fullPath });
+				if (!dbFile) {
+					await remove(fullPath);
+					logger.info(`[WORKER][ABANDONED FILE DELETED] File: ${fullPath}`);
+				}
+			}
+		}
 
 		await removeOrphanedFolders();
 		await removeStaleUploadFolders();
