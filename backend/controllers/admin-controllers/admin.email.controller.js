@@ -44,7 +44,7 @@ export const adminSendEmail = async(req,res)=>{
 		</div>`;
 	}
 	// Assuming you have a function sendEmail that handles the email sending logic
-	await sendEmail( to, subject, text, html ,{
+	await sendEmail( to, subject, '', html ,{
 		cc,
 		bcc
 	});

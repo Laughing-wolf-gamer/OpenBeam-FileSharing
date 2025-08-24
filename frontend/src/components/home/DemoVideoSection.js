@@ -14,7 +14,7 @@ function DemoVideoSection({ video }) {
 	useEffect(() => {
 		const observer = new window.IntersectionObserver(
 		([entry]) => setIsPlaying(entry.isIntersecting),
-		{ threshold: 0.5 }
+			{ threshold: 0.5 }
 		);
 		if (videoRef.current) observer.observe(videoRef.current);
 		return () => videoRef.current && observer.unobserve(videoRef.current);
@@ -78,51 +78,50 @@ function DemoVideoSection({ video }) {
 					whileHover={{ scale: 1.02 }}
 					transition={{ type: "spring", stiffness: 200 }}
 				>
-				<video
+					<video
 						ref={videoRef}
 						loop
 						muted
 						onTimeUpdate={handleTimeUpdate}
 						className={`w-full h-full object-cover bg-black transition-all ${
-						isPlaying ? "ring-4 ring-primary-500" : ""
-					}`}
-					controls={false}
-					controlsList="nodownload"
-					onContextMenu={(e) => e.preventDefault()}
-					// poster={video.thumbnailUrl}  // <-- thumbnail support
-				>
-					<source src={video.videoUrl} />
-					Your browser does not support the video tag.
-				</video>
-				{!isPlaying && video.thumbnailUrl && (
-					<img
-						src={video.thumbnailUrl}
-						alt="Video thumbnail"
-						className="absolute inset-0 w-full h-full object-cover"
-					/>
-				)}
-				{/* Overlay Play/Pause button */}
-				<motion.button
-					onClick={togglePlay}
-					className="absolute inset-0 flex items-center justify-center bg-black/40 hover:bg-black/50 transition"
-					whileTap={{ scale: 0.9 }}
-				>
-					{isPlaying ? (
-						<Pause className="w-14 h-14 text-white drop-shadow-lg" />
-					) : (
-						<Play className="w-14 h-14 text-white drop-shadow-lg" />
+							isPlaying ? "ring-4 ring-primary-500" : ""
+						}`}
+						controls={false}
+						controlsList="nodownload"
+						onContextMenu={(e) => e.preventDefault()}
+					>
+						<source src={video.videoUrl} />
+						Your browser does not support the video tag.
+					</video>
+					{!isPlaying && video.thumbnailUrl && (
+						<img
+							src={video.thumbnailUrl}
+							alt="Video thumbnail"
+							className="absolute inset-0 w-full h-full object-cover"
+						/>
 					)}
-				</motion.button>
+					{/* Overlay Play/Pause button */}
+					<motion.button
+						onClick={togglePlay}
+						className="absolute inset-0 flex items-center justify-center bg-black/40 hover:bg-black/50 transition"
+						whileTap={{ scale: 0.9 }}
+					>
+						{isPlaying ? (
+							<Pause className="w-14 h-14 text-white drop-shadow-lg" />
+						) : (
+							<Play className="w-14 h-14 text-white drop-shadow-lg" />
+						)}
+					</motion.button>
 
-				{/* Progress bar */}
-				<div className="absolute bottom-0 left-0 w-full h-1 bg-gray-700">
-					<motion.div
-						className="h-1 bg-primary-500"
-						initial={{ width: "0%" }}
-						animate={{ width: `${progress}%` }}
-						transition={{ ease: "linear" }}
-					/>
-				</div>
+					{/* Progress bar */}
+					<div className="absolute bottom-0 left-0 w-full h-1 bg-gray-700">
+						<motion.div
+							className="h-1 bg-primary-500"
+							initial={{ width: "0%" }}
+							animate={{ width: `${progress}%` }}
+							transition={{ ease: "linear" }}
+						/>
+					</div>
 				</motion.div>
 
 				{video.cta?.text && video.cta?.link && (

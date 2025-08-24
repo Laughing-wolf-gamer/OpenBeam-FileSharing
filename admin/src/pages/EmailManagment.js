@@ -339,9 +339,9 @@ export const EmailManagement = () => {
 							>
 								<option value="">Select a template...</option>
 								{templates.map((template) => (
-								<option key={template.id} value={template.id}>
-									{template.name} ({template.category})
-								</option>
+									<option key={template.id} value={template.id}>
+										{template.name} ({template.category})
+									</option>
 								))}
 							</select>
 							<button
@@ -359,7 +359,7 @@ export const EmailManagement = () => {
 					<div>
 						<label className="block text-sm font-medium text-gray-700 mb-2">To (comma-separated)</label>
 						<input
-							type="text"
+							type="email"
 							value={emailData.to}
 							onChange={(e) => setEmailData({ ...emailData, to: e.target.value })}
 							className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -372,7 +372,7 @@ export const EmailManagement = () => {
 						<div>
 							<label className="block text-sm font-medium text-gray-700 mb-2">CC (Optional)</label>
 							<input
-								type="text"
+								type="email"
 								value={emailData.cc}
 								onChange={(e) => setEmailData({ ...emailData, cc: e.target.value })}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -382,7 +382,7 @@ export const EmailManagement = () => {
 						<div>
 							<label className="block text-sm font-medium text-gray-700 mb-2">BCC (Optional)</label>
 							<input
-								type="text"
+								type="email"
 								value={emailData.bcc}
 								onChange={(e) => setEmailData({ ...emailData, bcc: e.target.value })}
 								className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -715,31 +715,31 @@ export const EmailManagement = () => {
 			{/* Tab Navigation */}
 			<div className="bg-white shadow rounded-lg">
 				<div className="border-b border-gray-200">
-				<nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
-					{tabs.map((tab) => {
-					const Icon = tab.icon;
-					return (
-						<button
-						key={tab.id}
-						onClick={() => setActiveTab(tab.id)}
-						className={`${
-							activeTab === tab.id
-							? 'border-indigo-500 text-indigo-600'
-							: 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-						} whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
-						>
-						<Icon className="h-4 w-4 mr-2" />
-						{tab.name}
-						</button>
-					);
-					})}
-				</nav>
+					<nav className="-mb-px flex space-x-8 px-6" aria-label="Tabs">
+						{tabs.map((tab) => {
+							const Icon = tab.icon;
+							return (
+								<button
+									key={tab.id}
+									onClick={() => setActiveTab(tab.id)}
+									className={`${
+										activeTab === tab.id
+										? 'border-indigo-500 text-indigo-600'
+										: 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+									} whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center`}
+								>
+									<Icon className="h-4 w-4 mr-2" />
+									{tab.name}
+								</button>
+							);
+						})}
+					</nav>
 				</div>
 
 				<div className="p-6">
-				{activeTab === 'compose' && renderComposeTab()}
-				{activeTab === 'templates' && renderTemplatesTab()}
-				{activeTab === 'history' && renderHistoryTab()}
+					{activeTab === 'compose' && renderComposeTab()}
+					{activeTab === 'templates' && renderTemplatesTab()}
+					{activeTab === 'history' && renderHistoryTab()}
 				</div>
 			</div>
 		</div>
