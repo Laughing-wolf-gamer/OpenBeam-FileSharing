@@ -14,7 +14,8 @@ import { trackClick } from '../utils/analytics';
 import SimpleFileUploader from '../components/layouts/SimpleFileUploader';
 import { useAuth } from '../contexts/AuthContext';
 import DemoVideoSection from '../components/home/DemoVideoSection';
-import logger from '../utils/logger.utils';
+import SEOManager from '../hooks/SEOManager';
+import { CLIENT_URL } from '../config';
 
 
 
@@ -26,7 +27,7 @@ const containerVariants = {
 	show: {
 		opacity: 1,
 		transition: {
-		staggerChildren: 0.2, // delay between each child
+			staggerChildren: 0.2, // delay between each child
 		},
 	},
 };
@@ -64,13 +65,17 @@ export const HomePage = () => {
 			setHowDemoVideos(HomePageContent?.DemoVideos.enable ? HomePageContent?.DemoVideos : null);
         }
     }, [HomePageContent]);
-
-	logger.log("howDemoVideos.demoVideos: ",howDemoVideos.demoVideos)
-	if(isLoading){
-		return <LoadingSpinner/>
-	}
+	
     return (
+
         <div className="bg-gray-50 dark:bg-gray-900">
+			<SEOManager
+				title={HeroContent?.title || "Openbeam – Secure File Sharing Made Simple"}
+				description={HeroContent?.description || "Share files online securely with Openbeam. Enjoy end-to-end encryption, ephemeral file delivery, and fast performance optimized for privacy and security."}
+				keywords="secure file sharing, encrypted file transfer, online file sharing, private file sharing, ephemeral file delivery, Openbeam"
+				canonical={`${CLIENT_URL}/`}
+			/>
+
             {/* Hero Section */}
             <section className="pt-16 pb-24 sm:pt-24 sm:pb-32 bg-white dark:bg-gray-800">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

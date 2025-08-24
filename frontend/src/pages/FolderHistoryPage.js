@@ -28,6 +28,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchAllFolders, removeFolder, removeFoldersBulk } from '../store-slice/upload-slice';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import SEOManager from '../hooks/SEOManager';
+import { CLIENT_URL } from '../config';
 
 export const FolderHistoryPage = () => {
 	const{
@@ -180,6 +182,16 @@ export const FolderHistoryPage = () => {
 	},[page,searchParams])
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
+			<SEOManager
+				title={"Folder History - Openbeam"}
+				description={
+					"View the history of your uploaded folders on Openbeam. Track changes, access previous versions, and manage your folder uploads with ease."
+				}
+				keywords={
+					"folder history, uploaded folders, file management, Openbeam"
+				}
+				canonical={`${CLIENT_URL}/folder-history`}
+			/>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<div className="md:flex md:items-center md:justify-between mb-8">
 					<div>

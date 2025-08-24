@@ -240,7 +240,7 @@ export const BlogDetailsPage = () => {
 		// Avoid running in non-browser environments
 		if (typeof window === 'undefined') return post.content;
 
-		const URL_REGEX = /https?:\/\/[^\s<>"')]+/gi;
+		const URL_REGEX = /https?:\/\/[^\s<>")']+/gi;
 		const SKIP_TAGS = new Set(['CODE','PRE','SCRIPT','STYLE']);
 
 		const wrapper = document.createElement('div');
@@ -266,7 +266,7 @@ export const BlogDetailsPage = () => {
 					a.href = url;
 					a.target = '_blank';
 					a.rel = 'noopener noreferrer';
-					a.className = 'font-semibold text-blue-600';
+					a.className = 'font-semibold text-blue-600 bg-yellow-100 px-1 rounded';
 					a.textContent = deriveLinkTitle(url);
 					frag.appendChild(a);
 					last = m.index + url.length;
@@ -287,9 +287,11 @@ export const BlogDetailsPage = () => {
 						if (text === href || text.startsWith(href.slice(0, 20))) {
 							node.textContent = node.getAttribute('data-link-title')
 								|| deriveLinkTitle(href);
-							node.classList.add('font-semibold','text-blue-600');
 						}
 					}
+					node.classList.add('font-semibold','text-blue-600','bg-yellow-100','px-1','rounded');
+					node.setAttribute('target', '_blank');
+					node.setAttribute('rel', 'noopener noreferrer');
 					return;
 				}
 				Array.from(node.childNodes).forEach(walk);
@@ -521,37 +523,61 @@ export const BlogDetailsPage = () => {
 							Gallery
 						</h3>
 						<div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-							{post.gallery.map((img, i) => (
-								<div
-									key={i}
-									className="relative group rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800"
-								>
-                                	<LazyLoadImage
-                                        src={typeof img === 'string' ? img : img.url}
-                                        alt={typeof img === 'string' ? `Blog Gallery image ${i+1}` : (img.alt || `Gallery image ${i+1}`)}
-                                        className="h-40 sm:h-56 w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                        effect='blur'
-                                    />
-                                    {(typeof img !== 'string' && img.caption) && (
-                                        <div className="absolute bottom-0 inset-x-0 bg-black/50 backdrop-blur-sm text-xs text-gray-100 px-2 py-1">
-                                            {img.caption}
-                                        </div>
-                                    )}
-                                </div>
-							))}
+							{post.gallery.map((media, i) => {
+								const url = typeof media === 'string' ? media : media.url;
+								const isVideo = url.match(/\.(mp4|webm|ogg)$/i) || (media.type && media.type.startsWith('video'));
+								return (
+									<div
+										key={i}
+										className="relative group rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800"
+									>
+										{isVideo ? (
+											<video
+												src={url}
+												controls
+												className="h-40 sm:h-56 w-full object-cover group-hover:scale-105 transition-transform duration-300"
+											/>
+										) : (
+											<LazyLoadImage
+												src={url}
+												alt={typeof media === 'string' ? `Blog Gallery image ${i+1}` : (media.alt || `Gallery image ${i+1}`)}
+												className="h-40 sm:h-56 w-full object-cover group-hover:scale-105 transition-transform duration-300"
+												effect='blur'
+											/>
+										)}
+										{(typeof media !== 'string' && media.caption) && (
+											<div className="absolute bottom-0 inset-x-0 bg-black/50 backdrop-blur-sm text-xs text-gray-100 px-2 py-1">
+												{media.caption}
+											</div>
+										)}
+									</div>
+								);
+							})}
 						</div>
 						{/* Optional horizontal scroll (mobile) */}
 						<div className="mt-4 -mx-2 px-2 overflow-x-auto flex gap-4 sm:hidden">
-							{post.gallery.map((img, i) => (
-								<div key={`h-${i}`} className="min-w-[180px] relative rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
-                                    <LazyLoadImage
-                                        src={typeof img === 'string' ? img : img.url}
-                                        alt={typeof img === 'string' ? `Gallery image ${i+1}` : (img.alt || `Gallery image ${i+1}`)}
-                                        className="h-32 w-full object-cover"
-                                        effect='blur'
-                                    />
-                                </div>
-							))}
+							{post.gallery.map((img, i) => {
+								const url = typeof img === 'string' ? img : img.url;
+								const isVideo = url.match(/\.(mp4|webm|ogg)$/i) || (img.type && img.type.startsWith('video'));
+								return (
+									<div key={`h-${i}`} className="min-w-[180px] relative rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
+										{isVideo ? (
+											<video
+												src={url}
+												controls
+												className="h-32 w-full object-cover"
+											/>
+										) : (
+											<LazyLoadImage
+												src={url}
+												alt={typeof img === 'string' ? `Gallery image ${i+1}` : (img.alt || `Gallery image ${i+1}`)}
+												className="h-32 w-full object-cover"
+												effect='blur'
+											/>
+										)}
+									</div>
+								);
+							})}
 						</div>
 					</motion.div>
 				)}
@@ -746,7 +772,8 @@ export const BlogDetailsPage = () => {
 															{comment.authorName}
 														</p>
 														<span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-															{new Date(comment.createdAt).toLocaleDateString()}
+															{new Date(comment.createdAt).toLocaleDateString()
+															}
 														</span>
 													</div>
 													<p className="text-gray-700 dark:text-gray-300 mb-3 text-sm sm:text-base">

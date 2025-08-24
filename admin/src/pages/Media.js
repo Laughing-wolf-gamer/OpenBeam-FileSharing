@@ -4,6 +4,7 @@ import { formatBytes, paginationOptions } from '../config';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
+import { useToast } from '../context/ToastContext';
 
 
 export function Media() {
@@ -14,7 +15,7 @@ export function Media() {
 		createNewMedia,
 		deleteMedia,
 		deleteBulkMedia,
-		refreshAllMedia
+		refreshAllMedia,
 	} = useData();
 	const [page, setPage] = useState(mediaPagination?.page || 1);
 	const [limit, setLimit] = useState(mediaPagination?.limit || 6);

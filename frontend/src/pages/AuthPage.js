@@ -6,12 +6,13 @@ import { useAuth } from '../contexts/AuthContext';
 // ==================== NEW IMPLEMENTATION WITH AUTH SETTINGS GATING ====================
 import { useToast } from '../contexts/ToastingContext';
 import CaptchaInput from '../components/layouts/CaptchaInput';
-import { BASE_URL } from '../config';
+import { BASE_URL, CLIENT_URL } from '../config';
 import { Button } from '../components/ui/Button';
 import { useSettings } from '../contexts/SettingContext';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import logger from '../utils/logger.utils';
+import SEOManager from '../hooks/SEOManager';
 
 const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub }) => {
 	if (!allowGit && !allowGoogle) return null;
@@ -102,6 +103,12 @@ export const LoginPage = () => {
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
+			<SEOManager
+				title={"Log in to OpenBeam"}
+				description={"Log in to your OpenBeam account to access your files and settings."}
+				keywords={"login, OpenBeam, file sharing"}
+				canonical={`${CLIENT_URL}/login`}
+			/>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
@@ -269,6 +276,12 @@ export const SignUpPage = () => {
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
+			<SEOManager
+				title={"Log in to OpenBeam"}
+				description={"Log in to your OpenBeam account to access your files and settings."}
+				keywords={"login, OpenBeam, file sharing"}
+				canonical={`${CLIENT_URL}/signup`}
+			/>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}

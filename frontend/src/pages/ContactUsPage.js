@@ -24,6 +24,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastingContext';
 import { useData } from '../contexts/DataContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
+import SEOManager from '../hooks/SEOManager';
+import logger from '../utils/logger.utils';
+import { CLIENT_URL } from '../config';
 
 export const ContactUsPage = () => {
 	const{user} = useAuth();
@@ -157,7 +160,7 @@ export const ContactUsPage = () => {
 			setIsSubmitting(false);
 		}
 	};
-
+	logger.log("contactFormMeta: ",contactFormMeta);
 	const renderField = (field) => {
 		const Icon = getIcon(field.icon);
 		const error = errors[field.name];
@@ -346,11 +349,6 @@ export const ContactUsPage = () => {
 			}
 	};
 
-
-	if (isLoading) {
-		return <LoadingSpinner/>
-	}
-
 	if (!contactFormMeta) {
 		return (
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -363,149 +361,157 @@ export const ContactUsPage = () => {
 	}
 
 	return (
-		<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-			{/* Header */}
-			<div className="text-center mb-12">
-				<motion.h1
-					initial={{ opacity: 0, y: 20 }}
-					animate={{ opacity: 1, y: 0 }}
-					className="text-4xl font-bold text-gray-900 dark:text-white sm:text-5xl"
-				>
-					{contactFormMeta?.title}
-				</motion.h1>
-				<motion.p
-					initial={{ opacity: 0, y: 20 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ delay: 0.1 }}
-					className="mt-4 text-xl text-gray-600 dark:text-gray-300"
-				>
-					{contactFormMeta?.subtitle}
-				</motion.p>
-				<motion.p
-					initial={{ opacity: 0, y: 20 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ delay: 0.2 }}
-					className="mt-2 text-lg text-gray-500 dark:text-gray-400 max-w-3xl mx-auto"
-				>
-					{contactFormMeta?.description}
-				</motion.p>
-			</div>
-
-			<div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-				{/* Contact Information */}
-				<div className="lg:col-span-1">
-					<div className="space-y-6 md:sticky md:top-10 md:self-start">
-						{contactFormMeta && contactFormMeta.contactInfo.length > 0 && contactFormMeta.contactInfo.filter(c => c.visible).map((info, index) => {
-							const Icon = getIcon(info.icon);
-							return (
-								<motion.div
-									key={index}
-									initial={{ opacity: 0, x: -20 }}
-									animate={{ opacity: 1, x: 0 }}
-									transition={{ delay: index * 0.1 }}
-								>
-									<Card>
-										<CardContent className="p-6">
-											<div className="flex items-start">
-												<div className="flex-shrink-0">
-													<div className="h-10 w-10 bg-primary-100 dark:bg-primary-900/20 rounded-lg flex items-center justify-center">
-														<Icon className="h-5 w-5 text-primary-600 dark:text-primary-400" />
-													</div>
-												</div>
-												<div className="ml-4">
-													<h3 className="text-lg font-medium text-gray-900 dark:text-white">
-														{info.label}
-													</h3>
-													{info.link ? (
-														<a
-															href={info.link}
-															className="text-primary-600 dark:text-primary-400 hover:text-primary-500 font-medium"
-														>
-															{info.value}
-														</a>
-													) : (
-														<p className="text-gray-600 dark:text-gray-300 font-medium">
-															{info.value}
-														</p>
-													)}
-													{info.description && (
-														<p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-															{info.description}
-														</p>
-													)}
-												</div>
-											</div>
-										</CardContent>
-									</Card>
-								</motion.div>
-							);
-						})}
-					</div>
+		<div className="bg-gray-50 dark:bg-gray-900">
+			<SEOManager
+				title={contactFormMeta?.title}
+				description={contactFormMeta?.description}
+				keywords={contactFormMeta?.keywords}
+				canonical={`${CLIENT_URL}/contact`}
+			/>
+			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+				{/* Header */}
+				<div className="text-center mb-12">
+					<motion.h1
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						className="text-4xl font-bold text-gray-900 dark:text-white sm:text-5xl"
+					>
+						{contactFormMeta?.title}
+					</motion.h1>
+					<motion.p
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ delay: 0.1 }}
+						className="mt-4 text-xl text-gray-600 dark:text-gray-300"
+					>
+						{contactFormMeta?.subtitle}
+					</motion.p>
+					<motion.p
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ delay: 0.2 }}
+						className="mt-2 text-lg text-gray-500 dark:text-gray-400 max-w-3xl mx-auto"
+					>
+						{contactFormMeta?.description}
+					</motion.p>
 				</div>
 
-				{/* Contact Form */}
-				<div className="lg:col-span-2">
-					<motion.div
-						initial={{ opacity: 0, x: 20 }}
-						animate={{ opacity: 1, x: 0 }}
-						transition={{ delay: 0.3 }}
-					>
-						<Card>
-							<CardHeader>
-								<CardTitle>{contactFormMeta.formTitle}</CardTitle>
-								<p className="text-gray-600 dark:text-gray-300">
-									Please fill out the form below to get in touch with us.
-								</p>
-							</CardHeader>
-							<CardContent>
-								{/* Submit Status Messages */}
-								{submitStatus === 'success' && (
+				<div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+					{/* Contact Information */}
+					<div className="lg:col-span-1">
+						<div className="space-y-6 md:sticky md:top-10 md:self-start">
+							{contactFormMeta && contactFormMeta.contactInfo.length > 0 && contactFormMeta.contactInfo.filter(c => c.visible).map((info, index) => {
+								const Icon = getIcon(info.icon);
+								return (
 									<motion.div
-										initial={{ opacity: 0, y: -10 }}
-										animate={{ opacity: 1, y: 0 }}
-										className="mb-6 p-4 bg-success-50 dark:bg-success-900/20 border border-success-200 dark:border-success-800 rounded-lg flex items-center"
+										key={index}
+										initial={{ opacity: 0, x: -20 }}
+										animate={{ opacity: 1, x: 0 }}
+										transition={{ delay: index * 0.1 }}
 									>
-										<CheckCircle className="h-5 w-5 text-success-600 mr-2" />
-										<p className="text-success-800 dark:text-success-200">
-											We Will Get Back to You Soon
-										</p>
+										<Card>
+											<CardContent className="p-6">
+												<div className="flex items-start">
+													<div className="flex-shrink-0">
+														<div className="h-10 w-10 bg-primary-100 dark:bg-primary-900/20 rounded-lg flex items-center justify-center">
+															<Icon className="h-5 w-5 text-primary-600 dark:text-primary-400" />
+														</div>
+													</div>
+													<div className="ml-4">
+														<h3 className="text-lg font-medium text-gray-900 dark:text-white">
+															{info.label}
+														</h3>
+														{info.link ? (
+															<a
+																href={info.link}
+																className="text-primary-600 dark:text-primary-400 hover:text-primary-500 font-medium"
+															>
+																{info.value}
+															</a>
+														) : (
+															<p className="text-gray-600 dark:text-gray-300 font-medium">
+																{info.value}
+															</p>
+														)}
+														{info.description && (
+															<p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+																{info.description}
+															</p>
+														)}
+													</div>
+												</div>
+											</CardContent>
+										</Card>
 									</motion.div>
-								)}
+								);
+							})}
+						</div>
+					</div>
 
-								{submitStatus === 'error' && (
-									<motion.div
-										initial={{ opacity: 0, y: -10 }}
-										animate={{ opacity: 1, y: 0 }}
-										className="mb-6 p-4 bg-error-50 dark:bg-error-900/20 border border-error-200 dark:border-error-800 rounded-lg flex items-center"
-									>
-										<AlertCircle className="h-5 w-5 text-error-600 mr-2" />
-										<p className="text-error-800 dark:text-error-200">
-											{/* {pageData.errorMessage} */}
-											There was an error submitting the form.
-										</p>
-									</motion.div>
-								)}
-
-								<form onSubmit={handleSubmit}>
-									<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-										{ContactForm && ContactForm.length > 0 && ContactForm.filter(field => field.visible).map(field => renderField(field))}
-									</div>
-
-									<div className="mt-8">
-										<Button
-											type="submit"
-											fullWidth
-											isLoading={isSubmitting}
-											disabled={isSubmitting}
-											leftIcon={isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+					{/* Contact Form */}
+					<div className="lg:col-span-2">
+						<motion.div
+							initial={{ opacity: 0, x: 20 }}
+							animate={{ opacity: 1, x: 0 }}
+							transition={{ delay: 0.3 }}
+						>
+							<Card>
+								<CardHeader>
+									<CardTitle>{contactFormMeta.formTitle}</CardTitle>
+									<p className="text-gray-600 dark:text-gray-300">
+										Please fill out the form below to get in touch with us.
+									</p>
+								</CardHeader>
+								<CardContent>
+									{/* Submit Status Messages */}
+									{submitStatus === 'success' && (
+										<motion.div
+											initial={{ opacity: 0, y: -10 }}
+											animate={{ opacity: 1, y: 0 }}
+											className="mb-6 p-4 bg-success-50 dark:bg-success-900/20 border border-success-200 dark:border-success-800 rounded-lg flex items-center"
 										>
-											{isSubmitting ? 'Sending...' : "Send Message"}
-										</Button>
-									</div>
-								</form>
-							</CardContent>
-						</Card>
-					</motion.div>
+											<CheckCircle className="h-5 w-5 text-success-600 mr-2" />
+											<p className="text-success-800 dark:text-success-200">
+												We Will Get Back to You Soon
+											</p>
+										</motion.div>
+									)}
+
+									{submitStatus === 'error' && (
+										<motion.div
+											initial={{ opacity: 0, y: -10 }}
+											animate={{ opacity: 1, y: 0 }}
+											className="mb-6 p-4 bg-error-50 dark:bg-error-900/20 border border-error-200 dark:border-error-800 rounded-lg flex items-center"
+										>
+											<AlertCircle className="h-5 w-5 text-error-600 mr-2" />
+											<p className="text-error-800 dark:text-error-200">
+												{/* {pageData.errorMessage} */}
+												There was an error submitting the form.
+											</p>
+										</motion.div>
+									)}
+
+									<form onSubmit={handleSubmit}>
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+											{ContactForm && ContactForm.length > 0 && ContactForm.filter(field => field.visible).map(field => renderField(field))}
+										</div>
+
+										<div className="mt-8">
+											<Button
+												type="submit"
+												fullWidth
+												isLoading={isSubmitting}
+												disabled={isSubmitting}
+												leftIcon={isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+											>
+												{isSubmitting ? 'Sending...' : "Send Message"}
+											</Button>
+										</div>
+									</form>
+								</CardContent>
+							</Card>
+						</motion.div>
+					</div>
 				</div>
 			</div>
 		</div>

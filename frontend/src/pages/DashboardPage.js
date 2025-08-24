@@ -13,6 +13,8 @@ import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithAct
 import logger from '../utils/logger.utils';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { useUploading } from '../contexts/UploadingContext';
+import SEOManager from '../hooks/SEOManager';
+import { CLIENT_URL } from '../config';
 
 export const DashboardPage = () => {
 	const [selectedFiles,setSelectedFiles] = useState([]);
@@ -116,6 +118,16 @@ export const DashboardPage = () => {
 	}
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
+			<SEOManager
+				title={"Dashboard - Openbeam"}
+				description={
+					"Manage and organize your files on Openbeam."
+				}
+				keywords={
+					"dashboard, file management, Openbeam, secure file sharing, online collaboration, cloud storage, file organization, file access, file retrieval, file sharing"
+				}
+				canonical={`${CLIENT_URL}/profile`}
+			/>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				
 				{/* Welcome Section */}

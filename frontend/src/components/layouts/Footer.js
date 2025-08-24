@@ -9,7 +9,6 @@ import { useAuth } from '../../contexts/AuthContext';
 export const Footer = () => {
 	const {user} = useAuth();
 	const { Setting, subscribeToNewsletter } = useSettings();
-	const { toast } = useToast();
 	const [email, setEmail] = useState('');
 	const handleSubmit = (e) => {
 		e.preventDefault();
@@ -21,10 +20,10 @@ export const Footer = () => {
 			<div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8">
 				<div className="xl:grid xl:grid-cols-3 xl:gap-8">
 					<div className="space-y-8 xl:col-span-1">
-						<div className="flex items-center">
+						<h1 className="flex items-center">
 							<FileUp className="h-8 w-8 text-primary-600 dark:text-primary-400" />
 							<span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">{Setting?.seo?.siteTitle}</span>
-						</div>
+						</h1>
 						<p className="text-gray-600 dark:text-gray-300 text-base">
 							{Setting?.seo?.siteDescription || 'Your go-to solution for secure and temporary file sharing.'}
 						</p>

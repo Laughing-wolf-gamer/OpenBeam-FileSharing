@@ -7,6 +7,7 @@ import { useData } from '../contexts/DataContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { useNavigate } from 'react-router-dom'
 import jsPDF from 'jspdf'; // Add this import at the top
+import SEOManager from '../hooks/SEOManager';
 
 const getIcon = (iconName) => {
 		const icons = {
@@ -105,10 +106,6 @@ export const TermsPage = () => {
 
 		doc.save('Terms_of_Service.pdf');
 	};
-	if (isLoading) {
-		return <LoadingSpinner />;
-	}
-
 	if (!termsOfServiceMeta) {
 		return (
 			<div className='bg-gray-50 dark:bg-gray-900'>
@@ -123,6 +120,11 @@ export const TermsPage = () => {
 	}
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
+			<SEOManager
+				title={termsOfServiceMeta?.title}
+				description={termsOfServiceMeta?.description}
+				keywords={termsOfServiceMeta?.keywords}
+			/>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				{/* Header */}
 				<div className="text-center mb-12">

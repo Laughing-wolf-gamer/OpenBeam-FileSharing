@@ -21,6 +21,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useToast } from '../contexts/ToastingContext';
 import logger from '../utils/logger.utils';
+import SEOManager from '../hooks/SEOManager';
+import { CLIENT_URL } from '../config';
 
 
 export const LiveSharePage = () => {
@@ -203,6 +205,16 @@ export const LiveSharePage = () => {
 
 	return (
         <div className="bg-gray-50 dark:bg-gray-900">
+			<SEOManager
+				title={"Live Share - Openbeam"}
+				description={
+					"Join the live share on Openbeam. Collaborate with others in real-time and manage your files seamlessly."
+				}
+				keywords={
+					"live share, collaboration, real-time, Openbeam, file management, secure file sharing, video conferencing, online collaboration"
+				}
+				canonical={`${CLIENT_URL}/live-share`}
+			/>
             <div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-12">
                     <motion.h1

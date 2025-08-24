@@ -6,7 +6,7 @@ import { useToast } from '../contexts/ToastingContext';
 import { useSettings } from '../contexts/SettingContext';
 import { useUploading } from '../contexts/UploadingContext';
 import { generateRandomPassword } from '../utils/fileUtils';
-import { generateId, getExpiresTime } from '../config';
+import { CLIENT_URL, generateId, getExpiresTime } from '../config';
 import FileDropZone from '../components/layouts/FileDropZone';
 import SelectedFilesList from '../components/layouts/SelectedFilesList';
 import NotesForm from '../components/layouts/NotesForm';
@@ -24,6 +24,7 @@ import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithAct
 import { useDispatch } from 'react-redux';
 import { deleteBulk, deleteUploads, fetchRecentUploads, setShareFile } from '../store-slice/upload-slice';
 import { Button } from '../components/ui/Button';
+import SEOManager from '../hooks/SEOManager';
 
 
 
@@ -221,6 +222,12 @@ export const UploadPage = () => {
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
+			<SEOManager
+				title="Upload Files – Secure & Encrypted Sharing | Openbeam"
+				description="Upload files securely with Openbeam. Enjoy fast, encrypted, and reliable file transfers with full control over privacy and sharing options."
+				keywords="upload files, secure file upload, encrypted file transfer, fast file sharing, private file uploads, Openbeam"
+				canonical={`${CLIENT_URL}/upload`}
+			/>
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<div className="text-center mb-12">
 					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
@@ -375,6 +382,12 @@ const RecentUploadsCard = ({RecentUploads}) => {
 
 	return (
 		<Card className="shadow-md rounded-2xl mt-10 md:mt-1 border min-w-full md:min-w-[400px] border-gray-200 dark:border-gray-700">
+			<SEOManager
+				title={"Recent Uploads"}
+				description={"View and manage your recent uploads."}
+				keywords={"uploads, file management, openbeam"}
+				canonical={`${CLIENT_URL}/uploads`}
+			/>
 			<CardHeader className="pb-2 flex flex-row">
 				<CardTitle>Recent Uploads ({RecentUploads?.length || 0})</CardTitle>
 				<Button

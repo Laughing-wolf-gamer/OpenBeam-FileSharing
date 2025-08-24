@@ -2,103 +2,127 @@ import React, { memo, Suspense, useMemo } from 'react';
 import { Linkedin, Mail } from "lucide-react";
 import { useData } from '../contexts/DataContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
-import { openSocial } from '../config';
+import { CLIENT_URL, openSocial } from '../config';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import SEOManager from '../hooks/SEOManager';
 
-const TeamMemberCard = memo(({ member,onSocialMediaClick }) => (
-	<article className="bg-white rounded-xl shadow-md p-6 text-center">
+const TeamMemberCard = memo(({ member, onSocialMediaClick }) => (
+	<article className="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 text-center transition-colors">
 		{member.image && (
 			<picture>
 				<source srcSet={`${member.image}?format=webp`} type="image/webp" />
 				<LazyLoadImage
 					src={member.image}
 					alt={member.name}
-					className="w-24 h-24 mx-auto rounded-full object-cover mb-4"
+					className="w-24 h-24 mx-auto rounded-full object-cover mb-4 border border-gray-200 dark:border-gray-600"
 					width="96"
 					height="96"
-					effect='blur'
+					effect="blur"
 				/>
 			</picture>
 		)}
-		<h4 className="text-xl font-semibold">{member.name}</h4>
-		<p className="text-sm text-indigo-500">{member.role}</p>
-		<p className="text-sm text-gray-500 mt-2 whitespace-pre-line">{member.bio}</p>
+		<h4 className="text-xl font-semibold text-gray-900 dark:text-white">{member.name}</h4>
+		<p className="text-sm text-indigo-500 dark:text-indigo-400">{member.role}</p>
+		<p className="text-sm text-gray-600 dark:text-gray-300 mt-2 whitespace-pre-line">{member.bio}</p>
 		<div className="flex justify-center gap-4 mt-4">
 			{member.linkedin && (
-				<button onClick={() => onSocialMediaClick('linkedin', member.linkedin)} className="text-gray-600 hover:text-indigo-500 flex items-center gap-1 text-sm">
+				<button
+				onClick={() => onSocialMediaClick('linkedin', member.linkedin)}
+				className="text-gray-600 dark:text-gray-300 hover:text-indigo-500 dark:hover:text-indigo-400 flex items-center gap-1 text-sm"
+				>
 					<Linkedin className="w-4 h-4" /> LinkedIn
 				</button>
 			)}
 			{member.email && (
-				<button onClick={() => onSocialMediaClick('email', member.email)} className="text-gray-600 hover:text-indigo-500 flex items-center gap-1 text-sm">
+				<button
+				onClick={() => onSocialMediaClick('email', member.email)}
+				className="text-gray-600 dark:text-gray-300 hover:text-indigo-500 dark:hover:text-indigo-400 flex items-center gap-1 text-sm"
+				>
 					<Mail className="w-4 h-4" /> Email
 				</button>
 			)}
 		</div>
 	</article>
-))
+));
 TeamMemberCard.displayName = "TeamMemberCard";
 
 const AboutPage = () => {
-    const {isLoading, aboutMeta, aboutSections, teamMembers } = useData();
-    
-    const visibleSections = useMemo(() => (aboutSections || []).filter(s => s.visible !== false), [aboutSections]);
-    const visibleMembers = useMemo(() => (teamMembers || []).filter(m => m.visible !== false), [teamMembers]);
+	const { isLoading, aboutMeta, aboutSections, teamMembers } = useData();
 
-    const heroTitle = aboutMeta?.title || 'About Us';
-    const heroSubtitle = aboutMeta?.keywords || '';
-    const heroDescription = aboutMeta?.description || '';
-    const heroLastUpdated = aboutMeta?.lastUpdated ? new Date(aboutMeta.lastUpdated).toLocaleDateString() : '';
+	const visibleSections = useMemo(() => (aboutSections || []).filter(s => s.visible !== false), [aboutSections]);
+	const visibleMembers = useMemo(() => (teamMembers || []).filter(m => m.visible !== false), [teamMembers]);
+
+	const heroTitle = aboutMeta?.title || 'About Us';
+	const heroSubtitle = aboutMeta?.keywords || '';
+	const heroDescription = aboutMeta?.description || '';
+	const heroLastUpdated = aboutMeta?.lastUpdated ? new Date(aboutMeta.lastUpdated).toLocaleDateString() : '';
+
 	if (isLoading) {
-		return <LoadingSpinner/>
+		return <LoadingSpinner />;
 	}
-    return (
-        <div className="bg-gray-50 dark:bg-gray-900">
-            <div className="min-h-screen bg-white text-gray-800">
-                
-                {/* Hero Section */}
-                <header className="w-full py-16 sm:py-20 md:py-24 text-center bg-gray-900 dark:bg-white text-white dark:text-gray-900">
-                    <h1 className="text-3xl sm:text-4xl font-bold mb-4">{heroTitle}</h1>
-                    {heroSubtitle && <h2 className="text-xl sm:text-2xl font-medium mb-4">{heroSubtitle}</h2>}
-                    {heroDescription && <h4 className="max-w-2xl mx-auto text-base sm:text-xl">{heroDescription}</h4>}
-                    {heroLastUpdated && (
-                        <p className="mt-6 text-xs sm:text-sm text-gray-400">
-                            Last updated on: <time className="italic">{new Date(heroLastUpdated).toLocaleDateString()}</time>
-                        </p>
-                    )}
-                </header>
 
-                {/* About Sections */}
-                {visibleSections.length > 0 && (
-                    <section className="py-8 sm:py-12 px-4 sm:px-8 md:px-16 bg-white dark:bg-gray-50">
-                        <div className="max-w-4xl mx-auto space-y-8 sm:space-y-10">
-                            {visibleSections.map((section, i) => (
-                                <article key={section._id || i}>
-                                    <h3 className="text-lg sm:text-2xl font-semibold mb-2">{section.title}</h3>
-                                    <p className="text-gray-600 whitespace-pre-line text-sm sm:text-base">{section.content}</p>
-                                </article>
-                            ))}
-                        </div>
-                    </section>
-                )}
+	return (
+		<div className="bg-gray-50 dark:bg-gray-900 min-h-screen transition-colors">
+			<SEOManager
+				title={heroTitle}
+				description={heroDescription}
+				keywords={heroSubtitle}
+				canonical={`${CLIENT_URL}/about`}
+			/>
+			<div className="bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-200">
+				{/* Hero Section */}
+				<header className="w-full py-16 sm:py-20 md:py-24 text-center bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 transition-colors">
+				<h1 className="text-3xl sm:text-4xl font-bold mb-4">{heroTitle}</h1>
+				{heroSubtitle && <h2 className="text-xl sm:text-2xl font-medium mb-4">{heroSubtitle}</h2>}
+				{heroDescription && <h4 className="max-w-2xl mx-auto text-base sm:text-xl">{heroDescription}</h4>}
+				{heroLastUpdated && (
+					<p className="mt-6 text-xs sm:text-sm text-gray-300 dark:text-gray-600">
+					Last updated on: <time className="italic">{heroLastUpdated}</time>
+					</p>
+				)}
+				</header>
 
-                {/* Team Members */}
-                {visibleMembers.length > 0 && (
-                    <section className="py-8 sm:py-12 bg-white dark:bg-gray-50 px-4 sm:px-8 md:px-16">
-                        <h2 className="text-2xl sm:text-3xl font-bold text-center mb-8 sm:mb-12">Meet the Team</h2>
-                        <Suspense fallback={<p className="text-center">Loading team...</p>}>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-10 max-w-6xl mx-auto">
-                                {visibleMembers.map((member, i) => (
-                                    <TeamMemberCard key={member._id || i} member={member} onSocialMediaClick = {(platform,link)=> openSocial(platform,link)} />
-                                ))}
-                            </div>
-                        </Suspense>
-                    </section>
-                )}
-            </div>
-        </div>
-    );
+				{/* About Sections */}
+				{visibleSections.length > 0 && (
+				<section className="py-8 sm:py-12 px-4 sm:px-8 md:px-16 bg-white dark:bg-gray-800 transition-colors">
+					<div className="max-w-4xl mx-auto space-y-8 sm:space-y-10">
+					{visibleSections.map((section, i) => (
+						<article key={section._id || i}>
+						<h3 className="text-lg sm:text-2xl font-semibold mb-2 text-gray-900 dark:text-white">
+							{section.title}
+						</h3>
+						<p className="text-sm sm:text-base text-gray-600 dark:text-gray-300 whitespace-pre-line">
+							{section.content}
+						</p>
+						</article>
+					))}
+					</div>
+				</section>
+				)}
+
+				{/* Team Members */}
+				{visibleMembers.length > 0 && (
+				<section className="py-8 sm:py-12 bg-gray-50 dark:bg-gray-900 px-4 sm:px-8 md:px-16 transition-colors">
+					<h2 className="text-2xl sm:text-3xl font-bold text-center mb-8 sm:mb-12 text-gray-900 dark:text-white">
+					Meet the Team
+					</h2>
+					<Suspense fallback={<p className="text-center">Loading team...</p>}>
+					<div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-10 max-w-6xl mx-auto">
+						{visibleMembers.map((member, i) => (
+						<TeamMemberCard
+							key={member._id || i}
+							member={member}
+							onSocialMediaClick={(platform, link) => openSocial(platform, link)}
+						/>
+						))}
+					</div>
+					</Suspense>
+				</section>
+				)}
+			</div>
+		</div>
+	);
 };
 
 export default AboutPage;

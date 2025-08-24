@@ -1,19 +1,55 @@
 import { useEffect } from "react";
 import { useSettings } from "../contexts/SettingContext";
 
-export default function useSEO() {
+export default function SEOManager({
+	title,
+	description,
+	keywords,
+	image,
+	canonical,
+}) {
 	const { Setting } = useSettings();
 
 	useEffect(() => {
 		if (!Setting?.branding && !Setting?.seo) return;
 
 		const { logo, favicon, lang, canonicalUrl, primaryColor, secondaryColor, darkPrimaryColor, darkSecondaryColor } = Setting.branding;
-		const { ogType = 'website', siteTitle, siteDescription, siteKeywords, metaImage, googleAnalyticsId, metaPixelId } = Setting.seo || {};
+		const { ogType = 'website', siteTitle, siteDescription, siteKeywords, metaImage, googleAnalyticsId, metaPixelId, structuredData } = Setting.seo || {};
 
 		// -------- Title --------
-		if (siteTitle) document.title = siteTitle;
+		const finalTitle = title || siteTitle;
+		if (finalTitle) document.title = finalTitle;
+
+		// -------- Description --------
+		const finalDescription = description || siteDescription;
+		if (finalDescription) updateMetaTag("description", finalDescription);
+
+		// -------- Keywords --------
+		const finalKeywords = keywords || siteKeywords;
+		if (Array.isArray(finalKeywords)){
+			updateMetaTag("keywords", finalKeywords.join(", "));
+		}else if(typeof finalKeywords === 'string'){
+			updateMetaTag("keywords", finalKeywords);
+		}
+
+		// -------- Language --------
+		if (lang) document.documentElement.lang = lang;
+
+		// -------- Canonical URL --------
+		const finalCanonical = canonical || canonicalUrl;
+		if (finalCanonical) {
+			let linkTag = document.querySelector("link[rel='canonical']");
+			if (!linkTag) {
+				linkTag = document.createElement("link");
+				linkTag.rel = "canonical";
+				document.head.appendChild(linkTag);
+			}
+			linkTag.href = finalCanonical;
+		}
+
+		// -------- Favicon / Logo --------
 		if (logo || favicon) {
-			const href = favicon || logo;
+			const href = logo || favicon;
 			let link = document.querySelector("link[rel='icon']");
 			if (!link) {
 				link = document.createElement("link");
@@ -21,27 +57,19 @@ export default function useSEO() {
 				link.type = "image/x-icon";
 				document.head.appendChild(link);
 			}
-			link.href = `${href}?v=${Date.now()}`; // add timestamp to force refresh
+			link.href = `${href}?v=${Date.now()}`;
 		}
 
-		// -------- Description --------
-		if (siteDescription) updateMetaTag("description", siteDescription);
-
-		// -------- Keywords --------
-		if (Array.isArray(siteKeywords)) updateMetaTag("keywords", siteKeywords.join(", "));
-
-		// -------- Language --------
-		if (lang) document.documentElement.lang = lang;
-
-		// -------- Canonical URL --------
-		if (canonicalUrl) {
-			let linkTag = document.querySelector("link[rel='canonical']");
-			if (!linkTag) {
-				linkTag = document.createElement("link");
-				linkTag.rel = "canonical";
-				document.head.appendChild(linkTag);
+		// -------- Structured Data --------
+		if (structuredData) {
+			let script = document.querySelector("#structured-data");
+			if (!script) {
+				script = document.createElement("script");
+				script.type = "application/ld+json";
+				script.id = "structured-data";
+				document.head.appendChild(script);
 			}
-			linkTag.href = canonicalUrl;
+			script.innerHTML = JSON.stringify(structuredData);
 		}
 
 		// -------- Brand Colors (CSS Variables) --------
@@ -51,27 +79,27 @@ export default function useSEO() {
 			if(secondaryColor) root.style.setProperty('--brand-secondary', secondaryColor);
 			if(darkPrimaryColor) root.style.setProperty('--brand-primary-dark', darkPrimaryColor);
 			if(darkSecondaryColor) root.style.setProperty('--brand-secondary-dark', darkSecondaryColor);
-			// Set fallback alias vars if you want a consistent naming scheme
 			if(primaryColor) root.style.setProperty('--color-primary', primaryColor);
 			if(secondaryColor) root.style.setProperty('--color-secondary', secondaryColor);
 		}
 
-		// -------- Theme Color Meta (Browser UI) --------
+		// -------- Theme Color Meta --------
 		if (primaryColor || darkPrimaryColor) {
 			setThemeColorMeta('(prefers-color-scheme: light)', primaryColor || '#4f46e5');
 			setThemeColorMeta('(prefers-color-scheme: dark)', darkPrimaryColor || primaryColor || '#1f2937');
 		}
 
-		// -------- Open Graph (Facebook, LinkedIn, etc.) --------
-		if (siteTitle) updateMetaProperty("og:title", siteTitle);
-		if (siteDescription) updateMetaProperty("og:description", siteDescription);
-		if (metaImage) updateMetaProperty("og:image", metaImage);
+		// -------- Open Graph --------
+		const finalImage = image || metaImage;
+		if (finalTitle) updateMetaProperty("og:title", finalTitle);
+		if (finalDescription) updateMetaProperty("og:description", finalDescription);
+		if (finalImage) updateMetaProperty("og:image", finalImage);
 		if (ogType) updateMetaProperty("og:type", ogType);
 
 		// -------- Twitter Card --------
-		if (siteTitle) updateMetaProperty("twitter:title", siteTitle);
-		if (siteDescription) updateMetaProperty("twitter:description", siteDescription);
-		if (metaImage) updateMetaProperty("twitter:image", metaImage);
+		if (finalTitle) updateMetaProperty("twitter:title", finalTitle);
+		if (finalDescription) updateMetaProperty("twitter:description", finalDescription);
+		if (finalImage) updateMetaProperty("twitter:image", finalImage);
 		updateMetaProperty("twitter:card", "summary_large_image");
 
 		// -------- Google Analytics --------
@@ -111,7 +139,6 @@ export default function useSEO() {
 			`;
 			document.head.appendChild(script);
 
-			// Add noscript fallback
 			const noScript = document.createElement("noscript");
 			noScript.innerHTML = `
 				<img height="1" width="1" style="display:none"
@@ -120,7 +147,7 @@ export default function useSEO() {
 			document.body.appendChild(noScript);
 		}
 
-	}, [Setting]);
+	}, [Setting, title, description, keywords, image, canonical]);
 
 	// -------- Helpers --------
 	function updateMetaTag(name, content) {

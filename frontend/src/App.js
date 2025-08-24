@@ -5,7 +5,6 @@ import { useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
 import React, { useEffect, useRef, Suspense, lazy } from 'react';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import useSEO from './hooks/useSEO';
 import { trackPageView, trackClick } from './utils/analytics';
 import ScrollToTop from './components/ScrollToTop';
 import CookieConsentModal from './components/cookie/CookieConsentModal';
@@ -74,7 +73,7 @@ function RouteChangeTracker(){
 }
 
 function App() {
-	useSEO();
+	
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');
@@ -90,81 +89,71 @@ function App() {
 		<Layout>
 			<ScrollToTop/>
 			<RouteChangeTracker />
-			<Suspense fallback={<div className="flex items-center justify-center min-h-[40vh]"><div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-primary-600" /></div>}>
-			<Routes>
-				<Route path="/" element={<HomePage />} />
-				<Route path="/upload" element={<UploadPage />} />
-				<Route path="/folder-upload" element={<FolderUploadPage />} />
-				<Route path="/folder-preview/:folderId" element={<FolderPreviewPage />} />
-				<Route path="/share/:id" element={<SharePage />} />
-				<Route path="/d/:id" element={<DownloadPage />} />
-				<Route path="/login" element={<LoginPage />} />
-				<Route path="/signup" element={<SignUpPage />} />
-				<Route path="/forgot-password" element={<ForgotPasswordPage />} />
-				<Route path="/github/callback" element={<GitHubCallbackPage />} />
-				<Route path="/pricing" element={<PricingPage />} />
-				<Route path="/blog" element={<BlogPage />} />
-				<Route path="/blog/:id" element={<BlogDetailsPage />} />
-				<Route path="/cookies" element={<CookieSettingsPage />} />
-				{/* Protected routes */}
-				<Route path="/profile" element={
-					<ProtectedRoute>
-						<DashboardPage/>
-					</ProtectedRoute>
-				} />
-				<Route path="/files" element={
-					<ProtectedRoute>
-						<MyFilesPage />
-					</ProtectedRoute>
-				} />
-				{/* <Route path="/folder-upload" element={
-					<ProtectedRoute>
-						<FolderUploadPage />
-					</ProtectedRoute>
-				} /> */}
-				{/* Folder History and Preview Routes */}
-				<Route path="/folder-history" element={
-					<ProtectedRoute>
-						<FolderHistoryPage />
-					</ProtectedRoute>
-				} />
-				
-				{/* <Route path="/folder-preview/:folderId" element={
-					<ProtectedRoute>
-						<FolderPreviewPage />
-					</ProtectedRoute>
-				} /> */}
-				<Route path="/inbox" element={
-					<ProtectedRoute>
-						<MyInboxPage />
-					</ProtectedRoute>
-				} />
+			<Suspense fallback={<LoadingSpinner />}>
+				<Routes>
+					<Route path="/" element={<HomePage />} />
+					<Route path="/login" element={<LoginPage />} />
+					<Route path="/signup" element={<SignUpPage />} />
+					
+					<Route path="/upload" element={<UploadPage />} />
+					<Route path="/folder-upload" element={<FolderUploadPage />} />
+					<Route path="/folder-preview/:folderId" element={<FolderPreviewPage />} />
+					<Route path="/share/:id" element={<SharePage />} />
+					<Route path="/d/:id" element={<DownloadPage />} />
+					<Route path="/forgot-password" element={<ForgotPasswordPage />} />
+					<Route path="/github/callback" element={<GitHubCallbackPage />} />
+					<Route path="/pricing" element={<PricingPage />} />
+					<Route path="/blog" element={<BlogPage />} />
+					<Route path="/blog/:id" element={<BlogDetailsPage />} />
+					<Route path="/cookies" element={<CookieSettingsPage />} />
+					{/* Protected routes */}
+					<Route path="/profile" element={
+						<ProtectedRoute>
+							<DashboardPage/>
+						</ProtectedRoute>
+					} />
+					<Route path="/files" element={
+						<ProtectedRoute>
+							<MyFilesPage />
+						</ProtectedRoute>
+					} />
+					<Route path="/folder-history" element={
+						<ProtectedRoute>
+							<FolderHistoryPage />
+						</ProtectedRoute>
+					} />
+					
+					<Route path="/inbox" element={
+						<ProtectedRoute>
+							<MyInboxPage />
+						</ProtectedRoute>
+					} />
 
-				<Route path="/settings" element={
-					<ProtectedRoute>
-						<SettingsPage />
-					</ProtectedRoute>
-				} />
-                <Route path="/live-share" element={
-					<ProtectedRoute>
-						<LiveSharePage />
-					</ProtectedRoute>
-				} />
-				
-				<Route path="/live-room/:roomId" element={
-					<ProtectedRoute>
-						<LiveRoomPage />
-					</ProtectedRoute>
-				} />
-                
-                <Route path="/about" element={<AboutPage />} />
-                <Route path="/faq" element={<FAQPage />} />
-                <Route path="/contact" element={<ContactUsPage />} />
-				<Route path="/terms" element={<TermsPage />} />
-				<Route path="/privacy" element={<PrivacyPolicyPage />} />
-				{/* Catch all route */}
-				<Route path="*" element={<Navigate to="/" replace />} />
-			</Routes>
+					<Route path="/settings" element={
+						<ProtectedRoute>
+							<SettingsPage />
+						</ProtectedRoute>
+					} />
+					<Route path="/live-share" element={
+						<ProtectedRoute>
+							<LiveSharePage />
+						</ProtectedRoute>
+					} />
+					
+					<Route path="/live-room/:roomId" element={
+						<ProtectedRoute>
+							<LiveRoomPage />
+						</ProtectedRoute>
+					} />
+					
+					<Route path="/about" element={<AboutPage />} />
+					<Route path="/faq" element={<FAQPage />} />
+					<Route path="/contact" element={<ContactUsPage />} />
+					<Route path="/terms" element={<TermsPage />} />
+					<Route path="/privacy" element={<PrivacyPolicyPage />} />
+					{/* Catch all route */}
+					<Route path="*" element={<Navigate to="/" replace />} />
+				</Routes>
 			</Suspense>
 			<CookieConsentModal />
 		</Layout>

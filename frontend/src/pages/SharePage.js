@@ -13,12 +13,16 @@ import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import logger from '../utils/logger.utils';
+import SEOManager from '../hooks/SEOManager';
+import { CLIENT_URL } from '../config';
+import { useSettings } from '../contexts/SettingContext';
 
 export const SharePage = () => {
 	const { id } = useParams();
 	const {user} = useAuth();
 	const navigate = useNavigate();
     const [copied, setCopied] = useState(false);
+	const{Setting} = useSettings();
     // Lifecycle edit local state (owner only)
     const [lifecycleEdit, setLifecycleEdit] = useState({
         deleteAfterDownload: false,
@@ -223,7 +227,7 @@ export const SharePage = () => {
 						This link may have expired or been removed.
 					</p>
 					<div className="mt-8">
-						<Button onClick={() => navigate('/upload')}>Upload New Files</Button>
+						<Button onClick={() => navigate('/upload',{replace:true})}>Upload New Files</Button>
 					</div>
 				</div>
 			</div>
@@ -233,6 +237,18 @@ export const SharePage = () => {
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
+			<SEOManager
+				title={"Share Your Files Securely"}
+				description={
+					shareFile?.note ||
+					`Easily share files with secure, temporary links. With Openbeam you can upload and share files up to ${Setting?.maximumUploadSizeOffline}MB with end-to-end encryption.`
+				}
+				keywords={
+					"share file free, openbeam, secure file sharing, encrypted file transfer, temporary file link, private file sharing, free file upload, online file storage, fast file sharing, cloud file sharing, file download link, end-to-end encryption file transfer"
+				}
+				canonical={`${CLIENT_URL}/share/${id}`}
+			/>
+
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
@@ -248,13 +264,13 @@ export const SharePage = () => {
 					</p>
 				</motion.div>
 
-				<div className="max-w-7xl mx-auto">
-                    <div className="flex flex-col-reverse md:flex-row gap-8">
+				<div className="w-full">
+					<div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
 						<motion.div 
 							initial={{ opacity: 0, y: 30 }} 
 							animate={{ opacity: 1, y: 0 }} 
 							transition={{ duration: 0.6, delay: 0.3 }}
-							className="text-center md:top-0 md:sticky md:self-start"
+							className="text-center lg:top-0 lg:sticky md:self-start"
 						>
 							<div className="relative inline-block max-w-md w-full">
 								{/* Glow background */}
@@ -504,15 +520,40 @@ export const SharePage = () => {
                                     </div>
                                 </CardContent>
                                 <CardFooter className="flex flex-col gap-4">
-                                    <Button 
-                                        disabled={expirationText === "Expired" || fileLoading || shareFile === null || shareFile === undefined}
-                                        variant="outline" 
-                                        fullWidth
-                                        onClick={()=> window.open(shareFile?.shareUrl, '_blank')}
-                                        leftIcon={<Download className="h-5 w-5" />}
-                                    >
-                                        View Download Page
-                                    </Button>
+                                    <motion.div
+									initial={{ scale: 0.9, opacity: 0 }}
+									animate={{ scale: 1, opacity: 1 }}
+									transition={{ duration: 0.6, type: "spring" }}
+									className="w-full"
+									>
+									<Button
+										disabled={expirationText === "Expired" || fileLoading || !shareFile}
+										onClick={() => window.open(shareFile?.shareUrl, "_blank")}
+										className="relative w-full px-6 py-3 text-lg font-semibold text-white 
+												bg-gradient-to-r from-primary-600 via-purple-600 to-pink-500 
+												rounded-xl shadow-lg overflow-hidden 
+												hover:scale-105 hover:shadow-2xl 
+												transition-all duration-300 ease-out"
+									>
+										<motion.span
+										initial={{ x: -10, opacity: 0 }}
+										animate={{ x: 0, opacity: 1 }}
+										transition={{ duration: 0.4, delay: 0.2 }}
+										className="flex items-center justify-center"
+										>
+										<Download className="h-6 w-6 mr-2" />
+										View Download Page
+										</motion.span>
+
+										{/* Glow / Pulse Animation Layer */}
+										<motion.div
+										className="absolute inset-0 rounded-xl bg-white/20"
+										animate={{ opacity: [0, 0.4, 0] }}
+										transition={{ duration: 2, repeat: Infinity }}
+										/>
+									</Button>
+									</motion.div>
+
                                     <div className="w-full">
                                         <div className="flex items-center mb-2 text-sm font-medium text-gray-900 dark:text-white">
                                             <Sparkles className="h-4 w-4 mr-1 text-primary-500" />
@@ -563,7 +604,7 @@ export const SharePage = () => {
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ duration: 0.5, delay: 0.2 }}
-							className='md:top-0 md:sticky md:self-start'
+							className='lg:top-0 lg:sticky lg:self-start'
                         >
                             <Card>
 								<CardHeader>
@@ -585,16 +626,14 @@ export const SharePage = () => {
 						<Button
 							variant="primary"
 							size="lg"
-							onClick={() => navigate('/upload')}
+							onClick={() => navigate('/upload',{replace:true})}
 						>
 							Upload More Files
 						</Button>
-					</div>
-
-					{/* Referral Section */}
-					
+					</div>					
 				</div>
 			</div>
 		</div>
+
 	);
 };

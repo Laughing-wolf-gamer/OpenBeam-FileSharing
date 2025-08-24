@@ -21,6 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { Button } from '../components/ui/Button';
 import { useData } from '../contexts/DataContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
+import SEOManager from '../hooks/SEOManager';
 
 export const PrivacyPolicyPage = () => {
 	const{
@@ -58,13 +59,6 @@ export const PrivacyPolicyPage = () => {
 			element.scrollIntoView({ behavior: 'smooth' });
 		}
 	};
-	
-
-
-	if (isLoading) {
-		return <LoadingSpinner/>
-	}
-
 	if (!privacyPolicyMeta) {
 		return (
 			<div className='bg-gray-50 dark:bg-gray-900'>
@@ -80,6 +74,11 @@ export const PrivacyPolicyPage = () => {
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
+			<SEOManager
+				title={privacyPolicyMeta?.title}
+				description={privacyPolicyMeta?.description}
+				keywords={privacyPolicyMeta?.keywords}
+			/>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				{/* Header */}
 				<div className="text-center mb-12">

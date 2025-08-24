@@ -9,7 +9,7 @@ import { ProgressBar } from '../components/ui/ProgressBar';
 import { useDispatch, useSelector } from 'react-redux';
 import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
-import { BASE_URL } from '../config';
+import { BASE_URL, CLIENT_URL } from '../config';
 import logger from '../utils/logger.utils';
 // import { decodeBrandConfig, applyBrandConfig } from '../utils/branding';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
@@ -17,6 +17,7 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import axiosInstance from '../utils/axiosInstance';
 import streamSaver from "streamsaver";
+import SEOManager from '../hooks/SEOManager';
 const MAX_RETRIES_PER_CHUNK = 3;
 const RETRY_BASE_DELAY_MS = 500;
 const CHUNK_SIZE_DEFAULT = 1024 * 1024; // 1MB default
@@ -799,6 +800,12 @@ export const DownloadPage = () => {
 				backgroundRepeat: 'no-repeat'
 			}}
 		>
+			<SEOManager
+				title={`Download Your File – Openbeam`}
+				description={`Securely download your files with Openbeam. No registration required.`}
+				keywords={`file download, secure file transfer, Openbeam`}
+				canonical={`${CLIENT_URL}/download/${downloadingFile?.fileId}`}
+			/>
 			{/* Show logo if present in brand config */}
 			<div className="absolute top-20 left-1/2 -translate-x-1/2 z-10 flex justify-center items-center">
 				<div

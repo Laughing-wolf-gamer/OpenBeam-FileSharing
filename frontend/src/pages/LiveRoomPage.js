@@ -26,12 +26,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { formatBytes, getOrCreateThumbnail } from '../utils/fileUtils';
 import { useSocket } from '../contexts/SocketContext';
 import { useToast } from '../contexts/ToastingContext';
-import { generateRandomRoomId } from '../config';
+import { CLIENT_URL, generateRandomRoomId } from '../config';
 import logger from '../utils/logger.utils';
 import { useSettings } from '../contexts/SettingContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import SEOManager from '../hooks/SEOManager';
 const EFFECTIVE_CHUNK_SIZE = 64 * 1024;
 
 export const LiveRoomPage = () => {
@@ -641,16 +642,19 @@ export const LiveRoomPage = () => {
 	if (isLoading) {
 		return <LoadingSpinner/>
 	}
-	if (!room || !user) {
-        return (
-            <div className="flex items-center justify-center min-h-screen">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-600"></div>
-            </div>
-		);
-	}
 
 	return (
         <div className="bg-gray-50 dark:bg-gray-900 min-h-screen flex flex-col">
+            <SEOManager
+                title={"Live Room - Openbeam"}
+                description={
+                    "Join the live room on Openbeam. Collaborate with others in real-time and manage your files seamlessly."
+                }
+                keywords={
+                    "live room, collaboration, real-time, Openbeam, file management, secure file sharing, video conferencing, online collaboration, "
+                }
+                canonical={`${CLIENT_URL}/live-room`}
+            />
             <div className="flex-1 flex flex-col md:h-screen">
                 {/* Header */}
                 <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-4 sm:px-6 py-3 sm:py-4">

@@ -26,7 +26,6 @@ export const MyInboxPage = () => {
 	const { user } = useAuth();
 	const dispatch = useDispatch();
     const { Setting } = useSettings();
-	const {RecentUploads} = useSelector(state => state.uploads);
 	const [isExpanded, setIsExpanded] = useState(true);
 	const [files, setFiles] = useState([]);
 	const [note, setNote] = useState('');
@@ -38,7 +37,14 @@ export const MyInboxPage = () => {
     const[unlockTime,setUnlockTime] = useState('');
 	const{toast} = useToast();
 	const navigate = useNavigate();
-	const { uploadFile,uploading, handleMerge, progresses } = useUploading();
+	const {
+		uploadFile,
+		uploading,
+		handleMerge,
+		progresses,
+		RecentUploads,
+		fetchRecentFiles
+	} = useUploading();
 	
 
 	const onDrop = useCallback((acceptedFiles) => {
@@ -148,7 +154,7 @@ export const MyInboxPage = () => {
     );
 
 	useEffect(()=>{
-		dispatch(fetchRecentUploads());
+		fetchRecentFiles?.()
 	},[])
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>

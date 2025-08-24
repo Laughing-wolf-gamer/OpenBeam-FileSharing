@@ -26,12 +26,13 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { deleteBulk, deleteUploads, fetchAllUploads } from '../store-slice/upload-slice';
-import { fileTypeOptions, sortOptions } from '../config';
+import { CLIENT_URL, fileTypeOptions, sortOptions } from '../config';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { useSearchParams } from 'react-router-dom';
 import logger from '../utils/logger.utils';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import SEOManager from '../hooks/SEOManager';
 export const MyFilesPage = () => {
 	const{files,Pagination} = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
@@ -201,6 +202,16 @@ export const MyFilesPage = () => {
 	};
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
+			<SEOManager
+				title={"My Files - Openbeam"}
+				description={
+					"Manage and organize your uploaded files on Openbeam."
+				}
+				keywords={
+					"my files, file management, Openbeam, secure file sharing, online collaboration, cloud storage, file organization, file access, file retrieval, file sharing"
+				}
+				canonical={`${CLIENT_URL}/files`}
+			/>
 			<div className="py-12 max-w-7xl mx-auto px-4 min-h-full sm:px-6 lg:px-8">
 				<div className="md:flex md:items-center md:justify-between mb-8">
 					<div>

@@ -18,8 +18,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastingContext';
-import { fileExpires } from '../config';
+import { CLIENT_URL, fileExpires } from '../config';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
+import SEOManager from '../hooks/SEOManager';
 
 export const SettingsPage = () => {
 	const { user,isLoading, UpdateUser,UpdatePassword,error,message } = useAuth();
@@ -61,12 +62,18 @@ export const SettingsPage = () => {
 			toast('error',error)
 		}
 	},[error,message])
-
-	if (isLoading) {
-		return <LoadingSpinner/>
-	}
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
+			<SEOManager
+				title={"Settings - Openbeam"}
+				description={
+					"Manage your account settings and preferences on Openbeam."
+				}
+				keywords={
+					"settings, account management, Openbeam, user preferences, profile settings, file sharing, cloud storage, file organization, file access, file retrieval, file management"
+				}
+				canonical={`${CLIENT_URL}/settings`}
+			/>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<div className="md:flex md:items-center md:justify-between mb-8">
 					<div>

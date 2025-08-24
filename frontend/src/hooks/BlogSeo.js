@@ -3,13 +3,14 @@ import { useEffect } from "react";
 export const BlogSEO = ({ post }) => {
     useEffect(() => {
         if (!post) return;
-        const { seo = {} } = post;
+        const { seo} = post;
+		if(!seo) return;
         const title = seo.metaTitle || post.title;
         const description = seo.metaDescription || post.excerpt || '';
         const keywords = (seo.keywords && seo.keywords.length) ? seo.keywords.join(', ') : undefined;
         const url = window.location.href;
         const image = post.coverImage;
-
+	
         // Set document title
         const prevTitle = document.title;
         document.title = title;

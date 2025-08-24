@@ -33,13 +33,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchFolderById } from '../store-slice/upload-slice';
-import { BASE_URL } from '../config';
+import { BASE_URL, CLIENT_URL } from '../config';
 import axios from 'axios';
 import logger from '../utils/logger.utils';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { useToast } from '../contexts/ToastingContext';
+import SEOManager from '../hooks/SEOManager';
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
@@ -325,6 +326,13 @@ export const FolderPreviewPage = () => {
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
+			<SEOManager
+				title={`${selectedFolderTree?.name || "Folder Preview"} – Openbeam`}
+				description={selectedFolderTree?.notes || "Preview and manage uploaded folders securely with Openbeam. Organize files, control access, and share folders with end-to-end encryption."}
+				keywords="folder preview, uploaded folders, secure folder sharing, encrypted file management, Openbeam, file organization"
+				canonical={`${CLIENT_URL}/folder-preview/${selectedFolderTree?.folderId}`}
+			/>
+
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				{/* Header */}
 				<div className="mb-8">

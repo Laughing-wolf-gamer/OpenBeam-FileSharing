@@ -1,19 +1,25 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { createBlog, updateBlog, fetchBlogById } from '../../store-slice/blog-slice';
+import { useState, useEffect } from 'react';
+import { useDispatch } from 'react-redux';
+import { createBlog, updateBlog } from '../../store-slice/blog-slice';
 import { CustomEditor } from './CustomEditor';
 import { useData } from '../../context/DataContext';
 import logger from '../../utils/logger.utils';
 
 const blogCategory = [
-	{ id: 'security', name: 'Security', color: 'emerald' },
-	{ id: 'encryption', name: 'Encryption', color: 'purple' },
-	{ id: 'performance', name: 'Performance', color: 'blue' },
-	{ id: 'quick-share', name: 'Quick Share', color: 'indigo' },
-	{ id: 'retention', name: 'Retention', color: 'orange' },
-	{ id: 'collaboration', name: 'Collaboration', color: 'pink' },
-	{ id: 'chunking', name: 'Chunking', color: 'green' }
+	{ id: 'use-cases', name: 'Use Cases', color: 'indigo' },
+		{ id: 'encryption', name: 'Encryption', color: 'red' },
+		{ id: 'security', name: 'Security', color: 'rose' },
+		{ id: 'performance', name: 'Performance', color: 'amber' },
+		{ id: 'features', name: 'Features', color: 'emerald' },
+		{ id: 'changelog', name: 'Changelog', color: 'violet' },
+		{ id: 'guides', name: 'Guides', color: 'blue' },
+		{ id: 'quick-share', name: 'Quick Share', color: 'cyan' },
+		{ id: 'retention', name: 'Retention', color: 'teal' },
+		{ id: 'collaboration', name: 'Collaboration', color: 'fuchsia' },
+		{ id: 'chunking', name: 'Chunking', color: 'orange' },
 ];
+
+
 
 // Add BELOW imports (helper to auto-detect & wrap plain URLs):
 const AUTO_LINK_SKIP_TAGS = new Set(['A','SCRIPT','STYLE','CODE','PRE']);

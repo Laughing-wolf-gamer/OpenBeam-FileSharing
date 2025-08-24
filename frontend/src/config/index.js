@@ -1,7 +1,6 @@
 export const BASE_URL = `${process.env.REACT_APP_BASE_API}/api`;
 
-
-
+export const CLIENT_URL = process.env.REACT_APP_CLIENT_URL || window.location.origin;
 
 export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
 

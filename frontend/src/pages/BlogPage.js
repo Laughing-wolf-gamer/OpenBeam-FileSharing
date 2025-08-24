@@ -3,7 +3,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
 	Search, Filter, Calendar, User, Clock, Eye, Heart, Bookmark, X, Grid, List,
-	Shield, Zap, Layers, BookOpen, GitBranch, Activity
+	Shield, Zap, Layers, BookOpen, GitBranch, Activity,
+	Lock,
+	Compass,
+	Share2,
+	Archive,
+	Users,
+	Database
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -13,16 +19,21 @@ import { useDispatch, useSelector } from 'react-redux';
 import { fetchAllBlogs, incrementMetric, updateBookMark } from '../store-slice/blog-slice';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import SEOManager from '../hooks/SEOManager';
+import { CLIENT_URL } from '../config';
 const CATEGORY_META = [
 	{ id: 'use-cases', name: 'Use Cases', icon: Layers, color: 'indigo' },
-	{ id: 'encryption', name: 'Encryption', icon: Shield, color: 'red' },
-	{ id: 'security', name: 'Security', icon: Shield, color: 'red' },
+	{ id: 'encryption', name: 'Encryption', icon: Lock, color: 'red' },
+	{ id: 'security', name: 'Security', icon: Shield, color: 'rose' },
 	{ id: 'performance', name: 'Performance', icon: Zap, color: 'amber' },
 	{ id: 'features', name: 'Features', icon: BookOpen, color: 'emerald' },
 	{ id: 'changelog', name: 'Changelog', icon: GitBranch, color: 'violet' },
-	{ id: 'guides', name: 'Guides', icon: Activity, color: 'blue' }
+	{ id: 'guides', name: 'Guides', icon: Compass, color: 'blue' },
+	{ id: 'quick-share', name: 'Quick Share', icon: Share2, color: 'cyan' },
+	{ id: 'retention', name: 'Retention', icon: Archive, color: 'teal' },
+	{ id: 'collaboration', name: 'Collaboration', icon: Users, color: 'fuchsia' },
+	{ id: 'chunking', name: 'Chunking', icon: Database, color: 'orange' },
 ];
-
 const COLOR_MAP = {
 	indigo: 'text-indigo-600 bg-indigo-100 dark:bg-indigo-900/30',
 	red: 'text-red-600 bg-red-100 dark:bg-red-900/30',
@@ -36,12 +47,11 @@ export const BlogPage = () => {
 	const {
 		blogs: items,
 		pagination,
-		isLoading,
-		error
 	} = useSelector(state => state.blogs);
 
 	const dispatch = useDispatch();
 	const navigate = useNavigate();
+
 	const [searchParams, setSearchParams] = useSearchParams();
 	const initializedRef = useRef(false);
 
@@ -185,6 +195,12 @@ export const BlogPage = () => {
 	};
 	return (
 		<div className="bg-gray-50 dark:bg-gray-900">
+			<SEOManager
+				title={'Openbeam-Knowledge Center'}
+				description={'Explore expert guides, cybersecurity insights, performance optimization tips, and product release updates. Learn how to securely share files online with end-to-end encryption and ephemeral delivery.'}
+				keywords="cybersecurity guides, performance optimization, file sharing security, end-to-end encryption, ephemeral file delivery, Openbeam blog"
+				canonical={`${CLIENT_URL}/blog`}
+			/>
 			<div className="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				{/* Header */}
 				<section 

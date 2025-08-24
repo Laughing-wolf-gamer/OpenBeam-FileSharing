@@ -19,11 +19,12 @@ import { useSettings } from '../contexts/SettingContext';
 import { useToast } from '../contexts/ToastingContext';
 import AdvanceSettings from '../components/layouts/AdvanceSettings';
 import logger from '../utils/logger.utils';
-import { getExpiresTime } from '../config';
+import { CLIENT_URL, getExpiresTime } from '../config';
 import {motion} from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { useDispatch } from 'react-redux';
 import { removeFolder, removeFoldersBulk } from '../store-slice/upload-slice';
+import SEOManager from '../hooks/SEOManager';
 
 export const FolderUploadPage = () => {
 
@@ -362,6 +363,17 @@ export const FolderUploadPage = () => {
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
+			<SEOManager
+				title={"Folder Upload – Openbeam"}
+				description={
+					"Upload entire folders securely and easily with Openbeam. Enjoy fast, encrypted, and unlimited folder uploads with simple drag & drop. Perfect for teams and individuals who need reliable cloud storage and sharing."
+				}
+				keywords={
+					"folder upload, upload folders online, secure folder sharing, encrypted folder upload, cloud folder storage, drag and drop upload, bulk file upload, unlimited folder upload, private folder transfer, online folder sharing, Openbeam"
+				}
+				canonical={`${CLIENT_URL}/folder-upload`}
+			/>
+
 			<div className='py-12 max-w-7xl mx-auto px-4 flex flex-col md:flex-row'>
 				<div className="py-12 max-w-4xl mx-auto px-4">
 					<h1 className="text-3xl dark:text-white font-bold mb-4">Folder Upload</h1>
@@ -532,6 +544,7 @@ const RecentFolderCard = ({ folderTree }) => {
 
 	return (
 		<Card className="shadow-md rounded-2xl mt-12 border min-w-full md:min-w-[400px] border-gray-200 dark:border-gray-700">
+
 			<CardHeader className="pb-2">
 				<Button
 					variant="danger"
