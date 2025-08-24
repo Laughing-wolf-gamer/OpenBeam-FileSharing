@@ -5,7 +5,7 @@ import logger from '../winston.utils.js';
 dotenv.config()
 
 export function startKeepAlive(url) {
-    if (process.env.API_LIVE == 'development') {
+    if (process.env.API_LIVE === 'development') {
         logger.warn("KeepAlive is not running in non-production mode.");
         return;
     }
