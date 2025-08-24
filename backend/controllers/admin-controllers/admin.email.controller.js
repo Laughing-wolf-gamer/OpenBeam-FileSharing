@@ -44,10 +44,14 @@ export const adminSendEmail = async(req,res)=>{
 		</div>`;
 	}
 	// Assuming you have a function sendEmail that handles the email sending logic
-	await sendEmail( to, subject, '', html ,{
-		cc,
-		bcc
+	const emailPromise = to.map(async(email) => {
+		sendEmail(email, subject, '', html ,{
+			cc,
+			bcc
+		});
 	});
+	await Promise.all(emailPromise);
+
 	const newEmailSent = await EmailModel.create({
 		to,
 		type,
