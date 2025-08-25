@@ -33,7 +33,7 @@ import contactManagementRoute from './routes/contactManagement.route.js';
 import cookieConsentRoute from './routes/cookieConsent.route.js';
 import analyticsRoute from './routes/analytics.route.js';
 import blogRoutes from './routes/blog.route.js';
-
+import engagmentTrackingRoute from './routes/engagement.routes.js';
 
 
 import { connectToDb } from './lib/connectDB.js';
@@ -122,6 +122,7 @@ app.use('/api/captcha', captchRoute);
 app.use('/api/branding',brandingRoute)
 
 /* Utils Route */
+app.use("/api/engagement",engagmentTrackingRoute)
 app.use('/api/blogs', blogRoutes)
 app.use('/api/v1/log-client-error',(req,res)=>{
 	const { message, time } = req.body;

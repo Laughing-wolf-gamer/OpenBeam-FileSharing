@@ -1,6 +1,6 @@
 import express from "express";
 import { protectAdminRoute } from "../../middleware/authentication.Middleware.js";
-import { getAllUser, getAverageUserIncrease, getAverageExpireTime, getUploadingChart, getAverageTotalFilesChange, getUserById, trySendingEmail, removeUserById, banUserById, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate, getMostActiveFileSharers } from "../../controllers/admin-controllers/dashboard.controller.js";
+import { getAllUser, getAverageUserIncrease, getAverageExpireTime, getUploadingChart, getAverageTotalFilesChange, getUserById, trySendingEmail, removeUserById, banUserById, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate, getMostActiveFileSharers, getVisitorEngament } from "../../controllers/admin-controllers/dashboard.controller.js";
 
 const router = express.Router();
 
@@ -17,7 +17,7 @@ router.get('/new-user',getNewUsersPerDay);
 router.get('/total-uploads-perDay',getTotalUploadsPerDay);
 router.get('/user-growth-rate',getUserGrowthRate);
 router.get('/most-active-file-sharers', getMostActiveFileSharers);
-
+router.get('/visitor-engagement',getVisitorEngament);
 router.delete('/user/:id',removeUserById);
 router.patch('/user-ban/:id',banUserById);
 export default router

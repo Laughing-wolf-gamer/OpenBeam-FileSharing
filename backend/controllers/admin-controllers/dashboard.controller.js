@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import File from "../../models/File.model.js";
 import User from "../../models/user.model.js";
+import Engagement from "../../models/engagement.model.js";
 import { sendEmail } from "../../lib/email.controller.js";
 
 
@@ -456,6 +457,57 @@ export const getUserGrowthRate = async (req, res) => {
 			previousPeriodCount,
 			growthRate: `${growthRate}%`
 		}
+    });
+};
+
+export const getVisitorEngament = async (req, res) => {
+    const days = parseInt(req.query.days) || 7;
+    const today = new Date();
+    const startDate = new Date();
+    startDate.setDate(today.getDate() - days + 2);
+    startDate.setHours(0, 0, 0, 0);
+
+    // Aggregate first-time and repeat visitors per day
+    const data = await Engagement.aggregate([
+        {
+            $match: {
+                firstVisit: { $gte: startDate, $lt: today }
+            }
+        },
+        {
+            $group: {
+                _id: {
+                    $dateToString: { format: "%Y-%m-%d", date: "$firstVisit" }
+                },
+                firstTime: { $sum: 1 },
+                repeat: {
+                    $sum: {
+                        $cond: [{ $gt: ["$visitCount", 1] }, 1, 0]
+                    }
+                }
+            }
+        },
+        { $sort: { _id: 1 } }
+    ]);
+
+    // Fill missing days with zero
+    const result = [];
+    for (let i = 0; i < days; i++) {
+        const d = new Date(startDate);
+        d.setDate(startDate.getDate() + i);
+        const label = d.toISOString().slice(0, 10);
+        const found = data.find(item => item._id === label);
+        result.push({
+            date: label,
+            firstTime: found ? found.firstTime : 0,
+            repeat: found ? found.repeat : 0
+        });
+    }
+	
+    res.status(200).json({
+        success: true,
+        message: "Visitor engagement data fetched successfully",
+        data: result
     });
 };
 

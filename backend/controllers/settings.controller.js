@@ -143,7 +143,6 @@ export const updateBrandingSettings = async (req,res)=>{
 // Update SEO Settings
 export const updateSeoSettings = async (req,res)=>{
 	const { siteTitle, siteDescription, siteKeywords, facebook, twitter, instagram, linkedin, github,reddit } = req.body;
-	console.log(req.body);
 	let settings = await Settings.findOne();
 	if(!settings){
 		settings = new Settings({});

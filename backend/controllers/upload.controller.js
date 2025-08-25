@@ -485,7 +485,6 @@ export const getAllFolders = async (req, res) => {
 
 export const deleteFolderBullk = async (req, res) => {
 	const { folderIds } = req.body;
-	console.log(`[WORKER][FOLDER DELETE REQUEST] folderIds: `,folderIds);
 	if (!Array.isArray(folderIds) || folderIds.length === 0) {
 		return res.status(400).json({ error: 'Invalid folderIds' });
 	}

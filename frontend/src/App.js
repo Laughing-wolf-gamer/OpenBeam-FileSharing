@@ -11,6 +11,7 @@ import CookieConsentModal from './components/cookie/CookieConsentModal';
 import { BlogPage } from './pages/BlogPage';
 import { BlogDetailsPage } from './pages/BlogDetailsPage';
 import LoadingSpinner from './components/overlays/LoadingSpinner';
+import { useVisitorEngagement } from './hooks/useVisitorEngagement';
 
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
@@ -73,7 +74,7 @@ function RouteChangeTracker(){
 }
 
 function App() {
-	
+	useVisitorEngagement()
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');

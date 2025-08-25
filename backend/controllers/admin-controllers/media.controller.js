@@ -8,7 +8,6 @@ export const generateBGImageLink = async(req,res)=>{
 			message: { text: "No file uploaded", type: 'error' },
 		});
 	}
-	console.log("Generated background image link:", image);
 	res.status(200).json({
 		success: true,
 		message: { text: "Background image link generated successfully", type: 'success' },

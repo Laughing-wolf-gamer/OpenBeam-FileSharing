@@ -17,7 +17,7 @@ import {
 	Legend
 } from 'chart.js';
 import { useDispatch, useSelector } from 'react-redux';
-import { getActiveFileSharers, getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate } from '../store-slice/dashboard-slice';
+import { getActiveFileSharers, getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate, getVisitorEngagement } from '../store-slice/dashboard-slice';
 import { fetchAllFilesByQuery } from '../store-slice/files-slice';
 import { formatBytes } from '../config';
 import logger from '../utils/logger.utils';
@@ -33,6 +33,7 @@ export const Dashboard = ({moveToView}) => {
 		TotalUploadsPerDay,
 		NewUsersPerDay,
 		ActiveFileSharers,
+		VisitorEngagement,
 	} = useSelector(state => state.dashboard)
 	const{files} = useSelector(state => state.files);
 	const dispatch = useDispatch();
@@ -48,6 +49,7 @@ export const Dashboard = ({moveToView}) => {
 	const [usersChartDays, setUsersChartDays] = useState(7);
 	const [uploadsChartDays, setUploadsChartDays] = useState(7);
 	const [growthChartDays, setGrowthChartDays] = useState(7);
+	const [visitorEngagementDays, setVisitorEngagementDays] = useState(7);
 	// Mock data for dashboard
 	useEffect(()=>{
 		/* dispatch(getDashboardData());
@@ -109,6 +111,10 @@ export const Dashboard = ({moveToView}) => {
 	useEffect(() => {
 		dispatch(getUserGrowthRate({ days: growthChartDays }));
 	}, [growthChartDays, dispatch]);
+
+	useEffect(() => {
+		dispatch(getVisitorEngagement({ days: visitorEngagementDays }));
+	}, [visitorEngagementDays, dispatch]);
 	
 	const refreshDashboard = () => {
 		dispatch(getDashboardData());
@@ -122,8 +128,9 @@ export const Dashboard = ({moveToView}) => {
 		dispatch(getNewUsersPerDay({days:usersChartDays}))
 		dispatch(getTotalUploadsPerDay({days:uploadsChartDays}))
 		dispatch(getActiveFileSharers({days:7}))
+		dispatch(getVisitorEngagement({days:7}))
 	};
-	logger.log("Dashboard refreshed",ActiveFileSharers);
+	logger.log("Dashboard refreshed",VisitorEngagement);
 
 	const chartConfig = {
 		labels: DashboardChart?.labels,
@@ -468,6 +475,55 @@ export const Dashboard = ({moveToView}) => {
 							</tbody>
 						</table>
 					</div>
+				</div>
+			</div>
+
+			{/* Visitor Engagement Chart */}
+			<div className="bg-white shadow rounded-lg p-6 mt-6">
+				<div className="flex items-center justify-between mb-4">
+					<h2 className="text-lg font-medium text-gray-900">Visitor Engagement</h2>
+					<select
+						value={visitorEngagementDays}
+						onChange={e => setVisitorEngagementDays(Number(e.target.value))}
+						className="block pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+					>
+						<option value={7}>Last 7 days</option>
+						<option value={14}>Last 14 days</option>
+						<option value={30}>Last 30 days</option>
+						<option value={90}>Last 90 days</option>
+					</select>
+				</div>
+				<div className="relative h-64 flex items-center justify-center bg-gray-50 rounded p-4">
+					{!VisitorEngagement || VisitorEngagement.length === 0 ? (
+						<p className="text-gray-500 text-sm">No visitor data found</p>
+					) : (
+						<Bar
+							data={{
+								labels: VisitorEngagement.map(d => d.date),
+								datasets: [
+									{
+										label: 'First-Time Visitors',
+										data: VisitorEngagement.map(d => d.firstTime),
+										backgroundColor: '#38BDF8',
+										borderRadius: 4,
+									},
+									{
+										label: 'Repeat Visitors',
+										data: VisitorEngagement.map(d => d.repeat),
+										backgroundColor: '#F59E42',
+										borderRadius: 4,
+									}
+								]
+							}}
+							options={{
+								responsive: true,
+								maintainAspectRatio: false,
+								scales: {
+									y: { beginAtZero: true }
+								}
+							}}
+						/>
+					)}
 				</div>
 			</div>
 		</div>

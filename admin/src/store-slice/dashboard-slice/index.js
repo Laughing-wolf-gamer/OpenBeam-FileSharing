@@ -21,6 +21,7 @@ const initialState = {
 	TotalUploadsPerDay:null,
 	NewUsersPerDay:null,
 	ActiveFileSharers:null,
+	VisitorEngagement:null
 };
 
 const setPending = (state)=>{
@@ -133,6 +134,13 @@ const dashboardSlice = createSlice({
 			.addCase(getActiveFileSharers.fulfilled, (state, action) => {
 				state.isLoading = false;
 				state.ActiveFileSharers = action.payload?.data;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(getVisitorEngagement.pending, setPending)
+			.addCase(getVisitorEngagement.rejected, setRejected)
+			.addCase(getVisitorEngagement.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.VisitorEngagement = action.payload?.data;
 				state.message = action.payload?.message || null;
 			})
 	},
@@ -289,6 +297,18 @@ export const getActiveFileSharers = createAsyncThunk(
 	async ({days = 7}, { rejectWithValue }) => {
 		try {
 			const res = await axiosInstance.get(`/admin/dashboard/most-active-file-sharers?days=${days}`);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(handleError(error));
+		}
+	}
+);
+
+export const getVisitorEngagement = createAsyncThunk(
+	'dashboard/getEngagement',
+	async({days = 7},{rejectWithValue}) => {
+		try {
+			const res = await axiosInstance.get(`/admin/dashboard/visitor-engagement?days=${days}`);
 			return res.data;
 		} catch (error) {
 			return rejectWithValue(handleError(error));

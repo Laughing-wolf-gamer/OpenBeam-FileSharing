@@ -15,7 +15,6 @@ export const createBrandingPreset = async (req,res) => {
 		textColor,
 		names,
 	} = req.body;
-	console.log("Creating branding preset with images:", images,req.body);
 	const id = genId();
 	let allImages = [];
 	if(names !== undefined && images && Array.isArray(images) && images.length > 0){
