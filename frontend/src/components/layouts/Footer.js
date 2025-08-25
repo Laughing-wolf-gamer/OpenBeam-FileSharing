@@ -23,7 +23,15 @@ export const Footer = () => {
 				<div className="xl:grid xl:grid-cols-3 xl:gap-8">
 					<div className="space-y-8 xl:col-span-1">
 						<h1 className="flex items-center">
-							<FileUp className="h-8 w-8 text-primary-600 dark:text-primary-400" />
+							{
+								Setting?.branding?.logo ? <LazyLoadImage
+									src={Setting?.branding?.logo || "/logo2.png"}
+									alt="OpenBeam Logo"
+									className="xl:h-12 xl:w-12 sm:h-6 sm:w-6 w-10 h-10 object-cover"
+								/> : (
+									<FileUp className="xl:h-8 xl:w-8 sm:h-6 sm:w-6 w-10 h-10 text-primary-600 dark:text-primary-400" />
+								)
+							}
 							<span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">{Setting?.seo?.siteTitle}</span>
 						</h1>
 						<p className="text-gray-600 dark:text-gray-300 text-base">

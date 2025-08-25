@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSettings } from '../../contexts/SettingContext';
 import { getInitials } from '../../config';
+import { LazyLoadImage } from 'react-lazy-load-image-component';
 
 export const Header = () => {
 	const { isDarkMode, toggleTheme } = useTheme();
@@ -39,7 +40,18 @@ export const Header = () => {
 				<div className="flex justify-between h-16">
 					<div className="flex items-center">
 						<Link to="/" className="flex-shrink-0 flex-1 flex items-center text-start" onClick={closeMenu}>
-							<FileUp className="xl:h-8 xl:w-8 sm:h-6 sm:w-6 w-10 h-10 text-primary-600 dark:text-primary-400" />
+							{
+								Setting?.branding?.logo ? (
+									<LazyLoadImage
+										src={Setting?.branding?.logo || "/logo2.png"}
+										alt="OpenBeam Logo"
+										className="xl:h-10 xl:w-10 sm:h-6 sm:w-6 w-10 h-10 object-contain"
+									/>
+								):(
+									<FileUp className="xl:h-8 xl:w-8 sm:h-6 sm:w-6 w-10 h-10 text-primary-600 dark:text-primary-400" />
+								)
+							}
+							
 							<h1 className="ml-2 text-sm md:text-lg xl:text-xl font-bold text-wrap text-gray-900 dark:text-white">{Setting?.branding?.headerTitle}</h1>
 						</Link>
 
@@ -74,7 +86,7 @@ export const Header = () => {
 						<div className="hidden md:ml-4 md:flex md:items-center">
 							{user ? (
 								<>
-									<Link to="/profile">
+									<Link to="/profile" className='text-gray-700 dark:text-white font-bold'>
 										{getInitials(user.name || user.email)}
 									</Link>
 									<Button variant="outline" size="sm" className="ml-2" onClick={logout}>
