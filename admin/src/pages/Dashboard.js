@@ -204,12 +204,6 @@ export const Dashboard = ({moveToView}) => {
 						</select>
 					</div>
 				</div>
-				{/* <div className="relative h-80 flex items-center justify-center bg-gray-50 rounded">
-					<BarChart3 className="h-40 w-40 text-gray-300" />
-					<div className="absolute inset-0 flex items-center justify-center">
-						<p className="text-gray-500 text-sm">Activity chart will appear here</p>
-					</div>
-				</div> */}
 				<div className="relative h-80 flex items-center justify-center bg-gray-50 rounded p-4">
 					{isLoading ? (
 						<p className="text-gray-500 text-sm">Loading chart...</p>
@@ -361,10 +355,10 @@ export const Dashboard = ({moveToView}) => {
 					) : (
 						<Bar
 							data={{
-								labels: TotalUploadsPerDay.map(d => d.date),
+								labels: TotalUploadsPerDay?.map(d => d.date),
 								datasets: [{
 									label: 'Uploads',
-									data: TotalUploadsPerDay.map(d => d.count),
+									data: TotalUploadsPerDay?.map(d => d.count),
 									backgroundColor: '#6366F1',
 									borderRadius: 4,
 								}]
@@ -430,10 +424,10 @@ export const Dashboard = ({moveToView}) => {
 						) : (
 							<Bar
 								data={{
-									labels: ActiveFileSharers.map(d => d.email),
+									labels: ActiveFileSharers?.map(d => d.email),
 									datasets: [{
 										label: 'Uploads',
-										data: ActiveFileSharers.map(d => d.uploads),
+										data: ActiveFileSharers?.map(d => d.uploads),
 										backgroundColor: '#F59E42', // Amber-500
 										borderRadius: 4,
 									}]
