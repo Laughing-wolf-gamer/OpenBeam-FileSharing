@@ -6,8 +6,9 @@ import homePageSlice from './store-slice/homepage-slice';
 import legalSlice from './store-slice/legal-slice';
 import contactManagementSlice from './store-slice/contact-management-slice';
 import cookieConsentSlice from './store-slice/cookie-slice';
-
 import blogSlice from './store-slice/blog-slice';
+import brandingSlice from './store-slice/branding-slice';
+
 const store = configureStore({
 	reducer:{
 		auth:authSlice,
@@ -18,6 +19,7 @@ const store = configureStore({
         legalSetting:legalSlice,
 		cookieConsent:cookieConsentSlice,
 		blogs:blogSlice,
+		branding:brandingSlice,
 	}
 })
 

@@ -371,13 +371,14 @@ const RecentUploadsCard = ({RecentUploads}) => {
 	}
 
 	const handleCopy = useCallback((fileId) => {
-		const shareUrl = `${window.location.origin}/d/${fileId}`;
-		navigator.clipboard.writeText(shareUrl)
+		const shareUrl = `${CLIENT_URL}/share/${fileId}`;
+		dispatch(setShareFile(fileId));
+		window.open(shareUrl, '_blank');
+		/* navigator.clipboard.writeText(shareUrl)
 		.then(() => {
 			toast('success', "Link Copied!");
-			dispatch(setShareFile(fileId));
 		})
-		.catch(() => toast("error", "Copy failed"));
+		.catch(() => toast("error", "Copy failed")); */
 	}, [dispatch, toast]);
 
 	return (

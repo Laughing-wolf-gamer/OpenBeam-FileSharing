@@ -23,6 +23,9 @@ const setPending = (state)=>{
 const setRejected = (state, action) => {
 	state.isLoading = false;
 	// state.error = action.payload?.message;
+	if(state.shareFile){
+		state.shareFile = null;
+	}
 	state.message = null;
 }
 

@@ -512,12 +512,10 @@ export const deleteFolderById = async (req, res) => {
 	const { folderId } = req.params;
 	if (!folderId) return res.status(400).json({ error: 'Missing folderId' });
 	const folderPath = path.join(UPLOAD_DIR, folderId);
-	if (!await fsExtra.pathExists(folderPath)) {
-		logger.error(`[UPLOADS FOLDER] Folder already missing: ${folderPath}`);
-		return res.status(404).json({ error: 'Folder not found on disk' });
+	if (await fsExtra.pathExists(folderPath)) {	
+		await fsExtra.remove(folderPath); // This removes the entire folder recursively
+		logger.info(`[UPLOADS FOLDER] Entire folder removed: ${folderPath}`);
 	}
-	await fsExtra.remove(folderPath); // This removes the entire folder recursively
-	logger.info(`[UPLOADS FOLDER] Entire folder removed: ${folderPath}`);
 	// Find the folder by ID
 	const folder = await File.deleteMany({ fileId: { $in: [folderId] } });
 	if (!folder) return res.status(404).json({ message: 'Folder not found' });
@@ -951,7 +949,7 @@ export const cancelUpload = async (req, res) => {
 
 export const deleteFile = async (req, res) => {
 	const fileId = req.params.id;
-	if(!fileId) return res.status(400).json({ message: 'File not found' });
+	if(!fileId) return res.status(404).json({ message: 'File not found' });
 	const file = await File.findOneAndDelete({fileId});
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
@@ -1064,6 +1062,7 @@ export const getDownloadUrl = async(req,res)=>{
 	await file.save();
 	res.json(file);
 }
+
 export const downloadFile = async (req, res) => {
 	const { id:fileId } = req.params;
 

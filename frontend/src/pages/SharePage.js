@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File, Sparkles } from 'lucide-react';
@@ -21,6 +21,7 @@ export const SharePage = () => {
 	const { id } = useParams();
 	const {user} = useAuth();
 	const navigate = useNavigate();
+	const location = useLocation();
     const [copied, setCopied] = useState(false);
 	const{Setting} = useSettings();
     // Lifecycle edit local state (owner only)
@@ -265,15 +266,14 @@ export const SharePage = () => {
 				</motion.div>
 
 				<div className="w-full">
-					<div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+					<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
 						<motion.div 
 							initial={{ opacity: 0, y: 30 }} 
 							animate={{ opacity: 1, y: 0 }} 
 							transition={{ duration: 0.6, delay: 0.3 }}
-							className="text-center lg:top-0 lg:sticky md:self-start"
+							className="text-center lg:top-0 lg:sticky md:self-start w-full"
 						>
-							<div className="relative inline-block max-w-md w-full">
-								{/* Glow background */}
+							<div className="relative inline-block w-full">
 								<div className="absolute inset-0 bg-gradient-to-r from-primary-500 via-purple-500 to-pink-500 rounded-2xl blur opacity-30 animate-pulse"></div>
 
 								<div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6">
@@ -310,6 +310,7 @@ export const SharePage = () => {
 									<div className="mt-4 grid grid-cols-3 gap-3">
 										<Button
 											variant="outline"
+											className={"w-min"}
 											onClick={() => window.open(`mailto:?subject=Try OpenBeam&body=Check out OpenBeam: ${window.location.origin}`)}
 										>
 											<Mail className="h-4 w-4 mr-2" /> Email
@@ -342,9 +343,9 @@ export const SharePage = () => {
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ duration: 0.5, delay: 0.1 }}
-                            className="md:col-span-2"
+                            className="md:col-span-2 w-full"
                         >
-                            <Card>
+                            <Card className="w-full">
                                 <CardHeader>
                                     <CardTitle className="flex items-center">
                                         <Link2 className="h-5 w-5 mr-2 text-primary-600 dark:text-primary-400" />
@@ -521,37 +522,37 @@ export const SharePage = () => {
                                 </CardContent>
                                 <CardFooter className="flex flex-col gap-4">
                                     <motion.div
-									initial={{ scale: 0.9, opacity: 0 }}
-									animate={{ scale: 1, opacity: 1 }}
-									transition={{ duration: 0.6, type: "spring" }}
-									className="w-full"
+										initial={{ scale: 0.9, opacity: 0 }}
+										animate={{ scale: 1, opacity: 1 }}
+										transition={{ duration: 0.6, type: "spring" }}
+										className="w-full"
 									>
-									<Button
-										disabled={expirationText === "Expired" || fileLoading || !shareFile}
-										onClick={() => window.open(shareFile?.shareUrl, "_blank")}
-										className="relative w-full px-6 py-3 text-lg font-semibold text-white 
-												bg-gradient-to-r from-primary-600 via-purple-600 to-pink-500 
-												rounded-xl shadow-lg overflow-hidden 
-												hover:scale-105 hover:shadow-2xl 
-												transition-all duration-300 ease-out"
-									>
-										<motion.span
-										initial={{ x: -10, opacity: 0 }}
-										animate={{ x: 0, opacity: 1 }}
-										transition={{ duration: 0.4, delay: 0.2 }}
-										className="flex items-center justify-center"
+										<Button
+											disabled={expirationText === "Expired" || fileLoading || !shareFile}
+											onClick={() => window.open(brandedLink || shareFile?.shareUrl, "_blank")}
+											className="relative w-full px-6 py-3 text-lg font-semibold text-white 
+													bg-gradient-to-r from-primary-600 via-purple-600 to-pink-500 
+													rounded-xl shadow-lg overflow-hidden 
+													hover:scale-105 hover:shadow-2xl 
+													transition-all duration-300 ease-out"
 										>
-										<Download className="h-6 w-6 mr-2" />
-										View Download Page
-										</motion.span>
+											<motion.span
+												initial={{ x: -10, opacity: 0 }}
+												animate={{ x: 0, opacity: 1 }}
+												transition={{ duration: 0.4, delay: 0.2 }}
+												className="flex items-center justify-center"
+											>
+											<Download className="h-6 w-6 mr-2" />
+												View Download Page
+											</motion.span>
 
-										{/* Glow / Pulse Animation Layer */}
-										<motion.div
-										className="absolute inset-0 rounded-xl bg-white/20"
-										animate={{ opacity: [0, 0.4, 0] }}
-										transition={{ duration: 2, repeat: Infinity }}
-										/>
-									</Button>
+											{/* Glow / Pulse Animation Layer */}
+											<motion.div
+												className="absolute inset-0 rounded-xl bg-white/20"
+												animate={{ opacity: [0, 0.4, 0] }}
+												transition={{ duration: 2, repeat: Infinity }}
+											/>
+										</Button>
 									</motion.div>
 
                                     <div className="w-full">
@@ -567,7 +568,7 @@ export const SharePage = () => {
                                                         variant="primary"
                                                         size="md"
                                                         className="px-6 py-2 rounded-full shadow"
-                                                        onClick={() => navigate('/register')}
+                                                        onClick={() => navigate('/signup',{state:location})}
                                                     >
                                                         Register
                                                     </Button>
@@ -575,7 +576,7 @@ export const SharePage = () => {
                                                         variant="outline"
                                                         size="md"
                                                         className="border-primary-600 text-primary-600 px-6 py-2 rounded-full shadow"
-                                                        onClick={() => navigate('/login')}
+                                                        onClick={() => navigate('/login',{state:location})}
                                                     >
                                                         Login
                                                     </Button>
@@ -604,9 +605,9 @@ export const SharePage = () => {
                             initial={{ opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ duration: 0.5, delay: 0.2 }}
-							className='lg:top-0 lg:sticky lg:self-start'
+                            className="lg:top-0 lg:sticky lg:self-start w-full"
                         >
-                            <Card>
+                            <Card className="w-full">
 								<CardHeader>
 									<CardTitle>QR Code to Start Download</CardTitle>
 								</CardHeader>
@@ -620,7 +621,7 @@ export const SharePage = () => {
 								</CardContent>
                             </Card>
                         </motion.div>
-					</div>
+                    </div>
 
                     <div className="mt-8 text-center">
 						<Button

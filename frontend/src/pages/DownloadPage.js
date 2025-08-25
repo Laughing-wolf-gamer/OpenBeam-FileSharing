@@ -15,9 +15,9 @@ import logger from '../utils/logger.utils';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import axiosInstance from '../utils/axiosInstance';
 import streamSaver from "streamsaver";
 import SEOManager from '../hooks/SEOManager';
+import { fetchBrandingPreset } from '../store-slice/branding-slice';
 const MAX_RETRIES_PER_CHUNK = 3;
 const RETRY_BASE_DELAY_MS = 500;
 const CHUNK_SIZE_DEFAULT = 1024 * 1024; // 1MB default
@@ -101,9 +101,13 @@ function applyBrandConfig(cfg){
 	}
 	if(cfg.logoUrl){
 		root.style.setProperty('--brand-logo-url', `url(${cfg.logoUrl})`);
+	}else{
+		root.style.setProperty('--brand-logo-url', 'none');
 	}
 	if(cfg.backgroundImage){
 		root.style.setProperty('--brand-background-image', `url(${cfg.backgroundImage})`);
+	}else{
+		root.style.setProperty('--brand-background-image', 'none');
 	}
 }
 
@@ -118,6 +122,7 @@ const DEFAULT_BRAND = {
 export const DownloadPage = () => {
 	const { id } = useParams();
 	const {isLoading, downloadingFile,error } = useSelector(state => state.uploads);
+	const { preset, loading:brandingLoading } = useSelector((state) => state.branding);
 	const navigate = useNavigate();
 	const [share, setShare] = useState(null);
 	const [password, setPassword] = useState('');
@@ -129,12 +134,6 @@ export const DownloadPage = () => {
     const [unlockCountdown, setUnlockCountdown] = useState('');
 	const{toast} = useToast();
 	const dispatch = useDispatch();
-	const [brandSettings, setBrandSettings] = useState({
-        primaryColor: '',
-        backgroundStart: '',
-        backgroundEnd: '',
-        textColor: ''
-    });
 
 
 
@@ -170,10 +169,21 @@ export const DownloadPage = () => {
 	useEffect(() => {
         if(id){
             dispatch(tryDownloadFile(id));
+			
         }
 	}, [id]);
-	// Apply branding (supports inline token or preset id)
 	useEffect(()=>{
+		if(downloadingFile){
+			const params = new URLSearchParams(window.location.search);
+			const brandToken = params.get('brand');
+			if (brandToken && brandToken.startsWith('P')) {
+				const brandId = brandToken.slice(1);
+				dispatch(fetchBrandingPreset(brandId));
+			}
+		}
+	},[id,downloadingFile])
+	// Apply branding (supports inline token or preset id)
+	/* useEffect(()=>{
 		(async ()=>{
 			try {
 				const params = new URLSearchParams(window.location.search);
@@ -193,12 +203,6 @@ export const DownloadPage = () => {
 								logoUrl: json.preset.logoUrl,
 								backgroundImage: json.preset.backgroundUrl
 							});
-							/* setBrandSettings({
-								primaryColor: json.preset.primaryColor ,
-								backgroundStart: json.preset.backgroundStart,
-								backgroundEnd: json.preset.backgroundEnd,
-								textColor: json.preset.textColor
-							}); */
 						}
 					} catch(e){
 						logger.error('Preset fetch failed '+e.message);
@@ -207,12 +211,6 @@ export const DownloadPage = () => {
 					const cfg = decodeBrandConfig(brandToken);
 					if(cfg) {
 						applyBrandConfig(cfg);
-						/* setBrandSettings({
-							primaryColor: cfg.primaryColor || '#1dc98f',
-							backgroundStart: cfg.backgroundStart || '#ff0505',
-							backgroundEnd: cfg.backgroundEnd || '#1e293b',
-							textColor: cfg.textColor || '#222222'
-						}); */
 					}
 				} else {
 					// No brand token, apply defaults only once
@@ -227,7 +225,23 @@ export const DownloadPage = () => {
 				logger.error('Brand parse failed: '+ e.message);
 			}
 		})();
-	},[]);
+	},[preset]); */
+	
+	useEffect(()=>{
+		logger.log("Applying brand config",preset);
+		if(preset && downloadingFile){
+			applyBrandConfig({
+				primaryColor: preset.primaryColor,
+				backgroundStart: preset.backgroundStart,
+				backgroundEnd: preset.backgroundEnd,
+				textColor: preset.textColor,
+				logoUrl: preset.logoUrl,
+				backgroundImage: preset.backgroundUrl
+			});
+		}else{
+			applyBrandConfig(DEFAULT_BRAND);
+		}
+	},[preset,downloadingFile])
 	useEffect(() => {
 		if(downloadingFile){
 			setIsUnlocked(!downloadingFile?.encrypted);
@@ -576,204 +590,6 @@ export const DownloadPage = () => {
 		}
 	};
     
-    /* const downloadInChunk = async()=>{
-        if (!share) {
-            toast('error', 'File is not found!');
-            return;
-        }
-        if (!share.fileUrl) {
-            toast('error', 'File URL not found!');
-            return;
-        }
-        if (unlockTime && unlockCountdown !== 'Unlocked!') {
-            toast('error', 'File is Locked!');
-            return;
-        }
-		const fileId = downloadingFile.fileId;
-		const fileName = share.filename;
-
-		// Pre-fetch authoritative metadata (especially important under HTTPS / CDNs)
-		let authoritativeTotalChunks = null;
-		let authoritativeChunkSize = null;
-		let authoritativeSize = null;
-		try {
-			const metaRes = await fetch(`${BASE_URL}/upload/chunk-metadata/${fileId}`);
-			if (metaRes.ok) {
-				const meta = await metaRes.json();
-				authoritativeTotalChunks = meta.totalChunks;
-				authoritativeChunkSize = meta.chunkSize;
-				authoritativeSize = meta.size;
-				logger.info(`Using authoritative metadata: totalChunks=${authoritativeTotalChunks} size=${authoritativeSize}`);
-			} else {
-				logger.warn('Metadata fetch failed status=' + metaRes.status);
-			}
-		} catch (e) {
-			logger.warn('Metadata fetch error: ' + e.message);
-		}
-		const MAX_RETRIES_PER_CHUNK = 3;
-		const RETRY_BASE_DELAY_MS = 500;
-		let serverReportedTotalChunks = authoritativeTotalChunks;
-		let CHUNK_SIZE = authoritativeChunkSize || 1024 * 1024; // default, may be overridden
-		const expectedChunksFromMeta = (authoritativeTotalChunks) ? authoritativeTotalChunks : (share.size ? Math.ceil(share.size / CHUNK_SIZE) : null);
-
-		const chunkBuffers = [];
-		let receivedBytes = 0;
-		let failed = false;
-		let totalSizeFromProgress = authoritativeSize || share.size || 0; // fallback for percent; may correct later
-
-		const sleep = (ms) => new Promise(res => setTimeout(res, ms));
-
-		const fetchChunk = async (index) => {
-			// Guard: don't ask past meta expectation if we have one
-			if (expectedChunksFromMeta && index >= expectedChunksFromMeta + 2) { // +2 tolerance in case server recalculates
-				logger.warn(`Prevented request for chunk ${index} beyond expected meta bound ${expectedChunksFromMeta}`);
-				return { done: true };
-			}
-			for (let attempt = 1; attempt <= MAX_RETRIES_PER_CHUNK; attempt++) {
-				try {
-					const controller = new AbortController();
-					const timeoutId = setTimeout(() => controller.abort(), 30000);
-					const res = await fetch(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`, { signal: controller.signal });
-					clearTimeout(timeoutId);
-					if (res.status === 416) {
-						logger.info(`416 Range Not Satisfiable at chunk ${index}. Treating as completion.`);
-						return { done: true };
-					}
-					if (!res.ok) throw new Error(`Status ${res.status}`);
-					// Read headers for dynamic info
-					if (serverReportedTotalChunks == null) {
-						const headerTotal = res.headers.get('x-total-chunks');
-						const headerChunkSize = res.headers.get('x-chunk-size');
-						if (headerChunkSize) {
-							const parsedSize = parseInt(headerChunkSize, 10);
-							if (!Number.isNaN(parsedSize) && parsedSize > 0) CHUNK_SIZE = parsedSize;
-						}
-						if (headerTotal) {
-							const parsed = parseInt(headerTotal, 10);
-							if (!Number.isNaN(parsed)) serverReportedTotalChunks = parsed;
-						}
-						// Also attempt to parse total size from Content-Range
-						const contentRange = res.headers.get('content-range');
-						if (contentRange) {
-							// format: bytes start-end/total
-							const match = /bytes\s+\d+-\d+\/(\d+)/i.exec(contentRange);
-							if (match) {
-								const parsedTotal = parseInt(match[1], 10);
-								if (!Number.isNaN(parsedTotal)) totalSizeFromProgress = parsedTotal;
-							}
-						}
-						if (!headerTotal) {
-							logger.warn('Did not receive X-Total-Chunks header on first successful chunk; relying on size metadata which may cause trailing 416.');
-						}
-					}
-					const buf = await res.arrayBuffer();
-					return { buffer: buf };
-				} catch (err) {
-					logger.error(`Chunk ${index} attempt ${attempt} failed: ${err.message}`);
-					if (attempt === MAX_RETRIES_PER_CHUNK) throw err;
-					const backoff = RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1) + Math.random() * 200;
-					await sleep(backoff);
-				}
-			}
-		};
-
-		let index = 0;
-		while (true) {
-			if (serverReportedTotalChunks != null && index >= serverReportedTotalChunks) {
-				logger.info(`Stopping at index ${index}; reached server reported total ${serverReportedTotalChunks}`);
-				break; // done
-			}
-			try {
-				const { buffer, done } = await fetchChunk(index) || {};
-				if (done) break;
-				if (!buffer) {
-					failed = true;
-					toast('error', `Chunk ${index + 1} missing.`);
-					break;
-				}
-				chunkBuffers[index] = buffer;
-				receivedBytes += buffer.byteLength;
-				index++;
-				const progress = totalSizeFromProgress > 0 ? Math.min(100, Math.round((receivedBytes / totalSizeFromProgress) * 100)) : 0;
-				setDownloadProgress(progress);
-			} catch (err) {
-				// If error was due to 416 already handled above we shouldn't get here, so treat genuinely as failure
-				failed = true;
-				toast('error', `Download failed at chunk ${index + 1}. Please retry.`);
-				logger.error(`Aborting download after repeated failures on chunk ${index}: ${err.message}`);
-				break;
-			}
-		}
-
-		if (failed) return;
-
-		try {
-			// Assemble
-			const totalLength = chunkBuffers.reduce((sum, b) => sum + (b?.byteLength || 0), 0);
-			if (serverReportedTotalChunks != null && chunkBuffers.length !== serverReportedTotalChunks) {
-				logger.warn(`Downloaded ${chunkBuffers.length} / ${serverReportedTotalChunks} expected chunks.`);
-			}
-			if (share.size && share.size !== totalLength) {
-				const diff = Math.abs(share.size - totalLength);
-				const pct = ((diff / share.size) * 100).toFixed(2);
-				if (diff > share.size * 0.01) { // >1% difference
-					logger.warn(`Size mismatch: meta size=${share.size} merged size=${totalLength} (diff ${diff} bytes, ${pct}%)`);
-				} else {
-					logger.info(`Minor size variance (${pct}%) within tolerance.`);
-				}
-			}
-			const merged = new Uint8Array(totalLength);
-			let offset = 0;
-			for (const b of chunkBuffers) {
-				if (!b) continue;
-				merged.set(new Uint8Array(b), offset);
-				offset += b.byteLength;
-			}
-
-			// Optional integrity check if hash present
-			if (share.contentHash && window.crypto?.subtle) {
-				try {
-					const digest = await window.crypto.subtle.digest('SHA-256', merged.buffer);
-					const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
-					if (hex !== share.contentHash) {
-						toast('error', 'Integrity check failed. File may be corrupted.');
-						logger.error(`Integrity mismatch. Expected ${share.contentHash} got ${hex}`);
-						return;
-					}
-					logger.info('Integrity check passed.');
-				} catch (err) {
-					logger.warn('Integrity check failed to run: ' + err.message);
-				}
-			}
-
-			const blob = new Blob([merged.buffer], { type: 'application/octet-stream' });
-			const link = document.createElement('a');
-			link.href = URL.createObjectURL(blob);
-			link.download = fileName;
-			document.body.appendChild(link);
-			link.click();
-			document.body.removeChild(link);
-			URL.revokeObjectURL(link.href);
-
-			// Notify server download fully completed (for deleteAfterDownload / maxAccesses)
-			try {
-				const resp = await fetch(`${BASE_URL}/upload/mark-complete/${fileId}`, { method:'POST' });
-				if(resp.ok){
-					const json = await resp.json();
-					if(json.deleted){
-						toast('info', 'File deleted after download');
-						setTimeout(()=> navigate('/upload'), 1500);
-					}
-				}
-			} catch(e){
-				logger.warn('mark-complete failed '+e.message);
-			}
-			setTimeout(() => setDownloadProgress(0), 1200);
-		} catch (err) {
-			toast('error', 'Failed to assemble file');
-			logger.error('Failed merging chunks: ' + err.message);
-		}
-    } */
     const formatHtmlWithImageResize = (html) => {
         const container = document.createElement('div');
         container.innerHTML = html;
@@ -787,6 +603,10 @@ export const DownloadPage = () => {
 	if (isLoading) {
 		return <LoadingSpinner/>
 	}
+	/* <div className="min-h-screen flex items-center justify-center px-4" style={{
+			background: 'var(--brand-bg-gradient, linear-gradient(to bottom right, #f8fafc,#fff))',
+			color: 'var(--brand-text)'
+		}}> */
 	// Updated design with cleaner components and spacing
 	return (
 		<div
@@ -794,10 +614,15 @@ export const DownloadPage = () => {
 			style={{
 				background: 'var(--brand-bg-gradient, linear-gradient(to bottom right, #f8fafc,#fff))',
 				color: 'var(--brand-text)',
-				backgroundImage: 'var(--brand-background-image, none)',
-				backgroundSize: 'cover',
-				backgroundPosition: 'center',
-				backgroundRepeat: 'no-repeat'
+				...(getComputedStyle(document.documentElement).getPropertyValue('--brand-background-image') === 'none'
+					? {}
+					: {
+						backgroundImage: 'var(--brand-background-image)',
+						backgroundSize: 'cover',
+						backgroundPosition: 'center',
+						backgroundRepeat: 'no-repeat'
+					}
+				)
 			}}
 		>
 			<SEOManager
