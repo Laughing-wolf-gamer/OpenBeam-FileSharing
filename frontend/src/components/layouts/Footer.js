@@ -5,7 +5,9 @@ import { openSocial } from '../../config';
 import { useToast } from '../../contexts/ToastingContext';
 import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-
+import {motion} from 'framer-motion';
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
 export const Footer = () => {
 	const {user} = useAuth();
 	const { Setting, subscribeToNewsletter } = useSettings();
@@ -79,6 +81,8 @@ export const Footer = () => {
 									</button>
 								)
 							}
+							
+
 							{
 								Setting?.seo?.reddit && (
 									<button onClick={()=> openSocial("reddit", Setting.seo.reddit)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white">
@@ -103,7 +107,35 @@ export const Footer = () => {
 										</svg>
 									</button>
 								)
-							}
+							}							
+						</div>
+						<div className="mt-6">
+							<motion.a
+								href="https://www.producthunt.com/products/open-beam-files-sharing-upto-50gb?embed=true&utm_source=badge-featured&utm_medium=badge&utm_source=badge-openbeam"
+								target="_blank"
+								rel="noopener noreferrer"
+								initial={{ opacity: 0, y: 10 }}
+								animate={{ opacity: 1, y: 0 }}
+								transition={{ duration: 0.6, delay: 0.3 }}
+								className="inline-flex items-center justify-center"
+								whileHover={{
+								scale: 1.05,
+								boxShadow: "0 8px 20px rgba(0,0,0,0.15)",
+								}}
+							>
+								<div className="rounded-xl bg-white dark:bg-gray-800 p-2 shadow-md border border-gray-200 dark:border-gray-700">
+									<LazyLoadImage
+										effect="blur"
+										src={
+										document.documentElement.classList.contains("dark")
+											? "https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1008169&theme=dark"
+											: "https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1008169&theme=light"
+										}
+										alt="OpenBeam – Free File Sharing up to 50GB | Product Hunt"
+										className="h-12 w-auto"
+									/>
+								</div>
+							</motion.a>
 						</div>
 					</div>
 					<div className="mt-12 grid grid-cols-2 gap-8 xl:mt-0 xl:col-span-2">
@@ -193,6 +225,7 @@ export const Footer = () => {
 							</div>
 						</div>
 					</div>
+					
 				</div>
 
 				{/* Add your custom section here */}

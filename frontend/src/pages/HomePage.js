@@ -21,6 +21,7 @@ import { CLIENT_URL } from '../config';
 const FeatureCard = lazy(() => import("../components/home/FeatureCard"));
 const StatisticCard = lazy(() => import("../components/home/StatisticCard"));
 const TestimonialCard = lazy(() => import("../components/home/TestimonialCard"));
+
 const containerVariants = {
 	hidden: { opacity: 0 },
 	show: {
@@ -112,6 +113,29 @@ export const HomePage = () => {
                                 <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
                                     No registration required. Free for files up to {Setting?.maximumUploadSizeOffline}GB.
                                 </p>
+								<motion.a
+									href="https://www.producthunt.com/products/open-beam-files-sharing-upto-50gb?embed=true&utm_source=badge-featured&utm_medium=badge&utm_source=badge-openbeam&#0045;free&#0045;file&#0045;sharing&#0045;up&#0045;to&#0045;50gb"
+									target="_blank"
+									rel="noopener noreferrer"
+									initial={{ opacity: 0, y: 10 }}
+									animate={{ opacity: 1, y: 0 }}
+									transition={{ duration: 0.6, delay: 0.3 }}
+									className="mt-6 inline-flex items-center justify-center"
+									whileHover={{
+										scale: 1.05,
+										boxShadow: "0 8px 20px rgba(0,0,0,0.15)",
+									}}
+								>
+									<div className="rounded-xl bg-white dark:bg-gray-800 p-2 shadow-md border border-gray-200 dark:border-gray-700">
+										<LazyLoadImage
+											effect="blur"
+											src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1008169&theme=light"
+											alt="OpenBeam – Free File Sharing up to 50GB | Product Hunt"
+											className="h-12 w-auto"
+										/>
+									</div>
+								</motion.a>
+
                             </motion.div>
 							
                         </div>
