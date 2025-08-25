@@ -1,10 +1,8 @@
-import { useEffect, useState, Suspense, lazy, useRef } from 'react';
+import { useEffect, useState, Suspense, lazy } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Upload, ArrowRight, Bookmark } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { LazyLoadImage } from 'react-lazy-load-image-component';
-import 'react-lazy-load-image-component/src/effects/blur.css';
 import { useData } from '../contexts/DataContext';
 import { useSettings } from '../contexts/SettingContext';
 import { useDispatch } from 'react-redux';
@@ -16,6 +14,8 @@ import DemoVideoSection from '../components/home/DemoVideoSection';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 
+import { LazyLoadImage } from 'react-lazy-load-image-component';
+import 'react-lazy-load-image-component/src/effects/blur.css';
 
 
 const FeatureCard = lazy(() => import("../components/home/FeatureCard"));

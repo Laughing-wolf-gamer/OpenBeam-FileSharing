@@ -1,13 +1,15 @@
 import { Link } from 'react-router-dom';
+import { useState } from 'react';
+
 import { FileUp,Newspaper } from 'lucide-react';
+
 import { useSettings } from '../../contexts/SettingContext';
 import { openSocial } from '../../config';
-import { useToast } from '../../contexts/ToastingContext';
-import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import {motion} from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+
 export const Footer = () => {
 	const {user} = useAuth();
 	const { Setting, subscribeToNewsletter } = useSettings();
