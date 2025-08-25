@@ -17,7 +17,19 @@ const initialState = {
 	AverageExpiresTime: null,
 	DashboardChart: null,
 	singleUser:null,
+	UserGrowthRate: null,
+	TotalUploadsPerDay:null,
+	NewUsersPerDay:null,
+	ActiveFileSharers:null,
 };
+
+const setPending = (state)=>{
+	state.isLoading = true;
+}
+const setRejected = (state,action)=>{
+	state.isLoading = false;
+	state.error = action.payload?.message;
+}
 
 const dashboardSlice = createSlice({
 	name: 'dashboard',
@@ -35,104 +47,94 @@ const dashboardSlice = createSlice({
 	},
 	extraReducers: (builder) => {
 		builder
-			.addCase(getDashboardData.pending, (state) => {
-				state.isLoading = true;
-			})
+			.addCase(getDashboardData.pending, setPending)
+			.addCase(getDashboardData.rejected, setRejected)
 			.addCase(getDashboardData.fulfilled, (state, action) => {
 				state.isLoading = false;
 				state.AverageExpiresTime = action.payload;
 				state.message = action.payload?.message || null;
 			})
-			.addCase(getDashboardData.rejected, (state, action) => {
-				state.isLoading = false;
-				state.error = action.payload?.message;
-			})
 
-			.addCase(getDashboardChart.pending, (state) => {
-				state.isLoading = true;
-			})
+			.addCase(getDashboardChart.pending, setPending)
+			.addCase(getDashboardChart.rejected, setRejected)
 			.addCase(getDashboardChart.fulfilled, (state, action) => {
 				state.isLoading = false;
 				state.DashboardChart = action.payload;
 				state.message = action.payload?.message || null;
 			})
-			.addCase(getDashboardChart.rejected, (state, action) => {
-				state.isLoading = false;
-				state.error = action.payload?.message;
-			})
 
-			.addCase(getDashboardUser.pending, (state) => {
-				state.isLoading = true;
-			})
+			.addCase(getDashboardUser.pending, setPending)
 			.addCase(getDashboardUser.fulfilled, (state, action) => {
 				state.isLoading = false;
 				state.AllUser = action.payload?.users;
 				state.pagination = action.payload?.pagination || null;
 				state.message = action.payload?.message || null;
 			})
-			.addCase(getDashboardUser.rejected, (state, action) => {
-				state.isLoading = false;
-				state.error = action.payload?.message;
-			})
+			.addCase(getDashboardUser.rejected, setRejected)
 
-			.addCase(getAverageUser.pending, (state) => {
-				state.isLoading = true;
-			})
+			.addCase(getAverageUser.pending, setPending)
 			.addCase(getAverageUser.fulfilled, (state, action) => {
 				state.isLoading = false;
 				state.AverageUser = action.payload;
 				state.message = action.payload?.message || null;
 			})
-			.addCase(getAverageUser.rejected, (state, action) => {
-				state.isLoading = false;
-				state.error = action.payload?.message;
-			})
+			.addCase(getAverageUser.rejected, setRejected)
 
-			.addCase(getAverageFiles.pending, (state) => {
-				state.isLoading = true;
-			})
+			.addCase(getAverageFiles.pending, setPending)
 			.addCase(getAverageFiles.fulfilled, (state, action) => {
 				state.isLoading = false;
 				state.AverageFiles = action.payload;
 				state.message = action.payload?.message || null;
 			})
-			.addCase(getAverageFiles.rejected, (state, action) => {
-				state.isLoading = false;
-				state.error = action.payload?.message;
-			})
+			.addCase(getAverageFiles.rejected, setRejected)
 
-			.addCase(getSingleUser.pending, (state) => {
-				state.isLoading = true;
-			})
+			.addCase(getSingleUser.pending, setPending)
 			.addCase(getSingleUser.fulfilled, (state, action) => {
 				state.isLoading = false;
 				state.singleUser = action.payload?.user;
 				state.message = action.payload?.message || null;
 			})
-			.addCase(getSingleUser.rejected, (state, action) => {
-				state.isLoading = false;
-				state.error = action.payload?.message;
-			}).addCase(deleteUserById.pending, (state) => {
-				state.isLoading = true;
-			}).addCase(deleteUserById.fulfilled, (state, action) => {
+			.addCase(getSingleUser.rejected, setRejected)
+			.addCase(deleteUserById.pending, setPending)
+			.addCase(deleteUserById.fulfilled, (state, action) => {
 				state.isLoading = false;
 				state.message = action.payload?.message || null;
 				state.AllUser = state.AllUser?.filter(user => user._id !== action.payload?.userId);
-			}).addCase(deleteUserById.rejected, (state, action) => {
-				state.isLoading = false;
-				state.error = action.payload?.message;
-			}).addCase(banUserById.pending, (state) => {
-				state.isLoading = true;
-			}).addCase(banUserById.fulfilled, (state, action) => {
+			}).addCase(deleteUserById.rejected, setRejected)
+			.addCase(banUserById.pending, setPending)
+			.addCase(banUserById.fulfilled, (state, action) => {
 				state.isLoading = false;
 				state.message = action.payload?.message || null;
 				state.AllUser = state.AllUser?.map(user =>
 					user._id === action.payload?.userId ? { ...user, isBanned: action.payload?.isBanned } : user
 				);
-			}).addCase(banUserById.rejected, (state, action) => {
+			}).addCase(banUserById.rejected, setRejected)
+			.addCase(getNewUsersPerDay.pending, setPending)
+			.addCase(getNewUsersPerDay.fulfilled, (state, action) => {
 				state.isLoading = false;
-				state.error = action.payload?.message;
-			});
+				state.NewUsersPerDay = action.payload?.data;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(getTotalUploadsPerDay.pending, setPending)
+			.addCase(getTotalUploadsPerDay.rejected, setRejected)
+			.addCase(getTotalUploadsPerDay.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.TotalUploadsPerDay = action.payload?.data;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(getUserGrowthRate.pending, setPending)
+			.addCase(getUserGrowthRate.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.UserGrowthRate = action.payload?.data;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(getActiveFileSharers.pending, setPending)
+			.addCase(getActiveFileSharers.rejected, setRejected)
+			.addCase(getActiveFileSharers.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.ActiveFileSharers = action.payload?.data;
+				state.message = action.payload?.message || null;
+			})
 	},
 });
 
@@ -240,6 +242,53 @@ export const getAverageFiles = createAsyncThunk(
 	async (_, { rejectWithValue }) => {
 		try {
 			const res = await axiosInstance.get('/admin/dashboard/average-file');
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(handleError(error));
+		}
+	}
+);
+
+export const getNewUsersPerDay = createAsyncThunk(
+	'dashboard/getNewUsersPerDay',
+	async ({days = 7}, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.get(`/admin/dashboard/new-user?days=${days}`);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(handleError(error));
+		}
+	}
+);
+
+export const getTotalUploadsPerDay = createAsyncThunk(
+	'dashboard/getTotalUploadsPerDay',
+	async ({days = 7}, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.get(`/admin/dashboard/total-uploads-perDay?days=${days}`);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(handleError(error));
+		}
+	}
+)
+export const getUserGrowthRate = createAsyncThunk(
+	'dashboard/getUserGrowthRate',
+	async ({days = 7}, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.get(`/admin/dashboard/user-growth-rate?days=${days}`);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(handleError(error));
+		}
+	}
+);
+
+export const getActiveFileSharers = createAsyncThunk(
+	'dashboard/getActiveFileSharers',
+	async ({days = 7}, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.get(`/admin/dashboard/most-active-file-sharers?days=${days}`);
 			return res.data;
 		} catch (error) {
 			return rejectWithValue(handleError(error));

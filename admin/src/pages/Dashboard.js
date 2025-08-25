@@ -17,9 +17,10 @@ import {
 	Legend
 } from 'chart.js';
 import { useDispatch, useSelector } from 'react-redux';
-import { getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser } from '../store-slice/dashboard-slice';
+import { getActiveFileSharers, getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate } from '../store-slice/dashboard-slice';
 import { fetchAllFilesByQuery } from '../store-slice/files-slice';
 import { formatBytes } from '../config';
+import logger from '../utils/logger.utils';
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 export const Dashboard = ({moveToView}) => {
 	const{
@@ -27,7 +28,11 @@ export const Dashboard = ({moveToView}) => {
 		AverageUser,
 		AverageFiles,
 		AverageExpiresTime,
-		DashboardChart
+		DashboardChart,
+		UserGrowthRate,
+		TotalUploadsPerDay,
+		NewUsersPerDay,
+		ActiveFileSharers,
 	} = useSelector(state => state.dashboard)
 	const{files} = useSelector(state => state.files);
 	const dispatch = useDispatch();
@@ -39,14 +44,22 @@ export const Dashboard = ({moveToView}) => {
 		{ name: 'Avg. Expiry Time', value: '7 days', icon: Clock, change: '-2.3%', changeType: 'decrease' },
 	])
 	const [lastRefreshed, setLastRefreshed] = useState(new Date());
+	// Add state for chart filters
+	const [usersChartDays, setUsersChartDays] = useState(7);
+	const [uploadsChartDays, setUploadsChartDays] = useState(7);
+	const [growthChartDays, setGrowthChartDays] = useState(7);
 	// Mock data for dashboard
 	useEffect(()=>{
-		dispatch(getDashboardData());
+		/* dispatch(getDashboardData());
 		dispatch(getDashboardChart(`?chartType=${range}`));
 		dispatch(getDashboardUser());
 		dispatch(getAverageUser())
 		dispatch(getAverageFiles())
 		dispatch(fetchAllFilesByQuery({ page: 1, limit: 5,keyWord:'' }));
+		dispatch(getUserGrowthRate({days:7}))
+		dispatch(getNewUsersPerDay({days:7}))
+		dispatch(getTotalUploadsPerDay({days:7})) */
+		refreshDashboard();
 	},[])
 	useEffect(()=>{
 		if(AverageUser){
@@ -85,6 +98,18 @@ export const Dashboard = ({moveToView}) => {
 		dispatch(getDashboardChart(`?chartType=${range}`));
 	},[range])
 
+	useEffect(() => {
+		dispatch(getNewUsersPerDay({ days: usersChartDays }));
+	}, [usersChartDays, dispatch]);
+
+	useEffect(() => {
+		dispatch(getTotalUploadsPerDay({ days: uploadsChartDays }));
+	}, [uploadsChartDays, dispatch]);
+
+	useEffect(() => {
+		dispatch(getUserGrowthRate({ days: growthChartDays }));
+	}, [growthChartDays, dispatch]);
+	
 	const refreshDashboard = () => {
 		dispatch(getDashboardData());
 		dispatch(getDashboardChart(`?chartType=${range}`));
@@ -93,7 +118,12 @@ export const Dashboard = ({moveToView}) => {
 		dispatch(getAverageFiles());
 		dispatch(fetchAllFilesByQuery({ page: 1, limit: 5, keyWord: '' }));
 		setLastRefreshed(new Date());
+		dispatch(getUserGrowthRate({days:growthChartDays}))
+		dispatch(getNewUsersPerDay({days:usersChartDays}))
+		dispatch(getTotalUploadsPerDay({days:uploadsChartDays}))
+		dispatch(getActiveFileSharers({days:7}))
 	};
+	logger.log("Dashboard refreshed",ActiveFileSharers);
 
 	const chartConfig = {
 		labels: DashboardChart?.labels,
@@ -239,7 +269,7 @@ export const Dashboard = ({moveToView}) => {
 										{formatBytes(file.size)}
 									</td>
 									<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-										{file?.userId?.email}
+										{file?.userId?.email || file?.uploadedBy}
 									</td>
 									<td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
 										<div className="flex items-center">
@@ -268,6 +298,182 @@ export const Dashboard = ({moveToView}) => {
                         className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
 						View all files →
 					</button>
+				</div>
+			</div>
+
+			{/* New Users Per Day Chart */}
+			<div className="bg-white shadow rounded-lg p-6 mt-6">
+				<div className="flex items-center justify-between mb-4">
+					<h2 className="text-lg font-medium text-gray-900">New Users Per Day</h2>
+					<select
+						value={usersChartDays}
+						onChange={e => setUsersChartDays(Number(e.target.value))}
+						className="block pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+					>
+						<option value={7}>Last 7 days</option>
+						<option value={14}>Last 14 days</option>
+						<option value={30}>Last 30 days</option>
+						<option value={90}>Last 90 days</option>
+					</select>
+				</div>
+				<div className="relative h-64 flex items-center justify-center bg-gray-50 rounded p-4">
+					{isLoading ? (
+						<p className="text-gray-500 text-sm">Loading chart...</p>
+					) : NewUsersPerDay?.length === 0 ? (
+						<p className="text-gray-500 text-sm">No new users found for selected range</p>
+					) : (
+						<Bar
+							data={{
+								labels: NewUsersPerDay?.map(d => d.date),
+								datasets: [{
+									label: 'New Users',
+									data: NewUsersPerDay?.map(d => d.count),
+									backgroundColor: '#10B981',
+									borderRadius: 4,
+								}]
+							}}
+							options={{ responsive: true, maintainAspectRatio: false }}
+						/>
+					)}
+				</div>
+			</div>
+
+			{/* Total Uploads Per Day Chart */}
+			<div className="bg-white shadow rounded-lg p-6 mt-6">
+				<div className="flex items-center justify-between mb-4">
+					<h2 className="text-lg font-medium text-gray-900">Total Uploads Per Day</h2>
+					<select
+						value={uploadsChartDays}
+						onChange={e => setUploadsChartDays(Number(e.target.value))}
+						className="block pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+					>
+						<option value={7}>Last 7 days</option>
+						<option value={14}>Last 14 days</option>
+						<option value={30}>Last 30 days</option>
+						<option value={90}>Last 90 days</option>
+					</select>
+				</div>
+				<div className="relative h-64 flex items-center justify-center bg-gray-50 rounded p-4">
+					{isLoading ? (
+						<p className="text-gray-500 text-sm">Loading chart...</p>
+					) : TotalUploadsPerDay?.length === 0 ? (
+						<p className="text-gray-500 text-sm">No uploads found for selected range</p>
+					) : (
+						<Bar
+							data={{
+								labels: TotalUploadsPerDay.map(d => d.date),
+								datasets: [{
+									label: 'Uploads',
+									data: TotalUploadsPerDay.map(d => d.count),
+									backgroundColor: '#6366F1',
+									borderRadius: 4,
+								}]
+							}}
+							options={{ responsive: true, maintainAspectRatio: false }}
+						/>
+					)}
+				</div>
+			</div>
+
+			{/* User Growth Rate Card */}
+			<div className="bg-white shadow rounded-lg p-6 mt-6 flex flex-col sm:flex-row items-center justify-between">
+				<div>
+					<div className="flex items-center justify-between mb-2">
+						<h2 className="text-lg font-medium text-gray-900">User Growth Rate</h2>
+						<select
+							value={growthChartDays}
+							onChange={e => setGrowthChartDays(Number(e.target.value))}
+							className="block pl-3 pr-10 py-1 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+						>
+							<option value={7}>Last 7 days</option>
+							<option value={14}>Last 14 days</option>
+							<option value={30}>Last 30 days</option>
+							<option value={90}>Last 90 days</option>
+						</select>
+					</div>
+					<div className="flex items-center gap-6">
+						<div>
+							<div className="text-xs text-gray-500">Current Period</div>
+							<div className="text-xl font-bold text-indigo-700">{UserGrowthRate?.currentPeriodCount ?? 0}</div>
+						</div>
+						<div>
+							<div className="text-xs text-gray-500">Previous Period</div>
+							<div className="text-xl font-bold text-gray-700">{UserGrowthRate?.previousPeriodCount ?? 0}</div>
+						</div>
+						<div>
+							<div className="text-xs text-gray-500">Growth Rate</div>
+							<div className={`text-xl font-bold ${parseFloat(UserGrowthRate?.growthRate) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+								{UserGrowthRate?.growthRate ?? '0%'}
+							</div>
+						</div>
+					</div>
+				</div>
+				<div className="mt-4 sm:mt-0">
+					<span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
+						parseFloat(UserGrowthRate?.growthRate) >= 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+					}`}>
+						{parseFloat(UserGrowthRate?.growthRate) >= 0 ? '▲' : '▼'} {UserGrowthRate?.growthRate ?? '0%'}
+					</span>
+				</div>
+			</div>
+
+			{/* Most Active File Sharers Chart & Table */}
+			<div className="bg-white shadow rounded-lg p-6 mt-6">
+				<div className="flex items-center justify-between mb-4">
+					<h2 className="text-lg font-medium text-gray-900">Most Active File Sharers</h2>
+				</div>
+				<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+					{/* Bar Chart */}
+					<div className="relative h-64 flex items-center justify-center bg-gray-50 rounded p-4">
+						{!ActiveFileSharers || ActiveFileSharers.length === 0 ? (
+							<p className="text-gray-500 text-sm">No data found</p>
+						) : (
+							<Bar
+								data={{
+									labels: ActiveFileSharers.map(d => d.email),
+									datasets: [{
+										label: 'Uploads',
+										data: ActiveFileSharers.map(d => d.uploads),
+										backgroundColor: '#F59E42', // Amber-500
+										borderRadius: 4,
+									}]
+								}}
+								options={{
+									responsive: true,
+									maintainAspectRatio: false,
+									indexAxis: 'y',
+									scales: {
+										x: { beginAtZero: true }
+									}
+								}}
+							/>
+						)}
+					</div>
+					{/* Table */}
+					<div className="overflow-x-auto">
+						<table className="min-w-full divide-y divide-gray-200">
+							<thead className="bg-gray-50">
+								<tr>
+									<th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+									<th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Uploads</th>
+								</tr>
+							</thead>
+							<tbody className="bg-white divide-y divide-gray-200">
+								{ActiveFileSharers && ActiveFileSharers.length > 0 ? (
+									ActiveFileSharers.map((sharer, idx) => (
+										<tr key={idx}>
+											<td className="px-4 py-2 text-sm text-gray-700">{sharer.email}</td>
+											<td className="px-4 py-2 text-sm text-indigo-700 font-bold">{sharer.uploads}</td>
+										</tr>
+									))
+								) : (
+									<tr>
+										<td colSpan={2} className="px-4 py-2 text-sm text-gray-500">No data found</td>
+									</tr>
+								)}
+							</tbody>
+						</table>
+					</div>
 				</div>
 			</div>
 		</div>

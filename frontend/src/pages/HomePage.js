@@ -7,7 +7,6 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { useData } from '../contexts/DataContext';
 import { useSettings } from '../contexts/SettingContext';
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { useDispatch } from 'react-redux';
 import { incrementMetric, updateBookMark } from '../store-slice/blog-slice';
 import { trackClick } from '../utils/analytics';
@@ -215,7 +214,7 @@ export const HomePage = () => {
                                 How It Works
                             </h2>
                             <p className="mt-4 max-w-2xl text-xl text-gray-600 dark:text-gray-300 mx-auto">
-                                Sharing files has never been easier. Just three simple steps.
+                                Sharing files has never been easier. Just four simple steps.
                             </p>
                         </div>
                         <div className="mt-16 max-w-lg mx-auto grid gap-5 lg:grid-cols-3 lg:max-w-none">
@@ -303,7 +302,9 @@ export const HomePage = () => {
                             </p>
                         </div>
                         <div className="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                            {whyChooseUs.map((feature, index) => <FeatureCard key={index} feature={feature} index={index} />)}
+							<Suspense fallback={<div>Loading Features...</div>}>
+								{whyChooseUs.map((feature, index) => <FeatureCard key={index} feature={feature} index={index} />)}
+							</Suspense>
                         </div>
                     </div>
                 </section>
@@ -324,10 +325,12 @@ export const HomePage = () => {
                             </p>
                         </div>
                         <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 text-center">
-                            {[...statistics].sort((a, b) => a.order - b.order).map((stat, index) => (
-                                <StatisticCard key={index} stat={stat} index={index} />
-                            ))}
-                        </div>
+							<Suspense fallback={<div>Loading Stats...</div>}>
+								{[...statistics].sort((a, b) => a.order - b.order).map((stat, index) => (
+									<StatisticCard key={index} stat={stat} index={index} />
+								))}
+							</Suspense>
+						</div>
                     </div>
                 </section>
             )}

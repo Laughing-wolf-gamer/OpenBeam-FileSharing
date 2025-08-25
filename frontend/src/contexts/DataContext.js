@@ -63,13 +63,34 @@ export const DataContextProvider = ({ children }) => {
 			setFeaturedBlogs(blogs.filter(b => b.isFeatured).slice(0, 6));
 		}
 	},[blogs])
-	useEffect(()=>{
+	/* useEffect(()=>{
 		dispatch(fetchLegalSettings());
 		loadCookieConcents();
 		dispatch(fetchHomePageContent());
 		dispatch(fetchContactUsFormData());
 		dispatch(fetchAllBlogs({ page: 1, limit: 6}));
-	},[])
+	},[]) */
+	useEffect(() => {
+		const fetchAllData = async () => {
+			try {
+				await Promise.all([
+					dispatch(fetchLegalSettings()),
+					loadCookieConcents(),
+					dispatch(fetchHomePageContent()),
+					dispatch(fetchContactUsFormData()),
+					dispatch(fetchAllBlogs({ page: 1, limit: 6 }))
+				]);
+			} catch (error) {
+				logger.error("Failed to fetch initial data:", error);
+			}
+		};
+
+		// Only fetch if not already loaded
+		if (!privacyPolicyMeta || !aboutMeta || !HomePageContent || !blogs || !ContactForm) {
+			fetchAllData();
+		}
+		// eslint-disable-next-line
+	}, []);
 	return (
 		<DataContext.Provider value={{
 			isLoading,

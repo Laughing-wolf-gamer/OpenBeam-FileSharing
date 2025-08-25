@@ -18,7 +18,7 @@ const logger = {
 		console.error(...args);
 
 		if (isProd) {
-			fetch(`${process.env.REACT_APP_BASE_API}/api/v1/logs/log-client-error`, {
+			fetch(`${process.env.REACT_APP_BASE_API}/api/v1/log-client-error`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ message: args.join(' '), time: new Date() }),

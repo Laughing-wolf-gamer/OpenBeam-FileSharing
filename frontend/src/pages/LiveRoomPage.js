@@ -33,6 +33,7 @@ import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
+import streamSaver from 'streamsaver';
 const EFFECTIVE_CHUNK_SIZE = 64 * 1024;
 
 export const LiveRoomPage = () => {
@@ -618,12 +619,41 @@ export const LiveRoomPage = () => {
     };
 
     const handleDownload = (file) => {
-		const link = document.createElement('a');
-		link.href = file?.url || '#';
-		link.download = file?.name;
-		document.body.appendChild(link);
-		link.click();
-		document.body.removeChild(link);
+		if (file.size >= 1e9 && file.url.startsWith('blob:')) { // 1GB threshold
+			fetch(file.url)
+				.then(response => {
+					const fileStream = streamSaver.createWriteStream(file.name);
+					const writer = fileStream.getWriter();
+					const reader = response.body.getReader();
+					function pump() {
+						return reader.read().then(({ done, value }) => {
+							if (done) {
+								writer.close();
+								return;
+							}
+							writer.write(value);
+							return pump();
+						});
+					}
+					pump();
+				})
+				.catch(() => {
+					// fallback to normal download if streaming fails
+					const link = document.createElement('a');
+					link.href = file.url;
+					link.download = file.name;
+					document.body.appendChild(link);
+					link.click();
+					document.body.removeChild(link);
+				});
+		} else {
+			const link = document.createElement('a');
+			link.href = file?.url || '#';
+			link.download = file?.name;
+			document.body.appendChild(link);
+			link.click();
+			document.body.removeChild(link);
+		}
 	};
 	useEffect(() => {
 		return () => {
@@ -639,10 +669,6 @@ export const LiveRoomPage = () => {
 			} catch(_) {}
 		};
 	}, []);
-	if (isLoading) {
-		return <LoadingSpinner/>
-	}
-
 	return (
         <div className="bg-gray-50 dark:bg-gray-900 min-h-screen flex flex-col">
             <SEOManager

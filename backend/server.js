@@ -12,7 +12,6 @@ import './lib/auth.config.js'; // import the config
 
 
 /* Utils Route */
-import frontendLogRoutes from './routes/utils.routes/frontend.logs.route.js';
 /* General Routes */
 import authRoute from './routes/auth.route.js';
 import uploadRoute from './routes/uploading.route.js';
@@ -123,14 +122,19 @@ app.use('/api/captcha', captchRoute);
 app.use('/api/branding',brandingRoute)
 
 /* Utils Route */
-app.use('/api/v1/logs',frontendLogRoutes)
+app.use('/api/blogs', blogRoutes)
+app.use('/api/v1/log-client-error',(req,res)=>{
+	const { message, time } = req.body;
+  	logger.error(`[CLIENT-ERROR] ${time}: ${message}`);
+	res.sendStatus(200);
+})
+
 app.use('/api/admin/email', adminEmailRoute);
 app.use('/api/admin/auth', adminAuthRoute);
 app.use('/api/admin/dashboard', adminDashboardRoute);
 app.use('/api/admin/files', adminFilesRoute);
 app.use('/api/admin/live-share', adminLiveShareRoute);
 app.use('/api/admin/media',adminMediaRoutes)
-app.use('/api/blogs', blogRoutes)
 // Serve uploaded files
 app.use('/api/files', express.static(UPLOAD_DIR));
 

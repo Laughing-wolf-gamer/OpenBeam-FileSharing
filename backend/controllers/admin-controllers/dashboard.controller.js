@@ -276,7 +276,7 @@ export const getUploadingChart = async(req,res)=>{
 	const labels = data.map(item => item._id);
 	const counts = data.map(item => item.count);
 
-	res.status(200).json({ labels, counts });
+	res.status(200).json({success:true,message:"Chart data fetched successfully", labels, counts });
 }
 
 
@@ -300,6 +300,8 @@ export const banUserById = async(req,res)=>{
 	const updatedUser = await user.save();
 	res.status(200).json({ message: user.isBanned ? 'User banned successfully' : 'User unbanned successfully', userId: updatedUser._id ,isBanned: updatedUser.isBanned});
 }
+
+
 
 export const trySendingEmail = async (req, res) => {
 	const { to, type, subject, body } = req.body;
@@ -332,3 +334,155 @@ export const trySendingEmail = async (req, res) => {
 	await sendEmail(to, subject, '', html);
 	res.status(200).json({ message: 'Email sent successfully' });
 }
+
+export const getNewUsersPerDay = async (req, res) => {
+    const days = parseInt(req.query.days) || 7;
+    const today = new Date();
+    const startDate = new Date();
+    startDate.setDate(today.getDate() - days + 1);
+    startDate.setHours(0, 0, 0, 0);
+
+    // Group users by day
+    const data = await User.aggregate([
+        {
+            $match: {
+                role: 'user',
+                createdAt: { $gte: startDate, $lt: today }
+            }
+        },
+        {
+            $group: {
+                _id: {
+                    $dateToString: { format: "%Y-%m-%d", date: "$createdAt" }
+                },
+                count: { $sum: 1 }
+            }
+        },
+        { $sort: { _id: 1 } }
+    ]);
+
+    // Fill missing days with zero
+    const result = [];
+    for (let i = 0; i < days; i++) {
+        const d = new Date(startDate);
+        d.setDate(startDate.getDate() + i);
+        const label = d.toISOString().slice(0, 10);
+        const found = data.find(item => item._id === label);
+        result.push({ date: label, count: found ? found.count : 0 });
+    }
+    res.status(200).json({
+        success: true,
+        message: "New users per day fetched successfully",
+        data: result
+    });
+};
+
+export const getTotalUploadsPerDay = async (req, res) => {
+    const days = parseInt(req.query.days) || 7;
+    const today = new Date();
+    const startDate = new Date();
+    startDate.setDate(today.getDate() - days + 1);
+    startDate.setHours(0, 0, 0, 0);
+
+    // Group files by day
+    const data = await File.aggregate([
+        {
+            $match: {
+                createdAt: { $gte: startDate, $lt: today }
+            }
+        },
+        {
+            $group: {
+                _id: {
+                    $dateToString: { format: "%Y-%m-%d", date: "$createdAt" }
+                },
+                count: { $sum: 1 }
+            }
+        },
+        { $sort: { _id: 1 } }
+    ]);
+
+    // Fill missing days with zero
+    const result = [];
+    for (let i = 0; i < days; i++) {
+        const d = new Date(startDate);
+        d.setDate(startDate.getDate() + i);
+        const label = d.toISOString().slice(0, 10);
+        const found = data.find(item => item._id === label);
+        result.push({ date: label, count: found ? found.count : 0 });
+    }
+
+    res.status(200).json({
+        success: true,
+        message: "Total uploads per day fetched successfully",
+        data: result
+    });
+};
+
+export const getUserGrowthRate = async (req, res) => {
+    const days = parseInt(req.query.days) || 7;
+    const now = new Date();
+    const currentPeriodStart = new Date(now);
+    currentPeriodStart.setDate(now.getDate() - days);
+
+    const previousPeriodStart = new Date(currentPeriodStart);
+    previousPeriodStart.setDate(previousPeriodStart.getDate() - days);
+
+    // Get user count for current period
+    const currentPeriodCount = await User.countDocuments({
+        role: 'user',
+        createdAt: { $gte: currentPeriodStart, $lt: now },
+    });
+
+    // Get user count for previous period
+    const previousPeriodCount = await User.countDocuments({
+        role: 'user',
+        createdAt: { $gte: previousPeriodStart, $lt: currentPeriodStart },
+    });
+
+    // Calculate growth rate
+    const growthRate =
+        previousPeriodCount > 0
+            ? ((currentPeriodCount - previousPeriodCount) / previousPeriodCount * 100).toFixed(2)
+            : currentPeriodCount > 0
+            ? 100
+            : 0;
+
+    res.status(200).json({
+        success: true,
+        message: "User growth rate fetched successfully",
+		data:{
+			currentPeriodCount,
+			previousPeriodCount,
+			growthRate: `${growthRate}%`
+		}
+    });
+};
+
+export const getMostActiveFileSharers = async (req, res) => {
+    const limit = parseInt(req.query.limit) || 10;
+
+    // Aggregate files by uploadedBy (email), count uploads
+    const data = await File.aggregate([
+        {
+            $group: {
+                _id: "$uploadedBy", // email field
+                count: { $sum: 1 }
+            }
+        },
+        { $sort: { count: -1 } },
+        { $limit: limit }
+    ]);
+
+    // Format result
+    const result = data.map(item => ({
+        email: item._id,
+        uploads: item.count
+    }));
+
+    res.status(200).json({
+        success: true,
+        message: "Most active file sharers fetched successfully",
+        data: result
+    });
+};
