@@ -1,6 +1,6 @@
 import express from "express";
 import { protectAdminRoute } from "../../middleware/authentication.Middleware.js";
-import { getAllUser, getAverageUserIncrease, getAverageExpireTime, getUploadingChart, getAverageTotalFilesChange, getUserById, trySendingEmail, removeUserById, banUserById, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate, getMostActiveFileSharers, getVisitorEngament } from "../../controllers/admin-controllers/dashboard.controller.js";
+import { getAllUser, getAverageUserIncrease, getAverageExpireTime, getUploadingChart, getAverageTotalFilesChange, getUserById, trySendingEmail, removeUserById, banUserById, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate, getMostActiveFileSharers, getVisitorEngament, getFolderUploadFrequency } from "../../controllers/admin-controllers/dashboard.controller.js";
 
 const router = express.Router();
 
@@ -13,6 +13,7 @@ router.get('/dashboard-chart',getUploadingChart)
 router.get('/fetch-user-id/:id',getUserById);
 router.post('/send-email',trySendingEmail);
 
+router.get('/folders-freq',getFolderUploadFrequency);
 router.get('/new-user',getNewUsersPerDay);
 router.get('/total-uploads-perDay',getTotalUploadsPerDay);
 router.get('/user-growth-rate',getUserGrowthRate);

@@ -11,7 +11,7 @@ import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader } from '../components/ui/Card';
 import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate , useLocation} from 'react-router-dom';
 import NotesForm from '../components/layouts/NotesForm';
 import TagInputForm from '../components/layouts/TagInputForm';
 import { useAuth } from '../contexts/AuthContext';
@@ -29,6 +29,7 @@ import SEOManager from '../hooks/SEOManager';
 export const FolderUploadPage = () => {
 
 	const navigate = useNavigate();
+	const location = useLocation();
 	const{folderTree,fetchRecentFolders,uploadFolder,uploads,clearUpload} = useFolderUpload();
 	const { Setting } = useSettings();
 	const { user } = useAuth();
@@ -322,7 +323,8 @@ export const FolderUploadPage = () => {
 	},[])
 	useEffect(()=>{
 		if(uploads){
-			navigate(`/folder-preview/${uploads?.folderId}`);
+			window.open(`/folder-preview/${uploads?.folderId}`, "_blank", "noopener,noreferrer");
+			// navigate(`/folder-preview/${uploads?.folderId}`,{state:location});
 			clearUpload();
 		}
 	},[uploads])
@@ -373,146 +375,155 @@ export const FolderUploadPage = () => {
 				}
 				canonical={`${CLIENT_URL}/folder-upload`}
 			/>
+			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+				<div className="text-center mb-12">
+					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+						Upload Folder & Share
+					</h1>
+					<p className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
+						Securely share Folders with anyone, anywhere.
+					</p>
+				</div>
+				<div className='py-12 flex flex-col md:flex-row'>
+					<div className="mx-auto max-w-3xl">
+						<h1 className="text-3xl dark:text-white font-bold mb-4">Select Folders</h1>
 
-			<div className='py-12 max-w-7xl mx-auto px-4 flex flex-col md:flex-row'>
-				<div className="py-12 max-w-4xl mx-auto px-4">
-					<h1 className="text-3xl dark:text-white font-bold mb-4">Folder Upload</h1>
-
-					<div
-						className="cursor-pointer border-2 border-dashed p-8 text-center block rounded-lg relative"
-						onDrop={async (e) => {
-							e.preventDefault();
-							e.stopPropagation();
-							const items = e.dataTransfer.items;
-							if (items) {
-								const files = await getFilesFromDataTransferItems(items);
-								processFiles(files);
-							}
-						}}
-						onDragOver={(e) => {
-							e.preventDefault();
-							e.stopPropagation();
-							e.dataTransfer.dropEffect = 'copy';
-						}}
-					>
-						<input
-							type="file"
-							webkitdirectory=""
-							directory=""
-							multiple
-							onChange={(e) => processFiles(Array.from(e.target.files))}
-							className="hidden cursor-pointer"
-							id="folderUploadInput"
-						/>
-						<label htmlFor="folderUploadInput" className="cursor-pointer">
-							<FolderOpen className="mx-auto h-12 w-12 text-gray-500 mb-2" />
-							<p className="text-lg dark:text-white font-semibold">Click or Drag Folder to Upload</p>
-							<p className="text-sm text-gray-500">Drag-and-drop folders supported. Folder structure preserved.</p>
-						</label>
-					</div>
-
-
-					{folders.map((folder,index) => (
-						<CardContent key={index}>
-							<div className="mb-2 text-sm text-gray-600">
-								{folder.uploadedFiles} of {folder.totalFiles} uploaded
-							</div>
-							<div className="w-full bg-gray-200 rounded-full h-2 mb-3">
-								<div
-									className="bg-blue-500 h-2 rounded-full"
-									style={{ width: `${(folder.uploadedFiles / folder.totalFiles) * 100}%` }}
-								/>
-							</div>
-							<FileTree nodes={folder.tree} />
-						</CardContent>
-					))}
-					<div className="mt-6 space-y-4">
-						<div>
-							<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-								Add a Message (Optional)
-							</label>
-							<NotesForm
-								onChangeNotes={(value,files) => {
-									setNote(value);
-								}}
+						<div
+							className="cursor-pointer border-2 border-dashed p-8 text-center block rounded-lg relative"
+							onDrop={async (e) => {
+								e.preventDefault();
+								e.stopPropagation();
+								const items = e.dataTransfer.items;
+								if (items) {
+									const files = await getFilesFromDataTransferItems(items);
+									processFiles(files);
+								}
+							}}
+							onDragOver={(e) => {
+								e.preventDefault();
+								e.stopPropagation();
+								e.dataTransfer.dropEffect = 'copy';
+							}}
+						>
+							<input
+								type="file"
+								webkitdirectory=""
+								directory=""
+								multiple
+								onChange={(e) => processFiles(Array.from(e.target.files))}
+								className="hidden cursor-pointer"
+								id="folderUploadInput"
 							/>
-						</div>
-						<div>
-							<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-								Add Recipient Email (Optional)
+							<label htmlFor="folderUploadInput" className="cursor-pointer">
+								<FolderOpen className="mx-auto h-12 w-12 text-gray-500 mb-2" />
+								<p className="text-lg dark:text-white font-semibold">Click or Drag Folder to Upload</p>
+								<p className="text-sm text-gray-500">Drag-and-drop folders supported. Folder structure preserved.</p>
 							</label>
-							<TagInputForm
-								isEditing
-								placeholder='Add the recipient email...'
-								className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
-								onChange={(value) => setSendingEmails(value)}
-							/>
 						</div>
 
+
+						{folders.map((folder,index) => (
+							<CardContent key={index}>
+								<div className="mb-2 text-sm text-gray-600">
+									{folder.uploadedFiles} of {folder.totalFiles} uploaded
+								</div>
+								<div className="w-full bg-gray-200 rounded-full h-2 mb-3">
+									<div
+										className="bg-blue-500 h-2 rounded-full"
+										style={{ width: `${(folder.uploadedFiles / folder.totalFiles) * 100}%` }}
+									/>
+								</div>
+								<FileTree nodes={folder.tree} />
+							</CardContent>
+						))}
 						<div className="mt-6 space-y-4">
 							<div>
-								<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-									<Clock className="h-4 w-4 mr-1" />
-									Set Expiration
+								<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+									Add a Message (Optional)
 								</label>
-								<select
-									value={expiration}
-									onChange={(e) => setExpiration(e.target.value)}
-									className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-								>
-									{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
-										let locked = false;
-										if (expire?.requiredLogin) {
-											locked = !user;
-										}
-										return (
-											<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
-										);
-									})}
-								</select>
+								<NotesForm
+									onChangeNotes={(value,files) => {
+										setNote(value);
+									}}
+								/>
 							</div>
-							<AdvanceSettings
-								unlockTime ={unlockTime}
-								setUnlockTime ={	setUnlockTime}
-								isLocked ={	isLocked}
-								setIsLocked ={	setIsLocked}
-								isEncrypted ={	isEncrypted}
-								toggleEncryption ={	toggleEncryption}
-								password ={	password}
-								setPassword ={	setPassword}
-								deleteAfterDownload ={	deleteAfterDownload}
-								setDeleteAfterDownload ={	setDeleteAfterDownload}
-								deleteAfterFirstView ={	deleteAfterFirstView}
-								setDeleteAfterFirstView ={	setDeleteAfterFirstView}
-								maxAccesses ={	maxAccesses}
-								setMaxAccesses ={	setMaxAccesses}
-								autoExtend ={	autoExtend}
-								setAutoExtend ={	setAutoExtend}
-								autoExtendThreshold ={	autoExtendThreshold}
-								setAutoExtendThreshold ={	setAutoExtendThreshold}
-								autoExtendBy ={	autoExtendBy}
-								setAutoExtendBy ={	setAutoExtendBy}
-								inactivityDays={inactivityDays}
-								setInactivityDays={setInactivityDays}
-								handleSubmit={handleStartUpload}
-								uploadType={'folder'}
-								uploadingFolder={uploadingFolder}
-								uploading={isUploading}
-								folderUploadProgress = {progress}
-							/>
+							<div>
+								<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+									Add Recipient Email (Optional)
+								</label>
+								<TagInputForm
+									isEditing
+									placeholder='Add the recipient email...'
+									className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
+									onChange={(value) => setSendingEmails(value)}
+								/>
+							</div>
+
+							<div className="mt-6 space-y-4">
+								<div>
+									<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+										<Clock className="h-4 w-4 mr-1" />
+										Set Expiration
+									</label>
+									<select
+										value={expiration}
+										onChange={(e) => setExpiration(e.target.value)}
+										className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+									>
+										{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
+											let locked = false;
+											if (expire?.requiredLogin) {
+												locked = !user;
+											}
+											return (
+												<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
+											);
+										})}
+									</select>
+								</div>
+								<AdvanceSettings
+									unlockTime ={unlockTime}
+									setUnlockTime ={	setUnlockTime}
+									isLocked ={	isLocked}
+									setIsLocked ={	setIsLocked}
+									isEncrypted ={	isEncrypted}
+									toggleEncryption ={	toggleEncryption}
+									password ={	password}
+									setPassword ={	setPassword}
+									deleteAfterDownload ={	deleteAfterDownload}
+									setDeleteAfterDownload ={	setDeleteAfterDownload}
+									deleteAfterFirstView ={	deleteAfterFirstView}
+									setDeleteAfterFirstView ={	setDeleteAfterFirstView}
+									maxAccesses ={	maxAccesses}
+									setMaxAccesses ={	setMaxAccesses}
+									autoExtend ={	autoExtend}
+									setAutoExtend ={	setAutoExtend}
+									autoExtendThreshold ={	autoExtendThreshold}
+									setAutoExtendThreshold ={	setAutoExtendThreshold}
+									autoExtendBy ={	autoExtendBy}
+									setAutoExtendBy ={	setAutoExtendBy}
+									inactivityDays={inactivityDays}
+									setInactivityDays={setInactivityDays}
+									handleSubmit={handleStartUpload}
+									uploadType={'folder'}
+									uploadingFolder={uploadingFolder}
+									uploading={isUploading}
+									folderUploadProgress = {progress}
+								/>
+							</div>
 						</div>
 					</div>
+					{
+						user && (
+							<div className="mt-4">
+								<h3 className="text-lg font-semibold">📂 Your Folders</h3>
+								<RecentFolderCard
+									folderTree={folderTree}
+								/>
+							</div>
+						)
+					}
 				</div>
-				{
-					user && (
-						<div className="mt-4">
-							<h3 className="text-lg font-semibold">📂 Your Folders</h3>
-							<RecentFolderCard
-								folderTree={folderTree}
-							/>
-						</div>
-					)
-				}
 			</div>
 		</div>
 	);

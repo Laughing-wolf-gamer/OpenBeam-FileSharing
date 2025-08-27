@@ -21,7 +21,8 @@ const initialState = {
 	TotalUploadsPerDay:null,
 	NewUsersPerDay:null,
 	ActiveFileSharers:null,
-	VisitorEngagement:null
+	VisitorEngagement:null,
+	FolderUploadFrequency:null
 };
 
 const setPending = (state)=>{
@@ -141,6 +142,13 @@ const dashboardSlice = createSlice({
 			.addCase(getVisitorEngagement.fulfilled, (state, action) => {
 				state.isLoading = false;
 				state.VisitorEngagement = action.payload?.data;
+				state.message = action.payload?.message || null;
+			})
+			.addCase(getFolderUploadFrequency.pending, setPending)
+			.addCase(getFolderUploadFrequency.rejected, setRejected)
+			.addCase(getFolderUploadFrequency.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.FolderUploadFrequency = action.payload?.data;
 				state.message = action.payload?.message || null;
 			})
 	},
@@ -309,6 +317,18 @@ export const getVisitorEngagement = createAsyncThunk(
 	async({days = 7},{rejectWithValue}) => {
 		try {
 			const res = await axiosInstance.get(`/admin/dashboard/visitor-engagement?days=${days}`);
+			return res.data;
+		} catch (error) {
+			return rejectWithValue(handleError(error));
+		}
+	}
+);
+
+export const getFolderUploadFrequency = createAsyncThunk(
+	'dashboard/getFolderUploadFrequency',
+	async ({days = 7}, { rejectWithValue }) => {
+		try {
+			const res = await axiosInstance.get(`/admin/dashboard/folders-freq?days=${days}`);
 			return res.data;
 		} catch (error) {
 			return rejectWithValue(handleError(error));

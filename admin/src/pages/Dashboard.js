@@ -17,7 +17,7 @@ import {
 	Legend
 } from 'chart.js';
 import { useDispatch, useSelector } from 'react-redux';
-import { getActiveFileSharers, getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate, getVisitorEngagement } from '../store-slice/dashboard-slice';
+import { getActiveFileSharers, getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser, getFolderUploadFrequency, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate, getVisitorEngagement } from '../store-slice/dashboard-slice';
 import { fetchAllFilesByQuery } from '../store-slice/files-slice';
 import { formatBytes } from '../config';
 import logger from '../utils/logger.utils';
@@ -34,6 +34,7 @@ export const Dashboard = ({moveToView}) => {
 		NewUsersPerDay,
 		ActiveFileSharers,
 		VisitorEngagement,
+		FolderUploadFrequency,
 	} = useSelector(state => state.dashboard)
 	const{files} = useSelector(state => state.files);
 	const dispatch = useDispatch();
@@ -129,8 +130,9 @@ export const Dashboard = ({moveToView}) => {
 		dispatch(getTotalUploadsPerDay({days:uploadsChartDays}))
 		dispatch(getActiveFileSharers({days:7}))
 		dispatch(getVisitorEngagement({days:7}))
+		dispatch(getFolderUploadFrequency({days:7}))
 	};
-	logger.log("Dashboard refreshed",VisitorEngagement);
+	logger.log("Dashboard refreshed",FolderUploadFrequency);
 
 	const chartConfig = {
 		labels: DashboardChart?.labels,

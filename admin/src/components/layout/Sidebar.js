@@ -13,7 +13,7 @@ import {
 	Camera,
 	Radio,
 	Rss,
-	Mail
+	Mail,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -44,6 +44,7 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
 		{ id: 'contact-management', name: 'Contact Management', icon: Phone },
 		{ id: 'settings', name: 'Settings', icon: Settings },
 		{ id: 'email-management', name: 'Email Management', icon: Mail },
+		{ id: 'branding', name: 'Branding', icon: Mail },
 	];
 
 	return (

@@ -95,7 +95,10 @@ export const getExpiresTime = (expiration) => {
 
 	throw new Error(`Invalid expiration value: ${expiration}`);
 };
-
+export const generateId = () => {
+  return Math.random().toString(36).substring(2, 15) + 
+         Math.random().toString(36).substring(2, 15);
+};
 export const allowedOrigins = [
     process.env.API_URL,
     process.env.CLIENT_URL,

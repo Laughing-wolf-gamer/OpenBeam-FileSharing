@@ -234,7 +234,7 @@ export const UploadPage = () => {
 						Upload & Share Files
 					</h1>
 					<p className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
-						Securely share files with anyone, anywhere. No account required.
+						Securely share files with anyone, anywhere.
 					</p>
 				</div>
 				<div className='py-12 flex flex-col md:flex-row'>

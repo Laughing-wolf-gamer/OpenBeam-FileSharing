@@ -40,7 +40,7 @@ import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import { allowedOrigins } from './lib/other.utils.js';
-import { checkCorsOrigin, startKeepAlive } from './lib/utils/keepAlive.utils.js';
+import { checkCorsOrigin, checkEmailDns, logFrontendErrors, startKeepAlive } from './lib/utils/keepAlive.utils.js';
 
 import './lib/cleanupExpiredFiles.js';
 import logger from './lib/winston.utils.js';
@@ -124,11 +124,9 @@ app.use('/api/branding',brandingRoute)
 /* Utils Route */
 app.use("/api/engagement",engagmentTrackingRoute)
 app.use('/api/blogs', blogRoutes)
-app.use('/api/v1/log-client-error',(req,res)=>{
-	const { message, time } = req.body;
-  	logger.error(`[CLIENT-ERROR] ${time}: ${message}`);
-	res.sendStatus(200);
-})
+
+app.post('/api/v1/validate-mx',checkEmailDns);
+app.post('/api/v1/log-client-error',logFrontendErrors)
 
 app.use('/api/admin/email', adminEmailRoute);
 app.use('/api/admin/auth', adminAuthRoute);

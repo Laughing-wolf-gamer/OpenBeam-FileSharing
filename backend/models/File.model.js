@@ -38,6 +38,8 @@ const fileSchema = new mongoose.Schema({
 	/* Ephemeral Sharing Fields */
 	deleteAfterFirstView:{ type:Boolean, default:false },
 	maxAccesses:{ type:Number, default:null }, // total (downloads + shares) threshold
+	/* Branding */
+	brandingPreset: { type: mongoose.Schema.Types.ObjectId, ref: 'BrandingPreset' }
 },{timestamps:true});
 const File = mongoose.model('File', fileSchema);
 

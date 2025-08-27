@@ -11,6 +11,8 @@ import analyticsSlice from './store-slice/analytics-slice';
 import liveShareSlice from './store-slice/live-share-slice';
 import blogsReducer from './store-slice/blog-slice';
 import emailSlice from './store-slice/email-slice';
+import brandingSlice from './store-slice/branding-slice';
+
 const store = configureStore({
 	reducer:{
 		auth:authSlice,
@@ -24,7 +26,8 @@ const store = configureStore({
 		analytics:analyticsSlice,
 		liveShares:liveShareSlice,
 		blogs: blogsReducer,
-		emails: emailSlice
+		emails: emailSlice,
+		branding:brandingSlice
 	}
 })
 

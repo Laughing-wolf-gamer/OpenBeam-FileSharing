@@ -52,15 +52,111 @@ export const FolderPreviewPage = () => {
 	const dispatch = useDispatch();
 	const location = useLocation();
 	const navigate = useNavigate();
+
+	const [expirationText, setExpirationText] = useState('');
+	const [password, setPassword] = useState('');
+	const [passwordError, setPasswordError] = useState('');
+	const [isUnlocked, setIsUnlocked] = useState(false);
+
+	const [unlockTime, setUnlockTime] = useState(null);
+	const [unlockCountdown, setUnlockCountdown] = useState('');
+
 	const [viewMode, setViewMode] = useState('tree');
 	const [searchQuery, setSearchQuery] = useState('');
 	const [selectedPath, setSelectedPath] = useState('');
 	const [expandedNodes, setExpandedNodes] = useState(new Set());
 
-	
+	const from = location.state?.from?.pathname || '/folder-upload';
+	useEffect(()=>{
+		if(selectedFolderTree){
+
+			const now = new Date();
+			const expiry = new Date(selectedFolderTree.expiresAt);
+			const diffTime = Math.abs(expiry.getTime() - now.getTime());
+			const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+			if (diffDays > 1) {
+				setExpirationText(`Expires in ${diffDays} days`);
+			} else {
+				const diffHours = Math.ceil(diffTime / (1000 * 60 * 60));
+				if (diffHours > 1) {
+					setExpirationText(`Expires in ${diffHours} hours`);
+				} else {
+					const diffMinutes = Math.ceil(diffTime / (1000 * 60));
+					setExpirationText(`Expires in ${diffMinutes} minutes`);
+				}
+			}
+		}
+	},[selectedFolderTree])
+	useEffect(() => {
+        if (selectedFolderTree?.isLocked && selectedFolderTree?.unlockTime) {
+            const unlockDate = new Date(selectedFolderTree.unlockTime);
+            setUnlockTime(unlockDate);
+            let intervalId;
+            const updateCountdown = () => {
+                const now = new Date();
+                const diff = unlockDate.getTime() - now.getTime();
+
+                // If unlock time is in the future, file is locked
+                if (diff > 0) {
+                    const hours = Math.floor(diff / (1000 * 60 * 60));
+                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                    setUnlockCountdown(`${hours}h ${minutes}m ${seconds}s`);
+                    setIsUnlocked(false); // File is still locked
+                } else {
+                    setUnlockCountdown('Unlocked!');
+                    setIsUnlocked(true); // File is now unlocked
+                    clearInterval(intervalId);
+                }
+            };
+
+            updateCountdown(); // Initial call
+            intervalId = setInterval(updateCountdown, 1000);
+
+            return () => clearInterval(intervalId);
+        }
+    }, [selectedFolderTree]);
+	useEffect(() => {
+		if (!selectedFolderTree?.expiresAt) return;
+
+		const updateCountdown = () => {
+			const now = new Date();
+			const expiry = new Date(selectedFolderTree.expiresAt);
+			const diffMs = expiry - now;
+
+			if (diffMs <= 0) {
+				setExpirationText("Expired");
+				// dispatch(tryDownloadFile(id));
+				navigate(from,{replace:true});
+				return;
+			}
+
+			const totalSeconds = Math.floor(diffMs / 1000);
+			const days = Math.floor(totalSeconds / (60 * 60 * 24));
+			const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
+			const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
+			const seconds = totalSeconds % 60;
+
+			let text = "Expires in ";
+			if (days > 0) text += `${days} day${days > 1 ? 's' : ''} `;
+			if (hours > 0 || days > 0) text += `${hours} hour${hours !== 1 ? 's' : ''} `;
+			if (minutes > 0 || hours > 0 || days > 0) text += `${minutes} minute${minutes !== 1 ? 's' : ''} `;
+			text += `${seconds} second${seconds !== 1 ? 's' : ''}`;
+
+			setExpirationText(text.trim());
+		};
+
+		updateCountdown(); // Run immediately on mount
+		const interval = setInterval(updateCountdown, 1000);
+
+		return () => clearInterval(interval);
+	}, [selectedFolderTree?.expiresAt]);
+	logger.log("Expiration Text: ",selectedFolderTree?.expiresAt,expirationText);
 	useEffect(()=>{
 		if(!folderId){
-			navigate("/folder-history")
+			navigate(from,{replace:true});
 		}else{
 			dispatch(fetchFolderById(folderId));
 		}
@@ -303,7 +399,7 @@ export const FolderPreviewPage = () => {
 		: allNodes;
 	}, [selectedFolderTree, searchQuery]);
 
-	const from = location.state?.from?.pathname || '/folder-upload';
+	
 	if (isLoading) {
 		return <LoadingSpinner/>
 	}

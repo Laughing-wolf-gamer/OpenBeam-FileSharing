@@ -6,6 +6,7 @@ import { ChevronUp, Lock, Clock, Shield, Upload } from 'lucide-react';
 import { Input } from '../ui/Input';
 import { AnimatePresence, motion } from 'framer-motion';
 import UploadButtonWithProgress from './UploadButtonWithProgress';
+import { BASE_URL } from '../../config';
 const AdvanceSettings = ({
 	uploadType = 'file',
 	unlockTime,
@@ -47,15 +48,34 @@ const AdvanceSettings = ({
 	const { user } = useAuth();
 	const location = useLocation();
 	const navigate = useNavigate();
-	const handleUploadClick = useCallback((e) => {
+	const checkEmailSendable = async (email) => {
+		try {
+			const res = await fetch(`${BASE_URL}/v1/validate-mx`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ email })
+			});
+			const data = await res.json();
+			return data.sendable;
+			
+		} catch (error) {
+			setEmailError('Email is not Valid');
+			return null;
+		}
+	};
+	const handleUploadClick = useCallback(async (e) => {
 		e.preventDefault();
 		if (!user) {
 			if (!guestEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail)) {
 				setEmailError('Please enter a valid email address.');
 				return;
 			}
+			const sendable = await checkEmailSendable(guestEmail);
+			if(!sendable){
+				setEmailError('Email is not Valid');
+				return;
+			}
 			setEmailError('');
-			
 			handleSubmit?.(guestEmail);
 			return;
 		}
@@ -299,7 +319,7 @@ const AdvanceSettings = ({
 						files={files}
 						progresses={progresses}
 					/>
-				) :(
+				) : uploadType === 'folder' ? (
 					<Button
 						onClick={handleUploadClick}
 						fullWidth
@@ -310,7 +330,7 @@ const AdvanceSettings = ({
 					>
 						Upload & Generate Link {folderUploadProgress > 0 && `(${folderUploadProgress}%)`}
 					</Button>
-				)
+				) : null
 			}
 			
 		</div>

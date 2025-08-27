@@ -160,7 +160,23 @@ const uploadsSlice = createSlice({
 			state.RecentUploads = state.RecentUploads?.filter(f => f.fileId !== action.payload?.fileId);
 			state.uploadedFiles = state.uploadedFiles?.filter(f => f.fileId !== action.payload?.fileId);
 		})
+		.addCase(mergeFileToZip.pending, setPending)
+		.addCase(mergeFileToZip.rejected, setRejected)
+		.addCase(mergeFileToZip.fulfilled, (state, action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
+		})
 	},
+});
+
+export const mergeFileToZip = createAsyncThunk('/uploads/merge-zip', async (zipData, { rejectWithValue }) => {
+	try {
+		const response = await axiosInstance.post(`${BASE_URL}/upload/merge-zip`, zipData);
+		return response.data;
+	} catch (error) {
+		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+	}
 });
 
 export const fetchAllUploads = createAsyncThunk(

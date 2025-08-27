@@ -12,7 +12,7 @@ import { promises as prm } from 'fs';
 import { createDecipheriv } from 'crypto';
 import { v4 as uuidv4 } from 'uuid'; // install with: npm install uuid
 import { hashFileStream } from '../lib/crypto.utils.js';
-import { fillTemplate, getExpiresTime, getSettingsFull } from '../lib/other.utils.js';
+import { fillTemplate, generateId, getExpiresTime, getSettingsFull } from '../lib/other.utils.js';
 import logger from '../lib/winston.utils.js';
 
 
@@ -256,14 +256,15 @@ export const downloadMultipleFiles = async (req, res) => {
 		const { fileIds } = req.body;
 
 		if (!fileIds || !Array.isArray(fileIds)) {
-			return res.status(400).json({ error: 'fileIds array required' });
+			return res.status(400).json({ message: 'fileIds array required' });
 		}
 
 		const files = await File.find({ _id: { $in: fileIds } });
 
 		if (!files || files.length === 0) {
-			return res.status(404).json({ error: 'No files found' });
+			return res.status(404).json({ message: 'No files found' });
 		}
+		
 
 		// Set response headers before piping archive
 		res.setHeader('Content-Type', 'application/zip');
@@ -296,27 +297,28 @@ export const downloadMultipleFiles = async (req, res) => {
 	} catch (err) {
 		logger.error(`ZIP download failed: ${err.message}`);
 		if (!res.headersSent) {
-			res.status(500).json({ error: 'Download failed' });
+			res.status(500).json({ message: 'Download failed' });
 		}
 	}
 };
+
 export const downloadFolderFileById = async (req, res) => {
 	const { folderId, fileId } = req.params;
 
 	if (!folderId || !fileId) {
-		return res.status(400).json({ error: 'Missing folderId or fileId' });
+		return res.status(400).json({ message: 'Missing folderId or fileId' });
 	}
 
 	// You can still use folderId if needed to scope the search
 	const file = await File.findOne({ _id: fileId });
 	if (!file) {
-		return res.status(404).json({ error: 'File not found' });
+		return res.status(404).json({ message: 'File not found' });
 	}
-
+	
 	const filePath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
 
 	if (!fs.existsSync(filePath)) {
-		return res.status(404).json({ error: 'File not found on disk' });
+		return res.status(404).json({ message: 'File not found on disk' });
 	}
 
 	// ✅ Infer MIME type from filename extension
@@ -337,16 +339,27 @@ export const downloadFolderById = async (req, res) => {
 	const { folderId } = req.params;
 
 	if (!folderId) {
-		return res.status(400).json({ error: 'Missing folderId' });
+		return res.status(400).json({ message: 'Missing folderId' });
 	}
 
 	// Fetch all files linked to this folderId from DB
 	const files = await File.find({ fileId: folderId });
 
 	if (!files || files.length === 0) {
-		return res.status(404).json({ error: 'No files found for this folder' });
+		return res.status(404).json({ message: 'No files found for this folder' });
 	}
-
+	const now = new Date();
+	const hasExpiredFile = files.some(file => file.expiresAt && new Date(file.expiresAt) < now);
+	if(hasExpiredFile){
+		const folderPath = path.join(UPLOAD_DIR, folderId);
+		if (await fsExtra.pathExists(folderPath)) {	
+			await fsExtra.remove(folderPath); // This removes the entire folder recursively
+			logger.info(`[UPLOADS FOLDER] Entire folder removed: ${folderPath}`);
+		}
+		// Find the folder by ID
+		const folder = await File.deleteMany({ fileId: { $in: [folderId] } });
+		return res.status(404).json({ message: 'One or more files have expired' });
+	}
 	try {
 		res.setHeader('Content-Type', 'application/zip');
 		res.setHeader('Content-Disposition', `attachment; filename="${folderId}.zip"`);
@@ -392,13 +405,13 @@ export const downloadFolderById = async (req, res) => {
 		logger.info(`📦 Folder ${folderId} streamed as zip`);
 	} catch (err) {
 		logger.error('❌ Failed to stream folder zip ' + err.message);
-		res.status(500).json({ error: 'Download failed' });
+		res.status(500).json({ message: 'Download failed' });
 	}
 };
 
 export const getAllFolders = async (req, res) => {
 	const userId = req.user.id;
-	if (!userId) return res.status(400).json({ error: 'User ID is required' });
+	if (!userId) return res.status(400).json({ message: 'User ID is required' });
 	try {
 		const allUserFiles = await File.find({ userId }).lean();
 
@@ -479,14 +492,14 @@ export const getAllFolders = async (req, res) => {
 		});
 	} catch (err) {
 		logger.error('Error in getAllFolders:' + err.message);
-		return res.status(500).json({ error: 'Failed to fetch folders' });
+		return res.status(500).json({ message: 'Failed to fetch folders' });
 	}
 };
 
 export const deleteFolderBullk = async (req, res) => {
 	const { folderIds } = req.body;
 	if (!Array.isArray(folderIds) || folderIds.length === 0) {
-		return res.status(400).json({ error: 'Invalid folderIds' });
+		return res.status(400).json({ message: 'Invalid folderIds' });
 	}
 
 	for (const folderId of folderIds) {
@@ -509,7 +522,7 @@ export const deleteFolderBullk = async (req, res) => {
 
 export const deleteFolderById = async (req, res) => {
 	const { folderId } = req.params;
-	if (!folderId) return res.status(400).json({ error: 'Missing folderId' });
+	if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
 	const folderPath = path.join(UPLOAD_DIR, folderId);
 	if (await fsExtra.pathExists(folderPath)) {	
 		await fsExtra.remove(folderPath); // This removes the entire folder recursively
@@ -532,6 +545,7 @@ export const getFolderTree = async (req, res) => {
 	if (!folderId) return res.status(400).json({ error: 'Missing folderId' });
 
 	const files = await File.find({ fileId: folderId });
+	if(!files || files.length === 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
 	const status = {
 		images: 0,
 		videos: 0,
@@ -626,17 +640,33 @@ export const getFolderTree = async (req, res) => {
 			name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
 			notes: sample.note,
 			size: totalSize,
+
 			downloadCount: sample.downloadCount ?? 0,
 			shareCount: sample.shareCount ?? 0,
+			totalFolderSize: totalSize,
 			filesCount: files.length,
+			stats:status, // ✅ File type count breakdown
+			tree,
+			
+			note: sample.note || '',
+			encrypted: sample.encrypted || false,
+			fileType: sample.fileType || false,
+			password: sample.password || false,
+			isLocked: sample.isLocked || false,
+			unlockTime: sample.unlockTime || null,
+			expiresAt: sample.expiresAt || null,
 			shareWith: sample.sendingEmail || [],
 			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
 			createdAt: sample.uploadedAt || sample.createdAt,
-			tree,
-			totalFolderSize: totalSize,
-			stats:status, // ✅ File type count breakdown
 			createdAt: sample.createdAt,
-			updatedAt: sample.updatedAt
+			updatedAt: sample.updatedAt,
+			deleteAfterDownload: sample.deleteAfterDownload || false,
+			inactivityDays: sample.inactivityDays || 0,
+			lastAccessAt: sample.lastAccessAt || null,
+			autoExtend: sample.autoExtend || false,
+			autoExtendThreshold: sample.autoExtendThreshold || 0,
+			autoExtendBy: sample.autoExtendBy || 0,
+			autoExtendedCount: sample.autoExtendedCount || 0
 		}
 	});
 };
@@ -857,6 +887,7 @@ export const mergeChunks = async (req, res) => {
     global.__activeMerges.delete(fileId);
 };
 
+
 // Return reliable metadata for chunked download (avoids trusting stale DB size/client-size)
 export const getChunkMetadata = async (req, res) => {
 	try {
@@ -895,36 +926,157 @@ export const getChunkMetadata = async (req, res) => {
 
 
 export const mergeFilesIntoZip = async (req, res) => {
-	const { filePaths, fileId} = req.body;
+    const {
+        fileIds,
+        userId,
+        note,
+		sendingEmails,
+		expiration,
+		isLocked,
+		unlockTime,
+		isEncrypted,
+		password,
+		deleteAfterDownload,
+		deleteAfterFirstView,
+		maxAccesses,
+		inactivityDays,
+		autoExtend,
+		autoExtendThreshold,
+		autoExtendBy
+    } = req.body;
+	console.log("Merging files into zip:", req.body,req.user);
+	if(!userId || !req.user) return res.status(400).json({ error: 'userId is required' });
+    if (!fileIds || !Array.isArray(fileIds) || fileIds.length === 0) {
+        return res.status(400).json({ error: 'fileIds array required' });
+    }
 
-	if (!Array.isArray(filePaths) || filePaths.length === 0) {
-		return res.status(400).json({ error: 'No file paths provided.' });
-	}
+    try {
+        // Find all files by IDs
+        const files = await File.find({ fileId: { $in: fileIds } });
+        if (!files || files.length === 0) {
+            return res.status(404).json({ error: 'No files found for provided IDs' });
+        }
 
-	const zipPath = path.join(UPLOAD_DIR, fileId);
-	const output = createWriteStream(zipPath);
-	const archive = archiver('zip', { zlib: { level: 9 } });
+        // Prepare zip archive
+        const zipFileId = `zip_${generateId()}`;
+        const zipFilename = `${zipFileId}.zip`;
+        const zipFilePath = path.join(UPLOAD_DIR, zipFilename);
 
-	output.on('close', () => {
-		const fileUrl = `${process.env.API_URL}/api/files/${path.basename(zipPath)}`;
-		res.status(200).json({ zipUrl: fileUrl, size: archive.pointer() });
-	});
+        const archive = archiver('zip', { zlib: { level: 9 } });
+        const output = fs.createWriteStream(zipFilePath);
 
-	archive.on('error', (err) => {
-		logger.error('Archiving error:' + err.message);
-		res.status(500).json({ error: 'Failed to create zip' });
-	});
+        // Pipe archive to file
+        archive.pipe(output);
 
-	archive.pipe(output);
+        // Add each file to the archive
+        for (const file of files) {
+            if (fs.existsSync(file.filePath)) {
+                archive.file(file.filePath, { name: file.filename });
+            } else {
+                logger.warn(`File not found on disk: ${file.filePath}`);
+            }
+        }
 
-	for (const filePath of filePaths) {
-		const fullPath = path.resolve(UPLOAD_DIR, filePath);
-		if (await fsExtra.pathExists(fullPath)) {
-			archive.file(fullPath, { name: path.basename(fullPath) });
+        await archive.finalize();
+
+        // Wait for zip to finish writing
+        await new Promise((resolve, reject) => {
+            output.on('close', resolve);
+            output.on('error', reject);
+        });
+
+        // Remove original files from collection and disk
+        for (const file of files) {
+            try {
+                await File.deleteOne({ _id: file._id });
+                if (fs.existsSync(file.filePath)) {
+                    await fsExtra.remove(file.filePath);
+                }
+            } catch (err) {
+                logger.error(`Failed to remove file: ${file.filePath} - ${err.message}`);
+            }
+        }
+
+        // Hash password if provided
+        const hashedPassword = password ? bcrypt.hashSync(password, bcrypt.genSaltSync(10)) : '';
+
+        // Calculate zip size
+        let zipSize = 0;
+        try {
+            const stat = await fs.promises.stat(zipFilePath);
+            zipSize = stat.size;
+        } catch (e) {
+            logger.error('Failed to stat zip file: ' + e.message);
+        }
+
+        // Create new File collection entry for the zip
+        const expireTime = getExpiresTime(expiration || '30m');
+		if(unlockTime){
+			if(expireTime && new Date(unlockTime) > new Date(expireTime)){
+				return res.status(400).json({ error: 'Unlock time cannot be after expiration time' });
+			}
 		}
-	}
+		
+        const newFile = await File.create({
+            fileId: zipFileId,
+            filename: zipFilename,
+            filePath: zipFilePath,
+            size: zipSize,
+            shareUrl: `${process.env.CLIENT_URL}/d/${zipFileId}`,
+            fileUrl: `${process.env.API_URL}/api/files/${path.basename(zipFilePath)}`,
+            downloadCount: 0,
+            encrypted: !!isEncrypted,
+            password: hashedPassword,
+            userId: userId || req.user.id,
+            note: note || '',
+            sendingEmails: sendingEmails?.length > 0 ? sendingEmails : [],
+            uploadedAt: new Date(),
+            expiresAt: expireTime ? new Date(expireTime) : null,
+            isLocked: !!isLocked,
+            unlockTime: unlockTime || null,
+            fileType: 'file',
+			contentHash,
+			deleteAfterDownload,
+			inactivityDays: inactivityDays ?? null,
+			autoExtend,
+			autoExtendThreshold,
+			autoExtendBy,
+			lastAccessAt: new Date(),
+			deleteAfterFirstView,
+			maxAccesses: maxAccesses ?? null
+        });
 
-	await archive.finalize();
+        // Email notifications
+        if (sendingEmails?.length > 0) {
+            try {
+                const { branding, emailTemplate } = await getSettingsFull();
+                const { downloadNotificationEmail } = emailTemplate;
+                const sendTasks = sendingEmails.map(email => {
+                    const data = {
+                        filename: zipFilename,
+                        link: `${process.env.CLIENT_URL}/d/${zipFileId}`,
+                        note: note || '',
+                        copyright: `${branding.copyright}`,
+                    };
+                    const html = fillTemplate(downloadNotificationEmail, data);
+                    return sendEmail(email, 'Your zipped file is ready', '', html);
+                });
+                Promise.all(sendTasks);
+            } catch (err) {
+                logger.error('Error sending email notifications:' + err.message);
+            }
+        }
+        res.status(200).json({
+            success: true,
+			message:'Files merged successfully',
+            fileId: newFile.fileId,
+            downloadUrl: newFile.shareUrl,
+            filePath: zipFilePath,
+        });
+    } catch (err) {
+        logger.error('mergeFilesIntoZip error: ' + err.message);
+        res.status(500).json({ success:false,message: 'Failed to merge files into zip' });
+    }
 };
 
 export const cancelUpload = async (req, res) => {

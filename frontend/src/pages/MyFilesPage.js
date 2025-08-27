@@ -25,7 +25,7 @@ import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { deleteBulk, deleteUploads, fetchAllUploads } from '../store-slice/upload-slice';
+import { deleteBulk, deleteUploads, fetchAllUploads, mergeFileToZip } from '../store-slice/upload-slice';
 import { CLIENT_URL, fileTypeOptions, sortOptions } from '../config';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { useSearchParams } from 'react-router-dom';
@@ -33,6 +33,8 @@ import logger from '../utils/logger.utils';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
+import { ZipFilesModal } from '../components/ZipFilesModal';
+
 export const MyFilesPage = () => {
 	const{files,Pagination} = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
@@ -46,6 +48,8 @@ export const MyFilesPage = () => {
 	const [selectedFiles, setSelectedFiles] = useState([]);
 	const [page,setPage] = useState(1);
 	const[searchParams, setSearchParams] = useSearchParams();
+	const [showZipModal, setShowZipModal] = useState(false);
+
 	const toggleFileSelection = (id) => {
         setSelectedFiles(prev => {
             if (prev.includes(id)) return prev.filter(x => x !== id);
@@ -200,6 +204,20 @@ export const MyFilesPage = () => {
 		setSearchParams(newParams);
 		setSearchQuery('');
 	};
+	const handleZipFiles = async (options) => {
+        try {
+			logger.log("Zipping files:", selectedFiles,options);
+            await dispatch(mergeFileToZip({
+                fileIds: selectedFiles,
+                ...options
+            })).unwrap();
+            // setShowZipModal(false);
+            // clearSelection();
+            // refreshAllUploads();
+        } catch (err) {
+            logger.error("Failed to zip files", err);
+        }
+    };
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
 			<SEOManager
@@ -244,6 +262,12 @@ export const MyFilesPage = () => {
 										className="px-2 py-1 rounded bg-gray-200 dark:bg-gray-700 text-xs hover:bg-gray-300 dark:hover:bg-gray-600"
 									>
 										Clear
+									</button>
+									<button
+										onClick={() => setShowZipModal(true)}
+										className="px-2 py-1 rounded bg-indigo-600 text-white text-xs hover:bg-indigo-700"
+									>
+										Zip Selected
 									</button>
 								</div>
 							)
@@ -514,6 +538,15 @@ export const MyFilesPage = () => {
 					</div>
 				}
 			</div>
+			{
+				showZipModal && selectedFiles.length > 1 && (
+					<ZipFilesModal
+						open={showZipModal}
+						onClose={() => setShowZipModal(false)}
+						onSubmit={handleZipFiles}
+					/>
+				)
+			}
 		</div>
 	);
 };

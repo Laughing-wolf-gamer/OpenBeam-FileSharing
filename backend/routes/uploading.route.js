@@ -5,7 +5,7 @@ import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
 const router = express.Router();
 
-router.post('/merge-zip', mergeFilesIntoZip);
+
 
 router.post('/upload-chunk',upload.single('chunk'),uploadChunk)
 router.post('/merge',mergeChunks)
@@ -33,6 +33,7 @@ router.get('/folders/folder/:folderId', getFolderTree);
 
 
 router.use(verifyLoginToken);
+router.post('/merge-zip', mergeFilesIntoZip);
 router.delete('/folders/delete-bulk',deleteFolderBullk)
 router.delete('/folders/delete/:folderId',deleteFolderById)
 router.get('/folders/all-folders',getAllFolders);

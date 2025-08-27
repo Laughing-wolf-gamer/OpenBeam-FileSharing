@@ -538,3 +538,38 @@ export const getMostActiveFileSharers = async (req, res) => {
         data: result
     });
 };
+
+export const getFolderUploadFrequency = async (req, res) => {
+    const days = parseInt(req.query.days) || 7;
+    const now = new Date();
+    const startDate = new Date();
+    startDate.setDate(now.getDate() - days + 1);
+    startDate.setHours(0, 0, 0, 0);
+
+    // Find all files of type 'folder' uploaded in the last N days
+    const folderFiles = await File.find({
+        fileType: 'folder',
+        createdAt: { $gte: startDate, $lt: now }
+    });
+
+    // Group by folderId and count files in each folder
+    const frequency = {};
+
+    folderFiles.forEach(file => {
+        const folderId = file.fileId;
+        if (!frequency[folderId]) frequency[folderId] = 0;
+        frequency[folderId]++;
+    });
+
+    // Format result as array of { folderId, count }
+    const result = Object.entries(frequency).map(([folderId, count]) => ({
+        folderId,
+        count
+    }));
+
+    res.status(200).json({
+        success: true,
+        message: `Folder upload frequency for last ${days} days fetched successfully`,
+        data: result
+    });
+};

@@ -19,6 +19,7 @@ import { AnalyticsPage } from './pages/Analytics';
 import { LiveShares } from './pages/LiveShares';
 import { DataProvider } from './context/DataContext';
 import { EmailManagement } from './pages/EmailManagment';
+import BrandingPresetsPage from './pages/BrandingPresetsPage';
 
 const AdminBlogsList = React.lazy(() =>
 	import('./pages/AdminBlogsList').then((m) => ({ default: m.AdminBlogsList }))
@@ -62,6 +63,7 @@ function AppContent() {
 					{currentPage === 'email-management' && <EmailManagement />}
 					{/* Admin Routes */}
 					{currentPage === 'admin-blogs' && <AdminBlogsList />}
+					{currentPage === 'branding' && <BrandingPresetsPage />}
 				</main>
 			</div>
 		</div>

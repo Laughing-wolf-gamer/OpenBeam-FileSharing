@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams ,useLocation} from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
 	FolderOpen, 
@@ -36,9 +36,7 @@ export const FolderHistoryPage = () => {
 		folderTree
 	} = useSelector(state=> state.uploads)
 	const dispatch = useDispatch();
-
-
-	
+	const location = useLocation();
 	const navigate = useNavigate();
 	const [viewMode, setViewMode] = useState('grid');
 	const [searchQuery, setSearchQuery] = useState('');
@@ -203,7 +201,7 @@ export const FolderHistoryPage = () => {
 					<div className="mt-4 md:mt-0">
 						<Button
 							leftIcon={<FolderOpen className="h-5 w-5" />}
-							onClick={() => navigate('/folder-upload')}
+							onClick={() => navigate('/folder-upload',{state:location})}
 						>
 							Upload New Folder
 						</Button>
@@ -563,67 +561,67 @@ export const FolderHistoryPage = () => {
 					<Card>
 						<div className="divide-y divide-gray-200 dark:divide-gray-700">
 							{folderTree.map((folder, index) => (
-							<motion.div
-								key={index}
-								initial={{ opacity: 0, y: 10 }}
-								animate={{ opacity: 1, y: 0 }}
-								transition={{ duration: 0.25, delay: index * 0.05 }}
-								className={`group flex items-center p-4 rounded-lg transition-colors ${
-								selectedFolders.includes(folder.folderId)
-									? 'bg-primary-50 dark:bg-primary-900/20'
-									: 'hover:bg-gray-50 dark:hover:bg-gray-800'
-								} cursor-pointer`}
-								onClick={() => toggleFolderSelection(folder.folderId)}
-							>
-								{/* Thumbnail */}
-								<div className="flex-shrink-0 h-12 w-12">
-								{folder.thumbnail ? (
-									<LazyLoadImage
-									src={folder.thumbnail}
-									alt={folder.name}
-									className="h-12 w-12 rounded-lg object-cover shadow-sm"
-									effect="blur"
-									/>
-								) : (
-									<div className="h-12 w-12 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center shadow-sm">
-									<FolderOpen className="h-6 w-6 text-gray-400" />
-									</div>
-								)}
-								</div>
-
-								{/* Info */}
-								<div className="ml-4 flex-1 min-w-0">
-									<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-										{folder.name}
-									</p>
-									<p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-										{folder?.description || 'No description'}
-									</p>
-
-									{/* Meta */}
-									<div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
-										<span>{folder.totalFiles} files</span>
-										<span>{formatBytes(folder.totalFolderSize)}</span>
-										<span>{new Date(folder.createdAt).toLocaleDateString()}</span>
-									</div>
-								</div>
-
-								{/* Actions */}
-								<div className="ml-4 opacity-0 group-hover:opacity-100 transition-opacity">
-								<Button
-									variant="outline"
-									size="sm"
-									onClick={(e) => {
-										e.stopPropagation();
-										handlePreviewFolder(folder.folderId);
-									}}
-									className="flex items-center gap-1"
+								<motion.div
+									key={index}
+									initial={{ opacity: 0, y: 10 }}
+									animate={{ opacity: 1, y: 0 }}
+									transition={{ duration: 0.25, delay: index * 0.05 }}
+									className={`group flex items-center p-4 rounded-lg transition-colors ${
+									selectedFolders.includes(folder.folderId)
+										? 'bg-primary-50 dark:bg-primary-900/20'
+										: 'hover:bg-gray-50 dark:hover:bg-gray-800'
+									} cursor-pointer`}
+									onClick={() => toggleFolderSelection(folder.folderId)}
 								>
-									<Eye className="h-4 w-4" />
-									Preview
-								</Button>
-								</div>
-							</motion.div>
+									{/* Thumbnail */}
+									<div className="flex-shrink-0 h-12 w-12">
+									{folder.thumbnail ? (
+										<LazyLoadImage
+										src={folder.thumbnail}
+										alt={folder.name}
+										className="h-12 w-12 rounded-lg object-cover shadow-sm"
+										effect="blur"
+										/>
+									) : (
+										<div className="h-12 w-12 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center shadow-sm">
+										<FolderOpen className="h-6 w-6 text-gray-400" />
+										</div>
+									)}
+									</div>
+
+									{/* Info */}
+									<div className="ml-4 flex-1 min-w-0">
+										<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+											{folder.name}
+										</p>
+										<p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+											{folder?.description || 'No description'}
+										</p>
+
+										{/* Meta */}
+										<div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+											<span>{folder.totalFiles} files</span>
+											<span>{formatBytes(folder.totalFolderSize)}</span>
+											<span>{new Date(folder.createdAt).toLocaleDateString()}</span>
+										</div>
+									</div>
+
+									{/* Actions */}
+									<div className="ml-4 opacity-0 group-hover:opacity-100 transition-opacity">
+										<Button
+											variant="outline"
+											size="sm"
+											onClick={(e) => {
+												e.stopPropagation();
+												handlePreviewFolder(folder.folderId);
+											}}
+											className="flex items-center gap-1"
+										>
+											<Eye className="h-4 w-4" />
+											Preview
+										</Button>
+									</div>
+								</motion.div>
 							))}
 						</div>
 					</Card>
