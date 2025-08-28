@@ -81,7 +81,6 @@ export const getUser = async(req,res)=>{
 	if(user.role !== "admin"){
 		return res.status(400).json({
 			success:false,
-			message:"User not found"
 		})
 	}
 	return res.status(200).json({

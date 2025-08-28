@@ -65,7 +65,20 @@ const authSlice = createSlice({
 		.addCase(loginUser.rejected, setRejected)
 		.addCase(loginUser.fulfilled, setFulfilled)
 		.addCase(getUser.pending, setPending)
-		.addCase(getUser.rejected, setRejected)
+		.addCase(getUser.rejected, (state,action)=>{
+			state.isLoading = false;
+			state.isAuthenticated = false
+			state.user = null;
+			state.token = null;
+			state.error = action.payload?.message || null;
+			state.message = null;
+			const parseRememberMe = localStorage.getItem('remember-me')
+			if(parseRememberMe  === 'true'){
+				localStorage.removeItem('token')
+			}else{
+				sessionStorage.removeItem('token')
+			}
+		})
 		.addCase(getUser.fulfilled, (state,action) => {
 			state.isLoading = false;
 			state.isAuthenticated = true

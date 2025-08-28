@@ -46,7 +46,7 @@ const protectAdminRoute = async(req, res, next)=>{
     // if(!token) return res.status(402).json({Success:false,message: 'No token, authorization denied'});
     if (!token) {
         // return next( new ErrorHandler('User token has been expired or not been generated', 401)) 
-        return res.status(401).json({success:false,message: 'User not found'})
+        return res.status(401).json({success:false,message: 'Not Logged In'})
     }
 
     const verifiedToken = jwt.verify(token, process.env.JWT_SECRET)
