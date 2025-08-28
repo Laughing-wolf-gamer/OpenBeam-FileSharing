@@ -331,7 +331,7 @@ export const HomePage = () => {
                                 Simple, secure, and lightning-fast file sharing without compromises.
                             </p>
                         </div>
-                        <div className="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
 							<Suspense fallback={<div>Loading Features...</div>}>
 								{whyChooseUs.map((feature, index) => <FeatureCard key={index} feature={feature} index={index} />)}
 							</Suspense>
@@ -377,7 +377,7 @@ export const HomePage = () => {
                                 See what our users have to say about OpenBeam.
                             </p>
                         </div>
-                        <div className="mt-16 grid gap-8 lg:grid-cols-4">
+                        <div className="mt-16 grid gap-8 lg:grid-cols-3">
                             <Suspense fallback={<div>Loading testimonials...</div>}>
                                 {Testimonials.map((testimonial, index) => (
                                     <TestimonialCard key={index} testimonial={testimonial} index={index} />
