@@ -252,23 +252,28 @@ export const mergeFolderChunks = async (req, res) => {
 	});
 };
 export const downloadMultipleFiles = async (req, res) => {
-	try {
-		const { fileIds } = req.body;
+    try {
+        const { fileIds, chunkIndex = 0, chunkSize = 50 } = req.body;
 
-		if (!fileIds || !Array.isArray(fileIds)) {
-			return res.status(400).json({ message: 'fileIds array required' });
-		}
+        if (!fileIds || !Array.isArray(fileIds)) {
+            return res.status(400).json({ message: 'fileIds array required' });
+        }
 
-		const files = await File.find({ _id: { $in: fileIds } });
+        // Calculate chunk boundaries
+        const start = chunkIndex * chunkSize;
+        const end = start + chunkSize;
+        const chunkFileIds = fileIds.slice(start, end);
 
-		if (!files || files.length === 0) {
-			return res.status(404).json({ message: 'No files found' });
-		}
+        const files = await File.find({ _id: { $in: chunkFileIds } });
+
+        if (!files || files.length === 0) {
+            return res.status(404).json({ message: 'No files found' });
+        }
 		
 
 		// Set response headers before piping archive
 		res.setHeader('Content-Type', 'application/zip');
-		res.setHeader('Content-Disposition', 'attachment; filename=files.zip');
+		res.setHeader('Content-Disposition', `attachment; filename=files_chunk_${chunkIndex + 1}.zip`);
 
 		const archive = archiver('zip', { zlib: { level: 9 } });
 
@@ -283,7 +288,7 @@ export const downloadMultipleFiles = async (req, res) => {
 
 		for (const file of files) {
 			// Construct absolute path to the uploaded file
-			const filePath = path.join(UPLOAD_DIR,file.fileId, file.folderPath);
+			const filePath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
 			logger.info(`Downloading file: ${filePath}`);
 			if (fs.existsSync(filePath)) {
 				archive.file(filePath, { name: file.filename });
@@ -884,7 +889,6 @@ export const mergeChunks = async (req, res) => {
         filePath: finalFilePath,
         downloadUrl: fileRecord.shareUrl,
     });
-    global.__activeMerges.delete(fileId);
 };
 
 
@@ -1160,7 +1164,7 @@ export const getDownloadUrl = async(req,res)=>{
 	const now = new Date();
 	if(file.inactivityDays && file.lastAccessAt){
 		const inactiveMs = now - new Date(file.lastAccessAt);
-		if(inactiveMs > file.inactivityDays * 24*60*60*1000){
+		if(inactiveMs > file.inactivityDays * 24 * 60 * 60 * 1000){
 			await fsExtra.remove(file.filePath);
 			await File.deleteOne({ _id: file._id });
 			return res.status(404).json({ message: 'File removed after inactivity' });
@@ -1184,7 +1188,7 @@ export const getDownloadUrl = async(req,res)=>{
 	// Ephemeral: delete after first view (view = metadata fetch)
 	if(file.deleteAfterFirstView){
 		const response = { ...file.toObject() };
-		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove ephemeral first view '+e.message); }
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove ephemeral first view '+ e.message); }
 		await File.deleteOne({ _id: file._id });
 		return res.json(response);
 	}
@@ -1192,24 +1196,11 @@ export const getDownloadUrl = async(req,res)=>{
 	file.lastAccessAt = now;
 	if(file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
 		const response = { ...file.toObject() };
-		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after maxAccess metadata '+e.message); }
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after maxAccess metadata '+ e.message); }
 		await File.deleteOne({ _id: file._id });
 		return res.json(response);
 	}
 
-	/* if(file.userId){
-		if(file.userId.email){
-			const {someoneDownloadingNotificationEmail} = await getSettings();
-			const data ={
-				filename: `${file.filename}`,
-				downloaderName:'UnAnonymous',
-				downloadTime: new Date().toLocaleString(),
-				downloaderEmail: file.userId.email
-			}
-			const template = fillTemplate(someoneDownloadingNotificationEmail, data);
-			await sendEmail(file.userId.email, 'Your file is Downloaded', '', template);
-		}
-	} */
 	await file.save();
 	res.json(file);
 }
@@ -1227,19 +1218,6 @@ export const downloadFile = async (req, res) => {
         await File.deleteOne({ _id: fileRecord._id });
         return res.status(404).json({ message: 'File has expired and was removed' });
     }
-	/* if(fileRecord.userId){
-		if(fileRecord.userId.email){
-			const {someoneDownloadingNotificationEmail} = await getSettings();
-			const data ={
-				filename: `${fileRecord.filename}`,
-				downloaderName:'UnAnonymous',
-				downloadTime: new Date().toLocaleString(),
-				downloaderEmail: fileRecord.userId.email
-			}
-			const template = fillTemplate(someoneDownloadingNotificationEmail, data);
-			sendEmail(fileRecord.userId.email, 'Your file is Downloaded', '', template);
-		}
-	} */
 
 	// Smart expiry: inactivity and auto-extend
 	const nowDl = new Date();

@@ -176,42 +176,22 @@ export const HomePage = () => {
                                         </div>
                                     </div>
 									<div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
-										<motion.div
-											initial={{ scale: 0.9, opacity: 0 }}
-											animate={{ scale: 1, opacity: 1 }}
-											transition={{ type: "spring", stiffness: 200, damping: 15 }}
-											whileHover={{
-												scale: 1.1,
-												boxShadow: "0px 0px 25px rgba(59, 130, 246, 0.6)",
+										{/* Removed unnecessary animation from the register button */}
+										<Button
+											onClick={() => {
+												if(user){
+													navigate("/upload")
+												}else{
+													navigate("/login", { state: { from: location } })
+												}
 											}}
-											whileTap={{ scale: 0.95 }}
+											size="lg"
+											className="bg-gradient-to-r from-primary-500 to-primary-700 text-white font-semibold rounded-full shadow-lg px-10 py-3 relative overflow-hidden"
 										>
-											<Button
-												onClick={() => {
-													if(user){
-														navigate("/upload")
-													}else{
-														navigate("/login", { state: { from: location } })
-													}
-												}}
-												size="lg"
-												className="bg-gradient-to-r from-primary-500 to-primary-700 text-white font-semibold rounded-full shadow-lg px-10 py-3 relative overflow-hidden"
-											>
-												<motion.span
-													className="absolute inset-0 bg-gradient-to-r from-primary-300 to-primary-500 h-full w-full"
-													initial={{ x: "-100%" }}
-													animate={{ x: "100%" }}
-													transition={{
-														repeat: Infinity,
-														duration: 2,
-														ease: "linear",
-													}}
-												/>
-												<span className="relative z-10">
-													{!user ? "Register Now - Get 100 GB for Upload Space" : "You Got 100 GB for Upload Space! Wana Try?"}
-												</span>
-											</Button>
-										</motion.div>
+											<span className="relative z-10">
+												{!user ? "Register Now - Get 100 GB for Upload Space" : "You Got 100 GB for Upload Space! Wana Try?"}
+											</span>
+										</Button>
 									</div>
 
                                 </div>

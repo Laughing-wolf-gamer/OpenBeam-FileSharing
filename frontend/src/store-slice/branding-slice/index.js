@@ -6,10 +6,10 @@ export const createBrandingPreset = createAsyncThunk(
 	'branding/createBrandingPreset',
 	async (formData, { rejectWithValue }) => {
 		try {
-			const res = await axiosInstance.post('/branding/preset', formData);
-			return res.data;
+			const { data } = await axiosInstance.post('/branding/preset', formData);
+			return data;
 		} catch (err) {
-			return rejectWithValue(err.response?.data || err.message);
+			return rejectWithValue(err.response?.data || { message: err.message });
 		}
 	}
 );
@@ -19,10 +19,10 @@ export const fetchBrandingPreset = createAsyncThunk(
 	'branding/fetchBrandingPreset',
 	async (id, { rejectWithValue }) => {
 		try {
-			const res = await axiosInstance.get(`/branding/preset/${id}`);
-			return res.data;
+			const { data } = await axiosInstance.get(`/branding/preset/${id}`);
+			return data;
 		} catch (err) {
-			return rejectWithValue(err.response?.data || err.message);
+			return rejectWithValue(err.response?.data || { message: err.message });
 		}
 	}
 );

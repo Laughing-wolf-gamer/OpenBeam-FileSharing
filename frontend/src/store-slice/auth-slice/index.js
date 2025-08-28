@@ -17,7 +17,7 @@ const setPending = (state) => {
 	state.message = null;
 }
 const setRejected = (state, action) => {
-	// state.error = action.payload?.message;
+	state.error = action.payload?.message;
 	state.message = null;
 	state.isLoading = false;
 }

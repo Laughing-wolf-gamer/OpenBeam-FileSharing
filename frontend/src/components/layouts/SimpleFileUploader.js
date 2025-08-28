@@ -1,23 +1,17 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useUploading } from '../../contexts/UploadingContext';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 import { useSettings } from '../../contexts/SettingContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastingContext';
 import { useNavigate, Link } from 'react-router-dom';
-import NotesForm from './NotesForm';
-import TagInputForm from './TagInputForm';
-import { ChevronDown, ChevronUp, Clock, Lock, Shield } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import SelectedFilesList from './SelectedFilesList';
 import FileDropZone from './FileDropZone';
-import { Input } from '../ui/Input';
-import UploadButtonWithProgress from './UploadButtonWithProgress';
 import { generateId, getExpiresTime } from '../../config';
 import { useDropzone } from 'react-dropzone';
 import { generateRandomPassword } from '../../utils/fileUtils';
 import logger from '../../utils/logger.utils';
 import { Button } from '../ui/Button';
-import { motion, AnimatePresence } from 'framer-motion';
 import AdvanceSettings from './AdvanceSettings';
 
 const SimpleFileUploader = () => {
@@ -47,7 +41,6 @@ const SimpleFileUploader = () => {
 	const [autoExtend, setAutoExtend] = useState(false);
 	const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
 	const [autoExtendBy, setAutoExtendBy] = useState('1d');
-	const [showAdvanced, setShowAdvanced] = useState(false);
 	const [showRegisterOverlay, setShowRegisterOverlay] = useState(false);
 
 	// Dropzone

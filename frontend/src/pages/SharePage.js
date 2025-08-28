@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { QRCodeSVG } from 'qrcode.react';
 import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File, Sparkles } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
@@ -12,10 +11,10 @@ import { BrandingCustomizer } from '../components/BrandingCustomizer';
 import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
-import logger from '../utils/logger.utils';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { useSettings } from '../contexts/SettingContext';
+import ShareQRCode from '../components/layouts/ShareQRCode';
 
 export const SharePage = () => {
 	const { id } = useParams();
@@ -24,7 +23,6 @@ export const SharePage = () => {
 	const location = useLocation();
     const [copied, setCopied] = useState(false);
 	const{Setting} = useSettings();
-    // Lifecycle edit local state (owner only)
     const [lifecycleEdit, setLifecycleEdit] = useState({
         deleteAfterDownload: false,
         deleteAfterFirstView: false,
@@ -250,7 +248,7 @@ export const SharePage = () => {
 				canonical={`${CLIENT_URL}/share/${id}`}
 			/>
 
-			<div className="py-12 max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
+			<div className="py-8 sm:py-12 max-w-full md:max-w-screen-xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8">
 			
 				{/* Header */}
 				<motion.div
@@ -268,9 +266,9 @@ export const SharePage = () => {
 				</motion.div>
 
 				{/* Grid Layout */}
-				<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+				<div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
 					{/* LEFT COLUMN - Invite & Branded Link */}
-					<div className="space-y-6 lg:sticky lg:top-4 h-fit">
+					<div className="space-y-6 lg:sticky lg:top-4 h-fit w-full">
 						{/* Invite & Earn */}
 						<motion.div
 							initial={{ opacity: 0, y: 30 }}
@@ -667,32 +665,11 @@ export const SharePage = () => {
 							</CardFooter>
 						</Card>
 					</motion.div>
-
 					{/* RIGHT COLUMN - QR Code */}
-					<motion.div
-						initial={{ opacity: 0, scale: 0.9 }}
-						animate={{ opacity: 1, scale: 1 }}
-						transition={{ duration: 0.5, delay: 0.2 }}
-						className="lg:sticky lg:top-4 h-fit"
-					>
-						<Card className="w-full">
-							<CardHeader>
-								<CardTitle>QR Code to Start Download</CardTitle>
-							</CardHeader>
-							<CardContent className="flex flex-col items-center">
-								<div className="bg-white p-4 rounded-lg">
-									<QRCodeSVG value={shareUrl} size={200} />
-								</div>
-								<p className="mt-4 text-sm text-gray-600 dark:text-gray-400 text-center">
-									Scan with a mobile device to download files
-								</p>
-							</CardContent>
-						</Card>
-					</motion.div>
+					<ShareQRCode shareUrl={brandedLink || shareFile?.shareUrl} className="w-full" />
 				</div>
 
-				{/* Bottom CTA */}
-				<div className="mt-12 text-center">
+				<div className="mt-8 sm:mt-12 text-center w-full">
 					<Button
 						variant="primary"
 						size="lg"

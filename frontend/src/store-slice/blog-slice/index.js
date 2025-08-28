@@ -1,72 +1,105 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axiosInstance from '../../utils/axiosInstance';
-import logger from '../../utils/logger.utils';
 
-export const fetchAllBlogs = createAsyncThunk('blogs/fetchAll', async ({page = 10,limit = 10}, { rejectWithValue })=>{
-	try{
-		let url = window.location.href
-		let link = url.includes('?') ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`
-		const { data } = await axiosInstance.get(`/blogs${link}`);
-		return data;
-	}catch(e){ return rejectWithValue(e.response?.data || e.message); }
-});
+// Helper to build query params reliably
+const buildQuery = (paramsObj) => {
+    const params = new URLSearchParams();
+    Object.entries(paramsObj).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) params.append(key, value);
+    });
+    return params.toString() ? `?${params.toString()}` : '';
+};
 
-export const fetchBlogBySlug = createAsyncThunk('blogs/fetch-By-Slug', async (slug, { rejectWithValue }) => {
-	try {
-		const { data } = await axiosInstance.get(`/blogs/slug/${slug}`); // adjust if your show route differs
-		return data;
-	} catch (e) {
-		return rejectWithValue(e.response?.data || e.message);
-	}
-});
-export const incrementMetric = createAsyncThunk('blogs/incrementMetric', async ({id,field}, { rejectWithValue }) => {
-	try {
-		const { data } = await axiosInstance.patch(`/blogs/metric/${id}`, { field });
-		return data;
-	} catch (e) {
-		return rejectWithValue(e.response?.data || e.message);
-	}
-});
-export const updateBookMark = createAsyncThunk('blogs/updateBookMark', async (id, { rejectWithValue }) => {
-	try {
-		const { data } = await axiosInstance.patch(`/blogs/${id}/bookmark`);
-		return data;
-	} catch (error) {
-		return rejectWithValue(error.response?.data || error.message);
-	}
-});
+export const fetchAllBlogs = createAsyncThunk(
+    'blogs/fetchAll',
+    async ({ page = 1, limit = 10 } = {}, { rejectWithValue }) => {
+        try {
+            const query = buildQuery({ page, limit });
+            const { data } = await axiosInstance.get(`/blogs${query}`);
+            return data;
+        } catch (e) {
+            return rejectWithValue(e.response?.data || { message: e.message });
+        }
+    }
+);
+
+export const fetchBlogBySlug = createAsyncThunk(
+    'blogs/fetch-By-Slug',
+    async (slug, { rejectWithValue }) => {
+        try {
+            const { data } = await axiosInstance.get(`/blogs/slug/${slug}`);
+            return data;
+        } catch (e) {
+            return rejectWithValue(e.response?.data || { message: e.message });
+        }
+    }
+);
+
+export const incrementMetric = createAsyncThunk(
+    'blogs/incrementMetric',
+    async ({ id, field }, { rejectWithValue }) => {
+        try {
+            const { data } = await axiosInstance.patch(`/blogs/metric/${id}`, { field });
+            return data;
+        } catch (e) {
+            return rejectWithValue(e.response?.data || { message: e.message });
+        }
+    }
+);
+
+export const updateBookMark = createAsyncThunk(
+    'blogs/updateBookMark',
+    async (id, { rejectWithValue }) => {
+        try {
+            const { data } = await axiosInstance.patch(`/blogs/${id}/bookmark`);
+            return data;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || { message: error.message });
+        }
+    }
+);
+
 // COMMENTS thunks
-export const fetchComments = createAsyncThunk('blogs/fetchComments', async ({ blogId, page=1, limit=20, parent=null },{ rejectWithValue })=>{
-	try {
-		const { data } = await axiosInstance.get(`/blogs/${blogId}/comments`, {
-			params: { page, limit, parent }
-		});
-		return { blogId, parent, ...data };
-		
-	} catch (error) {
-		return rejectWithValue(error.response?.data || error.message);
-	}
-});
+export const fetchComments = createAsyncThunk(
+    'blogs/fetchComments',
+    async ({ blogId, page = 1, limit = 20, parent = null }, { rejectWithValue }) => {
+        if (!blogId) return rejectWithValue({ message: "Missing blogId" });
+        try {
+            const query = buildQuery({ page, limit, parent });
+            const { data } = await axiosInstance.get(`/blogs/${blogId}/comments${query}`);
+            return { blogId, parent, ...data };
+        } catch (error) {
+            return rejectWithValue(error.response?.data || { message: error.message });
+        }
+    }
+);
 
-export const addComment = createAsyncThunk('blogs/addComment', async ({ blogId, content, authorName, authorAvatar, parent=null },{ rejectWithValue })=>{
-	try {
-		const { data } = await axiosInstance.post(`/blogs/${blogId}/comments`, {
-			content, authorName, authorAvatar, parent
-		});
-		return { blogId, parent, comment: data.comment };
-	} catch (error) {
-		return rejectWithValue(error.response?.data || error.message);
-	}
-});
+export const addComment = createAsyncThunk(
+    'blogs/addComment',
+    async ({ blogId, content, authorName, authorAvatar, parent = null }, { rejectWithValue }) => {
+        if (!blogId || !content) return rejectWithValue({ message: "Missing blogId or content" });
+        try {
+            const { data } = await axiosInstance.post(`/blogs/${blogId}/comments`, {
+                content, authorName, authorAvatar, parent
+            });
+            return { blogId, parent, comment: data.comment };
+        } catch (error) {
+            return rejectWithValue(error.response?.data || { message: error.message });
+        }
+    }
+);
 
-export const likeCommentRemote = createAsyncThunk('blogs/likeComment', async (id,{ rejectWithValue })=>{
-	try {
-		const { data } = await axiosInstance.post(`/blogs/comments/${id}/like`);
-		return data.comment;
-	} catch (error) {
-		return rejectWithValue(error.response?.data || error.message);
-	}
-});
+export const likeCommentRemote = createAsyncThunk(
+    'blogs/likeComment',
+    async (id, { rejectWithValue }) => {
+        try {
+            const { data } = await axiosInstance.post(`/blogs/comments/${id}/like`);
+            return data.comment;
+        } catch (error) {
+            return rejectWithValue(error.response?.data || { message: error.message });
+        }
+    }
+);
 
 // NOTE: Normalizing comment shape (backend: authorName / authorAvatar)
 

@@ -125,11 +125,11 @@ export const fetchLegalSettings = createAsyncThunk(
 	'/legal/all', // Action type
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/legal/full-legal-data`);
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const response = await axios.get(`${BASE_URL}/legal/full-legal-data`, headerConfig());
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 );
@@ -138,11 +138,11 @@ export const setHelpFullAndNotFaqs = createAsyncThunk(
 	'/legal/set-help-full-faqs', // Action type
 	async (data, { rejectWithValue }) => {
 		try {
-			const response = await axios.post(`${BASE_URL}/legal/set-help-full-faqs`,data);
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const response = await axios.post(`${BASE_URL}/legal/set-help-full-faqs`, data, headerConfig());
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 )

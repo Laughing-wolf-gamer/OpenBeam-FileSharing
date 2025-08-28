@@ -175,7 +175,8 @@ export const mergeFileToZip = createAsyncThunk('/uploads/merge-zip', async (zipD
 		const response = await axiosInstance.post(`${BASE_URL}/upload/merge-zip`, zipData);
 		return response.data;
 	} catch (error) {
-		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+		return rejectWithValue({ message: errMsg });
 	}
 });
 
@@ -186,10 +187,10 @@ export const fetchAllUploads = createAsyncThunk(
 			let url = window.location.href
 			let link = url.includes('?') ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`
 			const response = await axiosInstance.get(`${BASE_URL}/upload/get-uploads-user${link}`);
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 );
@@ -200,10 +201,10 @@ export const fetchRecentUploads = createAsyncThunk(
 	async (_, { rejectWithValue }) => {
 		try {
 			const response = await axiosInstance.get(`${BASE_URL}/upload/get-recent-uploads`);
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 );
@@ -213,10 +214,10 @@ export const deleteUploads = createAsyncThunk(
 	async (id, { rejectWithValue }) => {
 		try {
 			const response = await axiosInstance.delete(`${BASE_URL}/upload/delete/${id}`);
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 )
@@ -228,10 +229,10 @@ export const deleteBulk = createAsyncThunk(
 			const response = await axiosInstance.delete(`${BASE_URL}/upload/delete-bulk`, {
 				data: { ids },
 			});
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 );
@@ -241,10 +242,10 @@ export const tryDownloadFile = createAsyncThunk(
 	async (id, { rejectWithValue }) => {
 		try {
 			const response = await axiosInstance.get(`${BASE_URL}/upload/download-data/${id}`);
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 )
@@ -254,10 +255,10 @@ export const tryDecryptFile = createAsyncThunk(
 	async ({id,password}, { rejectWithValue }) => {
 		try {
 			const response = await axiosInstance.get(`${BASE_URL}/upload/decrypt/${id}?password=${password}`);
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 )
@@ -267,10 +268,10 @@ export const fetchShareFile = createAsyncThunk(
 	async (id, { rejectWithValue }) => {
 		try {
 			const response = await axiosInstance.get(`${BASE_URL}/upload/share-data/${id}`);
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 )
@@ -280,10 +281,10 @@ export const setShareFile = createAsyncThunk(
 	async ({id,userId}, { rejectWithValue }) => {
 		try {
 			const response = await axiosInstance.put(`${BASE_URL}/upload/share-file/${id}`,{userId});
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 )
@@ -295,10 +296,10 @@ export const fetchAllFolders = createAsyncThunk(
 			let url = window.location.href
 			let link = url.includes('?') ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`
 			const response = await axiosInstance.get(`${BASE_URL}/upload/folders/all-folders${link}`);
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 )
@@ -308,10 +309,10 @@ export const fetchFolderById = createAsyncThunk(
 	async (id, { rejectWithValue }) => {
 		try {
 			const response = await axiosInstance.get(`${BASE_URL}/upload/folders/folder/${id}`);
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 )
@@ -326,7 +327,8 @@ export const removeFoldersBulk = createAsyncThunk(
 			});
 			return response.data;
 		} catch (error) {
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 );
@@ -338,7 +340,8 @@ export const removeFolder = createAsyncThunk(
 			const response = await axiosInstance.delete(`${BASE_URL}/upload/folders/delete/${id}`);
 			return response.data;
 		} catch (error) {
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 )
@@ -350,7 +353,8 @@ export const updateLifecycle = createAsyncThunk(
 			const response = await axiosInstance.patch(`${BASE_URL}/upload/lifecycle/${id}`, data);
 			return response.data;
 		} catch (error){
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 )

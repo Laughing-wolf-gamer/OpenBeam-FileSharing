@@ -8,21 +8,11 @@ import { useUploading } from '../../contexts/UploadingContext';
 export default function SelectedFilesList({ files, isExpanded, toggleExpand, removeFile, clearAllFiles, shareIds }) {
 	const { getFileProgress } = useUploading();
 	const navigate = useNavigate();
-	if (!files.length) return null;
-	return (
-		<div className="mt-6">
-			<div className="flex justify-between items-center mb-3">
-				<button type="button" onClick={toggleExpand} className="flex items-center group">
-					{isExpanded ? (
-						<ChevronDown className="w-5 h-5 mr-2 text-gray-600 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white" />
-					) : (
-						<ChevronRight className="w-5 h-5 mr-2 text-gray-600 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white" />
-					)}
-					<h3 className="text-lg font-medium text-gray-900 dark:text-white">
-						Selected Files ({files.length})
-					</h3>
-				</button>
 
+	return (
+		<div className="mt-6 w-full">
+			{/* Header Actions */}
+			<div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-3 gap-2">
 				<button
 					type="button"
 					onClick={clearAllFiles}
@@ -31,8 +21,24 @@ export default function SelectedFilesList({ files, isExpanded, toggleExpand, rem
 					<Trash2 className="w-4 h-4 mr-1" />
 					Clear All
 				</button>
+
+				<button
+					type="button"
+					onClick={toggleExpand}
+					className="flex items-center group"
+				>
+					{isExpanded ? (
+						<ChevronDown className="w-5 h-5 mr-2 text-gray-600 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white" />
+					) : (
+						<ChevronRight className="w-5 h-5 mr-2 text-gray-600 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white" />
+					)}
+					<h1 className="text-base sm:text-lg font-medium text-gray-900 dark:text-white">
+						Selected Files ({files.length})
+					</h1>
+				</button>
 			</div>
 
+			{/* File List */}
 			<AnimatePresence initial={false}>
 				{isExpanded && (
 					<motion.ul
@@ -41,12 +47,13 @@ export default function SelectedFilesList({ files, isExpanded, toggleExpand, rem
 						animate={{ opacity: 1, height: 'auto' }}
 						exit={{ opacity: 0, height: 0 }}
 						transition={{ duration: 0.25 }}
-						className="overflow-hidden divide-y divide-gray-200 dark:divide-gray-700"
+						className="overflow-x-auto w-full divide-y divide-gray-200 dark:divide-gray-700"
 					>
 						{files.map((file) => {
 							const effectiveId = (shareIds && shareIds[file.id]) || file.id;
 							const progress = getFileProgress ? getFileProgress(effectiveId) : 0;
 							const isDone = progress >= 100 && !!(shareIds && shareIds[file.id]);
+
 							return (
 								<motion.li
 									key={file.id}
@@ -56,13 +63,17 @@ export default function SelectedFilesList({ files, isExpanded, toggleExpand, rem
 									transition={{ duration: 0.2 }}
 									className="py-3 flex flex-col"
 								>
-									<div className="flex items-center w-full">
+									<div className="flex flex-col sm:flex-row sm:items-center w-full gap-3 sm:gap-2">
+										
+										{/* File Icon */}
 										<span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
 											<FileIcon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
 										</span>
-										<div className="ml-3 flex-1 overflow-hidden">
+
+										{/* File Info */}
+										<div className="flex-1 min-w-0">
 											<p className="text-sm font-medium text-gray-900 dark:text-white truncate flex items-center gap-2">
-												{file.name}
+												<span className="truncate max-w-[180px] sm:max-w-[260px]">{file.name}</span>
 												{isDone && shareIds[file.id] && (
 													<button
 														title="Open Share Link"
@@ -73,9 +84,11 @@ export default function SelectedFilesList({ files, isExpanded, toggleExpand, rem
 													</button>
 												)}
 											</p>
-											<p className="text-sm text-gray-500 dark:text-gray-400">{formatBytes(file.size)}</p>
+											<p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{formatBytes(file.size)}</p>
 										</div>
-										<div className="flex items-center gap-2">
+
+										{/* Actions */}
+										<div className="flex items-center gap-2 sm:flex-nowrap flex-wrap sm:mt-0 mt-2">
 											{!isDone && (
 												<span className="text-xs text-gray-500 dark:text-gray-400 w-10 text-right">{progress}%</span>
 											)}
@@ -89,9 +102,13 @@ export default function SelectedFilesList({ files, isExpanded, toggleExpand, rem
 											</button>
 										</div>
 									</div>
+
+									{/* Progress Bar */}
 									{progress > 0 && !isDone && (
-										<ProgressBar className="mt-2" value={progress} />
+										<ProgressBar className="mt-2 w-full" value={progress} />
 									)}
+
+									{/* Upload Complete */}
 									{isDone && (
 										<div className="mt-2 text-xs text-green-600 dark:text-green-400 font-medium">Uploaded</div>
 									)}

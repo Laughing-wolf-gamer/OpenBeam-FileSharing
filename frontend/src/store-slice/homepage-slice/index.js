@@ -42,11 +42,11 @@ export const fetchHomePageContent = createAsyncThunk(
 	'/homePage/all', // Action type
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/homepage`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			const response = await axios.get(`${BASE_URL}/homepage`, headerConfig());
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
-			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
 		}
 	}
 );

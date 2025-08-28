@@ -1,69 +1,87 @@
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearError, clearMessage, getUser, logInWithTokenGithub, loginUser, logOutUser, registerUser, updatePassword, updateUser } from '../store-slice/auth-slice';
+import {
+    clearError, clearMessage, getUser, logInWithTokenGithub,
+    loginUser, logOutUser, registerUser, updatePassword, updateUser
+} from '../store-slice/auth-slice';
 import { useToast } from './ToastingContext';
 import { BASE_URL } from '../config';
 
 const AuthContext = createContext(undefined);
 
 export const AuthProvider = ({ children }) => {
-	const{ user, isLoading,error,message } = useSelector(state=> state.auth);
-	const{toast} = useToast();
-	const dispatch = useDispatch();
-	const register = (data)=>{
-		dispatch(registerUser(data));
-	}
-	const login = (data)=>{
-		dispatch(loginUser(data));
-	}
-	const authUsingGithub = ()=>{
-		window.location.href = `${BASE_URL}/auth/github`;
-	}
-	const loginWithToken = async (token) => {
-		dispatch(logInWithTokenGithub(token))
-	};
-	const logout = ()=>{
-		dispatch(logOutUser());
-	}
-	const UpdatePassword = (data)=>{
-		dispatch(updatePassword(data));
-	}
-	const UpdateUser = (data)=>{
-		dispatch(updateUser(data));
-	}
-	useEffect(()=>{
-		dispatch(getUser());
-	},[])
-	useEffect(()=>{
-		if(error){
-			toast('error',error);
-			const timer = setTimeout(() => {
-				dispatch(clearError());
-			},2000);
-			return ()=> clearTimeout(timer);
-		}
-		
-	},[error])
-	useEffect(()=>{
-		if(message){
-			toast('success',message);
-			const timer = setTimeout(() => {
-				dispatch(clearMessage());
-			},2000);
-			return ()=> clearTimeout(timer);
-		}
-	},[message])
-	return (
-		<AuthContext.Provider value={{ user, isLoading, error,loginWithToken, message, login, register,authUsingGithub, logout,UpdatePassword,UpdateUser }}>
-			{children}
-		</AuthContext.Provider>
-	);
+    const { user, isLoading, error, message } = useSelector(state => state.auth);
+    const { toast } = useToast();
+    const dispatch = useDispatch();
+
+    const register = useCallback((data) => {
+        dispatch(registerUser(data));
+    }, [dispatch]);
+
+    const login = useCallback((data) => {
+        dispatch(loginUser(data));
+    }, [dispatch]);
+
+    const authUsingGithub = useCallback(() => {
+        window.location.href = `${BASE_URL}/auth/github`;
+    }, []);
+
+    const loginWithToken = useCallback(async (token) => {
+        await dispatch(logInWithTokenGithub(token));
+    }, [dispatch]);
+
+    const logout = useCallback(() => {
+        dispatch(logOutUser());
+    }, [dispatch]);
+
+    const UpdatePassword = useCallback((data) => {
+        dispatch(updatePassword(data));
+    }, [dispatch]);
+
+    const UpdateUser = useCallback((data) => {
+        dispatch(updateUser(data));
+    }, [dispatch]);
+
+    useEffect(() => {
+        dispatch(getUser());
+        // Only run once on mount
+        // eslint-disable-next-line
+    }, []);
+
+    useEffect(() => {
+        if (error) {
+            toast('error', error);
+            const timer = setTimeout(() => {
+                dispatch(clearError());
+            }, 2000);
+            return () => clearTimeout(timer);
+        }
+    }, [error, dispatch, toast]);
+
+    useEffect(() => {
+        if (message) {
+            toast('success', message);
+            const timer = setTimeout(() => {
+                dispatch(clearMessage());
+            }, 2000);
+            return () => clearTimeout(timer);
+        }
+    }, [message, dispatch, toast]);
+
+    return (
+        <AuthContext.Provider value={{
+            user, isLoading, error, loginWithToken, message,
+            login, register, authUsingGithub, logout, UpdatePassword, UpdateUser
+        }}>
+            {children}
+        </AuthContext.Provider>
+    );
 };
 
 export const useAuth = () => {
-	const context = useContext(AuthContext);
-	if (context === undefined) {
-		throw new Error('useAuth must be used within an AuthProvider');
-	}
-	return context;
+    const context = useContext(AuthContext);
+    if (context === undefined) {
+        throw new Error('useAuth must be used within an AuthProvider');
+    }
+    return context;
 };

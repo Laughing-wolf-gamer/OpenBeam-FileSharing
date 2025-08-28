@@ -266,7 +266,7 @@ export const BlogDetailsPage = () => {
 					a.href = url;
 					a.target = '_blank';
 					a.rel = 'noopener noreferrer';
-					a.className = 'font-semibold text-blue-600 bg-yellow-100 px-1 rounded';
+					a.className = 'font-semibold text-blue-600 px-1 rounded hover:underline';
 					a.textContent = deriveLinkTitle(url);
 					frag.appendChild(a);
 					last = m.index + url.length;
@@ -289,7 +289,7 @@ export const BlogDetailsPage = () => {
 								|| deriveLinkTitle(href);
 						}
 					}
-					node.classList.add('font-semibold','text-blue-600','bg-yellow-100','px-1','rounded');
+					node.classList.add('font-semibold','text-blue-600','px-1','rounded','hover:underline');
 					node.setAttribute('target', '_blank');
 					node.setAttribute('rel', 'noopener noreferrer');
 					return;
@@ -301,6 +301,13 @@ export const BlogDetailsPage = () => {
 		Array.from(wrapper.childNodes).forEach(walk);
 		return wrapper.innerHTML;
 	}, [post?.content]);
+
+	// Responsive: Adjust categories and layout for mobile
+	useEffect(() => {
+		if (post?.category && !categories.some(c => c.id === post.category)) {
+			setCategories(prev => [...prev, { id: post.category, color: 'pink' }]);
+		}
+	}, [post?.category]);
 
 	if (loading) {
 		return<LoadingSpinner/>
@@ -333,18 +340,19 @@ export const BlogDetailsPage = () => {
 				/>
 			</div>
 
+			{/* Back Button - Responsive */}
 			<div className="absolute left-0 top-0 w-full flex justify-start px-2 pt-2 z-30">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex items-center gap-2 rounded-full shadow bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                    onClick={() => { navigate('/blog'); dispatch(clearSelected()); }}
-                    leftIcon={<ArrowLeft className="h-5 w-5" />}
-                >
-                    <span className="hidden sm:inline">Back to Blog</span>
-                    <span className="sm:hidden">Back</span>
-                </Button>
-            </div>
+				<Button
+					variant="outline"
+					size="sm"
+					className="flex items-center gap-2 rounded-full shadow bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+					onClick={() => { navigate('/blog'); dispatch(clearSelected()); }}
+					leftIcon={<ArrowLeft className="h-5 w-5" />}
+				>
+					<span className="hidden sm:inline">Back to Blog</span>
+					<span className="sm:hidden">Back</span>
+				</Button>
+			</div>
 			<article className="max-w-4xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-6 sm:py-8">
 				{/* Article Header */}
 				<header className="mb-8">
@@ -371,12 +379,12 @@ export const BlogDetailsPage = () => {
 						</div>
 
 						{/* Title */}
-						<h1 className="text-2xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white leading-tight mb-4 sm:mb-6">
+						<h1 className="text-2xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white leading-tight mb-4 sm:mb-6 break-words">
 							{post.title}
 						</h1>
 
 						{/* Excerpt */}
-						<p className="text-base sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto">
+						<p className="text-base sm:text-xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto break-words">
 							{post.excerpt}
 						</p>
 					</motion.div>
@@ -410,7 +418,7 @@ export const BlogDetailsPage = () => {
 							</div>
 						</div>
 
-						{/* Social Actions */}
+						{/* Social Actions - Responsive */}
 						<div className="flex items-center space-x-2">
 							<Button
 								variant="ghost"
@@ -485,33 +493,33 @@ export const BlogDetailsPage = () => {
 						</motion.div>
 					)}
 
-					{/* Featured Image */}
+					{/* Featured Image - Responsive */}
 					<motion.div
 						initial={{ opacity: 0, scale: 0.95 }}
 						animate={{ opacity: 1, scale: 1 }}
 						transition={{ delay: 0.2 }}
-						className="mb-8"
+						className="mb-8 w-full flex justify-center"
 					>
 						<LazyLoadImage
 							src={post.coverImage}
 							alt={post.title}
-							className="w-full h-48 sm:h-64 md:h-96 object-cover rounded-lg shadow-lg"
+							className="w-full h-max sm:h-64 md:h-96 lg:h-max object-cover rounded-lg shadow-lg border border-gray-200 dark:border-gray-700"
 							effect='blur'
 						/>
 					</motion.div>
 				</header>
 
-				{/* Article Content (replaced post.content with processedContent) */}
+				{/* Article Content */}
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ delay: 0.3 }}
 					id="article-content"
-					className="prose prose-base sm:prose-lg prose-gray dark:prose-invert max-w-none dark:text-white mb-12"
+					className="prose prose-base sm:prose-lg prose-gray dark:prose-invert max-w-none dark:text-white mb-12 break-words"
 					dangerouslySetInnerHTML={{ __html: processedContent }}
 				/>
 
-				{/* Gallery (Post Additional Images) */}
+				{/* Gallery - Responsive grid and horizontal scroll for mobile */}
 				{Array.isArray(post.gallery) && post.gallery.length > 0 && (
 					<motion.div
 						initial={{ opacity: 0, y: 20 }}
@@ -554,7 +562,7 @@ export const BlogDetailsPage = () => {
 								);
 							})}
 						</div>
-						{/* Optional horizontal scroll (mobile) */}
+						{/* Mobile horizontal scroll */}
 						<div className="mt-4 -mx-2 px-2 overflow-x-auto flex gap-4 sm:hidden">
 							{post.gallery.map((img, i) => {
 								const url = typeof img === 'string' ? img : img.url;
@@ -582,7 +590,7 @@ export const BlogDetailsPage = () => {
 					</motion.div>
 				)}
 
-				{/* Tags */}
+				{/* Tags - Responsive */}
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
@@ -603,7 +611,7 @@ export const BlogDetailsPage = () => {
 					</div>
 				</motion.div>
 
-				{/* Article Stats */}
+				{/* Article Stats - Responsive grid */}
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
@@ -634,7 +642,7 @@ export const BlogDetailsPage = () => {
 					</div>
 				</motion.div>
 
-				{/* Author Bio */}
+				{/* Author Bio - Responsive */}
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
@@ -695,7 +703,7 @@ export const BlogDetailsPage = () => {
 					</Card>
 				</motion.div>
 
-				{/* Comments Section */}
+				{/* Comments Section - Responsive */}
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
@@ -879,7 +887,7 @@ export const BlogDetailsPage = () => {
 					</Card>
 				</motion.div>
 
-				{/* Related Posts */}
+				{/* Related Posts - Responsive grid */}
 				{relatedPosts.length > 0 && (
 					<motion.div
 						initial={{ opacity: 0, y: 20 }}
@@ -954,7 +962,7 @@ export const BlogDetailsPage = () => {
 				)}
 			</article>
 
-			{/* Floating Action Bar */}
+			{/* Floating Action Bar - Responsive */}
 			<div className="fixed bottom-4 right-2 sm:bottom-6 sm:right-6 flex flex-col space-y-2 z-40">
 				<Button
 					variant="primary"
@@ -983,7 +991,6 @@ export const BlogDetailsPage = () => {
 					<Share2 className="h-5 w-5" />
 				</Button>
 			</div>
-
 		</div>
 	);
 };
