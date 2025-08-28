@@ -128,7 +128,7 @@ export const tryDownloadFile = createAsyncThunk(
 	async (id, { rejectWithValue }) => {
 		try {
             console.log("Attempting to download file: ",id);
-			const response = await axios.get(`${BASE_URL}/upload/download-data/${id}`, headerConfig());
+			const response = await axios.get(`${BASE_URL}/downloads/download-data/${id}`, headerConfig());
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data

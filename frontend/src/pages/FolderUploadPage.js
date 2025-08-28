@@ -555,7 +555,6 @@ const RecentFolderCard = ({ folderTree }) => {
 
 	return (
 		<Card className="shadow-md rounded-2xl mt-12 border min-w-full md:min-w-[400px] border-gray-200 dark:border-gray-700">
-
 			<CardHeader className="pb-2">
 				<Button
 					variant="danger"
@@ -563,7 +562,7 @@ const RecentFolderCard = ({ folderTree }) => {
 					className={`ml-2 rounded-lg ${selectedFolders.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
 					onClick={HandleDeleteFolders}
 				>
-					<Trash color='red' className="h-4 w-4 mr-1" />
+					<Trash color='red' className={`h-4 w-4 mr-1 ${selectedFolders.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`} />
 					Delete Selected
 				</Button>
 			</CardHeader>

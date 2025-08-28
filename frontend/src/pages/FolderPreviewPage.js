@@ -223,7 +223,7 @@ export const FolderPreviewPage = () => {
     for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
         const chunkFileIds = fileIds.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
         try {
-            const res = await fetch(`${BASE_URL}/upload/folders/download-all`, {
+            const res = await fetch(`${BASE_URL}/downloads/folders/download-all`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -248,7 +248,7 @@ export const FolderPreviewPage = () => {
 	const handleDownFileByFolderId = async (fileId) => {
 		try {
 			const res = await axios.get(
-				`${BASE_URL}/upload/folders/download-by-id/${folderId}/${fileId}`,
+				`${BASE_URL}/downloads/folders/download-by-id/${folderId}/${fileId}`,
 				{ responseType: 'blob' }
 			);
 

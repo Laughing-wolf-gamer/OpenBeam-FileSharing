@@ -1361,15 +1361,18 @@ export const tryDecryptFile = async(req,res)=>{
 	}
 	if(file.encrypted){
 		if(!password) return res.status(400).json({ message: 'Password is required' });
-		const isMatch = bcrypt.compare(password,file.password || '');
+		const isMatch = await bcrypt.compare(password,file.password || '');
+		console.log("Decrypting file:", isMatch,password);
 		if(!isMatch){
 			return res.status(401).json({ message: 'Incorrect password' });
 		}
 	}
-	file.encrypted = false;
-	file.password = null;
+	// file.encrypted = false;
+	// file.password = null;
 	await file.save();
-	res.status(200).json({success:true,message:"File decrypted successfully"});
+	res.status(200).json({success:true,message:"File decrypted successfully",data:{
+		unlocked:true,
+	}});
 }
 
 export const getShareFile = async (req, res) => {

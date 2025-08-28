@@ -18,6 +18,8 @@ import 'react-lazy-load-image-component/src/effects/blur.css';
 import streamSaver from "streamsaver";
 import SEOManager from '../hooks/SEOManager';
 import { fetchBrandingPreset } from '../store-slice/branding-slice';
+import NetworkStatusPopup from '../components/ui/NetworkStatusPopup';
+
 const MAX_RETRIES_PER_CHUNK = 3;
 const RETRY_BASE_DELAY_MS = 500;
 const CHUNK_SIZE_DEFAULT = 1024 * 1024; // 1MB default
@@ -131,8 +133,9 @@ export const DownloadPage = () => {
 	const [downloadProgress, setDownloadProgress] = useState(0);
 	const [expirationText, setExpirationText] = useState('');
     const [unlockTime, setUnlockTime] = useState(null);
+	const [isPasswordCorrect, setIsPasswordCorrect] = useState(false);
     const [unlockCountdown, setUnlockCountdown] = useState('');
-	const{toast} = useToast();
+	const { toast } = useToast();
 	const dispatch = useDispatch();
 
 
@@ -245,6 +248,7 @@ export const DownloadPage = () => {
 	useEffect(() => {
 		if(downloadingFile){
 			setIsUnlocked(!downloadingFile?.encrypted);
+			setIsPasswordCorrect(downloadingFile?.encrypted ? false : true);
 		}
 	},[downloadingFile])
 	useEffect(()=>{
@@ -295,7 +299,6 @@ export const DownloadPage = () => {
 
 			if (diffMs <= 0) {
 				setExpirationText("Expired");
-                // dispatch(tryDownloadFile(id));
                 navigate('/upload');
 				return;
 			}
@@ -349,13 +352,22 @@ export const DownloadPage = () => {
 
 
 	const unlockFiles = async () => {
-        if (!share || !share.encrypted) return;
+        if (!share || !share.encrypted || isPasswordCorrect) return;
 		try {
-        	await dispatch(tryDecryptFile({id,password})).unwrap()
+        	const response = await dispatch(tryDecryptFile({id,password})).unwrap()
+			if(response?.data.unlocked){
+				logger.log("File unlock status",response);
+				setIsPasswordCorrect(true);
+				toast('success', 'File unlocked successfully!');
+			}else{
+				logger.log("File unlock status",response);
+				setIsPasswordCorrect(false);
+				toast('warning', 'Invalid Password!');
+			}
 		} catch (error) {
 			logger.log("Failed to decrypt file:", error)
-		}finally{
-        	dispatch(tryDownloadFile(id));
+			setIsPasswordCorrect(downloadingFile?.encrypted ? false : true);
+			toast('error', 'Failed to decrypt file');
 		}
     };
 	
@@ -381,7 +393,7 @@ export const DownloadPage = () => {
 		let authoritativeChunkSize = null;
 		let authoritativeSize = null;
 		try {
-			const metaRes = await fetch(`${BASE_URL}/upload/chunk-metadata/${fileId}`);
+			const metaRes = await fetch(`${BASE_URL}/downloads/chunk-metadata/${fileId}`);
 			if (metaRes.ok) {
 				const meta = await metaRes.json();
 				authoritativeTotalChunks = meta.totalChunks;
@@ -389,10 +401,12 @@ export const DownloadPage = () => {
 				authoritativeSize = meta.size;
 				logger.info(`Using authoritative metadata: totalChunks=${authoritativeTotalChunks} size=${authoritativeSize}`);
 			} else {
-				logger.warn('Metadata fetch failed status=' + metaRes.status);
+				logger.error('Metadata fetch failed status=' + metaRes.status);
+				toast('warning', 'Failed to fetch file metadata.');
 			}
 		} catch (e) {
-			logger.warn('Metadata fetch error: ' + e.message);
+			logger.error('Metadata fetch error: ' + e.message);
+			toast('warning', 'Failed to fetch file metadata.');
 		}
 
 		let serverReportedTotalChunks = authoritativeTotalChunks;
@@ -413,7 +427,7 @@ export const DownloadPage = () => {
 				try {
 					const controller = new AbortController();
 					const timeoutId = setTimeout(() => controller.abort(), 30000);
-					const res = await fetch(`${BASE_URL}/upload/download-chunk/${fileId}/${index}`, { signal: controller.signal });
+					const res = await fetch(`${BASE_URL}/downloads/download-chunk/${fileId}/${index}`, { signal: controller.signal });
 					clearTimeout(timeoutId);
 					if (res.status === 416) {
 						logger.info(`416 at chunk ${index} => completion`);
@@ -577,7 +591,7 @@ export const DownloadPage = () => {
 
 		// Notify server that download is complete
 		try {
-			const resp = await fetch(`${BASE_URL}/upload/mark-complete/${fileId}`, { method: 'POST' });
+			const resp = await fetch(`${BASE_URL}/downloads/mark-complete/${fileId}`, { method: 'POST' });
 			if (resp.ok) {
 				const json = await resp.json();
 				if (json.deleted) {
@@ -625,6 +639,15 @@ export const DownloadPage = () => {
 				)
 			}}
 		>
+			<NetworkStatusPopup />
+			{/* Network Status Popup */}
+			{/* {networkStatus !== 'connected' && (
+				<div className={`fixed top-0 left-0 w-full z-50 flex justify-center`}>
+					<div className={`mt-2 px-4 py-2 rounded shadow-lg text-white font-semibold text-sm ${networkStatus === 'offline' ? 'bg-red-600' : 'bg-yellow-500'}`}>
+						{networkStatus === 'offline' ? 'No Internet Connection' : 'Network Connection is Unstable'}
+					</div>
+				</div>
+			)} */}
 			<SEOManager
 				title={`Download Your File – Openbeam`}
 				description={`Securely download your files with Openbeam. No registration required.`}
@@ -674,28 +697,28 @@ export const DownloadPage = () => {
 						{isUnlocked ? 'Ready to download' : 'Enter the password to access your file'}
 					</p>
 
-					{!isUnlocked && share.encrypted ? (
+					{(!isPasswordCorrect && share?.encrypted) ? (
 						<div className="space-y-4">
-                            {unlockTime && unlockCountdown !== 'Unlocked!' ? (
-                                <div className="text-center text-sm text-gray-500 dark:text-gray-400">
-                                    File is locked. Available in {unlockCountdown}
-                                </div>
-                            ) : (
-                                <>
-                                    <Input
-                                        type="password"
-                                        value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
-                                        error={passwordError}
-                                        placeholder="Enter password"
-                                        onKeyDown={(e) => e.key === 'Enter' && unlockFiles()}
-                                    />
-                                    <Button onClick={unlockFiles} fullWidth leftIcon={<Shield className="h-5 w-5" />}>
-                                        Unlock File
-                                    </Button>
-                                </>
-                            )}
-                        </div>
+							{unlockTime && unlockCountdown !== 'Unlocked!' ? (
+								<div className="text-center text-sm text-gray-500 dark:text-gray-400">
+									File is locked. Available in {unlockCountdown}
+								</div>
+							) : (
+								<>
+									<Input
+										type="password"
+										value={password}
+										onChange={(e) => setPassword(e.target.value)}
+										error={passwordError}
+										placeholder="Enter password"
+										onKeyDown={(e) => e.key === 'Enter' && unlockFiles()}
+									/>
+									<Button onClick={unlockFiles} fullWidth leftIcon={<Shield className="h-5 w-5" />}>
+										Unlock File
+									</Button>
+								</>
+							)}
+						</div>
 					) : (
 						<div>
 							{share.note && (
@@ -703,19 +726,17 @@ export const DownloadPage = () => {
 									<div className="mb-4" dangerouslySetInnerHTML={{ __html: formatHtmlWithImageResize(share.note) }} />
 								</div>
 							)}
-
 							<div className="flex items-center mb-4">
 								<div className="h-10 w-10 bg-gray-100 dark:bg-gray-800 rounded flex items-center justify-center">
 									<File className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-                                </div>
-                                <div className="ml-3">
+								</div>
+								<div className="ml-3">
 									<p className="text-sm font-medium text-gray-900 dark:text-white">
 										{share.filename}
 									</p>
 									<p className="text-xs text-gray-500 dark:text-gray-400">{formatBytes(share.size)}</p>
 								</div>
 							</div>
-
 							<Button
 								fullWidth
 								disabled={(unlockTime && unlockCountdown !== 'Unlocked!') || downloadProgress > 0 && downloadProgress < 100 }
@@ -724,11 +745,9 @@ export const DownloadPage = () => {
 							>
 								{downloadProgress > 0 && downloadProgress < 100 ? `Downloading... ${downloadProgress}%` : downloadingFile && downloadingFile.isLocked && unlockTime && unlockCountdown !== 'Unlocked!' ? `File is locked. Available in ${unlockCountdown}` : 'Download File'}
 							</Button>
-
 							{downloadProgress > 0 && downloadProgress < 100 && (
 								<ProgressBar className="mt-4" value={downloadProgress} />
 							)}
-
 							<div className="mt-4 flex justify-center text-sm text-gray-500 dark:text-gray-400">
 								<Clock className="h-4 w-4 mr-1" /> {expirationText}
 							</div>

@@ -353,7 +353,7 @@ export const BlogDetailsPage = () => {
 					<span className="sm:hidden">Back</span>
 				</Button>
 			</div>
-			<article className="max-w-4xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-6 sm:py-8">
+			<article className="max-w-4xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-6 sm:py-8 w-full">
 				{/* Article Header */}
 				<header className="mb-8">
 					<motion.div
@@ -527,10 +527,10 @@ export const BlogDetailsPage = () => {
 						transition={{ delay: 0.35 }}
 						className="mb-12"
 					>
-						<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
+						<h1 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
 							Gallery
-						</h3>
-						<div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+						</h1>
+						<div className="md:grid gap-4 grid-cols-1 sm:grid-cols-2 hidden lg:grid-cols-3 w-full">
 							{post.gallery.map((media, i) => {
 								const url = typeof media === 'string' ? media : media.url;
 								const isVideo = url.match(/\.(mp4|webm|ogg)$/i) || (media.type && media.type.startsWith('video'));
@@ -563,7 +563,7 @@ export const BlogDetailsPage = () => {
 							})}
 						</div>
 						{/* Mobile horizontal scroll */}
-						<div className="mt-4 -mx-2 px-2 overflow-x-auto flex gap-4 sm:hidden">
+						<div className="mt-4 -mx-2 px-2 overflow-x-auto flex gap-4 sm:hidden w-full">
 							{post.gallery.map((img, i) => {
 								const url = typeof img === 'string' ? img : img.url;
 								const isVideo = url.match(/\.(mp4|webm|ogg)$/i) || (img.type && img.type.startsWith('video'));
@@ -887,14 +887,13 @@ export const BlogDetailsPage = () => {
 					</Card>
 				</motion.div>
 
-				{/* Related Posts - Responsive grid */}
 				{relatedPosts.length > 0 && (
 					<motion.div
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ delay: 0.8 }}
 					>
-						<h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6">Related Articles</h2>
+						<h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6">Related Blogs</h2>
 						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
 							{relatedPosts.map((relatedPost, index) => (
 								<motion.div
@@ -963,7 +962,7 @@ export const BlogDetailsPage = () => {
 			</article>
 
 			{/* Floating Action Bar - Responsive */}
-			<div className="fixed bottom-4 right-2 sm:bottom-6 sm:right-6 flex flex-col space-y-2 z-40">
+			<div className="fixed bottom-4 right-2 sm:bottom-6 sm:right-6 flex flex-col space-y-2 z-40 w-auto">
 				<Button
 					variant="primary"
 					className="rounded-full shadow-lg"

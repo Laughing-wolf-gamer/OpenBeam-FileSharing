@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 import helmet from 'helmet';
 
+import compression from 'compression';
 import session from 'express-session';
 import passport from 'passport';
 import './lib/auth.config.js'; // import the config
@@ -13,6 +14,7 @@ import './lib/auth.config.js'; // import the config
 
 /* Utils Route */
 /* General Routes */
+import downloadRoute from './routes/download.route.js';
 import authRoute from './routes/auth.route.js';
 import uploadRoute from './routes/uploading.route.js';
 import subscribeRoute from './routes/subscribe.route.js';
@@ -134,8 +136,32 @@ app.use('/api/admin/dashboard', adminDashboardRoute);
 app.use('/api/admin/files', adminFilesRoute);
 app.use('/api/admin/live-share', adminLiveShareRoute);
 app.use('/api/admin/media',adminMediaRoutes)
+
+
+app.use("/api/downloads",downloadRoute)
+
+
 // Serve uploaded files
-app.use('/api/files', express.static(UPLOAD_DIR));
+// app.use('/api/files', express.static(UPLOAD_DIR));
+/* app.use(compression({
+	level: 6, // compression level (1 fastest - 9 best, default is 6)
+	threshold: 1024, // only compress responses > 1KB
+	filter: (req, res) => {
+		if (req.headers['x-no-compression']) {
+			return false; // skip compression if header is set
+		}
+		return compression.filter(req, res);
+	},
+})); */
+app.use(compression());
+app.use('/api/files', express.static(UPLOAD_DIR, {
+	maxAge: '30d',
+	etag: true,
+	lastModified: true,
+	setHeaders: (res) => {
+		res.setHeader('Cache-Control', 'public, max-age=2592000');
+	},
+}));
 
 app.get('/api/health-check',(req,res)=>{
     res.status(200).json({

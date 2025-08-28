@@ -233,18 +233,24 @@ export const DashboardPage = () => {
 							</Button>
 						</CardHeader>
 						<CardContent>
-							<div className="space-y-4">
-								{RecentUploads?.length > 0 && RecentUploads.map((activity, index) => (
-									<RecentUploadsWithActions 
-										key={activity._id || index} 
-										file={activity} 
-										index={index} 
-										selectedFiles={selectedFiles}
-										onSelect={handleSelect} 
-										onCopy={handleCopy} 
-									/>
-								))}
-							</div>
+							{RecentUploads?.length > 0 ? (
+								<div className="space-y-4">
+									{RecentUploads.map((activity, index) => (
+										<RecentUploadsWithActions 
+											key={activity._id || index} 
+											file={activity} 
+											index={index} 
+											selectedFiles={selectedFiles}
+											onSelect={handleSelect} 
+											onCopy={handleCopy} 
+										/>
+									))}
+								</div>
+							):(
+								<div className="py-8 text-center text-gray-500 dark:text-gray-400">
+									No Recent Uploads found.
+								</div>
+							)}
 						</CardContent>
 					</Card>
 				</div>

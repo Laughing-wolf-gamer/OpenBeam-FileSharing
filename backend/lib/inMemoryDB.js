@@ -7,7 +7,7 @@ export class InMemoryDB {
 		if (!this.rooms.has(roomId)) {
 			this.rooms.set(roomId, {
 				meta: { ...meta, e2e: { enabled: false, salt: null, version: null, readyPeers: new Set() } },
-				users: [],
+				users: new Set(),
 				messages: [],
 			});
 		}
@@ -24,7 +24,7 @@ export class InMemoryDB {
 				roomId,
 				name: room.meta.name,
 				isPasswordProtected: room.meta.isPasswordProtected,
-				usersCount: room.users.length,
+				usersCount: room.users.size,
 				maxUsers: room.meta.maxUsers,
 				expiresAt: room.meta.expiresAt,
 				isActive: room.meta.isActive,
@@ -35,27 +35,25 @@ export class InMemoryDB {
 
 	addUserToRoom(roomId, socketId) {
 		const room = this.rooms.get(roomId);
-		if (room && !room.users.includes(socketId)) {
-			room.users.push(socketId);
+		if (room) {
+			room.users.add(socketId);
 		}
 	}
 
 	removeUserFromRoom(roomId, socketId) {
 		const room = this.rooms.get(roomId);
 		if (room) {
-			room.users = room.users.filter(id => id !== socketId);
-			if (room.users.length === 0 && !room.meta.persistent) {
-				this.rooms.delete(roomId); // Delete empty non-persistent room
+			room.users.delete(socketId);
+			if (room.users.size === 0 && !room.meta.persistent) {
+				this.rooms.delete(roomId);
 			}
 		}
 	}
 
 	getUsersInRoom(roomId) {
 		const room = this.rooms.get(roomId);
-		return room ? room.users : [];
+		return room ? Array.from(room.users) : [];
 	}
-
-	// Removed all file-related methods
 
 	addMessageToRoom(roomId, message) {
 		const room = this.rooms.get(roomId);

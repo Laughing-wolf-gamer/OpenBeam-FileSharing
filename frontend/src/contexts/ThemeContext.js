@@ -1,34 +1,33 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useLayoutEffect, useMemo } from 'react';
 
 const ThemeContext = createContext(undefined);
 
 export const ThemeProvider = ({ children }) => {
 	const [isDarkMode, setIsDarkMode] = useState(() => {
-		const savedTheme = localStorage.getItem('theme');
+		if (typeof window === 'undefined') return false;
+		const savedTheme = window.localStorage.getItem('theme');
 		const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-		
 		return savedTheme === 'dark' || (!savedTheme && prefersDark);
 	});
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		const root = window.document.documentElement;
-		
 		if (isDarkMode) {
-            root.classList.add('dark');
-            localStorage.setItem('theme', 'dark');
+			root.classList.add('dark');
+			window.localStorage.setItem('theme', 'dark');
 		} else {
-            root.classList.remove('dark');
-            localStorage.setItem('theme', 'light');
+			root.classList.remove('dark');
+			window.localStorage.setItem('theme', 'light');
 		}
 	}, [isDarkMode]);
 
-	const toggleTheme = () => {
-		setIsDarkMode(prev => !prev);
-	};
+	const toggleTheme = () => setIsDarkMode(prev => !prev);
+
+	const value = useMemo(() => ({ isDarkMode, toggleTheme }), [isDarkMode]);
 
 	return (
-		<ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
-		    {children}
+		<ThemeContext.Provider value={value}>
+			{children}
 		</ThemeContext.Provider>
 	);
 };

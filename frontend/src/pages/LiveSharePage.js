@@ -409,10 +409,10 @@ export const LiveSharePage = () => {
                                                 {activeRooms.reduce((sum, room) => sum + room.usersCount, 0)}
                                             </span>
                                         </div>
-                                        <div className="flex items-center justify-between">
+                                        {/* <div className="flex items-center justify-between">
                                             <span className="text-sm text-gray-600 dark:text-gray-400">Files Shared Today</span>
                                             <span className="text-lg font-semibold text-gray-900 dark:text-white">24</span>
-                                        </div>
+                                        </div> */}
                                     </div>
                                 </CardContent>
                             </Card>

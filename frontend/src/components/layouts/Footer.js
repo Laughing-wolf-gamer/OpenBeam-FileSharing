@@ -160,17 +160,17 @@ export const Footer = () => {
 									</li>
 									<li>
 										<Link to="/upload" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-											Upload
+											Upload Files
+										</Link>
+									</li>
+									<li>
+										<Link to="/folder-upload" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+											Upload Folders
 										</Link>
 									</li>
 									{
 										user && (
 											<>
-												<li>
-													<Link to="/folder-upload" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-														Upload Folders
-													</Link>
-												</li>
 												<li>
 													<Link to="/live-share" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 														Real-Time Share

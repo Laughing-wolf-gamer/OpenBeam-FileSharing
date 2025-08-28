@@ -225,7 +225,7 @@ export const UploadPage = () => {
     ]);
 
     useEffect(()=>{
-        if(!user){
+        if(user){
             setShowAdvanced(false);
             fetchRecentFiles();
         }
@@ -388,15 +388,10 @@ const RecentUploadsCard = ({RecentUploads}) => {
 		const shareUrl = `${CLIENT_URL}/share/${fileId}`;
 		dispatch(setShareFile(fileId));
 		window.open(shareUrl, '_blank');
-		/* navigator.clipboard.writeText(shareUrl)
-		.then(() => {
-			toast('success', "Link Copied!");
-		})
-		.catch(() => toast("error", "Copy failed")); */
 	}, [dispatch, toast]);
 
 	return (
-		<Card className="shadow-md rounded-2xl mt-10 md:mt-1 border min-w-full md:min-w-[400px] border-gray-200 dark:border-gray-700">
+		<Card className="shadow-md rounded-2xl mt-12 border min-w-full md:min-w-[400px] border-gray-200 dark:border-gray-700">
 			<SEOManager
 				title={"Recent Uploads"}
 				description={"View and manage your recent uploads."}
@@ -408,7 +403,7 @@ const RecentUploadsCard = ({RecentUploads}) => {
 				<Button
 					variant="danger"
 					size="sm"
-					className={`ml-2 rounded-lg ${selectedFiles.length === 0 ? 'opacity-0 cursor-not-allowed' : ''}`}
+					className={`ml-2 rounded-lg ${selectedFiles.length <= 0 ? 'opacity-0 cursor-not-allowed' : ''}`}
 					onClick={HandleDeletFiles}
 				>
 					<Trash color='red' className="h-4 w-4 mr-1" />
@@ -416,18 +411,25 @@ const RecentUploadsCard = ({RecentUploads}) => {
 				</Button>
 			</CardHeader>
 			<CardContent>
-				<div className="space-y-4">
-					{RecentUploads?.length > 0 && RecentUploads.map((activity, index) => (
-						<RecentUploadsWithActions 
-							key={activity._id || index} 
-							file={activity}
-							index={index} 
-							selectedFiles={selectedFiles}
-							onCopy={handleCopy}
-							onSelect={handleSelectFile}
-						/>
-					))}
-				</div>
+				{RecentUploads?.length > 0 ? (
+					<div className='space-y-4'>
+						{RecentUploads.map((activity, index) => (
+							<RecentUploadsWithActions 
+								key={activity._id || index} 
+								file={activity}
+								index={index} 
+								selectedFiles={selectedFiles}
+								onCopy={handleCopy}
+								onSelect={handleSelectFile}
+							/>
+						))}
+
+					</div>
+				):(
+					<div className="py-8 text-center text-gray-500 dark:text-gray-400">
+                        No Recent Uploads found.
+					</div>
+				)} 
 			</CardContent>
 		</Card>
 	);

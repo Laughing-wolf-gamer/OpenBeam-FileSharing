@@ -194,19 +194,16 @@ export const BlogPage = () => {
 		setCurrentPage(p);
 	};
 	return (
-		<div className="bg-gray-50 dark:bg-gray-900">
+		<div className="bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
 			<SEOManager
 				title={'Openbeam-Knowledge Center'}
 				description={'Explore expert guides, cybersecurity insights, performance optimization tips, and product release updates. Learn how to securely share files online with end-to-end encryption and ephemeral delivery.'}
 				keywords="cybersecurity guides, performance optimization, file sharing security, end-to-end encryption, ephemeral file delivery, Openbeam blog"
 				canonical={`${CLIENT_URL}/blog`}
 			/>
-			<div className="py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+			<div className="py-10 max-w-full md:max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
 				{/* Header */}
-				<section 
-					className="text-center mb-12" 
-					aria-labelledby="knowledge-center-heading"
-					>
+				<section className="text-center mb-12" aria-labelledby="knowledge-center-heading">
 					<motion.h1
 						id="knowledge-center-heading"
 						initial={{ opacity: 0, y: 20 }}
@@ -215,7 +212,6 @@ export const BlogPage = () => {
 					>
 						Secure File Sharing Knowledge Center
 					</motion.h1>
-
 					<motion.p
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}
@@ -227,7 +223,6 @@ export const BlogPage = () => {
 						with <strong>end-to-end encryption</strong> and <strong>ephemeral delivery</strong>.
 					</motion.p>
 				</section>
-
 
 				{/* Featured */}
 				{featured.length > 0 && (
@@ -331,7 +326,7 @@ export const BlogPage = () => {
 				{/* Search / Controls */}
 				<Card className="mb-8">
 					<CardContent className="p-6">
-						<div className="flex flex-col lg:flex-row gap-4">
+						<div className="flex flex-col lg:flex-row gap-4 w-full">
 							<div className="flex-1">
 								<Input
 									placeholder="Search topics (e.g. encryption, chunk, expiry)…"
@@ -527,11 +522,9 @@ export const BlogPage = () => {
 
 				{/* List */}
 				<div className="mb-8">
-					<div className="flex items-center justify-between mb-5">
+					<div className="flex flex-col sm:flex-row items-center justify-between mb-5 gap-2">
 						<h2 className="text-2xl font-semibold text-gray-900 dark:text-white">
-							{category === 'all'
-								? 'All BLOGS'
-								: CATEGORY_META.find(c => c.id === category)?.name}
+							{category === 'all' ? 'All BLOGS' : CATEGORY_META.find(c => c.id === category)?.name}
 						</h2>
 						<span className="text-sm text-gray-500 dark:text-gray-400">
 							{total} item{total !== 1 && 's'}
@@ -690,7 +683,7 @@ export const BlogPage = () => {
 
 				{/* Pagination */}
 				{totalPages > 1 && (
-					<div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+					<div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 w-full">
 						<div className="text-xs text-gray-500 dark:text-gray-400">
 							Page {currentPage} of {totalPages} • {total} result{total !== 1 && 's'}
 						</div>

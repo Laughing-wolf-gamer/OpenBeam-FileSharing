@@ -400,9 +400,15 @@ export const MyInboxPage = () => {
 							</CardHeader>
 							<CardContent>
 								<div className="space-y-4 max-h-[200px] overflow-y-auto">
-									{RecentUploads && RecentUploads.length > 0 && RecentUploads.map((file,index) => (
-										<RecentUploadsData key={file._id} file={file} index={index} />
-									))}
+									{RecentUploads && RecentUploads.length > 0 ? (
+										RecentUploads.map((file,index) => (
+											<RecentUploadsData key={file._id} file={file} index={index} />
+										))
+									) : (
+										<div className="py-8 text-center text-gray-500 dark:text-gray-400">
+											No Recent Uploads found.
+										</div>
+									)}
 								</div>
 							</CardContent>
 						</Card>

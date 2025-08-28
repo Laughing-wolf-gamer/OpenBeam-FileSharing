@@ -9,6 +9,13 @@ dotenv.config();
 
 const db = new InMemoryDB();
 
+function emitRoomUsers(io, roomId) {
+	io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
+}
+function emitRoomList(io) {
+	io.emit('room-list', db.getRoomList());
+}
+
 export const initSocketServer = (httpServer, allowedOrigins) => {
 	const io = new Server(httpServer, {
 		cors: {
@@ -27,22 +34,9 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 				maxUsers, createdAt, expiresAt, isActive, createdBy
 			} = data;
 
-			db.createRoom(roomId, {
-				name,
-				isPasswordProtected,
-				password: isPasswordProtected ? password : null,
-				maxUsers,
-				createdAt,
-				expiresAt,
-				isActive,
-				createdBy
-			});
-
+			db.createRoom(roomId, { name, isPasswordProtected, password: isPasswordProtected ? password : null, maxUsers, createdAt, expiresAt, isActive, createdBy });
 			db.addUserToRoom(roomId, socket.id);
-			// Persist (upsert) room in Mongo
 			try {
-				// Avoid Mongo conflict: do not target the same field with $setOnInsert & $set.
-				// Validate createdBy is a valid ObjectId; if not, store null (prevents Cast errors seen earlier).
 				let createdById = null;
 				if (createdBy && typeof createdBy === 'string' && /^[a-fA-F0-9]{24}$/.test(createdBy)) {
 					createdById = createdBy;
@@ -53,10 +47,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 				}
 				await LiveShare.findOneAndUpdate(
 					{ roomId },
-					{
-						$setOnInsert: { roomId, createdBy: createdById },
-						$set: { name, maxUsers, isPasswordProtected, expiresAt, isActive }
-					},
+					{ $setOnInsert: { roomId, createdBy: createdById }, $set: { name, maxUsers, isPasswordProtected, expiresAt, isActive } },
 					{ upsert: true, new: true }
 				);
 			} catch (err) {
@@ -64,10 +55,9 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			}
 			socket.join(roomId);
 
-			io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
+			emitRoomUsers(io, roomId);
 			io.to(roomId).emit('room-meta', db.getRoom(roomId).meta);
-
-			io.emit('room-list', db.getRoomList());
+			emitRoomList(io);
 		});
 
 		socket.on('get-room-data', ({ roomId }) => {
@@ -83,11 +73,10 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		socket.on('leave-room', async ({ roomId }) => {
 			socket.leave(roomId);
 			db.removeUserFromRoom(roomId, socket.id);
-			io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
+			emitRoomUsers(io, roomId);
 			socket.emit('leave-room', { roomId });
-			io.emit('room-list', db.getRoomList());
+			emitRoomList(io);
 			try {
-				// mark inactive if empty
 				const room = db.getRoom(roomId);
 				if (!room) {
 					await LiveShare.findOneAndUpdate({ roomId }, { $set: { isActive: false } });
@@ -211,9 +200,9 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			const roomsList = db.getRoomList();
 			roomsList.forEach(({ roomId }) => {
 				db.removeUserFromRoom(roomId, socket.id);
-				io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
+				emitRoomUsers(io, roomId);
 			});
-			io.emit('room-list', db.getRoomList());
+			emitRoomList(io);
 			logger.info(`🔴 User disconnected: ${socket.id}`);
 			try {
 				// mark inactive rooms that got emptied
@@ -228,7 +217,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		});
 
 		logger.info(`🟢 User connected: ${socket.id} , ${db.getRoomList().length} rooms in DB`);
-		io.emit('room-list', db.getRoomList());
+		emitRoomList(io);
 
 		/* ===== End-to-End Encryption Handshake Events ===== */
 		socket.on('e2e-init', ({ roomId, salt, version }, ack) => {
