@@ -87,7 +87,7 @@ export const HomePage = () => {
 				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 					<div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
 						{/* Left */}
-						<div className="lg:col-span-6 text-center lg:text-left md:sticky md:top-10 md:self-start">
+						<div className="lg:col-span-6 text-center lg:text-left lg:sticky lg:top-10 lg:self-start">
 							<motion.h1
 								initial={{ opacity: 0, y: 20 }}
 								animate={{ opacity: 1, y: 0 }}
