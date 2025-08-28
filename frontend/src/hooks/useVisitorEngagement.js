@@ -9,11 +9,15 @@ export const useVisitorEngagement = () => {
     useEffect(() => {
 		if(!inProduction) return;
 		logger.log("Tracking visitor engagement!");
-		const visitorId = getOrCreateVisitorId();
-		fetch(`${BASE_URL}/engagement/track`, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ visitorId, userId: user?._id || null })
-		});
+		try {
+			const visitorId = getOrCreateVisitorId();
+			fetch(`${BASE_URL}/engagement/track`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ visitorId, userId: user?._id || null })
+			});
+		} catch (error) {
+			logger.error("Error tracking engagement:", error);
+		}
     }, [user]);
 };

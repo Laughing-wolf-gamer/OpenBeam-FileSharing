@@ -74,7 +74,7 @@ function RouteChangeTracker(){
 }
 
 function App() {
-	useVisitorEngagement()
+	
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');

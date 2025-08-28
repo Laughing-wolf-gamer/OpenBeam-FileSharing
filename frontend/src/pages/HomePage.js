@@ -16,6 +16,8 @@ import { CLIENT_URL } from '../config';
 
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
+import { useVisitorEngagement } from '../hooks/useVisitorEngagement';
 
 
 const FeatureCard = lazy(() => import("../components/home/FeatureCard"));
@@ -65,7 +67,11 @@ export const HomePage = () => {
 			setHowDemoVideos(HomePageContent?.DemoVideos.enable ? HomePageContent?.DemoVideos : null);
         }
     }, [HomePageContent]);
-	
+	useVisitorEngagement();
+
+	if(isLoading){
+		return <LoadingSpinner/>
+	}
     return (
 
         <div className="bg-gray-50 dark:bg-gray-900">
@@ -241,7 +247,7 @@ export const HomePage = () => {
                                 Sharing files has never been easier. Just four simple steps.
                             </p>
                         </div>
-                        <div className="mt-16 max-w-lg mx-auto grid gap-5 lg:grid-cols-3 lg:max-w-none">
+                        <div className="mt-16 max-w-lg mx-auto grid gap-5 lg:grid-cols-4 lg:max-w-none">
                             {howItWorks.map((step, index) => (
                                 <motion.div
                                     key={index}
@@ -348,7 +354,7 @@ export const HomePage = () => {
                                 Real-time insights into how OpenBeam is helping people share files every day.
                             </p>
                         </div>
-                        <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 text-center">
+                        <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 text-center">
 							<Suspense fallback={<div>Loading Stats...</div>}>
 								{[...statistics].sort((a, b) => a.order - b.order).map((stat, index) => (
 									<StatisticCard key={index} stat={stat} index={index} />
@@ -371,7 +377,7 @@ export const HomePage = () => {
                                 See what our users have to say about OpenBeam.
                             </p>
                         </div>
-                        <div className="mt-16 grid gap-8 lg:grid-cols-3">
+                        <div className="mt-16 grid gap-8 lg:grid-cols-4">
                             <Suspense fallback={<div>Loading testimonials...</div>}>
                                 {Testimonials.map((testimonial, index) => (
                                     <TestimonialCard key={index} testimonial={testimonial} index={index} />
