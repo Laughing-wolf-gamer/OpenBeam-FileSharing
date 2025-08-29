@@ -32,7 +32,6 @@ export const createNewMedia = async(req, res) => {
 	const imagesNames = Array.isArray(names) ? names : [names];
 	const imagesSecure = Array.isArray(secure) ? secure : [secure];
 	const uploadPromise = images.map(async(img,index) => {
-	console.log("images: ",images,secure);
 		await Media.create({
 			url: imagesSecure[index] ? img.secure_url : img.url,
 			size: img.bytes,

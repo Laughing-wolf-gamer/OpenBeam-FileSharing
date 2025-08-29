@@ -963,7 +963,6 @@ export const mergeChunks = async (req, res) => {
         maxAccesses: maxAccesses ?? null,
 		requiredAccess: userId ? requiredAccess || false : false,
     };
-	console.log("requiredAccess:", fileRecordPayload.requiredAccess);
 
     const fileRecord = await File.create(fileRecordPayload);
 

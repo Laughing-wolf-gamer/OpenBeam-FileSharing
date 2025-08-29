@@ -82,7 +82,6 @@ export const deleteBrandingPreset = async (req,res) => {
 	const { id } = req.params;
 	const preset = await BrandingPreset.findByIdAndDelete(id);
 	if(!preset) return res.status(404).json({ success:false, message:'Not found'});
-	console.log("Deleting branding preset: ", id);
 	res.status(200).json({ success:true, message:'Deleted branding preset',id });
 }
 
