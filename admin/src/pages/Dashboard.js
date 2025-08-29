@@ -40,10 +40,10 @@ export const Dashboard = ({moveToView}) => {
 	const dispatch = useDispatch();
 	const [range, setRange] = useState('last7days');
 	const[stats,setStats] = useState([
-		{ name: 'Total Files', value: '1,284', icon: FileUp, change: '+12.5%', changeType: 'increase' },
-		{ name: 'Active Users', value: '342', icon: Users, change: '+5.2%', changeType: 'increase' },
-		{ name: 'Storage Used', value: '64.2 GB', icon: HardDrive, change: '+18.7%', changeType: 'increase' },
-		{ name: 'Avg. Expiry Time', value: '7 days', icon: Clock, change: '-2.3%', changeType: 'decrease' },
+		{ name: 'Total Files', value: 'Loading..', icon: FileUp, change: '+12.5%', changeType: 'increase' },
+		{ name: 'Active Users', value: 'Loading...', icon: Users, change: '+5.2%', changeType: 'increase' },
+		{ name: 'Storage Used', value: 'Not Set', icon: HardDrive, change: 'Not set', changeType: 'increase' },
+		{ name: 'Avg. Expiry Time', value: 'Loading...', icon: Clock, change: '-2.3%', changeType: 'decrease' },
 	])
 	const [lastRefreshed, setLastRefreshed] = useState(new Date());
 	// Add state for chart filters
@@ -51,19 +51,7 @@ export const Dashboard = ({moveToView}) => {
 	const [uploadsChartDays, setUploadsChartDays] = useState(7);
 	const [growthChartDays, setGrowthChartDays] = useState(7);
 	const [visitorEngagementDays, setVisitorEngagementDays] = useState(7);
-	// Mock data for dashboard
-	useEffect(()=>{
-		/* dispatch(getDashboardData());
-		dispatch(getDashboardChart(`?chartType=${range}`));
-		dispatch(getDashboardUser());
-		dispatch(getAverageUser())
-		dispatch(getAverageFiles())
-		dispatch(fetchAllFilesByQuery({ page: 1, limit: 5,keyWord:'' }));
-		dispatch(getUserGrowthRate({days:7}))
-		dispatch(getNewUsersPerDay({days:7}))
-		dispatch(getTotalUploadsPerDay({days:7})) */
-		refreshDashboard();
-	},[])
+
 	useEffect(()=>{
 		if(AverageUser){
 			const ActiveUser = {
@@ -123,14 +111,15 @@ export const Dashboard = ({moveToView}) => {
 		dispatch(getDashboardUser());
 		dispatch(getAverageUser());
 		dispatch(getAverageFiles());
-		dispatch(fetchAllFilesByQuery({ page: 1, limit: 5, keyWord: '' }));
-		setLastRefreshed(new Date());
+		dispatch(fetchAllFilesByQuery({ page: 1, limit: 5,keyWord: ''}));
 		dispatch(getUserGrowthRate({days:growthChartDays}))
 		dispatch(getNewUsersPerDay({days:usersChartDays}))
 		dispatch(getTotalUploadsPerDay({days:uploadsChartDays}))
 		dispatch(getActiveFileSharers({days:7}))
 		dispatch(getVisitorEngagement({days:7}))
 		dispatch(getFolderUploadFrequency({days:7}))
+
+		setLastRefreshed(new Date());
 	};
 	logger.log("Dashboard refreshed",FolderUploadFrequency);
 

@@ -502,10 +502,10 @@ export function Media() {
 												/>
 												<input
 													type="checkbox"
-													checked={f.secure}
+													checked={f.secure || false}
 													onChange={e => handleUpdateSecureChange(idx, e.target.checked)}
-													className="px-3 py-2 border border-gray-300 rounded-md flex-1"
-													placeholder="File name"
+													className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+													aria-label="Mark as secure"
 												/>
 											</div>
 										))}
