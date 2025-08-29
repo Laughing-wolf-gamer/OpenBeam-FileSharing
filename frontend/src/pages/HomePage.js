@@ -77,9 +77,9 @@ export const HomePage = () => {
     return (
         <main className="bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
             <SEOManager
-                title={HeroContent?.title || "Openbeam – Secure File Sharing Made Simple"}
-                description={HeroContent?.description || "Share files online securely with Openbeam. Enjoy end-to-end encryption, ephemeral file delivery, and fast performance optimized for privacy and security."}
-                keywords="secure file sharing, encrypted file transfer, online file sharing, private file sharing, ephemeral file delivery, Openbeam"
+                // title={HeroContent?.title || "Openbeam – Secure File Sharing Made Simple"}
+                // description={HeroContent?.description || "Share files online securely with Openbeam. Enjoy end-to-end encryption, ephemeral file delivery, and fast performance optimized for privacy and security."}
+                // keywords="secure file sharing, encrypted file transfer, online file sharing, private file sharing, ephemeral file delivery, Openbeam, password protected file sharing, OTP verification file access, secure email file sharing, end-to-end encrypted file sharing, temporary file sharing, share files securely online, anonymous file sharing, GDPR compliant file sharing, fast encrypted uploads, safe document transfer"
                 canonical={`${CLIENT_URL}/`}
             />
 

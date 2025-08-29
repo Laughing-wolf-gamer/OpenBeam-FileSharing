@@ -677,7 +677,7 @@ export const deleteFolderById = async (req, res) => {
 
 export const getFolderTree = async (req, res) => {
 	const { folderId } = req.params;
-	if (!folderId) return res.status(400).json({ error: 'Missing folderId' });
+	if (!folderId) return res.status(404).json({success:true, message: 'Missing folderId' });
 
 	const files = await File.find({ fileId: folderId });
 	if(!files || files.length === 0) return res.status(404).json({success:false, message: 'No files found in this folder' });

@@ -11,6 +11,7 @@ import {
 	getChunkMetadata,
 	requestAccess
 } from "../controllers/upload.controller.js";
+import { verifyLoginToken } from "../middleware/authentication.Middleware.js";
 
 const router = express.Router();
 
@@ -22,6 +23,7 @@ router.get('/download-data/:id', getDownloadUrl);
 router.get('/download-chunk/:id/:chunkIndex', downloadChunkFiles);
 router.post('/folders/download-all', downloadAllFolderFiles)
 router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
+router.use(verifyLoginToken);
 router.get('/folders/folder/:folderId', getFolderTree);
 
 export default router;

@@ -14,17 +14,17 @@ router.get('/share-data/:id', getShareFile);
 router.put('/share-file/:id', setShareFiles);
 // Public upload/download routes
 router.get('/decrypt/:id', tryDecryptFile);
-router.get('/chunk-metadata/:id', getChunkMetadata);
+// router.get('/chunk-metadata/:id', getChunkMetadata);
 // Update lifecycle / smart expiry settings
 router.patch('/lifecycle/:id', updateFileLifecycle)
 
-router.post('/mark-complete/:id', markDownloadComplete);
-router.get('/chunked/:fileId', downloadChunkedFile);
-router.get('/download-data/:id', getDownloadUrl);
-router.get('/download-chunk/:id/:chunkIndex', downloadChunkFiles);
-router.post('/folders/download-all', downloadAllFolderFiles)
-router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
-router.get('/folders/folder/:folderId', getFolderTree);
+// router.post('/mark-complete/:id', markDownloadComplete);
+// router.get('/chunked/:fileId', downloadChunkedFile);
+// router.get('/download-data/:id', getDownloadUrl);
+// router.get('/download-chunk/:id/:chunkIndex', downloadChunkFiles);
+// router.post('/folders/download-all', downloadAllFolderFiles)
+// router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
+// router.get('/folders/folder/:folderId', getFolderTree);
 
 // Authenticated routes
 router.get('/get-uploads-unique-id', getRecentUploadsByUniqueId)
