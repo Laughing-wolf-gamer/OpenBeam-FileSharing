@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../ui/Button';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -31,6 +31,8 @@ const AdvanceSettings = ({
 	setAutoExtendBy,
 	inactivityDays,
 	setInactivityDays,
+	requiredAccess,
+	setRequiredAccess,
 
 
 	uploadingFolder,
@@ -45,24 +47,57 @@ const AdvanceSettings = ({
 	const [showAdvanced, setShowAdvanced] = useState(false);
 	const [guestEmail, setGuestEmail] = useState('');
 	const [emailError, setEmailError] = useState('');
+	const [otpSent, setOtpSent] = useState(false);
+	const [otp, setOtp] = useState('');
+	const [otpError, setOtpError] = useState('');
 	const { user } = useAuth();
 	const location = useLocation();
 	const navigate = useNavigate();
-	const checkEmailSendable = async (email) => {
+	const [isVerified, setIsVerified] = useState(!!user);
+
+	const sendOtpToEmail = async (email) => {
 		try {
-			const res = await fetch(`${BASE_URL}/v1/validate-mx`, {
+			const res = await fetch(`${BASE_URL}/v1/verify-email/send-otp`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ email })
 			});
 			const data = await res.json();
-			return data.sendable;
-			
+			if (data.success) {
+				setOtpSent(true);
+				setEmailError('');
+				return true;
+			} else {
+				setEmailError(data.message || 'Failed to send OTP');
+				return false;
+			}
 		} catch (error) {
 			setEmailError('Email is not Valid');
-			return null;
+			return false;
 		}
 	};
+
+	const verifyOtp = async (email, otp) => {
+		try {
+			const res = await fetch(`${BASE_URL}/v1/verify-email/verify-otp`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ email, otp })
+			});
+			const data = await res.json();
+			if (data.verified) {
+				setOtpError('');
+				return true;
+			} else {
+				setOtpError(data.message || 'Invalid OTP');
+				return false;
+			}
+		} catch (error) {
+			setOtpError('OTP verification failed');
+			return false;
+		}
+	};
+
 	const handleUploadClick = useCallback(async (e) => {
 		e.preventDefault();
 		if (!user) {
@@ -70,41 +105,188 @@ const AdvanceSettings = ({
 				setEmailError('Please enter a valid email address.');
 				return;
 			}
-			const sendable = await checkEmailSendable(guestEmail);
-			if(!sendable){
-				setEmailError('Email is not Valid');
+			if (!otpSent) {
+				const sent = await sendOtpToEmail(guestEmail);
+				if (!sent) return;
 				return;
 			}
+			if (!otp || otp.length < 4) {
+				setOtpError('Please enter the OTP sent to your email.');
+				return;
+			}
+			const verified = await verifyOtp(guestEmail, otp);
+			if (!verified) return;
 			setEmailError('');
-			handleSubmit?.(guestEmail);
+			setOtpError('');
+			setIsVerified(true);
+			// Do not submit here; wait for user to click upload
+			return;
+		}
+		
+	}, [user, guestEmail, otp, otpSent, handleSubmit,isVerified,files]);
+
+	const handleUpload = useCallback (async(e)=>{
+		e.preventDefault();
+		if(!user){
+			if(!isVerified) return;
+			handleSubmit?.();
 			return;
 		}
 		handleSubmit?.();
-	}, [user, guestEmail, handleSubmit]);
+	},[
+		user,
+		guestEmail,
+		otp,
+		otpSent,
+		handleSubmit,
+		isVerified,
+		files,
+		uploadingFolder,
 
+	])
+	const checkGuestVerified = ()=>{
+		if(user) return true;
+		return !user && isVerified
+	}
+	useEffect(()=>{
+		if(!user){
+			switch(uploadType){
+				case 'file':
+				case 'folder':
+					if(files.length <= 0){
+						setIsVerified(false);
+						setOtpSent(false);
+						setEmailError('');
+						setOtp('')
+						setOtpError('');
+						setGuestEmail('');
+					}
+				break;
+			}
+		}else{
+			setIsVerified(true);
+		}
+	},[files,uploadingFolder,user])
 	return (
 		<div className='relative'>
 			{!user && (
 				<>
-					{/* Guest Email Input */}
-					<div className="mb-6">
-						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-							Enter your email to upload
-						</label>
-						<input
-							type="email"
-							value={guestEmail}
-							onChange={e => setGuestEmail(e.target.value)}
-							className="border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-2 w-full text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none"
-							placeholder="you@example.com"
-							required
-						/>
-						{emailError && (
-							<div className="text-red-600 text-xs mt-1">{emailError}</div>
+					{!isVerified ? (
+					<div className="mb-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm space-y-4">
+						<h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+							<Shield className="h-4 w-4 text-primary-500" />
+							Guest Verification
+						</h3>
+
+						{/* Step 1: Email */}
+						{!otpSent && (
+							<div className="space-y-2">
+								<label className="text-xs font-medium text-gray-600 dark:text-gray-300">
+									Enter your email to continue
+								</label>
+								<div className="flex flex-col md:flex-row gap-2 ">
+									<input
+										type="email"
+										value={guestEmail}
+										onChange={(e) => {
+											setGuestEmail(e.target.value);
+											setEmailError('');
+										}}
+										placeholder="you@example.com"
+										className="flex-1 w-full"
+									/>
+									<Button
+										variant="primary"
+										size="sm"
+										className="px-4"
+										disabled={
+											!guestEmail ||
+											!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail)
+										}
+										onClick={async () => {
+											const sent = await sendOtpToEmail(guestEmail);
+											if (sent) setOtpSent(true);
+										}}
+									>
+										Send OTP
+									</Button>
+								</div>
+								{emailError && (
+									<p className="text-red-600 text-xs mt-1">{emailError}</p>
+								)}
+							</div>
+						)}
+
+						{/* Step 2: OTP */}
+						{otpSent && (
+							<div className="space-y-2">
+								<label className="text-xs font-medium text-gray-600 dark:text-gray-300">
+									the 6-digit OTP we sent to{" "}
+								<span className="font-semibold">{guestEmail}</span>
+								</label>
+								<div className="grid grid-cols-[1fr_auto] gap-2">
+									<input
+										type="text"
+										inputMode="number"
+										maxLength={6}
+										value={otp}
+										onChange={(e) => {
+											setOtp(e.target.value);
+											setOtpError('');
+										}}
+										placeholder="••••••"
+										className="text-center w-full"
+									/>
+									<Button
+										variant="primary"
+										size="sm"
+										className="px-4"
+										disabled={!otp || otp.length < 4}
+										onClick={async () => {
+											const verified = await verifyOtp(guestEmail, otp);
+											if (verified) {
+												setOtpError('');
+												setIsVerified(true);
+											}
+										}}
+									>
+										Verify
+									</Button>
+								</div>
+								{otpError && (
+									<p className="text-red-600 text-xs mt-1">{otpError}</p>
+								)}
+								<button
+									type="button"
+									className="text-xs text-primary-600 hover:underline mt-1"
+									onClick={() => sendOtpToEmail(guestEmail)}
+								>
+									Resend OTP
+								</button>
+							</div>
 						)}
 					</div>
+					) : (
+						<div className="mb-6 bg-green-50 dark:bg-green-900/40 border border-green-300 dark:border-green-600 rounded-xl p-4 flex items-center justify-between">
+							<p className="text-green-700 dark:text-green-300 text-sm font-semibold">
+								✅ Email verified: {guestEmail}
+							</p>
+							<Button
+								variant="ghost"
+								size="xs"
+								onClick={() => {
+									setIsVerified(false);
+									setGuestEmail('');
+									setOtp('');
+									setOtpSent(false);
+								}}
+							>
+								Change
+							</Button>
+						</div>
+					)}
 
-					{/* Upgrade Prompt */}
+					{/* Upgrade Prompt stays same */}
 					<div className="relative z-10 flex flex-col lg:flex-col items-center justify-between gap-4 bg-white/80 dark:bg-gray-900/80 rounded-xl p-6 backdrop-blur-lg shadow">
 						<div className="text-center md:text-left">
 							<h2 className="text-base md:text-lg font-semibold text-gray-900 dark:text-white">
@@ -137,6 +319,7 @@ const AdvanceSettings = ({
 					</div>
 				</>
 			)}
+
 
 
 			<div className={`${!user ? 'pointer-events-none opacity-0' : ''}`}>
@@ -193,6 +376,19 @@ const AdvanceSettings = ({
 										<span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition duration-200 ${deleteAfterFirstView ? 'translate-x-5' : 'translate-x-0'}`}></span>
 									</button>
 									<span>Delete After First View</span>
+								</div>
+								<div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+									<button
+										type="button"
+										disabled={!user}
+										onClick={() => setRequiredAccess(v => !v)}
+										className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${requiredAccess ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
+										role="switch"
+										aria-checked={requiredAccess}
+									>
+										<span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition duration-200 ${requiredAccess ? 'translate-x-5' : 'translate-x-0'}`}></span>
+									</button>
+									<span>Required Access</span>
 								</div>
 								<div>
 									<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Max Accesses (Total)</label>
@@ -314,18 +510,18 @@ const AdvanceSettings = ({
 			{
 				uploadType === 'file' ? (
 					<UploadButtonWithProgress
-						handleSubmit={handleUploadClick}
+						handleSubmit={handleUpload}
 						uploading={uploading}
 						files={files}
 						progresses={progresses}
 					/>
 				) : uploadType === 'folder' ? (
 					<Button
-						onClick={handleUploadClick}
+						onClick={handleUpload}
 						fullWidth
 						size="lg"
 						isLoading={uploading}
-						disabled={uploadingFolder.length === 0 || uploading}
+						disabled={uploadingFolder.length === 0 || uploading || !checkGuestVerified()}
 						leftIcon={<Upload className="h-5 w-5" />}
 					>
 						Upload & Generate Link {folderUploadProgress > 0 && `(${folderUploadProgress}%)`}

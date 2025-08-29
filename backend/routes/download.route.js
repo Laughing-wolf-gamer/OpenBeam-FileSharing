@@ -8,11 +8,13 @@ import {
 	getDownloadUrl, 
 	getFolderTree, 
 	markDownloadComplete, 
-	getChunkMetadata
+	getChunkMetadata,
+	requestAccess
 } from "../controllers/upload.controller.js";
 
 const router = express.Router();
 
+router.post('/request-access/:id', requestAccess);
 router.post('/mark-complete/:id', markDownloadComplete);
 router.get('/chunk-metadata/:id', getChunkMetadata);
 router.get('/chunked/:fileId', downloadChunkedFile);

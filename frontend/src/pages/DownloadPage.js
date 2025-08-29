@@ -135,10 +135,15 @@ export const DownloadPage = () => {
     const [unlockTime, setUnlockTime] = useState(null);
 	const [isPasswordCorrect, setIsPasswordCorrect] = useState(false);
     const [unlockCountdown, setUnlockCountdown] = useState('');
+	const [requiredAccess, setRequiredAccess] = useState(false);
 	const { toast } = useToast();
 	const dispatch = useDispatch();
-
-
+	const [requestAccessLoading, setRequestAccessLoading] = useState(false);
+	const [otpSentAccess, setOtpSentAccess] = useState(false);
+	const [accessOtp, setAccessOtp] = useState('');
+	const [otp, setOtp] = useState('');
+	const [accessOtpError, setAccessOtpError] = useState('');
+	const [isAccessVerified, setIsAccessVerified] = useState(false);
 
 	const fetchExpirationTime = async () => {
 		setShare(downloadingFile);
@@ -167,6 +172,7 @@ export const DownloadPage = () => {
 	useEffect(()=>{
 		if(downloadingFile){
 			fetchExpirationTime();
+			setRequiredAccess(downloadingFile?.requiredAccess);
 		}
 	},[downloadingFile])
 	useEffect(() => {
@@ -614,14 +620,50 @@ export const DownloadPage = () => {
         });
         return container.innerHTML;
     };
+	const requestAccess = async()=>{
+		if(!requiredAccess || requestAccessLoading || otpSentAccess) return;
+		setRequestAccessLoading(true);
+		try {
+			const resp = await fetch(`${BASE_URL}/downloads/request-access/${id}`, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+				},
+			});
+			if (resp.ok) {
+				const json = await resp.json();
+				if (json.otpSent) {
+					setOtpSentAccess(true);
+					setOtp(json.otp);
+					toast('success', 'Request access Sent');
+				}
+			}
+		} catch (error) {
+			toast('error', 'Failed to request access');
+		} finally {
+			setRequestAccessLoading(false);
+		}
+	}
+	const verifyAccessOtp = async()=>{
+		if (!accessOtp) {
+			setAccessOtpError('Please enter the OTP');
+			return;
+		}
+		setAccessOtpError('');
+		if(accessOtp !== otp){
+			setAccessOtpError('Invalid OTP');
+			return;
+		}
+		setIsAccessVerified(true);
+		setRequiredAccess(false);
+		setOtp('');
+		setOtpSentAccess(false);
+		
+		toast('success', 'Access granted');
+	};
 	if (isLoading) {
 		return <LoadingSpinner/>
 	}
-	/* <div className="min-h-screen flex items-center justify-center px-4" style={{
-			background: 'var(--brand-bg-gradient, linear-gradient(to bottom right, #f8fafc,#fff))',
-			color: 'var(--brand-text)'
-		}}> */
-	// Updated design with cleaner components and spacing
 	return (
 		<div
 			className="min-h-screen flex items-center justify-center px-4"
@@ -640,20 +682,21 @@ export const DownloadPage = () => {
 			}}
 		>
 			<NetworkStatusPopup />
-			{/* Network Status Popup */}
-			{/* {networkStatus !== 'connected' && (
-				<div className={`fixed top-0 left-0 w-full z-50 flex justify-center`}>
-					<div className={`mt-2 px-4 py-2 rounded shadow-lg text-white font-semibold text-sm ${networkStatus === 'offline' ? 'bg-red-600' : 'bg-yellow-500'}`}>
-						{networkStatus === 'offline' ? 'No Internet Connection' : 'Network Connection is Unstable'}
-					</div>
-				</div>
-			)} */}
 			<SEOManager
 				title={`Download Your File – Openbeam`}
 				description={`Securely download your files with Openbeam. No registration required.`}
 				keywords={`file download, secure file transfer, Openbeam`}
 				canonical={`${CLIENT_URL}/download/${downloadingFile?.fileId}`}
 			/>
+			{/* Expiration/Unlock Time - Top & Bold, Responsive */}
+			<div className={`fixed bottom-0 left-0 w-full z-50 flex justify-center`}>
+				<div className="w-full flex justify-center items-center py-3 px-2 sm:py-4 sm:px-0">
+					<span className="text-base sm:text-xl font-bold text-primary-700 dark:text-primary-400 bg-primary-100 dark:bg-primary-900 rounded-lg px-3 sm:px-6 py-2 shadow w-full max-w-xs sm:max-w-md text-center">
+						<Clock className="h-5 w-5 inline-block mr-2 align-middle" />
+						{unlockTime && unlockCountdown !== 'Unlocked!' ? `Unlocks in ${unlockCountdown}` : expirationText}
+					</span>
+				</div>
+			</div>
 			{/* Show logo if present in brand config */}
 			<div className="absolute top-20 left-1/2 -translate-x-1/2 z-10 flex justify-center items-center">
 				<div
@@ -683,12 +726,12 @@ export const DownloadPage = () => {
 					<Button className="mt-6" onClick={() => navigate('/upload')}>Upload New Files</Button>
 				</div>
 			) : (
-				<div className="w-full max-w-xl">
+				<div className="w-full max-w-xl mx-auto px-2 sm:px-0">
 					<motion.div
 						initial={{ opacity: 0, y: 10 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.4 }}
-						className="bg-white dark:bg-gray-900 shadow-lg rounded-xl p-6"
+						className="bg-white dark:bg-gray-900 shadow-lg rounded-xl p-4 sm:p-6"
 					>
 					<h1 className="text-2xl font-semibold text-gray-900 dark:text-white text-center">
 						{isUnlocked ? 'Download Your File' : 'Protected File Access'}
@@ -719,7 +762,65 @@ export const DownloadPage = () => {
 								</>
 							)}
 						</div>
-					) : (
+					) : requiredAccess && !isAccessVerified ?  
+					(
+						<div className="space-y-4">
+							{!otpSentAccess && !isAccessVerified ? (
+								<Button onClick={requestAccess} isLoading={requestAccessLoading} fullWidth leftIcon={<Shield className="h-5 w-5" />}>Request Access</Button>
+							) : !isAccessVerified ? (
+								<div>
+									<Input
+										type="text"
+										value={accessOtp}
+										onChange={e => setAccessOtp(e.target.value)}
+										placeholder="Enter OTP"
+										maxLength={6}
+										error={accessOtpError}
+									/>
+									<Button onClick={verifyAccessOtp} fullWidth leftIcon={<Shield className="h-5 w-5" />}>Verify OTP</Button>
+									{accessOtpError && <div className="text-red-600 text-xs mt-1">{accessOtpError}</div>}
+								</div>
+							) : (
+								<div className="text-green-600 text-center font-semibold mb-4">Access Verified</div>
+							)}
+							{/* Show download section only after access verified */}
+							{isAccessVerified && (
+								<div>
+									{share.note && (
+										<div className="mb-4 bg-gray-100 dark:bg-gray-800 rounded-md p-3 text-sm text-gray-800 dark:text-gray-200">
+											<div className="mb-4" dangerouslySetInnerHTML={{ __html: formatHtmlWithImageResize(share.note) }} />
+										</div>
+									)}
+									<div className="flex items-center mb-4">
+										<div className="h-10 w-10 bg-gray-100 dark:bg-gray-800 rounded flex items-center justify-center">
+											<File className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+										</div>
+										<div className="ml-3">
+											<p className="text-sm font-medium text-gray-900 dark:text-white">
+												{share.filename}
+											</p>
+											<p className="text-xs text-gray-500 dark:text-gray-400">{formatBytes(share.size)}</p>
+										</div>
+									</div>
+									<Button
+										fullWidth
+										disabled={(unlockTime && unlockCountdown !== 'Unlocked!') || downloadProgress > 0 && downloadProgress < 100 }
+										onClick={downloadInChunk}
+										leftIcon={<Download className="h-5 w-5" />}
+									>
+										{downloadProgress > 0 && downloadProgress < 100 ? `Downloading... ${downloadProgress}%` : downloadingFile && downloadingFile.isLocked && unlockTime && unlockCountdown !== 'Unlocked!' ? `File is locked. Available in ${unlockCountdown}` : 'Download File'}
+									</Button>
+									{downloadProgress > 0 && downloadProgress < 100 && (
+										<ProgressBar className="mt-4" value={downloadProgress} />
+									)}
+									<div className="mt-4 flex justify-center text-sm text-gray-500 dark:text-gray-400">
+										<Clock className="h-4 w-4 mr-1" /> {expirationText}
+									</div>
+								</div>
+							)}
+						</div>
+					):
+					(
 						<div>
 							{share.note && (
 								<div className="mb-4 bg-gray-100 dark:bg-gray-800 rounded-md p-3 text-sm text-gray-800 dark:text-gray-200">

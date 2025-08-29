@@ -2,10 +2,10 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
 import { streamZipLargeFiles } from "../utils/fileUtils";
-import { BASE_URL, CHUNK_SIZE, MAX_RETRIES } from "../config";
+import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, MAX_RETRIES } from "../config";
 import logger from "../utils/logger.utils";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchRecentUploads } from "../store-slice/upload-slice";
+import { fetchRecentUploads, fetchRecentUploadsByUniqueId } from "../store-slice/upload-slice";
 
 const UploadingContext = createContext();
 
@@ -131,6 +131,7 @@ export const UploadingProvider = ({ children }) => {
 			autoExtend,
 			autoExtendThreshold,
 			autoExtendBy,
+			requiredAccess,
         } = shareDetails;
 
         try {
@@ -177,6 +178,7 @@ export const UploadingProvider = ({ children }) => {
                     fileType: file.type || "application/octet-stream",
                     note,
                     userId: user?._id ?? "",
+					uniqueId:getOrCreateVisitorId(),
                     sendingEmail: sendingEmail || [],
                     createdAt,
                     expiresAt,
@@ -192,6 +194,7 @@ export const UploadingProvider = ({ children }) => {
 					autoExtend,
 					autoExtendThreshold,
 					autoExtendBy,
+					requiredAccess:user ? requiredAccess || false : false,
                 }),
             });
 
@@ -257,12 +260,14 @@ export const UploadingProvider = ({ children }) => {
     };
     const getFileProgress = (id) => fileProgresses[id] ?? 0;
 	const fetchRecentFiles =()=>{
-		dispatch(fetchRecentUploads());
+		if(user){
+			dispatch(fetchRecentUploads());
+		}else{
+			dispatch(fetchRecentUploadsByUniqueId())
+		}
 	}
 	useEffect(()=>{
-		if(user){
-			fetchRecentFiles();
-		}
+		fetchRecentFiles();
 	},[user])
     return (
         <UploadingContext.Provider

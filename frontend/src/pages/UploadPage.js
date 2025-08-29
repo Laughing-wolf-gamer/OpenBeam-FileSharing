@@ -22,7 +22,7 @@ import AdvanceSettings from '../components/layouts/AdvanceSettings';
 import FlappyBirdGame from '../components/gams/FlappyBirdGame';
 import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
 import { useDispatch } from 'react-redux';
-import { deleteBulk, deleteUploads, fetchRecentUploads, setShareFile } from '../store-slice/upload-slice';
+import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, fetchRecentUploads, setShareFile } from '../store-slice/upload-slice';
 import { Button } from '../components/ui/Button';
 import SEOManager from '../hooks/SEOManager';
 
@@ -54,6 +54,7 @@ export const UploadPage = () => {
     const [deleteAfterFirstView, setDeleteAfterFirstView] = useState(false);
     const [maxAccesses, setMaxAccesses] = useState('');
     const [inactivityDays, setInactivityDays] = useState('');
+    const [requiredAccess, setRequiredAccess] = useState(false);
     const [autoExtend, setAutoExtend] = useState(false);
     const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
@@ -149,6 +150,7 @@ export const UploadPage = () => {
                     autoExtend: user ? autoExtend : false,
                     autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
                     autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
+					requiredAccess: user ? requiredAccess : false
                 };
                 
                 const { fileUrl } = await uploadFile(shareDetails) || {};
@@ -187,6 +189,7 @@ export const UploadPage = () => {
                         autoExtend: user ? autoExtend : false,
                         autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
                         autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
+						requiredAccess: user ? requiredAccess : false
                     };
                     
                     const { fileUrl } = await uploadFile(shareDetails) || {};
@@ -222,6 +225,7 @@ export const UploadPage = () => {
         autoExtend,
         autoExtendThreshold,
         autoExtendBy,
+		requiredAccess
     ]);
 
     useEffect(()=>{
@@ -341,6 +345,8 @@ export const UploadPage = () => {
                                                 setAutoExtendBy ={	setAutoExtendBy}
                                                 inactivityDays={inactivityDays}
                                                 setInactivityDays={setInactivityDays}
+												requiredAccess={requiredAccess}
+												setRequiredAccess={setRequiredAccess}
                                                 handleSubmit={handleSubmit}
                                                 uploading={uploading}
                                                 files={files}
@@ -363,14 +369,23 @@ export const UploadPage = () => {
 
 const RecentUploadsCard = ({RecentUploads}) => {
 	const dispatch = useDispatch();
+	const {user} = useAuth();
 	const {toast} = useToast();
 	const [selectedFiles,setSelectedFiles] = useState([]);
 	const HandleDeletFiles = useCallback(async () => {
 		if(selectedFiles.length === 0) return;
-		if(selectedFiles.length > 1){
-			dispatch(deleteBulk(selectedFiles))
+		if(user){
+			if(selectedFiles.length > 1){
+				dispatch(deleteBulk(selectedFiles))
+			}else{
+				dispatch(deleteUploads(selectedFiles[0]))
+			}
 		}else{
-			dispatch(deleteUploads(selectedFiles[0]))
+			if(selectedFiles.length > 1){
+				dispatch(deleteUploadUniqueBulk(selectedFiles))
+			}else{
+				dispatch(deleteUploadUnique(selectedFiles[0]))
+			}
 		}
 		setSelectedFiles([])
 	}, [dispatch,selectedFiles]);
@@ -395,7 +410,7 @@ const RecentUploadsCard = ({RecentUploads}) => {
 			<SEOManager
 				title={"Recent Uploads"}
 				description={"View and manage your recent uploads."}
-				keywords={"uploads, file management, openbeam"}
+				keywords={"uploads, file management, openbeam, recent files, cloud storage, file sharing, share upto 100GB, unique id"}
 				canonical={`${CLIENT_URL}/uploads`}
 			/>
 			<CardHeader className="pb-2 flex flex-row">

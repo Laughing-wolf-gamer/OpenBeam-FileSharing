@@ -37,12 +37,13 @@ import analyticsRoute from './routes/analytics.route.js';
 import blogRoutes from './routes/blog.route.js';
 import engagmentTrackingRoute from './routes/engagement.routes.js';
 
+import emailVerifyRoute from './routes/emailVerify.route.js';
 
 import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import { allowedOrigins } from './lib/other.utils.js';
-import { checkCorsOrigin, checkEmailDns, logFrontendErrors, startKeepAlive } from './lib/utils/keepAlive.utils.js';
+import { checkCorsOrigin, logFrontendErrors, startKeepAlive } from './lib/utils/keepAlive.utils.js';
 
 import './lib/cleanupExpiredFiles.js';
 import logger from './lib/winston.utils.js';
@@ -127,7 +128,7 @@ app.use('/api/branding',brandingRoute)
 app.use("/api/engagement",engagmentTrackingRoute)
 app.use('/api/blogs', blogRoutes)
 
-app.post('/api/v1/validate-mx',checkEmailDns);
+app.use('/api/v1/verify-email',emailVerifyRoute);
 app.post('/api/v1/log-client-error',logFrontendErrors)
 
 app.use('/api/admin/email', adminEmailRoute);

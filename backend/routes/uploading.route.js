@@ -1,5 +1,5 @@
 import express from 'express'
-import { cancelUpload, deleteFile, downloadChunkedFile, downloadChunkFiles, downloadFolderById, downloadFolderFileById, downloadMultipleFiles as downloadAllFolderFiles, getAllFolders, getDownloadUrl, getFolderTree, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk, getChunkMetadata, markDownloadComplete, updateFileLifecycle, deleteBulk, deleteFolderById, deleteFolderBullk } from '../controllers/upload.controller.js';
+import { cancelUpload, deleteFile, downloadChunkedFile, downloadChunkFiles, downloadFolderById, downloadFolderFileById, downloadMultipleFiles as downloadAllFolderFiles, getAllFolders, getDownloadUrl, getFolderTree, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk, getChunkMetadata, markDownloadComplete, updateFileLifecycle, deleteBulk, deleteFolderById, deleteFolderBullk, getRecentUploadsByUniqueId, getRecentFoldersByUniqueId, deleteFileByUniqueId, deleteFolderByUniqueId, deleteBulkByUniqueId, deleteFolderBullkUnique } from '../controllers/upload.controller.js';
 import { upload } from '../lib/multer.utils.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
@@ -27,6 +27,14 @@ router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
 router.get('/folders/folder/:folderId', getFolderTree);
 
 // Authenticated routes
+router.get('/get-uploads-unique-id', getRecentUploadsByUniqueId)
+router.get('/folders/get-folders-unique-id', getRecentFoldersByUniqueId)
+router.delete('/delete-unique/:id', deleteFileByUniqueId);
+router.delete('/delete-unique-bulk', deleteBulkByUniqueId)
+router.delete('/folders/delete-unique/:folderId', deleteFolderByUniqueId)
+router.delete('/folders/delete-bulk-unique', deleteFolderBullkUnique)
+
+
 router.use(verifyLoginToken);
 
 router.post('/merge-zip', mergeFilesIntoZip);

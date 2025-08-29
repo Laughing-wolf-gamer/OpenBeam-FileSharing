@@ -248,6 +248,14 @@ export const SharePage = () => {
 				canonical={`${CLIENT_URL}/share/${id}`}
 			/>
 
+			{/* Expiration Time - Top & Bold */}
+			<div className="w-full flex justify-center items-center py-4">
+				<span className="text-xl font-bold text-primary-700 dark:text-primary-400 bg-primary-100 dark:bg-primary-900 rounded-lg px-6 py-2 shadow">
+					<Clock className="h-5 w-5 inline-block mr-2 align-middle" />
+					{expirationText}
+				</span>
+			</div>
+
 			<div className="py-8 sm:py-12 max-w-full md:max-w-screen-xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8">
 			
 				{/* Header */}
@@ -267,164 +275,9 @@ export const SharePage = () => {
 
 				{/* Grid Layout */}
 				<div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-					{/* LEFT COLUMN - Invite & Branded Link */}
-					<div className="space-y-6 lg:sticky lg:top-4 h-fit w-full">
-						{/* Invite & Earn */}
-						<motion.div
-							initial={{ opacity: 0, y: 30 }}
-							animate={{ opacity: 1, y: 0 }}
-							transition={{ duration: 0.6, delay: 0.2 }}
-						>
-							<Card className="w-full">
-								<CardHeader>
-									<CardTitle className="flex items-center gap-2">
-										<Sparkles className="h-5 w-5 text-primary-500" />
-										Invite & Earn
-									</CardTitle>
-								</CardHeader>
-								<CardContent>
-									<p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-										Share your referral link and invite friends to try{" "}
-									<span className="font-semibold text-primary-600">OpenBeam</span>.  
-										Unlock faster transfers and extra storage when they join 🚀
-									</p>
-
-									{/* Referral Link */}
-									<div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700">
-										<span className="truncate text-xs text-gray-700 dark:text-gray-300">
-											{window.location.origin}
-										</span>
-										<Button
-											size="sm"
-											variant="secondary"
-											onClick={async () => {
-												await navigator.clipboard.writeText(window.location.origin);
-												toast("success", "Referral link copied!");
-											}}
-										>
-											Copy
-										</Button>
-									</div>
-
-									{/* Share Buttons */}
-									<div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-										<Button
-											variant="outline"
-											className="flex items-center justify-center gap-2"
-											onClick={() =>
-												window.open(
-													`mailto:?subject=Try OpenBeam&body=Check out OpenBeam: ${window.location.origin}`
-												)
-											}
-										>
-											<Mail className="h-4 w-4" /> Email
-										</Button>
-										<Button
-											variant="outline"
-											className="flex items-center justify-center gap-2"
-											onClick={() =>
-												window.open(
-													`https://wa.me/?text=Try OpenBeam for free file sharing: ${window.location.origin}`
-												)
-											}
-										>
-											<Phone className="h-4 w-4" /> WhatsApp
-										</Button>
-										<Button
-											variant="outline"
-											className="flex items-center justify-center gap-2"
-											onClick={() =>
-												navigator.share &&
-												navigator.share({
-													title: "OpenBeam Referral",
-													text: "Check out OpenBeam for fast, free file sharing",
-													url: window.location.origin,
-												})
-											}
-										>
-											<Share2 className="h-4 w-4" /> More
-										</Button>
-									</div>
-								</CardContent>
-							</Card>
-						</motion.div>
-
-						{/* Branded Link */}
-						<motion.div
-							initial={{ opacity: 0, y: 30 }}
-							animate={{ opacity: 1, y: 0 }}
-							transition={{ duration: 0.6, delay: 0.3 }}
-						>
-							<Card className="w-full">
-								<CardHeader>
-									<CardTitle className="flex items-center gap-2">
-										<Sparkles className="h-4 w-4 text-primary-500" />
-										Branded Link
-									</CardTitle>
-								</CardHeader>
-								<CardContent>
-									{!user ? (
-										<div className="bg-white dark:bg-gray-900 rounded-lg p-4 flex flex-col items-center justify-center text-center">
-											<p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
-												Register or Login to customize your branded share link and unlock more features.
-											</p>
-											<div className="flex gap-3">
-											<Button
-												variant="primary"
-												size="md"
-												onClick={() => navigate("/signup", { state: location })}
-											>
-												Register
-											</Button>
-											<Button
-												variant="outline"
-												size="md"
-												onClick={() => navigate("/login", { state: location })}
-											>
-												Login
-											</Button>
-											</div>
-										</div>
-									) : (
-										<>
-											<BrandingCustomizer
-												baseShareUrl={shareUrl}
-												fileId={shareFile?.fileId}
-												onGenerate={({ url }) => {
-													setBrandedLink(url);
-													setBrandCopied(false);
-												}}
-											/>
-											{brandedLink && (
-												<div className="mt-2 flex items-start gap-2">
-													<div className="flex-1 bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs break-all max-h-24 overflow-auto">
-														{brandedLink}
-													</div>
-													<Button
-														size="sm"
-														variant="ghost"
-														onClick={handleCopyBranded}
-														aria-label="Copy branded link"
-													>
-													{brandCopied ? (
-														<Check className="h-4 w-4 text-success-500" />
-													) : (
-														<Copy className="h-4 w-4" />
-													)}
-													</Button>
-												</div>
-											)}
-											{!brandedLink && (
-												<p className="mt-2 text-[10px] text-gray-500">
-													Customize colors, upload logo/background, then generate to get a themed share link.
-												</p>
-											)}
-										</>
-									)}
-								</CardContent>
-							</Card>
-						</motion.div>
-					</div>
+					{/* LEFT COLUMN - QR Code */}
+					<ShareQRCode shareUrl={brandedLink || shareFile?.shareUrl} className="w-full" />
+					
 
 					{/* MIDDLE COLUMN - Share Link & File Details */}
 					<motion.div
@@ -613,20 +466,7 @@ export const SharePage = () => {
 									</div>
 								)}
 
-								<div className="mt-6">
-									<div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-										<Clock className="h-4 w-4 mr-1" />
-										{expirationText}
-									</div>
-									{shareFile.encrypted && (
-										<div className="flex items-center mt-2 text-sm text-gray-600 dark:text-gray-400">
-											<svg className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-												<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-											</svg>
-											Protected with password
-										</div>
-									)}
-								</div>
+								
 							</CardContent>
 							<CardFooter className="flex flex-col gap-4">
 								<motion.div
@@ -665,8 +505,164 @@ export const SharePage = () => {
 							</CardFooter>
 						</Card>
 					</motion.div>
-					{/* RIGHT COLUMN - QR Code */}
-					<ShareQRCode shareUrl={brandedLink || shareFile?.shareUrl} className="w-full" />
+					{/* RIGHT COLUMN - Invite & Branded Link */}
+					<div className="space-y-6 lg:sticky lg:top-4 h-fit w-full">
+						{/* Invite & Earn */}
+						<motion.div
+							initial={{ opacity: 0, y: 30 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.6, delay: 0.2 }}
+						>
+							<Card className="w-full">
+								<CardHeader>
+									<CardTitle className="flex items-center gap-2">
+										<Sparkles className="h-5 w-5 text-primary-500" />
+										Invite & Earn
+									</CardTitle>
+								</CardHeader>
+								<CardContent>
+									<p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+										Share your referral link and invite friends to try{" "}
+									<span className="font-semibold text-primary-600">OpenBeam</span>.  
+										Unlock faster transfers and extra storage when they join 🚀
+									</p>
+
+									{/* Referral Link */}
+									<div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700">
+										<span className="truncate text-xs text-gray-700 dark:text-gray-300">
+											{window.location.origin}
+										</span>
+										<Button
+											size="sm"
+											variant="secondary"
+											onClick={async () => {
+												await navigator.clipboard.writeText(window.location.origin);
+												toast("success", "Referral link copied!");
+											}}
+										>
+											Copy
+										</Button>
+									</div>
+
+									{/* Share Buttons */}
+									<div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+										<Button
+											variant="outline"
+											className="flex items-center justify-center gap-2"
+											onClick={() =>
+												window.open(
+													`mailto:?subject=Try OpenBeam&body=Check out OpenBeam: ${window.location.origin}`
+												)
+											}
+										>
+											<Mail className="h-4 w-4" /> Email
+										</Button>
+										<Button
+											variant="outline"
+											className="flex items-center justify-center gap-2"
+											onClick={() =>
+												window.open(
+													`https://wa.me/?text=Try OpenBeam for free file sharing: ${window.location.origin}`
+												)
+											}
+										>
+											<Phone className="h-4 w-4" /> WhatsApp
+										</Button>
+										<Button
+											variant="outline"
+											className="flex items-center justify-center gap-2"
+											onClick={() =>
+												navigator.share &&
+												navigator.share({
+													title: "OpenBeam Referral",
+													text: "Check out OpenBeam for fast, free file sharing",
+													url: window.location.origin,
+												})
+											}
+										>
+											<Share2 className="h-4 w-4" /> More
+										</Button>
+									</div>
+								</CardContent>
+							</Card>
+						</motion.div>
+
+						{/* Branded Link */}
+						<motion.div
+							initial={{ opacity: 0, y: 30 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.6, delay: 0.3 }}
+						>
+							<Card className="w-full">
+								<CardHeader>
+									<CardTitle className="flex items-center gap-2">
+										<Sparkles className="h-4 w-4 text-primary-500" />
+										Branded Link
+									</CardTitle>
+								</CardHeader>
+								<CardContent>
+									{!user ? (
+										<div className="bg-white dark:bg-gray-900 rounded-lg p-4 flex flex-col items-center justify-center text-center">
+											<p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
+												Register or Login to customize your branded share link and unlock more features.
+											</p>
+											<div className="flex gap-3">
+											<Button
+												variant="primary"
+												size="md"
+												onClick={() => navigate("/signup", { state: location })}
+											>
+												Register
+											</Button>
+											<Button
+												variant="outline"
+												size="md"
+												onClick={() => navigate("/login", { state: location })}
+											>
+												Login
+											</Button>
+											</div>
+										</div>
+									) : (
+										<>
+											<BrandingCustomizer
+												baseShareUrl={shareUrl}
+												fileId={shareFile?.fileId}
+												onGenerate={({ url }) => {
+													setBrandedLink(url);
+													setBrandCopied(false);
+												}}
+											/>
+											{brandedLink && (
+												<div className="mt-2 flex items-start gap-2">
+													<div className="flex-1 bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs break-all max-h-24 overflow-auto">
+														{brandedLink}
+													</div>
+													<Button
+														size="sm"
+														variant="ghost"
+														onClick={handleCopyBranded}
+														aria-label="Copy branded link"
+													>
+													{brandCopied ? (
+														<Check className="h-4 w-4 text-success-500" />
+													) : (
+														<Copy className="h-4 w-4" />
+													)}
+													</Button>
+												</div>
+											)}
+											{!brandedLink && (
+												<p className="mt-2 text-[10px] text-gray-500">
+													Customize colors, upload logo/background, then generate to get a themed share link.
+												</p>
+											)}
+										</>
+									)}
+								</CardContent>
+							</Card>
+						</motion.div>
+					</div>
 				</div>
 
 				<div className="mt-8 sm:mt-12 text-center w-full">
@@ -678,8 +674,8 @@ export const SharePage = () => {
 						Upload More Files
 					</Button>
 				</div>
-				</div>
 			</div>
-		);
+		</div>
+	);
 
 };

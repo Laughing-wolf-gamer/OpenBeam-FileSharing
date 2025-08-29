@@ -23,7 +23,7 @@ import { CLIENT_URL, getExpiresTime } from '../config';
 import {motion} from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { useDispatch } from 'react-redux';
-import { removeFolder, removeFoldersBulk } from '../store-slice/upload-slice';
+import { removeFolder, removeFolderBulkUniqueId, removeFoldersBulk, removeFolderUniqueId } from '../store-slice/upload-slice';
 import SEOManager from '../hooks/SEOManager';
 
 export const FolderUploadPage = () => {
@@ -47,6 +47,7 @@ export const FolderUploadPage = () => {
 	const [isEncrypted, setIsEncrypted] = useState(false);
 	const [password, setPassword] = useState('');
 	const [expiration, setExpiration] = useState('60m'); // days
+	const [requiredAccess, setRequiredAccess] = useState(false);
 
 
 	// Smart Expiry & Ephemeral
@@ -292,6 +293,7 @@ export const FolderUploadPage = () => {
 				autoExtend: user ? autoExtend : false,
 				autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
 				autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
+				requiredAccess: user ? requiredAccess : false,
 			};
 			uploadFolder(uploadingFolder,options,(progress)=>{
 				setProgress(Math.round(progress));
@@ -319,7 +321,7 @@ export const FolderUploadPage = () => {
 		autoExtendBy,
 	]);
 	useEffect(()=>{
-		fetchRecentFolders()
+		fetchRecentFolders?.()
 	},[])
 	useEffect(()=>{
 		if(uploads){
@@ -505,6 +507,8 @@ export const FolderUploadPage = () => {
 									inactivityDays={inactivityDays}
 									setInactivityDays={setInactivityDays}
 									handleSubmit={handleStartUpload}
+									requiredAccess={requiredAccess}
+									setRequiredAccess={setRequiredAccess}
 									uploadType={'folder'}
 									uploadingFolder={uploadingFolder}
 									uploading={isUploading}
@@ -513,16 +517,12 @@ export const FolderUploadPage = () => {
 							</div>
 						</div>
 					</div>
-					{
-						user && (
-							<div className="mt-4">
-								<h3 className="text-lg font-semibold">📂 Your Folders</h3>
-								<RecentFolderCard
-									folderTree={folderTree}
-								/>
-							</div>
-						)
-					}
+					<div className="mt-4">
+						<h3 className="text-lg font-semibold">📂 Your Folders</h3>
+						<RecentFolderCard
+							folderTree={folderTree}
+						/>
+					</div>
 				</div>
 			</div>
 		</div>
@@ -532,7 +532,7 @@ export const FolderUploadPage = () => {
 const RecentFolderCard = ({ folderTree }) => {
 	const dispatch = useDispatch();
 	const [selectedFolders, setSelectedFolders] = useState([]);
-
+	const {user} = useAuth();
 	const toggleFolderSelection = (folderId) => {
 		setSelectedFolders((prev) =>
 		prev.includes(folderId)
@@ -545,10 +545,18 @@ const RecentFolderCard = ({ folderTree }) => {
 		window.open(`/folder-preview/${folderId}`, "_blank", "noopener,noreferrer");
 	};
 	const HandleDeleteFolders = () => {
-		if(selectedFolders.length > 1) {
-			dispatch(removeFoldersBulk(selectedFolders));
+		if(user){
+			if(selectedFolders.length > 1) {
+				dispatch(removeFoldersBulk(selectedFolders));
+			}else{
+				dispatch(removeFolder(selectedFolders[0]));
+			}
 		}else{
-			dispatch(removeFolder(selectedFolders[0]));
+			if(selectedFolders.length > 1) {
+				dispatch(removeFolderBulkUniqueId(selectedFolders));
+			}else{
+				dispatch(removeFolderUniqueId(selectedFolders[0]));
+			}
 		}
 		setSelectedFolders([]);
 	};

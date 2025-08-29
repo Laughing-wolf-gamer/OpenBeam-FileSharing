@@ -8,6 +8,7 @@ const fileSchema = new mongoose.Schema({
 	sendingEmail:[{type:String}],
 	sharedWith:{type:Number,default:0},
 	shareUrl:{type:String},
+	uniqueId:{type:String,unique:true,default:null},
 	userId:{type:mongoose.Schema.Types.ObjectId,ref:"User"},
 	size:{type:Number},
 	filePath:{type:String,required:true},
@@ -27,6 +28,8 @@ const fileSchema = new mongoose.Schema({
     unlockTime: { type: Date, default: null},
     isLocked: { type: Boolean, default: false },
 	fileType:{type:String,default:"file",enum:["file","folder"]},
+	requiredAccess:{type:Boolean,default:false},
+	accessOtp:{type:String,default:null},
 	/* Smart Expiry Fields */
 	deleteAfterDownload:{ type:Boolean, default:false },
 	inactivityDays:{ type:Number, default:null }, // delete if no access within N days

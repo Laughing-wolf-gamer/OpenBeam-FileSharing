@@ -62,7 +62,7 @@ export const AnalyticsPage = () => {
 									<Td>{r.event}</Td>
 									<Td>{r.path}</Td>
 									<Td title={r.ref}>{r.ref}</Td>
-									<Td className="max-w-xs truncate" title={r.meta}>{r.meta}</Td>
+									<Td className="max-w-xs" title={r.meta}>{r.meta}</Td>
 								</tr>
 							))}
 						{!rows.length && !loadingEvents && <tr><td colSpan={5} className="py-6 text-center text-gray-500">No events</td></tr>}

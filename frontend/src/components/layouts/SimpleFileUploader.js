@@ -41,6 +41,7 @@ const SimpleFileUploader = () => {
 	const [autoExtend, setAutoExtend] = useState(false);
 	const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
 	const [autoExtendBy, setAutoExtendBy] = useState('1d');
+	const [requiredAccess, setRequiredAccess] = useState(false);
 	const [showRegisterOverlay, setShowRegisterOverlay] = useState(false);
 
 	// Dropzone
@@ -280,6 +281,8 @@ const SimpleFileUploader = () => {
 					setAutoExtendBy ={	setAutoExtendBy}
 					inactivityDays={inactivityDays}
 					setInactivityDays={setInactivityDays}
+					requiredAccess={requiredAccess}
+					setRequiredAccess={setRequiredAccess}
 					files={files}
 					uploading={uploading}
 					progresses={progresses}

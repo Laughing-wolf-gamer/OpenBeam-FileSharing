@@ -4,7 +4,7 @@ import fsExtra from 'fs-extra';
 import { UPLOAD_DIR } from '../lib/multer.utils.js';
 import User from '../models/user.model.js';
 import archiver from 'archiver';
-import { sendEmail } from '../lib/email.controller.js';
+import { sendEmail, sendVerificationEmail } from '../lib/email.controller.js';
 import bcrypt from 'bcryptjs';
 import mime from 'mime-types';
 import fs, { createReadStream } from 'fs';
@@ -14,6 +14,7 @@ import { v4 as uuidv4 } from 'uuid'; // install with: npm install uuid
 import { hashFileStream } from '../lib/crypto.utils.js';
 import { fillTemplate, generateId, getExpiresTime, getSettingsFull } from '../lib/other.utils.js';
 import logger from '../lib/winston.utils.js';
+import { generateOTP } from '../lib/utils/keepAlive.utils.js';
 
 
 const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = fsExtra;
@@ -97,7 +98,7 @@ export const uploadFolderChunk = async (req, res) => {
 
 
 export const mergeFolderChunks = async (req, res) => {
-	const { folderId, files, userId, encrypted, sendingEmail } = req.body;
+	const { folderId, files, userId,uniqueId, encrypted,requiredAccess, sendingEmail } = req.body;
 	if (!folderId || !Array.isArray(files) || files.length === 0) {
 		return res.status(400).json({ error: 'Invalid folder upload data' });
 	}
@@ -188,6 +189,7 @@ export const mergeFolderChunks = async (req, res) => {
 			encrypted: !!encrypted,
 			password: hashedPassword,
 			userId: userId || null,
+			uniqueId: uniqueId || null,
 			note: note || '',
 			sendingEmail: sendingEmail?.length > 0 ? sendingEmail : [],
 			uploadedAt: createdAt ? new Date(createdAt) : new Date(),
@@ -202,7 +204,8 @@ export const mergeFolderChunks = async (req, res) => {
 			autoExtendBy,
 			lastAccessAt: new Date()
 			,deleteAfterFirstView,
-			maxAccesses: maxAccesses ?? null
+			maxAccesses: maxAccesses ?? null,
+			requiredAccess: requiredAccess || false
 		});
 
 		uploadedFiles.push(savedFile);
@@ -500,8 +503,92 @@ export const getAllFolders = async (req, res) => {
 		return res.status(500).json({ message: 'Failed to fetch folders' });
 	}
 };
+export const getRecentFoldersByUniqueId = async (req, res) => {
+	const {uniqueId} = req.query;
+	
+	if (!uniqueId) return res.status(404).json({ message: 'Unique ID is required' });
+	const allUserFiles = await File.find({ uniqueId }).lean();
 
-export const deleteFolderBullk = async (req, res) => {
+	const folderGroups = new Map();
+
+	for (const file of allUserFiles) {
+		if (!folderGroups.has(file.fileId)) {
+			folderGroups.set(file.fileId, []);
+		}
+		folderGroups.get(file.fileId).push(file);
+	}
+
+	const response = [];
+
+	function buildTree(files) {
+		const root = [];
+		const pathMap = new Map();
+		let totalSize = 0;
+
+		const sortedFiles = files.sort((a, b) =>
+			a.folderPath.localeCompare(b.folderPath)
+		);
+
+		for (const file of sortedFiles) {
+			const pathParts = file.folderPath.split('/');
+			let currentPath = '';
+			let currentParent = root;
+
+			pathParts.forEach((part, index) => {
+				const isLast = index === pathParts.length - 1;
+				currentPath = currentPath ? `${currentPath}/${part}` : part;
+
+				if (!pathMap.has(currentPath)) {
+					const node = {
+						type: isLast ? 'file' : 'folder',
+						name: part,
+						...(isLast ? { size: file.size } : { children: [] })
+					};
+					pathMap.set(currentPath, node);
+					currentParent.push(node);
+
+					if (isLast && file.size) {
+						totalSize += file.size;
+					}
+				}
+
+				if (!isLast) {
+					currentParent = pathMap.get(currentPath).children;
+				}
+			});
+		}
+
+		return { tree: root, totalSize };
+	}
+
+	for (const [folderId, files] of folderGroups.entries()) {
+		const sample = files[0];
+
+		const { tree, totalSize } = buildTree(files);
+
+		response.push({
+			folderId,
+			name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
+			size: totalSize,
+			filesCount: files.length,
+			shareWith: sample.sendingEmail || [],
+			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+			createdAt: sample.uploadedAt || sample.createdAt,
+			tree,
+			totalFolderSize: totalSize // ✅ New field added
+		});
+	}
+
+	res.status(200).json({
+		success: true,
+		message: 'All folders fetched successfully',
+		folders: response
+	});
+};
+
+
+export const deleteFolderBullkUnique = async (req, res) => {
+	const { uniqueId } = req.query;
 	const { folderIds } = req.body;
 	if (!Array.isArray(folderIds) || folderIds.length === 0) {
 		return res.status(400).json({ message: 'Invalid folderIds' });
@@ -521,10 +608,53 @@ export const deleteFolderBullk = async (req, res) => {
 			logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
 		}
 	}
-	await File.deleteMany({ fileId: { $in: folderIds } });
+	await File.deleteMany({ fileId: { $in: folderIds }, uniqueId: { $in: [uniqueId] } });
+	res.status(200).json({ success: true, message: 'Folders deleted successfully', folderIds });
+};
+export const deleteFolderBullk = async (req, res) => {
+	const userId = req.user.id;
+	const { folderIds } = req.body;
+	if (!Array.isArray(folderIds) || folderIds.length === 0) {
+		return res.status(400).json({ message: 'Invalid folderIds' });
+	}
+
+	for (const folderId of folderIds) {
+		const folderPath = path.join(UPLOAD_DIR, folderId);
+
+		try {
+			if (await pathExists(folderPath)) {
+				await remove(folderPath); // This removes the entire folder recursively
+				logger.info(`[WORKER][FOLDER DELETED] Entire folder removed: ${folderPath}`);
+			} else {
+				logger.warn(`[WORKER][SKIP] Folder already missing: ${folderPath}`);
+			}
+		} catch (err) {
+			logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
+		}
+	}
+	await File.deleteMany({ fileId: { $in: folderIds }, userId: { $in: [userId] } });
 	res.status(200).json({ success: true, message: 'Folders deleted successfully', folderIds });
 };
 
+export const deleteFolderByUniqueId = async (req, res) => {
+	const { folderId } = req.params;
+	const { uniqueId } = req.query;
+	if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
+	const folderPath = path.join(UPLOAD_DIR, folderId);
+	if (await fsExtra.pathExists(folderPath)) {	
+		await fsExtra.remove(folderPath); // This removes the entire folder recursively
+		logger.info(`[UPLOADS FOLDER] Entire folder removed: ${folderPath}`);
+	}
+	// Find the folder by ID
+	const folder = await File.deleteMany({ fileId: { $in: [folderId] }, uniqueId:{$in: [uniqueId]}});
+	if (!folder) return res.status(404).json({ message: 'Folder not found' });
+	logger.info(`[DATABASE] Folder records deleted for folderId: ${folderId}`);
+	res.status(200).json({
+		success: true,
+		message: 'Folder deleted successfully',
+		folderId
+	});
+};
 export const deleteFolderById = async (req, res) => {
 	const { folderId } = req.params;
 	if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
@@ -711,7 +841,7 @@ export const uploadChunk = async (req, res) => {
 
 
 export const mergeChunks = async (req, res) => {
-    const { fileId, filename, size, userId, encrypted, sendingEmail, canceled } = req.body;
+    const { fileId, filename, size, userId,uniqueId, encrypted,requiredAccess, sendingEmail, canceled } = req.body;
     const chunkDir = path.join(UPLOAD_DIR, fileId);
     if (global.__activeMerges == null) global.__activeMerges = new Set();
     if (global.__activeMerges.has(fileId)) {
@@ -814,6 +944,7 @@ export const mergeChunks = async (req, res) => {
         encrypted: encrypted ?? false,
         password: hashedPassword,
         userId: userId || null,
+		uniqueId: uniqueId || null,
         note: req.body.note || '',
         sendingEmail: sendingEmail && sendingEmail.length > 0 ? sendingEmail : [],
         uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
@@ -829,8 +960,10 @@ export const mergeChunks = async (req, res) => {
         autoExtendBy,
         lastAccessAt: new Date(),
         deleteAfterFirstView,
-        maxAccesses: maxAccesses ?? null
+        maxAccesses: maxAccesses ?? null,
+		requiredAccess: userId ? requiredAccess || false : false,
     };
+	console.log("requiredAccess:", fileRecordPayload.requiredAccess);
 
     const fileRecord = await File.create(fileRecordPayload);
 
@@ -948,7 +1081,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 		autoExtendThreshold,
 		autoExtendBy
     } = req.body;
-	console.log("Merging files into zip:", req.body,req.user);
 	if(!userId || !req.user) return res.status(400).json({ error: 'userId is required' });
     if (!fileIds || !Array.isArray(fileIds) || fileIds.length === 0) {
         return res.status(400).json({ error: 'fileIds array required' });
@@ -1101,6 +1233,17 @@ export const cancelUpload = async (req, res) => {
 	return res.status(200).json({ message: 'Upload canceled and chunks deleted' });
 };
 
+export const deleteFileByUniqueId = async (req, res) => {
+	const fileId = req.params.id;
+	const uniqueId = req.query.uniqueId;
+	const filetoDelte = await File.findOneAndDelete({uniqueId,fileId});
+	if (!filetoDelte) {
+		return res.status(404).json({ message: 'File not found' });
+	}
+	await remove(filetoDelte.filePath);
+	return res.status(200).json({ message: 'File deleted successfully' ,fileId});
+}
+
 
 export const deleteFile = async (req, res) => {
 	const fileId = req.params.id;
@@ -1122,16 +1265,15 @@ export const deleteFile = async (req, res) => {
 	await remove(file.filePath);
 	res.status(200).json({ message: 'File deleted successfully',fileId });
 }
-
-export const deleteBulk = async (req, res) => {
-	const { ids } = req.body;
+export const deleteBulkByUniqueId = async(req,res)=>{
+	const { ids, uniqueId } = req.body;
 
 	if (!Array.isArray(ids) || ids.length === 0) {
 		return res.status(400).json({ error: 'No file IDs provided.' });
 	}
 	const filesPaths = await Promise.all(
 		ids.map(async (id) => {
-			const file = await File.findOne({fileId:id});
+			const file = await File.findOne({fileId:id,uniqueId});
 			return file?.filePath || null;
 		})
 	);
@@ -1141,9 +1283,30 @@ export const deleteBulk = async (req, res) => {
 	);
 
 	// Find and delete all files with the given IDs
-	const deletedFiles = await File.deleteMany({ fileId: { $in: ids } });
-	// Optionally, you can also remove the files from the filesystem
+	const deletedFiles = await File.deleteMany({ fileId: { $in: ids } ,uniqueId });
 
+	res.status(200).json({ message: 'Files deleted successfully',ids });
+}
+export const deleteBulk = async (req, res) => {
+	const userId = req.user.id;
+	const { ids } = req.body;
+
+	if (!Array.isArray(ids) || ids.length === 0) {
+		return res.status(400).json({ error: 'No file IDs provided.' });
+	}
+	const filesPaths = await Promise.all(
+		ids.map(async (id) => {
+			const file = await File.findOne({fileId:id,userId});
+			return file?.filePath || null;
+		})
+	);
+
+	await Promise.all(
+		filesPaths.filter(Boolean).map((filePath) => fsExtra.remove(filePath))
+	);
+
+	// Find and delete all files with the given IDs
+	const deletedFiles = await File.deleteMany({ fileId: { $in: ids } ,userId });
 
 	res.status(200).json({ message: 'Files deleted successfully',ids });
 };
@@ -1362,7 +1525,6 @@ export const tryDecryptFile = async(req,res)=>{
 	if(file.encrypted){
 		if(!password) return res.status(400).json({ message: 'Password is required' });
 		const isMatch = await bcrypt.compare(password,file.password || '');
-		console.log("Decrypting file:", isMatch,password);
 		if(!isMatch){
 			return res.status(401).json({ message: 'Incorrect password' });
 		}
@@ -1537,10 +1699,17 @@ export const getUsersShareFiles = async(req,res)=>{
 		},
 	});
 }
+export const getRecentUploadsByUniqueId = async(req,res)=>{
+	const {uniqueId} = req.query;
+	if(!uniqueId) return res.status(404).json({success:true, message: 'Unique ID is required' });
+	const files = await File.find({uniqueId}).sort({createdAt:-1}).limit(10);
+    res.status(200).json({success:true, files});
+}
 export const getRecentUploads = async(req,res)=>{
 	const userId = req.user.id;
-	const files = await File.find({userId}).sort({createdAt:-1}).limit(4);
-    res.status(200).json({files});
+	if(!userId) return res.status(404).json({success:true, message: 'User ID is required' });
+	const files = await File.find({userId}).sort({createdAt:-1}).limit(10);
+    res.status(200).json({success:true, files});
 }
 
 export const downloadChunkFiles = async (req, res) => {
@@ -1732,3 +1901,62 @@ export const updateFileLifecycle = async (req, res) => {
 		res.status(500).json({ message:'Failed to update lifecycle', error:e.message });
 	}
 };
+export const requestAccess = async(req,res)=>{
+	const { id } = req.params;
+	if(!id) return res.status(404).json({ message: 'Missing id' });
+
+	const file = await File.findOne({ fileId: id }).populate("userId","name email")
+	if(!file) return res.status(404).json({ message: 'File not found' });
+
+	// Check if the user has access
+	if(!file.userId){
+		return res.status(403).json({ message: 'Not allowed to access this file' });
+	}
+	if(!file.userId.email){
+		return res.status(403).json({ message: 'Not allowed to access this file' });
+	}
+
+	// Generate and send OTP
+	const otp = generateOTP(6);
+	logger.info(`OTP sent: ${otp} on ${file.userId.email}`);
+
+	const html = `
+		<div style="font-family: Arial, sans-serif; color: #333; background: #f9fafb; padding: 20px;">
+			<table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+			<tr>
+				<td style="padding: 20px; text-align: center; background: #4f46e5; color: #ffffff; font-size: 18px; font-weight: bold;">
+				OpenBeam Security Verification
+				</td>
+			</tr>
+			<tr>
+				<td style="padding: 20px; font-size: 14px; line-height: 1.6; color: #333333;">
+				<p>Hi <strong>${file.userId.name || 'User'}</strong>,</p>
+				<p>Someone has requested access to your file: <strong>${file.filename}</strong>.</p>
+				<p>If this was you, please verify the request using the OTP below. If not, you can safely ignore this email.</p>
+				<div style="text-align: center; margin: 25px 0;">
+					<span style="display: inline-block; font-size: 22px; font-weight: bold; letter-spacing: 4px; color: #4f46e5; padding: 12px 20px; border: 2px dashed #4f46e5; border-radius: 6px; background: #f3f4f6;">
+					${otp}
+					</span>
+				</div>
+				<p style="font-size: 13px; color: #666;">⚠️ For your security, never share your OTP with anyone.</p>
+				<p>Thank you,<br/>The OpenBeam Team</p>
+				</td>
+			</tr>
+			<tr>
+				<td style="padding: 12px; text-align: center; font-size: 12px; color: #888; background: #f3f4f6;">
+				&copy; ${new Date().getFullYear()} OpenBeam. All rights reserved.
+				</td>
+			</tr>
+			</table>
+		</div>
+	`;
+
+	await sendEmail(
+		file.userId.email,
+		'File Access Request Notification',
+		`Hi ${file.userId.name || 'Pal'},\n\nSomeone has requested access to your file: ${file.filename}.\n\nIf this was you, please verify the request using the OTP: ${otp}.\n\nIf not, you can ignore this email.\n\nFor your security, do not share your OTP with anyone.\n\nThank you,\nOpenBeam Team`,
+		html
+	);
+
+	res.status(200).json({ success: true, message: 'OTP sent to your email', otpSent: true ,otp});
+}

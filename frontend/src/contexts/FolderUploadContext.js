@@ -1,10 +1,10 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import { BASE_URL } from '../config';
+import { BASE_URL, getOrCreateVisitorId } from '../config';
 import { useAuth } from './AuthContext';
 import logger from '../utils/logger.utils';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearError, clearMessage, fetchAllFolders } from '../store-slice/upload-slice';
+import { clearError, clearMessage, fetchAllFolders, fetchRecentFoldersByUniqueId } from '../store-slice/upload-slice';
 import { useToast } from './ToastingContext';
 
 const FolderUploadContext = createContext();
@@ -86,6 +86,7 @@ export const FolderUploadProvider = ({ children }) => {
                 sendingEmail: options?.sendingEmail || [],
                 downloadCount: 0,
                 encrypted: options?.encrypted || false,
+				requiredAccess:user ? options?.requiredAccess : false,
 				...options
             });
         }
@@ -102,12 +103,14 @@ export const FolderUploadProvider = ({ children }) => {
                 encrypted: options.encrypted || false,
                 sendingEmail: options.sendingEmail || [],
                 userId: user?._id ?? "",
+				uniqueId:getOrCreateVisitorId(),
                 createdAt: new Date().toISOString(),
                 note: options?.note || '',
                 expiresAt: options?.expiresAt || null,
                 password: options?.password || '',
                 isLocked: options?.isLocked || false,
                 unlockTime: options?.unlockTime || null,
+				requiredAccess:user ? options?.requiredAccess : false,
             }),
         });
         if (!response.ok) {
@@ -125,7 +128,9 @@ export const FolderUploadProvider = ({ children }) => {
     const fetchRecentFolders = useCallback((page = 1, limit = 10) => {
         if (user) {
             dispatch(fetchAllFolders({ page, limit }));
-        }
+        }else{
+			dispatch(fetchRecentFoldersByUniqueId(getOrCreateVisitorId()))
+		}
     }, [user, dispatch]);
 
     useEffect(() => {

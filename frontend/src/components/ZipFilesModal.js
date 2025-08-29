@@ -27,6 +27,7 @@ export const ZipFilesModal = ({ open, onClose, onSubmit }) => {
 	const [autoExtend, setAutoExtend] = useState(false);
 	const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
 	const [autoExtendBy, setAutoExtendBy] = useState('1d');
+	const [requiredAccess, setRequiredAccess] = useState(false);
     const handleSubmit = () => {
 		onSubmit?.({
 			userId: user._id,
@@ -43,7 +44,8 @@ export const ZipFilesModal = ({ open, onClose, onSubmit }) => {
 			inactivityDays,
 			autoExtend,
 			autoExtendThreshold,
-			autoExtendBy
+			autoExtendBy,
+			requiredAccess
 		})
     };
 	const toggleEncryption = useCallback(() => {
@@ -120,6 +122,8 @@ export const ZipFilesModal = ({ open, onClose, onSubmit }) => {
 						autoExtendBy ={autoExtendBy}
 						setAutoExtendBy ={setAutoExtendBy}
 						inactivityDays={inactivityDays}
+						requiredAccess={requiredAccess}
+						setRequiredAccess={setRequiredAccess}
 						setInactivityDays={setInactivityDays}
 					/>
 					<Button
