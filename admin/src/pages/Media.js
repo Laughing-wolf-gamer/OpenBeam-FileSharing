@@ -4,14 +4,12 @@ import { formatBytes, paginationOptions } from '../config';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
-import { useToast } from '../context/ToastContext';
 
 
 export function Media() {
 	const{
 		medias,
 		mediaPagination,
-		media,
 		createNewMedia,
 		deleteMedia,
 		deleteBulkMedia,
@@ -96,12 +94,18 @@ export function Media() {
 			prev.map((f, i) => i === idx ? { ...f, name: value } : f)
 		);
 	};
+	const handleUpdateSecureChange = (idx, value) => {
+		setUploadFiles(prev =>
+			prev.map((f, i) => i === idx ? { ...f, secure: value } : f)
+		);
+	};
 
 	const handleUploadSubmit = () => {
 		const formData = new FormData();
 		uploadFiles.forEach(f => {
 			formData.append('files', f.file);
 			formData.append('names', f.name);
+			formData.append('secure', f.secure);
 		});
 		formData.append('category', uploadCategory);
 		formData.append('uploadedBy', user?.name || 'Unknown');
@@ -493,6 +497,13 @@ export function Media() {
 													type="text"
 													value={f.name}
 													onChange={e => handleUploadNameChange(idx, e.target.value)}
+													className="px-3 py-2 border border-gray-300 rounded-md flex-1"
+													placeholder="File name"
+												/>
+												<input
+													type="checkbox"
+													checked={f.secure}
+													onChange={e => handleUpdateSecureChange(idx, e.target.checked)}
 													className="px-3 py-2 border border-gray-300 rounded-md flex-1"
 													placeholder="File name"
 												/>

@@ -25,18 +25,22 @@ export const createNewMedia = async(req, res) => {
 	}
 	const {
 		names,
+		secure,
 		category,
 		uploadedBy
 	} = req.body;
 	const imagesNames = Array.isArray(names) ? names : [names];
+	const imagesSecure = Array.isArray(secure) ? secure : [secure];
 	const uploadPromise = images.map(async(img,index) => {
+	console.log("images: ",images,secure);
 		await Media.create({
-			url: img.secure_url,
+			url: imagesSecure[index] ? img.secure_url : img.url,
 			size: img.bytes,
 			type: img.resource_type || "image",
 			name: imagesNames[index] || "",
 			category: category || "uncategorized",
-			uploadedBy: uploadedBy || "Unknown"
+			uploadedBy: uploadedBy || "Unknown",
+			secure: secure || false
 		})
 	});
 	await Promise.all(uploadPromise);

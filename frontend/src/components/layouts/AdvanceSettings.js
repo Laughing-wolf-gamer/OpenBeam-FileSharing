@@ -105,7 +105,7 @@ const AdvanceSettings = ({
 					</div>
 
 					{/* Upgrade Prompt */}
-					<div className="relative z-10 flex flex-row lg:flex-col items-center justify-between gap-4 bg-white/80 dark:bg-gray-900/80 rounded-xl p-6 backdrop-blur-lg shadow">
+					<div className="relative z-10 flex flex-col lg:flex-col items-center justify-between gap-4 bg-white/80 dark:bg-gray-900/80 rounded-xl p-6 backdrop-blur-lg shadow">
 						<div className="text-center md:text-left">
 							<h2 className="text-base md:text-lg font-semibold text-gray-900 dark:text-white">
 								Unlock More Features 🚀
