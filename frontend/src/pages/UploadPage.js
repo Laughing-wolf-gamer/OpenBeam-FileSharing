@@ -422,7 +422,7 @@ const RecentUploadsCard = ({RecentUploads}) => {
 					onClick={HandleDeletFiles}
 				>
 					<Trash color='red' className="h-4 w-4 mr-1" />
-					Delete Selected
+					<span>Delete Selected</span>
 				</Button>
 			</CardHeader>
 			<CardContent>

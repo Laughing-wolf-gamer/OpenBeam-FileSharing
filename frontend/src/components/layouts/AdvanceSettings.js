@@ -54,6 +54,7 @@ const AdvanceSettings = ({
 	const location = useLocation();
 	const navigate = useNavigate();
 	const [isVerified, setIsVerified] = useState(!!user);
+	const [isLoading,setIsLoading] = useState(false);
 
 	const sendOtpToEmail = async (email) => {
 		try {
@@ -152,8 +153,17 @@ const AdvanceSettings = ({
 		if(!user){
 			switch(uploadType){
 				case 'file':
-				case 'folder':
 					if(files.length <= 0){
+						setIsVerified(false);
+						setOtpSent(false);
+						setEmailError('');
+						setOtp('')
+						setOtpError('');
+						setGuestEmail('');
+					}
+				break;
+				case 'folder':
+					if(uploadingFolder.length <= 0){
 						setIsVerified(false);
 						setOtpSent(false);
 						setEmailError('');
@@ -172,100 +182,149 @@ const AdvanceSettings = ({
 			{!user && (
 				<>
 					{!isVerified ? (
-					<div className="mb-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm space-y-4">
-						<h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-							<Shield className="h-4 w-4 text-primary-500" />
-							Guest Verification
-						</h3>
+						<div className="mb-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm space-y-4">
+							<h1 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+								<Shield className="h-4 w-4 text-primary-500" />
+								Guest Safety Verification
+							</h1>
 
-						{/* Step 1: Email */}
-						{!otpSent && (
-							<div className="space-y-2">
-								<label className="text-xs font-medium text-gray-600 dark:text-gray-300">
-									Enter your email to continue
-								</label>
-								<div className="flex flex-col md:flex-row gap-2 ">
-									<input
-										type="email"
-										value={guestEmail}
-										onChange={(e) => {
-											setGuestEmail(e.target.value);
-											setEmailError('');
-										}}
-										placeholder="you@example.com"
-										className="flex-1 w-full"
-									/>
-									<Button
-										variant="primary"
-										size="sm"
-										className="px-4"
-										disabled={
-											!guestEmail ||
-											!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail)
-										}
-										onClick={async () => {
-											const sent = await sendOtpToEmail(guestEmail);
-											if (sent) setOtpSent(true);
-										}}
-									>
-										Send OTP
-									</Button>
-								</div>
-								{emailError && (
-									<p className="text-red-600 text-xs mt-1">{emailError}</p>
-								)}
-							</div>
-						)}
+							<p className="text-xs text-gray-500 dark:text-gray-400">
+								Verify your email to securely access shared files on OpenBeam. 
+								We use a quick one-time password (OTP) system to keep your data safe.
+							</p>
 
-						{/* Step 2: OTP */}
-						{otpSent && (
-							<div className="space-y-2">
-								<label className="text-xs font-medium text-gray-600 dark:text-gray-300">
-									the 6-digit OTP we sent to{" "}
-								<span className="font-semibold">{guestEmail}</span>
-								</label>
-								<div className="grid grid-cols-[1fr_auto] gap-2">
-									<input
-										type="text"
-										inputMode="number"
-										maxLength={6}
-										value={otp}
-										onChange={(e) => {
-											setOtp(e.target.value);
-											setOtpError('');
-										}}
-										placeholder="••••••"
-										className="text-center w-full"
-									/>
-									<Button
-										variant="primary"
-										size="sm"
-										className="px-4"
-										disabled={!otp || otp.length < 4}
-										onClick={async () => {
-											const verified = await verifyOtp(guestEmail, otp);
-											if (verified) {
-												setOtpError('');
-												setIsVerified(true);
+							{/* Step 1: Email */}
+							{!otpSent && (
+								<div className="space-y-2">
+									<label className="text-xs font-medium text-gray-600 dark:text-gray-300">
+										Enter your email to continue
+									</label>
+									<div className="flex flex-col md:flex-row gap-2 ">
+										<input
+											disabled={isLoading}
+											type="email"
+											value={guestEmail}
+											onChange={(e) => {
+												setGuestEmail(e.target.value);
+												setEmailError('');
+											}}
+											placeholder="you@example.com"
+											className="flex-1 w-full"
+										/>
+										<Button
+											variant="primary"
+											size="sm"
+											className="px-4"
+											disabled={
+												!guestEmail ||
+												!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail) ||
+												isLoading
 											}
-										}}
-									>
-										Verify
-									</Button>
+											onClick={async () => {
+												setIsLoading(true);
+												const sent = await sendOtpToEmail(guestEmail);
+												if (sent) setOtpSent(true);
+												setIsLoading(false);
+											}}
+										>
+											Send OTP
+										</Button>
+									</div>
+									{emailError && (
+										<p className="text-red-600 text-xs mt-1">{emailError}</p>
+									)}
+
+									<p className="sr-only">
+										OpenBeam requires a valid email address to send you a one-time password (OTP) 
+										for secure file access. Enter your active email to continue.
+									</p>
 								</div>
-								{otpError && (
-									<p className="text-red-600 text-xs mt-1">{otpError}</p>
-								)}
-								<button
-									type="button"
-									className="text-xs text-primary-600 hover:underline mt-1"
-									onClick={() => sendOtpToEmail(guestEmail)}
-								>
-									Resend OTP
-								</button>
-							</div>
-						)}
-					</div>
+							)}
+
+							{/* Step 2: OTP */}
+							{otpSent && (
+								<div className="space-y-2">
+									<label className="text-xs font-medium text-gray-600 dark:text-gray-300">
+										Enter the 6-digit OTP we sent to{" "}
+										<span className="font-semibold">{guestEmail}</span>
+									</label>
+									
+									{/* OTP 6-digit input as boxes */}
+									<div className="flex gap-2 justify-center">
+										{Array.from({ length: 6 }).map((_, idx) => (
+											<input
+												key={idx}
+												type="text"
+												inputMode="numeric"
+												maxLength={1}
+												disabled={isLoading}
+												value={otp[idx] || ''}
+												onChange={e => {
+													const val = e.target.value.replace(/[^0-9]/g, '');
+													const newOtp = otp.split('');
+													newOtp[idx] = val;
+													const joined = newOtp.join('').slice(0, 6);
+													setOtp(joined);
+													setOtpError('');
+													// Move focus to next box
+													if (val && idx < 5) {
+														document.getElementById(`otp-box-${idx + 1}`)?.focus();
+													}
+												}}
+												onKeyDown={e => {
+													if (e.key === 'Backspace' && !otp[idx] && idx > 0) {
+														const newOtp = otp.split('');
+														newOtp[idx - 1] = '';
+														setOtp(newOtp.join(''));
+														document.getElementById(`otp-box-${idx - 1}`)?.focus();
+														e.preventDefault();
+													}
+												}}
+												id={`otp-box-${idx}`}
+												className="w-10 h-12 text-center text-lg font-mono border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-primary-500 bg-white dark:bg-gray-800"
+												placeholder="•"
+											/>
+										))}
+									</div>
+									
+									<div className="flex justify-center gap-2">
+										<Button
+											variant="primary"
+											size="sm"
+											className="px-4"
+											disabled={otp.length < 6 || isLoading}
+											onClick={async () => {
+												setIsLoading(true);
+												const verified = await verifyOtp(guestEmail, otp);
+												if (verified) {
+													setOtpError('');
+													setIsVerified(true);
+												}
+												setIsLoading(false);
+											}}
+										>
+											Verify
+										</Button>
+									</div>
+									{otpError && (
+										<p className="text-red-600 text-xs mt-1">{otpError}</p>
+									)}
+									<button
+										type="button"
+										className="text-xs text-primary-600 hover:underline mt-1"
+										onClick={() => sendOtpToEmail(guestEmail)}
+									>
+										Resend OTP
+									</button>
+
+									<p className="sr-only">
+										Enter the verification code from your email to confirm your identity 
+										and gain access to the shared file. If you didn’t receive the code, 
+										use the Resend OTP option.
+									</p>
+								</div>
+							)}
+						</div>
 					) : (
 						<div className="mb-6 bg-green-50 dark:bg-green-900/40 border border-green-300 dark:border-green-600 rounded-xl p-4 flex items-center justify-between">
 							<p className="text-green-700 dark:text-green-300 text-sm font-semibold">

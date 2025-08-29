@@ -8,7 +8,7 @@ import {
 	Trash
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Card, CardContent, CardHeader } from '../components/ui/Card';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { useNavigate , useLocation} from 'react-router-dom';
@@ -517,12 +517,9 @@ export const FolderUploadPage = () => {
 							</div>
 						</div>
 					</div>
-					<div className="mt-4">
-						<h3 className="text-lg font-semibold">📂 Your Folders</h3>
-						<RecentFolderCard
-							folderTree={folderTree}
-						/>
-					</div>
+					<RecentFolderCard
+						folderTree={folderTree}
+					/>
 				</div>
 			</div>
 		</div>
@@ -563,15 +560,16 @@ const RecentFolderCard = ({ folderTree }) => {
 
 	return (
 		<Card className="shadow-md rounded-2xl mt-12 border min-w-full md:min-w-[400px] border-gray-200 dark:border-gray-700">
-			<CardHeader className="pb-2">
+			<CardHeader className="pb-2 flex flex-row">
+				<CardTitle>Recent Uploads 📁 ({folderTree?.length || 0})</CardTitle>
 				<Button
 					variant="danger"
 					size="sm"
-					className={`ml-2 rounded-lg ${selectedFolders.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+					className={`ml-2 rounded-lg ${selectedFolders.length === 0 ? 'opacity-0 cursor-not-allowed' : ''}`}
 					onClick={HandleDeleteFolders}
 				>
-					<Trash color='red' className={`h-4 w-4 mr-1 ${selectedFolders.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`} />
-					Delete Selected
+					<Trash color='red' className={`h-4 w-4 mr-1`} />
+					<span>Delete Selected</span>
 				</Button>
 			</CardHeader>
 			<CardContent>
