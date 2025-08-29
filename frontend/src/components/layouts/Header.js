@@ -40,17 +40,11 @@ export const Header = () => {
 				<div className="flex justify-between h-16">
 					<div className="flex items-center">
 						<Link to="/" className="flex-shrink-0 flex-1 flex items-center text-start" onClick={closeMenu}>
-							{
-								Setting?.branding?.logo ? (
-									<LazyLoadImage
-										src={Setting?.branding?.logo || "/logo2.png"}
-										alt="OpenBeam Logo"
-										className="xl:h-10 xl:w-10 sm:h-6 sm:w-6 w-10 h-10 object-contain"
-									/>
-								):(
-									<FileUp className="xl:h-8 xl:w-8 sm:h-6 sm:w-6 w-10 h-10 text-primary-600 dark:text-primary-400" />
-								)
-							}
+							<LazyLoadImage
+								src={Setting?.branding?.logo || "/logo2.png"}
+								alt="OpenBeam Logo"
+								className="xl:h-10 xl:w-10 sm:h-6 sm:w-6 w-10 h-10 object-contain"
+							/>
 							
 							<h1 className="ml-2 text-sm md:text-lg xl:text-xl font-bold text-wrap text-gray-900 dark:text-white">{Setting?.branding?.headerTitle}</h1>
 						</Link>
