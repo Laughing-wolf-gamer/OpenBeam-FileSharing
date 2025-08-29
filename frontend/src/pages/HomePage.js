@@ -146,7 +146,7 @@ export const HomePage = () => {
                                 Sharing files has never been easier. Just four simple steps.
                             </p>
                         </div>
-                        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-5">
                             {howItWorks.map((step, index) => (
                                 <motion.div
                                     key={index}
@@ -211,7 +211,7 @@ export const HomePage = () => {
                                 Simple, secure, and lightning-fast file sharing without compromises.
                             </p>
                         </div>
-                        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
                             <Suspense fallback={<div>Loading Features...</div>}>
                                 {whyChooseUs.map((feature, index) => <FeatureCard key={index} feature={feature} index={index} />)}
                             </Suspense>
