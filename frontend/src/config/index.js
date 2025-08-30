@@ -6,6 +6,7 @@ export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
 
 
 export const maxFileUploadSize = 20 * 1024 * 1024 * 1024;
+
 export const openSocial = (platform, link) => {
     if (!link) return;
     let raw = link.trim();
@@ -47,6 +48,7 @@ export const openSocial = (platform, link) => {
     }
     window.open(url, '_blank', 'noopener,noreferrer');
 };
+
 export const headerConfig = ()=>{
 	const parseRememberMe = localStorage.getItem('remember-me')
     let token = 'N/A'

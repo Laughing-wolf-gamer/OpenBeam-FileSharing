@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { useSettings } from "../contexts/SettingContext";
+import { inProduction } from "../config";
+import logger from "../utils/logger.utils";
 
 export default function SEOManager({
 	title,
@@ -11,6 +13,10 @@ export default function SEOManager({
 	const { Setting } = useSettings();
 
 	useEffect(() => {
+		if(!inProduction){
+			logger.log("SEOManager is not in production mode");
+			return;
+		}
 		if (!Setting?.branding && !Setting?.seo) return;
 
 		const { logo, favicon, lang, canonicalUrl, primaryColor, secondaryColor, darkPrimaryColor, darkSecondaryColor } = Setting.branding;
