@@ -1,6 +1,4 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-// import { HomePage } from './pages/HomePage';
-// import { LoginPage, SignUpPage } from './pages/AuthPage';
 import { useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
 import React, { useEffect, useRef, Suspense, lazy } from 'react';

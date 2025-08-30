@@ -1,0 +1,540 @@
+import { v4 as uuidv4 } from 'uuid'; // install with: npm install uuid
+import { sendEmail } from "../lib/email.controller.js";
+import { generateOTP } from "../lib/utils/keepAlive.utils.js";
+import File from "../models/File.model.js";
+import mime from 'mime-types';
+import fsExtra from 'fs-extra';
+const { remove } = fsExtra;
+
+export const requestAccess = async(req,res)=>{
+	const { id } = req.params;
+	if(!id) return res.status(404).json({ message: 'Missing id' });
+
+	const file = await File.findOne({ fileId: id }).populate("userId","name email")
+	if(!file) return res.status(404).json({ message: 'File not found' });
+
+	// Check if the user has access
+	if(!file.userId){
+		return res.status(403).json({ message: 'Not allowed to access this file' });
+	}
+	if(!file.userId.email){
+		return res.status(403).json({ message: 'Not allowed to access this file' });
+	}
+
+	// Generate and send OTP
+	const otp = generateOTP(6);
+	logger.info(`OTP sent: ${otp} on ${file.userId.email}`);
+
+	const html = `
+		<div style="font-family: Arial, sans-serif; color: #333; background: #f9fafb; padding: 20px;">
+			<table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">
+			<tr>
+				<td style="padding: 20px; text-align: center; background: #4f46e5; color: #ffffff; font-size: 18px; font-weight: bold;">
+				OpenBeam Security Verification
+				</td>
+			</tr>
+			<tr>
+				<td style="padding: 20px; font-size: 14px; line-height: 1.6; color: #333333;">
+				<p>Hi <strong>${file.userId.name || 'User'}</strong>,</p>
+				<p>Someone has requested access to your file: <strong>${file.filename}</strong>.</p>
+				<p>If this was you, please verify the request using the OTP below. If not, you can safely ignore this email.</p>
+				<div style="text-align: center; margin: 25px 0;">
+					<span style="display: inline-block; font-size: 22px; font-weight: bold; letter-spacing: 4px; color: #4f46e5; padding: 12px 20px; border: 2px dashed #4f46e5; border-radius: 6px; background: #f3f4f6;">
+					${otp}
+					</span>
+				</div>
+				<p style="font-size: 13px; color: #666;">⚠️ For your security, never share your OTP with anyone.</p>
+				<p>Thank you,<br/>The OpenBeam Team</p>
+				</td>
+			</tr>
+			<tr>
+				<td style="padding: 12px; text-align: center; font-size: 12px; color: #888; background: #f3f4f6;">
+				&copy; ${new Date().getFullYear()} OpenBeam. All rights reserved.
+				</td>
+			</tr>
+			</table>
+		</div>
+	`;
+
+	await sendEmail(
+		file.userId.email,
+		'File Access Request Notification',
+		`Hi ${file.userId.name || 'Pal'},\n\nSomeone has requested access to your file: ${file.filename}.\n\nIf this was you, please verify the request using the OTP: ${otp}.\n\nIf not, you can ignore this email.\n\nFor your security, do not share your OTP with anyone.\n\nThank you,\nOpenBeam Team`,
+		html
+	);
+
+	res.status(200).json({ success: true, message: 'OTP sent to your email', otpSent: true ,otp});
+}
+// Client calls after successful full download assembly (chunked or otherwise)
+export const markDownloadComplete = async (req,res) => {
+	const { id } = req.params;
+	if(!id) return res.status(400).json({ message:'Missing id' });
+	const file = await File.findOne({ fileId: id });
+	if(!file) return res.status(404).json({ message:'Not found'});
+	// Safety net: if delete-after-first-view was set but not already handled (e.g., direct download without metadata route)
+	if(file.deleteAfterFirstView && (file.downloadCount + file.shareCount) > 0){
+		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after first-view fallback '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json({ success:true, deleted:true, reason:'deleteAfterFirstView' });
+	}
+	// If delete-after-download regardless of counts (user requested single-use after full download assembly)
+	if(file.deleteAfterDownload){
+		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json({ success:true, deleted:true, reason:'deleteAfterDownload' });
+	}
+	// Max accesses enforcement (downloads + shares)
+	if(file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
+		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after maxAccesses '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json({ success:true, deleted:true, reason:'maxAccesses' });
+	}
+	res.status(200).json({ success:true, deleted:false });
+};
+// Return reliable metadata for chunked download (avoids trusting stale DB size/client-size)
+export const getChunkMetadata = async (req, res) => {
+	const { id } = req.params;
+	if (!id) return res.status(400).json({ message: 'Missing id' });
+	const file = await File.findOne({ fileId: id });
+	if (!file) return res.status(404).json({ message: 'File not found' });
+	if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
+		return res.status(410).json({ message: 'File expired' });
+	}
+	let statSize = null;
+	try {
+		const st = await fsExtra.stat(file.filePath);
+		statSize = st.size;
+	} catch (e) {
+		return res.status(500).json({ message: 'Failed to stat file' });
+	}
+	const CHUNK_SIZE = 1024 * 1024; // keep in sync with downloadChunkFiles
+	const totalChunks = Math.ceil(statSize / CHUNK_SIZE);
+	return res.status(200).json({
+		fileId: file.fileId,
+		filename: file.filename,
+		size: statSize,
+		chunkSize: CHUNK_SIZE,
+		totalChunks,
+		contentHash: file.contentHash || null,
+		encrypted: file.encrypted,
+	});
+};
+
+
+export const downloadChunkedFile = async (req, res) => {
+	const { fileId } = req.params;
+	const range = req.headers.range;
+
+	if (!range) return res.status(416).send('Range header required.');
+
+	const fileRecord = await File.findOne({ fileId });
+	if (!fileRecord) return res.status(404).send('File not found.');
+	if (fileRecord.expiresAt && new Date() > new Date(fileRecord.expiresAt)) {
+		await fsExtra.remove(fileRecord.filePath)
+		await File.deleteOne({ _id: fileRecord._id });
+		return res.status(404).json({ message: 'File has expired and was removed' });
+	}
+	const filePath = fileRecord.filePath;
+	const fileSize = (await fsExtra.stat(filePath)).size;
+
+	const [startStr, endStr] = range.replace(/bytes=/, '').split('-');
+	const start = parseInt(startStr, 10);
+	const end = parseInt(endStr, 10) || fileSize - 1;
+	const chunkSize = end - start + 1;
+
+	// Read IV (first 16 bytes of file)
+	const fd = await fs.promises.open(filePath, 'r');
+	const ivBuffer = Buffer.alloc(16);
+	await fd.read(ivBuffer, 0, 16, 0); // Read IV from offset 0
+	await fd.close();
+
+	const adjustedStart = start + 16;
+	const adjustedEnd = end + 16;
+
+	const readStream = fs.createReadStream(filePath, {
+		start: adjustedStart,
+		end: adjustedEnd,
+	});
+
+	const counter = Buffer.from(ivBuffer);
+	const blockSize = 16;
+	const counterBlocksToSkip = Math.floor(start / blockSize);
+
+	// Add counter offset (CTR mode)
+	let carry = counterBlocksToSkip;
+	for (let i = 15; i >= 0 && carry > 0; i--) {
+		const sum = counter[i] + (carry & 0xff);
+		counter[i] = sum & 0xff;
+		carry >>= 8;
+	}
+
+	const decipher = createDecipheriv('aes-256-ctr', ENCRYPTION_KEY, counter);
+	res.writeHead(206, {
+		'Content-Range': `bytes ${start}-${end}/${fileSize - 16}`,
+		'Accept-Ranges': 'bytes',
+		'Content-Length': chunkSize,
+		'Content-Type': 'application/octet-stream',
+		'Content-Disposition': `attachment; filename="${fileRecord.filename}"`,
+	});
+
+	readStream.pipe(decipher).pipe(res);
+};
+
+export const getDownloadUrl = async(req,res)=>{
+	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
+	const file = await File.findOne({ fileId: req.params.id }).populate('userId','_id name email');
+	if(!file){
+		return res.status(404).json({ message: 'File not found' });
+	}
+    // ✅ Check if file is expired
+    if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
+        await fsExtra.remove(file.filePath)
+        await File.deleteOne({ _id: file._id });
+        return res.status(404).json({ message: 'File has expired and was removed' });
+    }
+	// Smart expiry: inactivity
+	const now = new Date();
+	if(file.inactivityDays && file.lastAccessAt){
+		const inactiveMs = now - new Date(file.lastAccessAt);
+		if(inactiveMs > file.inactivityDays * 24 * 60 * 60 * 1000){
+			await fsExtra.remove(file.filePath);
+			await File.deleteOne({ _id: file._id });
+			return res.status(404).json({ message: 'File removed after inactivity' });
+		}
+	}
+	// Auto-extend if near expiry and active
+	if(file.autoExtend && file.expiresAt){
+		const remainingMs = new Date(file.expiresAt) - now;
+		const totalLifetimeMs = (new Date(file.expiresAt) - new Date(file.uploadedAt));
+		if(totalLifetimeMs > 0 && remainingMs / totalLifetimeMs < 0.25 && file.autoExtendedCount < 3){
+			if((file.downloadCount + file.shareCount) >= file.autoExtendThreshold){
+				try {
+					const { getExpiresTime } = await import('../lib/other.utils.js');
+					const newExpire = getExpiresTime(file.autoExtendBy);
+					file.expiresAt = new Date(newExpire);
+					file.autoExtendedCount += 1;
+				} catch(e){ logger.warn('Auto-extend failed '+e.message); }
+			}
+		}
+	}
+	// Ephemeral: delete after first view (view = metadata fetch)
+	if(file.deleteAfterFirstView){
+		const response = { ...file.toObject() };
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove ephemeral first view '+ e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json(response);
+	}
+	file.downloadCount++;
+	file.lastAccessAt = now;
+	if(file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
+		const response = { ...file.toObject() };
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after maxAccess metadata '+ e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json(response);
+	}
+
+	await file.save();
+	res.json(file);
+}
+
+
+export const downloadChunkFiles = async (req, res) => {
+	const { id, chunkIndex } = req.params;
+	// logger.debug(`Chunk request start id=${id} index=${chunkIndex} secure=${req.secure}`);
+	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
+	if (!file) return res.status(404).json({ message: 'File not found' });
+
+	// ✅ Check if file is expired
+	if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
+		return res.status(410).json({ message: 'This file has expired.' }); // 410 Gone
+	}
+
+	// Smart expiry: inactivity & auto-extend for chunk streaming
+	const nowChunk = new Date();
+	if(file.inactivityDays && file.lastAccessAt){
+		const inactiveMs = nowChunk - new Date(file.lastAccessAt);
+		if(inactiveMs > file.inactivityDays * 24*60*60*1000){
+			return res.status(410).json({ message: 'This file has expired (inactivity).' });
+		}
+	}
+	if(file.autoExtend && file.expiresAt){
+		const remainingMs = new Date(file.expiresAt) - nowChunk;
+		const totalLifetimeMs = (new Date(file.expiresAt) - new Date(file.uploadedAt));
+		if(totalLifetimeMs>0 && remainingMs/ totalLifetimeMs < 0.25 && file.autoExtendedCount < 3){
+			if((file.downloadCount + file.shareCount) >= file.autoExtendThreshold){
+				try {
+					const { getExpiresTime } = await import('../lib/other.utils.js');
+					const newExpire = getExpiresTime(file.autoExtendBy);
+					file.expiresAt = new Date(newExpire);
+					file.autoExtendedCount += 1;
+					await file.save();
+				} catch(e){ logger.warn('Auto-extend failed '+e.message); }
+			}
+		}
+	}
+	file.lastAccessAt = nowChunk;
+	await file.save();
+
+	const CHUNK_SIZE = 1024 * 1024; // 1MB
+	const index = Number(chunkIndex);
+	if (!Number.isInteger(index) || index < 0) {
+		return res.status(400).json({ success:false, message: 'Invalid chunk index' });
+	}
+
+	const filePath = file.filePath;
+	let stat;
+	try { stat = fs.statSync(filePath); } catch (e){
+		return res.status(500).json({ success:false, message:'File stat error' });
+	}
+	const totalSize = stat.size;
+	const totalChunks = Math.ceil(totalSize / CHUNK_SIZE);
+	if(index >= totalChunks){
+		return res.status(416).json({ success:false, message: 'Chunk index out of range', totalChunks });
+	}
+	const start = CHUNK_SIZE * index;
+	const end = Math.min(start + CHUNK_SIZE - 1, totalSize - 1);
+
+	const stream = fs.createReadStream(filePath, { start, end });
+	stream.on('error', (err) => {
+		logger.error('Stream error:', err);
+		if(!res.headersSent) res.status(500).json({ success:false, message:'Stream error' });
+	});
+
+	res.status(206).set({
+		'Content-Range': `bytes ${start}-${end}/${totalSize}`,
+		'Content-Length': end - start + 1,
+		'Content-Type': 'application/octet-stream',
+		'Accept-Ranges': 'bytes',
+		'X-Chunk-Index': index,
+		'X-Chunk-Size': CHUNK_SIZE,
+		'X-Total-Chunks': totalChunks,
+		'Cache-Control': 'no-store'
+	});
+
+	stream.pipe(res);
+	stream.on('end', () => {
+		logger.debug(`Chunk served id=${id} index=${index} bytes=${end-start+1}/${totalSize}`);
+	});
+};
+export const downloadMultipleFiles = async (req, res) => {
+	try {
+		const { fileIds, chunkIndex = 0, chunkSize = 50 } = req.body;
+
+		if (!fileIds || !Array.isArray(fileIds)) {
+			return res.status(400).json({ message: 'fileIds array required' });
+		}
+
+		// Calculate chunk boundaries
+		const start = chunkIndex * chunkSize;
+		const end = start + chunkSize;
+		const chunkFileIds = fileIds.slice(start, end);
+
+		const files = await File.find({ _id: { $in: chunkFileIds } });
+
+		if (!files || files.length === 0) {
+			return res.status(404).json({ message: 'No files found' });
+		}
+		
+
+		// Set response headers before piping archive
+		res.setHeader('Content-Type', 'application/zip');
+		res.setHeader('Content-Disposition', `attachment; filename=files_chunk_${chunkIndex + 1}.zip`);
+
+		const archive = archiver('zip', { zlib: { level: 9 } });
+
+		// Attach error handler to avoid silent failures
+		archive.on('error', (err) => {
+			logger.error(`Archiving error: ${err.message}`);
+			res.status(500).end();
+		});
+
+		// Pipe archive to response
+		archive.pipe(res);
+
+		for (const file of files) {
+			// Construct absolute path to the uploaded file
+			const filePath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
+			logger.info(`Downloading file: ${filePath}`);
+			if (fs.existsSync(filePath)) {
+				archive.file(filePath, { name: file.filename });
+			} else {
+				logger.warn(`File not found on disk: ${filePath}`);
+			}
+		}
+
+		// Finalize the archive and ensure it's sent
+		await archive.finalize();
+	} catch (err) {
+		logger.error(`ZIP download failed: ${err.message}`);
+		if (!res.headersSent) {
+			res.status(500).json({ message: 'Download failed' });
+		}
+	}
+};
+
+
+export const downloadFolderFileById = async (req, res) => {
+	const { folderId, fileId } = req.params;
+
+	if (!folderId || !fileId) {
+		return res.status(400).json({ message: 'Missing folderId or fileId' });
+	}
+
+	// You can still use folderId if needed to scope the search
+	const file = await File.findOne({ _id: fileId });
+	if (!file) {
+		return res.status(404).json({ message: 'File not found' });
+	}
+	
+	const filePath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
+
+	if (!fs.existsSync(filePath)) {
+		return res.status(404).json({ message: 'File not found on disk' });
+	}
+
+	// ✅ Infer MIME type from filename extension
+	const mimeType = mime.lookup(file.filename) || 'application/octet-stream';
+
+	// ✅ Set headers
+	res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.filename)}"`);
+	res.setHeader('Content-Type', mimeType);
+
+	// ✅ Stream the file
+	const stream = fs.createReadStream(filePath);
+	stream.pipe(res);
+};
+
+export const getFolderTree = async (req, res) => {
+	const { folderId } = req.params;
+	if (!folderId) return res.status(404).json({success:true, message: 'Missing folderId' });
+
+	const files = await File.find({ fileId: folderId });
+	if(!files || files.length === 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
+	const status = {
+		images: 0,
+		videos: 0,
+		documents: 0,
+		audio: 0,
+		archives: 0,
+		code: 0,
+		other: 0
+	};
+
+	function getFileCategory(filename) {
+		const ext = filename.split('.').pop().toLowerCase();
+
+		const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp'];
+		const videoExts = ['mp4', 'mov', 'avi', 'wmv', 'mkv', 'webm'];
+		const docExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md'];
+		const audioExts = ['mp3', 'wav', 'aac', 'ogg', 'flac'];
+		const archiveExts = ['zip', 'rar', '7z', 'tar', 'gz'];
+		const codeExts = ['js', 'ts', 'html', 'css', 'py', 'cpp', 'java', 'json', 'xml'];
+
+		if (imageExts.includes(ext)) return 'images';
+		if (videoExts.includes(ext)) return 'videos';
+		if (docExts.includes(ext)) return 'documents';
+		if (audioExts.includes(ext)) return 'audio';
+		if (archiveExts.includes(ext)) return 'archives';
+		if (codeExts.includes(ext)) return 'code';
+		return 'other';
+	}
+
+	function buildTree(files) {
+		const root = [];
+		const pathMap = new Map();
+		let totalSize = 0;
+
+		const sortedFiles = files.sort((a, b) =>
+			a.folderPath.localeCompare(b.folderPath)
+		);
+
+		for (const file of sortedFiles) {
+			const pathParts = file.folderPath.split('/');
+			let currentPath = '';
+			let currentParent = root;
+
+			pathParts.forEach((part, index) => {
+				const isLast = index === pathParts.length - 1;
+				currentPath = currentPath ? `${currentPath}/${part}` : part;
+
+				if (!pathMap.has(currentPath)) {
+					const node = {
+						type: isLast ? 'file' : 'folder',
+						id:uuidv4(), // generate unique ID
+						isExpanded: true,
+						name: part,
+						...(isLast ? {
+							size: file.size,
+							id: file._id,
+							path: file.folderPath,
+							filename: file.filename,
+							url: file.fileUrl,
+							note: file.note,
+							uploadedAt: file.uploadedAt
+						} : { children: [] })
+					};
+
+					pathMap.set(currentPath, node);
+					currentParent.push(node);
+
+					if (isLast && file.size) {
+						totalSize += file.size;
+						const category = getFileCategory(file.filename || '');
+						status[category]++;
+					}
+				}
+
+				if (!isLast) {
+					currentParent = pathMap.get(currentPath).children;
+				}
+			});
+		}
+
+		return { tree: root, totalSize };
+	}
+
+	const { tree, totalSize } = buildTree(files);
+	const sample = files[0] || {};
+
+	res.status(200).json({
+		success: true,
+		message: "Folder tree fetched successfully",
+		metaData: {
+			folderId,
+			name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
+			notes: sample.note,
+			size: totalSize,
+
+			downloadCount: sample.downloadCount ?? 0,
+			shareCount: sample.shareCount ?? 0,
+			totalFolderSize: totalSize,
+			filesCount: files.length,
+			stats:status, // ✅ File type count breakdown
+			tree,
+			
+			note: sample.note || '',
+			encrypted: sample.encrypted || false,
+			fileType: sample.fileType || false,
+			password: sample.password || false,
+			isLocked: sample.isLocked || false,
+			unlockTime: sample.unlockTime || null,
+			expiresAt: sample.expiresAt || null,
+			shareWith: sample.sendingEmail || [],
+			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+			createdAt: sample.uploadedAt || sample.createdAt,
+			createdAt: sample.createdAt,
+			updatedAt: sample.updatedAt,
+			deleteAfterDownload: sample.deleteAfterDownload || false,
+			inactivityDays: sample.inactivityDays || 0,
+			lastAccessAt: sample.lastAccessAt || null,
+			autoExtend: sample.autoExtend || false,
+			autoExtendThreshold: sample.autoExtendThreshold || 0,
+			autoExtendBy: sample.autoExtendBy || 0,
+			autoExtendedCount: sample.autoExtendedCount || 0
+		}
+	});
+};
+
+
+
+

@@ -1,11 +1,12 @@
 import express from 'express'
-import { cancelUpload, deleteFile, downloadChunkedFile, downloadChunkFiles, downloadFolderById, downloadFolderFileById, downloadMultipleFiles as downloadAllFolderFiles, getAllFolders, getDownloadUrl, getFolderTree, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk, getChunkMetadata, markDownloadComplete, updateFileLifecycle, deleteBulk, deleteFolderById, deleteFolderBullk, getRecentUploadsByUniqueId, getRecentFoldersByUniqueId, deleteFileByUniqueId, deleteFolderByUniqueId, deleteBulkByUniqueId, deleteFolderBullkUnique } from '../controllers/upload.controller.js';
+import { cancelUpload, deleteFile, getAllFolders, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk, updateFileLifecycle, deleteBulk, deleteFolderById, deleteFolderBullk, getRecentUploadsByUniqueId, getRecentFoldersByUniqueId, deleteFileByUniqueId, deleteFolderByUniqueId, deleteBulkByUniqueId, deleteFolderBullkUnique } from '../controllers/upload.controller.js';
 import { upload } from '../lib/multer.utils.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
 const router = express.Router();
 
-router.post('/upload-chunk', upload.single('chunk'), uploadChunk);
+// router.post('/upload-chunk', upload.single('chunk'), uploadChunk);
+router.post('/upload-chunk', uploadChunk);
 router.post('/folder-chunk', upload.single('chunk'), uploadFolderChunk);
 router.post('/merge', mergeChunks);
 router.post('/folder-merge', mergeFolderChunks);
@@ -17,14 +18,6 @@ router.get('/decrypt/:id', tryDecryptFile);
 // router.get('/chunk-metadata/:id', getChunkMetadata);
 // Update lifecycle / smart expiry settings
 router.patch('/lifecycle/:id', updateFileLifecycle)
-
-// router.post('/mark-complete/:id', markDownloadComplete);
-// router.get('/chunked/:fileId', downloadChunkedFile);
-// router.get('/download-data/:id', getDownloadUrl);
-// router.get('/download-chunk/:id/:chunkIndex', downloadChunkFiles);
-// router.post('/folders/download-all', downloadAllFolderFiles)
-// router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
-// router.get('/folders/folder/:folderId', getFolderTree);
 
 // Authenticated routes
 router.get('/get-uploads-unique-id', getRecentUploadsByUniqueId)
