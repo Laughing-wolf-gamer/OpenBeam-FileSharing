@@ -37,6 +37,7 @@ const PrivacyPolicyPage = lazy(()=> import('./pages/PrivacyPolicyPage').then(m=>
 const TermsPage = lazy(()=> import('./pages/TermsPage').then(m=>({ default: m.TermsPage })));
 const ContactUsPage = lazy(()=> import('./pages/ContactUsPage').then(m=>({ default: m.ContactUsPage })));
 const CookieSettingsPage = lazy(()=> import('./pages/CookieSettingsPage').then(m=>({ default: m.CookieSettingsPage })));
+const RecentUploadsPage = lazy(()=> import('./pages/RecentUploadsPage').then(m=>({ default: m.RecentUploadsPage })));
 
 
 
@@ -107,6 +108,8 @@ function App() {
 					<Route path="/blog" element={<BlogPage />} />
 					<Route path="/blog/:id" element={<BlogDetailsPage />} />
 					<Route path="/cookies" element={<CookieSettingsPage />} />
+					<Route path="/recent-file" element={<RecentUploadsPage />} />
+					
 					{/* Protected routes */}
 					<Route path="/profile" element={
 						<ProtectedRoute>

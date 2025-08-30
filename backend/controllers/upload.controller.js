@@ -10,7 +10,7 @@ import fs, { createReadStream } from 'fs';
 import { promises as prm } from 'fs';
 import { createDecipheriv } from 'crypto';
 import { hashFileStream } from '../lib/crypto.utils.js';
-import { fillTemplate, generateId, getExpiresTime, getSettingsFull } from '../lib/other.utils.js';
+import { fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizePath } from '../lib/other.utils.js';
 import logger from '../lib/winston.utils.js';
 
 
@@ -462,12 +462,10 @@ export const mergeChunks = async (req, res) => {
         downloadUrl: fileRecord.shareUrl,
     });
 };
- */
+*/
 
 /* Folder Uploading..... */
-function sanitizePath(p) {
-	return p.replace(/[^\w\s\-./]/g, '').replace(/\.\.[/\\]/g, '').replace(/^[/\\]/, '');
-}
+
 
 const cleanupFolderChunks = async (folderId) => {
 	const parentDir = path.join(UPLOAD_DIR, folderId);
@@ -706,7 +704,7 @@ export const downloadFolderById = async (req, res) => {
 	}
 
 	// Fetch all files linked to this folderId from DB
-	const files = await File.find({ fileId: folderId });
+	const files = await File.find({ fileId: folderId ,fileType:"folder"});
 
 	if (!files || files.length === 0) {
 		return res.status(404).json({ message: 'No files found for this folder' });
@@ -776,7 +774,7 @@ export const getAllFolders = async (req, res) => {
 	const userId = req.user.id;
 	if (!userId) return res.status(400).json({ message: 'User ID is required' });
 	try {
-		const allUserFiles = await File.find({ userId }).lean();
+		const allUserFiles = await File.find({ userId ,fileType:"folder"}).lean();
 
 		const folderGroups = new Map();
 
@@ -862,7 +860,7 @@ export const getRecentFoldersByUniqueId = async (req, res) => {
 	const {uniqueId} = req.query;
 	
 	if (!uniqueId) return res.status(404).json({ message: 'Unique ID is required' });
-	const allUserFiles = await File.find({ uniqueId }).lean();
+	const allUserFiles = await File.find({ uniqueId ,fileType:"folder"}).lean();
 
 	const folderGroups = new Map();
 
@@ -1208,6 +1206,7 @@ export const deleteFileByUniqueId = async (req, res) => {
 	const fileId = req.params.id;
 	const uniqueId = req.query.uniqueId;
 	const filetoDelte = await File.findOneAndDelete({uniqueId,fileId});
+	logger.info(`[DELETE][UNIQUE] File record deleted: ${fileId} (uniqueId: ${uniqueId})`);
 	if (!filetoDelte) {
 		return res.status(404).json({ message: 'File not found' });
 	}
@@ -1555,13 +1554,13 @@ export const getUsersShareFiles = async(req,res)=>{
 export const getRecentUploadsByUniqueId = async(req,res)=>{
 	const {uniqueId} = req.query;
 	if(!uniqueId) return res.status(404).json({success:true, message: 'Unique ID is required' });
-	const files = await File.find({uniqueId}).sort({createdAt:-1}).limit(10);
+	const files = await File.find({uniqueId}).sort({createdAt:-1}).limit(20);
     res.status(200).json({success:true, files});
 }
 export const getRecentUploads = async(req,res)=>{
 	const userId = req.user.id;
 	if(!userId) return res.status(404).json({success:true, message: 'User ID is required' });
-	const files = await File.find({userId}).sort({createdAt:-1}).limit(10);
+	const files = await File.find({userId}).sort({createdAt:-1}).limit(20);
     res.status(200).json({success:true, files});
 }
 

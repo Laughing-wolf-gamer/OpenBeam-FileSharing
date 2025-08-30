@@ -137,7 +137,7 @@ const SimpleFileUploader = () => {
 			const id = generateId();
 			// map early for progress tracking
 			setShareIds(prev => ({ ...prev, [tempId]: id }));
-				toast('info', `Uploading ${f.name} (${i + 1}/${files.length})`);
+				// toast('info', `Uploading ${f.name} (${i + 1}/${files.length})`);
 				const shareDetails = {
 					id,
 					file: f,
@@ -168,8 +168,8 @@ const SimpleFileUploader = () => {
 				} else break;
 			}
 			if (uploadedIds.length) {
-				toast('success', `Uploaded ${uploadedIds.length} file${uploadedIds.length > 1 ? 's' : ''}`);
-				// navigate(`/share/${uploadedIds[0]}`);
+				// toast('success', `Uploaded ${uploadedIds.length} file${uploadedIds.length > 1 ? 's' : ''}`);
+				navigate(`/recent-file`);
 			}
 		} catch (err) {
 			logger.error('Sequential upload failed', err);

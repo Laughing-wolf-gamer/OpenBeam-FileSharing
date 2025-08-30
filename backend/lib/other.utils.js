@@ -4,6 +4,9 @@ import Settings from '../models/site.settings.model.js';
 import rateLimit from 'express-rate-limit';
 
 dotenv.config();
+export function sanitizePath(p) {
+	return p.replace(/[^\w\s\-./]/g, '').replace(/\.\.[/\\]/g, '').replace(/^[/\\]/, '');
+}
 export const getAvatarUrl = (name,gender = "male") => {
 	const encoded = encodeURIComponent(name.trim());
 	const style = 'pixel-art'; // or 'notionists'

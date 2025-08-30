@@ -233,10 +233,10 @@ export const MyFilesPage = () => {
 			<div className="py-12 max-w-7xl mx-auto px-4 min-h-full sm:px-6 lg:px-8">
 				<div className="md:flex md:items-center md:justify-between mb-8">
 					<div>
-						<h1 className="text-3xl font-bold text-gray-900 dark:text-white">My Files</h1>
-						<p className="mt-1 text-lg text-gray-600 dark:text-gray-400">
+						<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Your Recent Uploads</h1>
+						<h4 className="mt-1 text-lg text-gray-600 dark:text-gray-400">
 							Manage and organize your uploaded files
-						</p>
+						</h4>
 					</div>
 					<div className="mt-4 md:mt-0 flex items-center gap-3">
 						{

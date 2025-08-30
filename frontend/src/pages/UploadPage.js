@@ -203,6 +203,7 @@ export const UploadPage = () => {
             if (uploadedIds.length) {
                 toast('success', `Uploaded ${uploadedIds.length} file${uploadedIds.length > 1 ? 's' : ''}`);
                 // navigate(`/share/${uploadedIds[0]}`);
+				navigate(`/recent-file`);
             }
         } catch (err) {
             logger.error('Sequential upload failed', err);
@@ -239,23 +240,23 @@ export const UploadPage = () => {
 
 
     return (
-        <div className='bg-gray-50 dark:bg-gray-900 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
-			<header className="text-center my-12">
-				<SEOManager
-					title={seoSettings?.UploadPageSeo?.title || "Upload Files - Openbeam"}
-					description={seoSettings?.UploadPageSeo?.description || "Upload files securely with Openbeam. Enjoy fast, encrypted, and reliable file transfers with full control over privacy and sharing options."}
-					keywords={seoSettings?.UploadPageSeo?.keywords || "upload files, secure file upload, encrypted file transfer, fast file sharing, private file uploads, Openbeam"}
-					canonical={seoSettings?.UploadPageSeo?.cannonical || `${CLIENT_URL}/upload`}
-				/>
-				<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-					Upload & Share Files
-				</h1>
-				<h3 className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
-					Securely share files with anyone, anywhere.
-				</h3>
-			</header>
-			<div className='py-12 flex flex-col md:flex-row'>
-				<div className="mx-auto max-w-3xl">
+		<div className='bg-gray-50 dark:bg-gray-900 py-12'>
+			<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
+				<header className="text-center">
+					<SEOManager
+						title={seoSettings?.UploadPageSeo?.title || "Upload Files - Openbeam"}
+						description={seoSettings?.UploadPageSeo?.description || "Upload files securely with Openbeam. Enjoy fast, encrypted, and reliable file transfers with full control over privacy and sharing options."}
+						keywords={seoSettings?.UploadPageSeo?.keywords || "upload files, secure file upload, encrypted file transfer, fast file sharing, private file uploads, Openbeam"}
+						canonical={seoSettings?.UploadPageSeo?.cannonical || `${CLIENT_URL}/upload`}
+					/>
+					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+						Upload & Share Files
+					</h1>
+					<h3 className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
+						Securely share files with anyone, anywhere.
+					</h3>
+				</header>
+				<div className='py-12 flex flex-col md:flex-row gap-5'>
 					<Card>
 						<CardHeader>
 							<CardTitle>Select Files</CardTitle>
@@ -358,12 +359,12 @@ export const UploadPage = () => {
 							</div>
 						</CardContent>
 					</Card>
+					<RecentUploadsCard
+						RecentUploads={RecentUploads}
+					/>
 				</div>
-				<RecentUploadsCard
-					RecentUploads={RecentUploads}
-				/>
 			</div>
-        </div>
+		</div>
     );
 };
 
@@ -372,7 +373,7 @@ const RecentUploadsCard = ({RecentUploads}) => {
 	const {user} = useAuth();
 	const {toast} = useToast();
 	const [selectedFiles,setSelectedFiles] = useState([]);
-	const HandleDeletFiles = useCallback(async () => {
+	const HandleDeletFiles = useCallback(() => {
 		if(selectedFiles.length === 0) return;
 		if(user){
 			if(selectedFiles.length > 1){
@@ -406,7 +407,7 @@ const RecentUploadsCard = ({RecentUploads}) => {
 	}, [dispatch, toast]);
 
 	return (
-		<Card className="shadow-md rounded-2xl border min-w-full md:min-w-[400px] border-gray-200 dark:border-gray-700">
+		<Card className="shadow-md rounded-2xl border border-gray-200 dark:border-gray-700">
 			<CardHeader className="pb-2 flex flex-row">
 				<CardTitle>Recent Uploads ({RecentUploads?.length || 0})</CardTitle>
 				<Button
@@ -419,7 +420,10 @@ const RecentUploadsCard = ({RecentUploads}) => {
 					<span>Delete Selected</span>
 				</Button>
 			</CardHeader>
-			<CardContent>
+			<CardContent
+				className={"overflow-y-auto max-h-[1150px]"}
+			
+			>
 				{RecentUploads?.length > 0 ? (
 					<div className='space-y-4'>
 						{RecentUploads.map((activity, index) => (
