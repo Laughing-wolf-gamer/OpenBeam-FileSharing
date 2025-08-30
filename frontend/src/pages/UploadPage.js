@@ -325,26 +325,26 @@ export const UploadPage = () => {
 											</select>
 										</div>
 										<AdvanceSettings
-											unlockTime ={unlockTime}
-											setUnlockTime ={	setUnlockTime}
-											isLocked ={	isLocked}
-											setIsLocked ={	setIsLocked}
-											isEncrypted ={	isEncrypted}
-											toggleEncryption ={	toggleEncryption}
-											password ={	password}
-											setPassword ={	setPassword}
-											deleteAfterDownload ={	deleteAfterDownload}
-											setDeleteAfterDownload ={	setDeleteAfterDownload}
-											deleteAfterFirstView ={	deleteAfterFirstView}
-											setDeleteAfterFirstView ={	setDeleteAfterFirstView}
-											maxAccesses ={	maxAccesses}
-											setMaxAccesses ={	setMaxAccesses}
-											autoExtend ={	autoExtend}
-											setAutoExtend ={	setAutoExtend}
-											autoExtendThreshold ={	autoExtendThreshold}
-											setAutoExtendThreshold ={	setAutoExtendThreshold}
-											autoExtendBy ={	autoExtendBy}
-											setAutoExtendBy ={	setAutoExtendBy}
+											unlockTime={unlockTime}
+											setUnlockTime={setUnlockTime}
+											isLocked={isLocked}
+											setIsLocked={setIsLocked}
+											isEncrypted={isEncrypted}
+											toggleEncryption={toggleEncryption}
+											password={password}
+											setPassword={setPassword}
+											deleteAfterDownload={deleteAfterDownload}
+											setDeleteAfterDownload={setDeleteAfterDownload}
+											deleteAfterFirstView={deleteAfterFirstView}
+											setDeleteAfterFirstView={setDeleteAfterFirstView}
+											maxAccesses={maxAccesses}
+											setMaxAccesses={setMaxAccesses}
+											autoExtend={autoExtend}
+											setAutoExtend={setAutoExtend}
+											autoExtendThreshold={autoExtendThreshold}
+											setAutoExtendThreshold={setAutoExtendThreshold}
+											autoExtendBy={autoExtendBy}
+											setAutoExtendBy={setAutoExtendBy}
 											inactivityDays={inactivityDays}
 											setInactivityDays={setInactivityDays}
 											requiredAccess={requiredAccess}
@@ -397,7 +397,6 @@ const RecentUploadsCard = ({RecentUploads}) => {
 		}else{
 			setSelectedFiles([...selectedFiles, id]);
 		}
-		
 	}
 
 	const handleCopy = useCallback((fileId) => {

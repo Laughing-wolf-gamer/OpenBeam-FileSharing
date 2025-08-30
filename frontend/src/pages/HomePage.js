@@ -1,7 +1,7 @@
 import { useEffect, useState, Suspense, lazy } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Upload, ArrowRight, Bookmark } from 'lucide-react';
+import { Upload, ArrowRight, Bookmark, File, Cloud } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { useData } from '../contexts/DataContext';
 import { useSettings } from '../contexts/SettingContext';
@@ -18,6 +18,7 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { useVisitorEngagement } from '../hooks/useVisitorEngagement';
+import AnimatedGrid from '../components/ui/AnimatedGrid';
 
 
 const FeatureCard = lazy(() => import("../components/home/FeatureCard"));
@@ -77,60 +78,87 @@ export const HomePage = () => {
     return (
         <main className="bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
             <SEOManager
-                // title={HeroContent?.title || "Openbeam – Secure File Sharing Made Simple"}
-                // description={HeroContent?.description || "Share files online securely with Openbeam. Enjoy end-to-end encryption, ephemeral file delivery, and fast performance optimized for privacy and security."}
-                // keywords="secure file sharing, encrypted file transfer, online file sharing, private file sharing, ephemeral file delivery, Openbeam, password protected file sharing, OTP verification file access, secure email file sharing, end-to-end encrypted file sharing, temporary file sharing, share files securely online, anonymous file sharing, GDPR compliant file sharing, fast encrypted uploads, safe document transfer"
                 canonical={`${CLIENT_URL}/`}
             />
+			<section className="relative min-h-[95vh] pt-12 flex items-center justify-center overflow-hidden bg-gradient-to-br from-primary-50 via-white to-primary-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+				{/* Gradient Orbs */}
+				<div className="absolute -top-40 -left-40 w-96 h-96 bg-gradient-to-r from-pink-400 to-purple-500 rounded-full blur-3xl opacity-30 animate-pulse"></div>
+				<div className="absolute top-20 -right-20 w-80 h-80 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-full blur-3xl opacity-30 animate-pulse delay-1000"></div>
+				<div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-gradient-to-r from-green-400 to-teal-500 rounded-full blur-3xl opacity-20 animate-pulse delay-2000"></div>
 
-			<section className="relative pt-12 pb-16 sm:pt-20 sm:pb-24 bg-white dark:bg-gray-800">
-				<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-					<div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-						{/* Left */}
-						<div className="lg:col-span-6 text-center lg:text-left lg:sticky lg:top-10 lg:self-start">
-							<motion.h1
-								initial={{ opacity: 0, y: 20 }}
-								animate={{ opacity: 1, y: 0 }}
-								transition={{ duration: 0.5 }}
-								className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-gray-900 dark:text-white"
-							>
-								{HeroContent?.title}
-								<span className="block text-primary-600 dark:text-primary-500">{HeroContent?.subtitle}</span>
-							</motion.h1>
-							<motion.p
-								className="mt-6 text-lg sm:text-xl text-gray-600 dark:text-gray-300"
-								initial={{ opacity: 0, y: 20 }}
-								animate={{ opacity: 1, y: 0 }}
-								transition={{ duration: 0.6 }}
-							>
-								{HeroContent?.description}
-							</motion.p>
-							<motion.div
-								className="mt-8 sm:mx-auto lg:mx-0"
-								initial={{ opacity: 0, y: 20 }}
-								animate={{ opacity: 1, y: 0 }}
-								transition={{ duration: 0.7 }}
-							>
-								<Link to={HeroContent?.ctaLink || "/upload"} rel="prefetch">
-								<Button size="lg" className="w-full sm:w-auto" leftIcon={<Upload size={20} aria-hidden="true" />}>
-									{HeroContent?.ctaText}
-								</Button>
-								</Link>
-								<p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-									No registration required. Free for files up to {Setting?.maximumUploadSizeOffline}GB.
-								</p>
-							</motion.div>
-						</div>
+				{/* Floating Icons */}
+				<Upload className="floating-icon left-[10%] top-[20%] text-primary-500 opacity-30" size={52} />
+				<File className="floating-icon right-[15%] top-[30%] text-pink-500 opacity-30" size={48} />
+				<Cloud className="floating-icon left-[20%] bottom-[25%] text-cyan-500 opacity-30" size={56} />
 
-						{/* Right */}
-						<div className="lg:col-span-6 flex justify-center">
-							<div className="w-full max-w-md min-h-[300px] aspect-auto">
-								<SimpleFileUploader />
-							</div>
+				<style>
+					{`
+						.floating-icon {
+							position: absolute;
+							animation: floaty 8s ease-in-out infinite;
+						}
+						.floating-icon:nth-child(2) { animation-delay: 2s; }
+						.floating-icon:nth-child(3) { animation-delay: 4s; }
+
+						@keyframes floaty {
+							0% { transform: translateY(0px) rotate(0deg); }
+							50% { transform: translateY(-25px) rotate(8deg); }
+							100% { transform: translateY(0px) rotate(0deg); }
+						}
+					`}
+				</style>
+
+				{/* Content */}
+				<div className="relative z-10 max-w-5xl mx-auto text-center px-6">
+					<motion.h1
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 0.6 }}
+						className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-gray-900 dark:text-white leading-tight"
+					>
+						{HeroContent?.title}
+						<span className="block text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-pink-500">
+							{HeroContent?.subtitle}
+						</span>
+					</motion.h1>
+
+					<motion.p
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 0.8 }}
+						className="mt-6 text-lg sm:text-xl text-gray-600 dark:text-gray-300"
+					>
+						{HeroContent?.description}
+					</motion.p>
+
+					{/* Simple File Uploader */}
+					<motion.div
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 1 }}
+						className="mt-10 flex flex-col items-center gap-6"
+					>
+						<Link to={HeroContent?.ctaLink || "/upload"}>
+							<Button
+								size="lg"
+								className="px-8 py-4 text-lg rounded-2xl shadow-lg hover:scale-105 transition-transform bg-gradient-to-r from-primary-600 to-pink-500 text-white"
+								leftIcon={<Upload size={22} />}
+							>
+								{HeroContent?.ctaText || "Start Uploading"}
+							</Button>
+						</Link>
+						<p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+							No registration required. Free up to{" "}
+							{Setting?.maximumUploadSizeOffline}GB per file.
+						</p>
+						<div className="w-full max-w-xl">
+							<SimpleFileUploader />
 						</div>
-					</div>
+					</motion.div>
 				</div>
+				<div className="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-b from-transparent to-gray-50 dark:to-gray-900 pointer-events-none"></div>
 			</section>
+
 
 
 			

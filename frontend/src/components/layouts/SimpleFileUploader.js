@@ -4,7 +4,7 @@ import { useSettings } from '../../contexts/SettingContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastingContext';
 import { useNavigate, Link } from 'react-router-dom';
-import { Clock } from 'lucide-react';
+import { Clock, ArrowLeft, ChevronLeft } from 'lucide-react';
 import SelectedFilesList from './SelectedFilesList';
 import FileDropZone from './FileDropZone';
 import { generateId, getExpiresTime } from '../../config';
@@ -13,6 +13,7 @@ import { generateRandomPassword } from '../../utils/fileUtils';
 import logger from '../../utils/logger.utils';
 import { Button } from '../ui/Button';
 import AdvanceSettings from './AdvanceSettings';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const SimpleFileUploader = () => {
     const { uploadFile, uploading, progresses } = useUploading();
@@ -137,7 +138,6 @@ const SimpleFileUploader = () => {
 			const id = generateId();
 			// map early for progress tracking
 			setShareIds(prev => ({ ...prev, [tempId]: id }));
-				// toast('info', `Uploading ${f.name} (${i + 1}/${files.length})`);
 				const shareDetails = {
 					id,
 					file: f,
@@ -218,78 +218,109 @@ const SimpleFileUploader = () => {
 					</div>
 				</div>
 			)}
-			<FileDropZone
-				className='rounded-2xl'
-				getRootProps={getRootProps}
-				getInputProps={getInputProps}
-				isDragActive={isDragActive}
-				user={user}
-				Setting={Setting}
-			/>
-			{files.length > 0 && (
-				<SelectedFilesList
-					files={files}
-					isExpanded={isExpanded}
-					toggleExpand={() => setIsExpanded(!isExpanded)}
-					removeFile={removeFile}
-					clearAllFiles={() => setFiles([])}
-					shareIds={shareIds}
-				/>
-			)}
-			<div className="mt-6 space-y-4">
-				<div>
-					<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-						<Clock className="h-4 w-4 mr-1" />
-						Set Expiration
-					</label>
-					<select
-						value={expiration}
-						onChange={(e) => setExpiration(e.target.value)}
-						className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+			<AnimatePresence mode="wait">
+				{files.length === 0 ? (
+					<motion.div
+						key="dropzone"
+						initial={{ opacity: 0, x: 40, scale: 0.95, boxShadow: '0 0 0 rgba(0,0,0,0)' }}
+						animate={{ opacity: 1, x: 0, scale: 1, boxShadow: '0 8px 32px rgba(60,60,180,0.10)' }}
+						exit={{ opacity: 0, x: -40, scale: 0.95, boxShadow: '0 0 0 rgba(0,0,0,0)' }}
+						transition={{ duration: 0.4, type: 'spring', bounce: 0.3 }}
+						style={{ boxShadow: '0 8px 32px rgba(60,60,180,0.10)', borderRadius: '1rem' }}
 					>
-						{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
-							let locked = false;
-							if (expire?.requiredLogin) {
-								locked = !user;
-							}
-							return (
-								<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
-							);
-						})}
-					</select>
-				</div>
-				<AdvanceSettings
-					unlockTime ={unlockTime}
-					setUnlockTime ={	setUnlockTime}
-					isLocked ={	isLocked}
-					setIsLocked ={	setIsLocked}
-					isEncrypted ={	isEncrypted}
-					toggleEncryption ={	toggleEncryption}
-					password ={	password}
-					setPassword ={	setPassword}
-					deleteAfterDownload ={	deleteAfterDownload}
-					setDeleteAfterDownload ={	setDeleteAfterDownload}
-					deleteAfterFirstView ={	deleteAfterFirstView}
-					setDeleteAfterFirstView ={	setDeleteAfterFirstView}
-					maxAccesses ={	maxAccesses}
-					setMaxAccesses ={	setMaxAccesses}
-					autoExtend ={	autoExtend}
-					setAutoExtend ={	setAutoExtend}
-					autoExtendThreshold ={	autoExtendThreshold}
-					setAutoExtendThreshold ={	setAutoExtendThreshold}
-					autoExtendBy ={	autoExtendBy}
-					setAutoExtendBy ={	setAutoExtendBy}
-					inactivityDays={inactivityDays}
-					setInactivityDays={setInactivityDays}
-					requiredAccess={requiredAccess}
-					setRequiredAccess={setRequiredAccess}
-					files={files}
-					uploading={uploading}
-					progresses={progresses}
-					handleSubmit={handleSubmit}
-				/>
-				
-			</div>
+						<FileDropZone
+							className='rounded-2xl'
+							getRootProps={getRootProps}
+							getInputProps={getInputProps}
+							isDragActive={isDragActive}
+							user={user}
+							Setting={Setting}
+						/>
+					</motion.div>
+				) : (
+					<motion.div
+						key="filedetails"
+						initial={{ opacity: 0, x: -40 }}
+						animate={{ opacity: 1, x: 0 }}
+						exit={{ opacity: 0, x: 40 }}
+						transition={{ duration: 0.3 }}
+					>
+						{/* Arrow BackButton */}
+						<div className="mb-4 flex items-center">
+							<Button
+								variant="ghost"
+								size="sm"
+								className="flex items-center gap-2"
+								onClick={() => setFiles([])}
+							>
+								<ChevronLeft className="h-5 w-5" />
+								<span>Back</span>
+							</Button>
+						</div>
+						<SelectedFilesList
+							files={files}
+							isExpanded={isExpanded}
+							toggleExpand={() => setIsExpanded(!isExpanded)}
+							removeFile={removeFile}
+							clearAllFiles={() => setFiles([])}
+							shareIds={shareIds}
+						/>
+						<div className="mt-6 space-y-4">
+							<div>
+								<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+									<Clock className="h-4 w-4 mr-1" />
+									Set Expiration
+								</label>
+								<select
+									value={expiration}
+									onChange={(e) => setExpiration(e.target.value)}
+									className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+								>
+									{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
+										let locked = false;
+										if (expire?.requiredLogin) {
+											locked = !user;
+										}
+										return (
+											<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
+										);
+									})}
+								</select>
+							</div>
+							<AdvanceSettings
+								unlockTime ={unlockTime}
+								setUnlockTime ={setUnlockTime}
+								isLocked ={isLocked}
+								setIsLocked ={setIsLocked}
+								isEncrypted ={isEncrypted}
+								toggleEncryption ={toggleEncryption}
+								password ={password}
+								setPassword ={setPassword}
+								deleteAfterDownload ={deleteAfterDownload}
+								setDeleteAfterDownload ={setDeleteAfterDownload}
+								deleteAfterFirstView ={deleteAfterFirstView}
+								setDeleteAfterFirstView ={setDeleteAfterFirstView}
+								maxAccesses ={maxAccesses}
+								setMaxAccesses ={setMaxAccesses}
+								autoExtend ={autoExtend}
+								setAutoExtend ={setAutoExtend}
+								autoExtendThreshold ={autoExtendThreshold}
+								setAutoExtendThreshold ={setAutoExtendThreshold}
+								autoExtendBy ={autoExtendBy}
+								setAutoExtendBy ={setAutoExtendBy}
+								inactivityDays={inactivityDays}
+								setInactivityDays={setInactivityDays}
+								requiredAccess={requiredAccess}
+								setRequiredAccess={setRequiredAccess}
+								files={files}
+								uploading={uploading}
+								progresses={progresses}
+								handleSubmit={handleSubmit}
+							/>
+						</div>
+					</motion.div>
+				)}
+			</AnimatePresence>
 		</div>
 	)
 };
