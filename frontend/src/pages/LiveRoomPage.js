@@ -34,9 +34,13 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
 import streamSaver from 'streamsaver';
+import { useData } from '../contexts/DataContext';
 const EFFECTIVE_CHUNK_SIZE = 64 * 1024;
 
 export const LiveRoomPage = () => {
+	const{
+		seoSettings
+	} = useData();
     const { roomId } = useParams();
     const { socket } = useSocket();
     const location = useLocation();
@@ -672,14 +676,23 @@ export const LiveRoomPage = () => {
 	return (
         <div className="bg-gray-50 dark:bg-gray-900 min-h-screen flex flex-col">
             <SEOManager
-                title={"Live Room - Openbeam"}
+
+                title={
+					seoSettings?.LiveRoomPageSeo?.title ||
+					"Live Room - Openbeam"
+				}
                 description={
+                    seoSettings?.LiveRoomPageSeo?.description ||
                     "Join the live room on Openbeam. Collaborate with others in real-time and manage your files seamlessly."
                 }
                 keywords={
+                    seoSettings?.LiveRoomPageSeo?.keywords ||
                     "live room, collaboration, real-time, Openbeam, file management, secure file sharing, video conferencing, online collaboration, "
                 }
-                canonical={`${CLIENT_URL}/live-room`}
+                canonical={
+					seoSettings?.LiveRoomPageSeo?.canonical ||
+					`${CLIENT_URL}/live-room`
+				}
             />
             <div className="flex-1 flex flex-col md:h-screen">
                 {/* Header */}

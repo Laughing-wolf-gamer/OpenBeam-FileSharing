@@ -38,14 +38,16 @@ export default function SEOManager({
 		// -------- Canonical URL --------
 		const finalCanonical = canonical || canonicalUrl;
 		if (finalCanonical) {
+			const url = new URL(finalCanonical, window.location.origin).toString();
 			let linkTag = document.querySelector("link[rel='canonical']");
 			if (!linkTag) {
 				linkTag = document.createElement("link");
 				linkTag.rel = "canonical";
 				document.head.appendChild(linkTag);
 			}
-			linkTag.href = finalCanonical;
+			linkTag.href = url;
 		}
+
 
 		// -------- Favicon / Logo --------
 		if (logo || favicon) {

@@ -14,7 +14,8 @@ export const updateLegalSettings = async (req, res) => {
 		aboutMeta,
 		aboutSections,
 		contactFormMeta,
-		cookiePolicy
+		cookiePolicy,
+		seoSettings,
     } = req.body;
     let legalSettings = await LegalSettings.findOne();
     if(!legalSettings){
@@ -30,6 +31,7 @@ export const updateLegalSettings = async (req, res) => {
 			aboutSections,
 			contactFormMeta,
 			cookiePolicy,
+			seo:seoSettings
 		});
         await legalSettings.save();
         return res.status(201).json({
@@ -50,6 +52,7 @@ export const updateLegalSettings = async (req, res) => {
     if(aboutSections !== undefined) legalSettings.aboutSections = aboutSections;
     if(contactFormMeta !== undefined) legalSettings.contactFormMeta = contactFormMeta;
 	if(cookiePolicy !== undefined) legalSettings.cookiePolicy = cookiePolicy;
+	if(seoSettings !== undefined) legalSettings.seo = seoSettings;
 
     const UpdatedLegal = await legalSettings.save();
     res.status(200).json({

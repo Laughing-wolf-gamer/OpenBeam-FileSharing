@@ -25,9 +25,12 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import { useDispatch } from 'react-redux';
 import { removeFolder, removeFolderBulkUniqueId, removeFoldersBulk, removeFolderUniqueId } from '../store-slice/upload-slice';
 import SEOManager from '../hooks/SEOManager';
+import { useData } from '../contexts/DataContext';
 
 export const FolderUploadPage = () => {
-
+	const{
+		seoSettings
+	} = useData();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const{folderTree,fetchRecentFolders,uploadFolder,uploads,clearUpload} = useFolderUpload();
@@ -368,23 +371,28 @@ export const FolderUploadPage = () => {
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<SEOManager
-				title={"Folder Upload – Openbeam"}
+				title={seoSettings?.FolderUploadPageSeo?.title || "Folder Upload – Openbeam"}
 				description={
+					seoSettings?.FolderUploadPageSeo?.description ||
 					"Upload entire folders securely and easily with Openbeam. Enjoy fast, encrypted, and unlimited folder uploads with simple drag & drop. Perfect for teams and individuals who need reliable cloud storage and sharing."
 				}
 				keywords={
+					seoSettings?.FolderUploadPageSeo?.keywords ||
 					"folder upload, upload folders online, secure folder sharing, encrypted folder upload, cloud folder storage, drag and drop upload, bulk file upload, unlimited folder upload, private folder transfer, online folder sharing, Openbeam"
 				}
-				canonical={`${CLIENT_URL}/folder-upload`}
+				canonical={
+					seoSettings?.FolderUploadPageSeo?.cannonical ||
+					`${CLIENT_URL}/folder-upload`
+				}
 			/>
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<div className="text-center mb-12">
 					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
 						Upload Folder & Share
 					</h1>
-					<p className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
+					<h2 className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
 						Securely share Folders with anyone, anywhere.
-					</p>
+					</h2>
 				</div>
 				<div className='py-12 flex flex-col md:flex-row'>
 					<div className="mx-auto max-w-3xl">

@@ -18,6 +18,7 @@ const initialState = {
 	aboutMeta:null,
 	aboutSections:[],
 	teamMembers:[],
+	seoSettings: null,
 }
 
 const homePageSlice = createSlice({
@@ -58,7 +59,7 @@ const homePageSlice = createSlice({
 				aboutMeta,
 				aboutSections,
 				teamMembers,
-				
+				seo,
 			} = action.payload?.legalSettings;
 			state.privacyPolicyMeta = privacyPolicyMeta;
 			state.privacyPolicySections = privacyPolicySections;
@@ -73,6 +74,7 @@ const homePageSlice = createSlice({
 			state.aboutMeta = aboutMeta;
 			state.aboutSections = aboutSections;
 			state.teamMembers = teamMembers;
+			state.seoSettings = seo;
 		})
 		.addCase(setHelpFullAndNotFaqs.pending,(state,action) =>{
 			state.isLoading = false;
@@ -102,6 +104,7 @@ const homePageSlice = createSlice({
 				aboutMeta,
 				aboutSections,
 				teamMembers,
+				seo,
 			} = action.payload?.legalSettings;
 			state.privacyPolicyMeta = privacyPolicyMeta;
 			state.privacyPolicySections = privacyPolicySections;
@@ -116,6 +119,7 @@ const homePageSlice = createSlice({
 			state.aboutMeta = aboutMeta;
 			state.aboutSections = aboutSections;
 			state.teamMembers = teamMembers;
+			state.seoSettings = seo;
 		})
 
 	},

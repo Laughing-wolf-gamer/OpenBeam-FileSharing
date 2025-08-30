@@ -133,6 +133,50 @@ const legalDocumentsSchema = new mongoose.Schema({
 			}]
 		}]
 	},
+	seo:{
+		UploadPageSeo:{
+			title: {type: String, default: ''},
+			description: {type: String, default: ''},
+			keywords: {type: String, default: ''},
+			cannonical: {type: String, default: ''},
+		},
+		SharePageSeo:{
+			title: {type: String, default: ''},
+			description: {type: String, default: ''},
+			keywords: {type: String, default: ''},
+			cannonical: {type: String, default: ''},
+		},
+		FolderUploadPageSeo:{
+			title: {type: String, default: ''},
+			description: {type: String, default: ''},
+			keywords: {type: String, default: ''},
+			cannonical: {type: String, default: ''},
+		},
+		RealTimeSharePageSeo:{
+			title: {type: String, default: ''},
+			description: {type: String, default: ''},
+			keywords: {type: String, default: ''},
+			cannonical: {type: String, default: ''},
+		},
+		BlogPageSeo:{
+			title: {type: String, default: ''},
+			description: {type: String, default: ''},
+			keywords: {type: String, default: ''},
+			cannonical: {type: String, default: ''},
+		},
+		CookieSeo:{
+			title: {type: String, default: ''},
+			description: {type: String, default: ''},
+			keywords: {type: String, default: ''},
+			cannonical: {type: String, default: ''},
+		},
+		AboutPageSeo:{
+			title: {type: String, default: ''},
+			description: {type: String, default: ''},
+			keywords: {type: String, default: ''},
+			cannonical: {type: String, default: ''},
+		}
+	},
 },{timestamps:true});
 
 const LegalSettings = mongoose.model('LegalSettings', legalDocumentsSchema);

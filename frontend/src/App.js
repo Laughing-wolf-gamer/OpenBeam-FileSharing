@@ -61,6 +61,7 @@ const ProtectedRoute = ({ children }) => {
 
 function RouteChangeTracker(){
 	const location = useLocation();
+	
 	const prevRef = useRef({ path: null, ts: Date.now() });
 	useEffect(()=>{
 		const prev = prevRef.current.path;
@@ -86,6 +87,7 @@ function App() {
 		document.addEventListener('click', handler);
 		return ()=> document.removeEventListener('click', handler);
 	},[]);
+	useVisitorEngagement();
 	return (
 		<Layout>
 			<ScrollToTop/>

@@ -69,7 +69,7 @@ export const HomePage = () => {
     }, [HomePageContent]);
 
 
-	useVisitorEngagement();
+	
 
 	if(isLoading || !HomePageContent){
 		return <LoadingSpinner/>

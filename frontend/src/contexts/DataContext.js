@@ -16,6 +16,8 @@ export const DataContextProvider = ({ children }) => {
         termsMeta,
         termsSections,
         cookiePolicy,
+		seoSettings,
+
 
         aboutMeta,
         aboutSections,
@@ -119,6 +121,8 @@ export const DataContextProvider = ({ children }) => {
             ContactForm,
             handleSubmitContactQuery,
             featuredBlogs,
+			
+            seoSettings,
         }}>
             {children}
         </DataContext.Provider>

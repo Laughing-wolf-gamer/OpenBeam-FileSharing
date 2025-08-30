@@ -15,8 +15,12 @@ import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { useSettings } from '../contexts/SettingContext';
 import ShareQRCode from '../components/layouts/ShareQRCode';
+import { useData } from '../contexts/DataContext';
 
 export const SharePage = () => {
+	const{
+		seoSettings
+	} = useData();
 	const { id } = useParams();
 	const {user} = useAuth();
 	const navigate = useNavigate();
@@ -237,12 +241,13 @@ export const SharePage = () => {
 	return (
 		<div className="bg-gray-50 dark:bg-gray-900">
 			<SEOManager
-				title={"Share Your Files Securely"}
+				title={seoSettings?.SharePageSeo?.title || "Share Your Files Securely"}
 				description={
-					shareFile?.note ||
+					seoSettings?.SharePageSeo?.description ||
 					`Easily share files with secure, temporary links. With Openbeam you can upload and share files up to ${Setting?.maximumUploadSizeOffline}MB with end-to-end encryption.`
 				}
 				keywords={
+					seoSettings?.SharePageSeo?.keywords ||
 					"share file free, openbeam, secure file sharing, encrypted file transfer, temporary file link, private file sharing, free file upload, online file storage, fast file sharing, cloud file sharing, file download link, end-to-end encryption file transfer"
 				}
 				canonical={`${CLIENT_URL}/share/${id}`}
@@ -257,9 +262,8 @@ export const SharePage = () => {
 			</div>
 
 			<div className="py-8 sm:py-12 max-w-full md:max-w-screen-xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8">
-			
 				{/* Header */}
-				<motion.div
+				<motion.header
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ duration: 0.5 }}
@@ -268,10 +272,10 @@ export const SharePage = () => {
 					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
 						Your Files Are Ready To Share
 					</h1>
-					<p className="mt-3 max-w-2xl mx-auto text-lg text-gray-600 dark:text-gray-300">
+					<h3 className="mt-3 max-w-2xl mx-auto text-lg text-gray-600 dark:text-gray-300">
 						Share this secure link with anyone you want to access these files.
-					</p>
-				</motion.div>
+					</h3>
+				</motion.header>
 
 				{/* Grid Layout */}
 				<div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">

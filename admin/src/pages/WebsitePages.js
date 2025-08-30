@@ -80,179 +80,17 @@ export const WebsitePages = () => {
 	// Privacy Policy Sections
 	const [privacyPolicyMeta, setPrivacyPolicyMeta] = useState(null);
 
-	const [privacyPolicySections, setPrivacyPolicySections] = useState([
-		/* {
-		id: '1',
-		title: 'Information We Collect',
-		content: 'We collect information you provide directly to us when you create an account, upload files, or contact us. This includes your name, email address, and the files you choose to share through our platform.',
-		order: 1,
-		visible: true,
-		subsections: [
-			{
-				id: 'privacy-1-1',
-				title: 'Personal Information',
-				content: 'We collect personal information such as your name, email address, and contact details when you create an account or contact us.',
-				visible: true,
-				order: 1,
-				parentSectionId: 'privacy-1'
-			},
-			{
-				id: 'privacy-1-2',
-				title: 'Usage Data',
-				content: 'We automatically collect information about how you use our service, including file upload patterns, download statistics, and feature usage.',
-				visible: true,
-				order: 2,
-				parentSectionId: 'privacy-1'
-			},
-			{
-				id: 'privacy-1-3',
-				title: 'Technical Information',
-				content: 'We collect technical data such as IP addresses, browser type, device information, and operating system for security and optimization purposes.',
-				visible: true,
-				order: 3,
-				parentSectionId: 'privacy-1'
-			}
-		]
-		},
-		{
-			id: '2',
-			title: 'How We Use Your Information',
-			content: 'We use your information to provide our file sharing services, send notifications about your shared files, improve our platform, and communicate with you about updates or support issues.',
-			order: 2,
-			visible: true,
-			subsections: [
-				{
-				id: 'privacy-2-1',
-				title: 'Service Provision',
-				content: 'Your information helps us deliver file sharing services, manage your account, and provide customer support.',
-				visible: true,
-				order: 1,
-				parentSectionId: 'privacy-2'
-				}
-			]
-		},
-		{
-			id: '3',
-			title: 'Information Sharing and Disclosure',
-			content: 'We do not sell or rent your personal information to third parties. We may share your information only in specific circumstances: with your consent, to comply with legal obligations, or to protect our rights and users.',
-			order: 3,
-			visible: true,
-			subsections: []
-		},
-		{
-			id: '4',
-			title: 'Data Security',
-			content: 'We implement industry-standard security measures including encryption, secure servers, and regular security audits to protect your personal information and files from unauthorized access.',
-			order: 4,
-			visible: true,
-			subsections: []
-		},
-		{
-			id: '5',
-			title: 'Data Retention',
-			content: 'We retain your personal information for as long as your account is active or as needed to provide services. Files are automatically deleted after their expiration date as set by the sender.',
-			order: 5,
-			visible: true,
-			subsections: []
-		},
-		{
-			id: '6',
-			title: 'Your Rights and Choices',
-			content: 'You have the right to access, update, or delete your personal information. You can also control email notifications and data sharing preferences through your account settings.',
-			order: 6,
-			visible: true,
-			subsections: []
-		} */
-	]);
+	const [privacyPolicySections, setPrivacyPolicySections] = useState([]);
 
 	// Terms and Conditions Sections
 	const [termsMeta, setTermsMeta] = useState(null);
 
-	const [termsSections, setTermsSections] = useState([
-		{
-		id: '1',
-		title: 'Acceptance of Terms',
-		content: 'By accessing and using FileShare, you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to these terms, please do not use our service.',
-		order: 1,
-		visible: true,
-		subsections: [
-			{
-				id: 'terms-1-1',
-				title: 'Agreement to Terms',
-				content: 'By accessing our website and using our file sharing service, you acknowledge that you have read, understood, and agree to be bound by these Terms and Conditions.',
-				visible: true,
-				order: 1,
-				parentSectionId: 'terms-1'
-			},
-			{
-			id: 'terms-1-2',
-			title: 'Modifications to Terms',
-			content: 'We reserve the right to modify these terms at any time. Changes will be effective immediately upon posting on our website.',
-			visible: true,
-			order: 2,
-			parentSectionId: 'terms-1'
-			}
-		]
-		},
-		{
-		id: '2',
-		title: 'Description of Service',
-		content: 'FileShare is a secure file sharing platform that allows users to upload, share, and manage files with password protection, expiration dates, and download tracking capabilities.',
-		order: 2,
-		visible: true,
-		subsections: [
-			{
-			id: 'terms-2-1',
-			title: 'Permitted Uses',
-			content: 'You may use our service to share files for legitimate business and personal purposes, subject to our acceptable use policy.',
-			visible: true,
-			order: 1,
-			parentSectionId: 'terms-2'
-			}
-		]
-		},
-		{
-			id: '3',
-			title: 'User Responsibilities',
-			content: 'Users are responsible for the content they upload and share. You must not upload files that contain malware, violate intellectual property rights, or are illegal in nature.',
-			order: 3,
-			visible: true,
-			subsections: []
-		},
-		{
-			id: '4',
-			title: 'File Storage and Sharing',
-			content: 'Files are stored securely on our servers for the duration specified during upload. Users can set expiration dates, password protection, and access controls for their shared files.',
-			order: 4,
-			visible: true,
-			subsections: []
-		},
-		{
-			id: '5',
-			title: 'Prohibited Uses',
-			content: 'You may not use our service for any unlawful purpose, to transmit harmful content, or to violate any applicable laws or regulations. We reserve the right to terminate accounts that violate these terms.',
-			order: 5,
-			visible: true,
-			subsections: []
-		},
-		{
-			id: '6',
-			title: 'Limitation of Liability',
-			content: 'FileShare shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of the service.',
-			order: 6,
-			visible: true,
-			subsections: []
-		}
-	]);
+	const [termsSections, setTermsSections] = useState([]);
 
 
 	// FAQs
-	const [faqsMeta, setFaqsMeta] = useState({
-		title: 'Frequently Asked Questions - FileShare',
-		description: 'Find answers to common questions about FileShare file sharing platform.',
-		keywords: 'FAQ, help, file sharing, support, questions',
-		lastUpdated: '2025-01-20'
-	});
+	const [faqsMeta, setFaqsMeta] = useState({});
+
 	const [faqCategories, setFaqCategories] = useState([
 		{ name: 'General', icon: 'HelpCircle' },
 		{ name: 'File Sharing', icon: 'FolderUp' },
@@ -262,56 +100,7 @@ export const WebsitePages = () => {
 		{ name: 'Billing', icon: 'CreditCard' },
 	]);
 
-	const [faqs, setFaqs] = useState([
-		{
-		id: '1',
-		question: 'How large can my files be?',
-		answer: 'You can upload files up to 5GB in size. For larger files, please contact our support team for enterprise solutions.',
-		category: 'File Sharing',
-		order: 1,
-		visible: true
-		},
-		{
-		id: '2',
-		question: 'How long do shared files remain available?',
-		answer: 'Files remain available until their expiration date, which you can set when sharing. The default is 7 days, but you can choose anywhere from 1 hour to 30 days.',
-		category: 'File Sharing',
-		order: 2,
-		visible: true
-		},
-		{
-		id: '3',
-		question: 'Can I password protect my files?',
-		answer: 'Yes! You can add password protection to any shared file. The password can be sent separately to recipients for added security.',
-		category: 'Security',
-		order: 3,
-		visible: true
-		},
-		{
-		id: '4',
-		question: 'Will I know when someone downloads my file?',
-		answer: 'Yes, you\'ll receive email notifications whenever someone downloads your shared file, including timestamp and recipient information.',
-		category: 'Notifications',
-		order: 4,
-		visible: true
-		},
-		{
-		id: '5',
-		question: 'Is my data encrypted?',
-		answer: 'Absolutely! All files are encrypted both in transit and at rest using military-grade AES-256 encryption.',
-		category: 'Security',
-		order: 5,
-		visible: true
-		},
-		{
-		id: '6',
-		question: 'Can I share files with multiple people?',
-		answer: 'Yes, you can enter multiple email addresses when sharing a file. Each recipient will receive their own secure download link.',
-		category: 'File Sharing',
-		order: 6,
-		visible: true
-		}
-	]);
+	const [faqs, setFaqs] = useState([]);
 
 	// About Page Content
 	const [aboutMeta, setAboutMeta] = useState({});
@@ -337,6 +126,17 @@ export const WebsitePages = () => {
 		categories: []
 	});
 
+	// SEO Settings
+	const [seoSettings, setSeoSettings] = useState({
+		UploadPageSeo: { title: '', description: '', keywords: '', cannonical: '' },
+		SharePageSeo: { title: '', description: '', keywords: '', cannonical: '' },
+		FolderUploadPageSeo: { title: '', description: '', keywords: '', cannonical: '' },
+		RealTimeSharePageSeo: { title: '', description: '', keywords: '', cannonical: '' },
+		BlogPageSeo: { title: '', description: '', keywords: '', cannonical: '' },
+		CookieSeo: { title: '', description: '', keywords: '', cannonical: '' },
+		AboutPageSeo: { title: '', description: '', keywords: '', cannonical: '' },
+	});
+
 
 	const tabs = [
 		{ id: 'privacy-policy', name: 'Privacy Policy', icon: Shield },
@@ -344,7 +144,8 @@ export const WebsitePages = () => {
 		{ id: 'faqs', name: 'FAQs', icon: HelpCircle },
 		{ id: 'about', name: 'About Us', icon: Users },
 		{ id: 'contact-form', name: 'Contact Form', icon: Phone },
-		{ id: 'cookie-policy', name: 'Cookie Policy', icon: ShieldCheck }
+		{ id: 'cookie-policy', name: 'Cookie Policy', icon: ShieldCheck },
+		{ id: 'seo-settings', name: 'SEO Settings', icon: Globe }
 	];
 
 	// Generic functions for managing sections
@@ -575,6 +376,7 @@ export const WebsitePages = () => {
 			aboutSections,
 			contactFormMeta,
 			cookiePolicy,
+			seoSettings,
 		}))
 	}
 	const handleSaveTeamMembersSettings = async(index)=>{
@@ -597,6 +399,7 @@ export const WebsitePages = () => {
 			setFaqs(LegalSettings.faqs);
 			setAboutMeta(LegalSettings.aboutMeta);
 			setAboutSections(LegalSettings.aboutSections);
+			setSeoSettings({...LegalSettings?.seo});
 			setTeamMembers(LegalSettings.teamMembers);
 			if(LegalSettings.faqCategories){
 				setFaqCategories(LegalSettings.faqCategories);
@@ -1388,21 +1191,21 @@ export const WebsitePages = () => {
 																</div>
 															</div>
 															<div>
-																<label className="block text-xs font-medium text-gray-700 mb-1">Subsection Icon</label>
-																<input
-																	type="text"
-																	disabled
-																	value={subsection.icon}
-																	className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
-																/>
-															</div>
-															<div>
 																<label className="block text-xs font-medium text-gray-700 mb-1">Content</label>
 																<textarea
 																	rows={3}
 																	value={subsection.content}
 																	onChange={(e) => updateTermsSubsection(parentIndex, subIndex, { content: e.target.value })}
 																	className="w-full px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
+																/>
+															</div>
+															<div>
+																<label className="block text-xs font-medium text-gray-700 mb-1">Order</label>
+																<input
+																	type="number"
+																	value={subsection.order}
+																	onChange={(e) => updateTermsSubsection(parentIndex, subIndex, { order: parseInt(e.target.value) })}
+																	className="w-20 px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500"
 																/>
 															</div>
 														</div>
@@ -1615,6 +1418,7 @@ export const WebsitePages = () => {
 									<button
 										onClick={() => (toggleTeamMemberVisibility(index),toggleTeamMemberVisible(member._id))}
 										className={`p-1 rounded ${member.visible ? 'text-green-600 hover:text-green-800' : 'text-gray-400 hover:text-gray-600'}`}
+										title={member.visible ? 'Hide member' : 'Show member'}
 									>
 										{member.visible ? <Eye className="h-4 w-4" /> : <Eye className="h-4 w-4 opacity-50" />}
 									</button>
@@ -1624,7 +1428,7 @@ export const WebsitePages = () => {
 										onClick={() => setIsEditing(isEditing === index ? null : index)}
 										className="text-indigo-600 hover:text-indigo-900"
 									>
-										<Edit3 className="h-4 w-4" />
+										<Edit3 className='h-4 w-4'/>
 									</button>
 									<button
 										onClick={() => (deleteTeamMember(index),removeTeamMember(member._id))}
@@ -1881,6 +1685,56 @@ export const WebsitePages = () => {
 			</div>
 		</div>
 	);
+
+	const renderSeoSettings = () => (
+		<div className="space-y-6">
+			<h3 className="text-lg font-medium text-gray-900">SEO Settings</h3>
+			{Object.entries(seoSettings).map(([key, value]) => (
+				<div key={key} className="bg-gray-50 p-4 rounded-lg mb-6">
+					<h4 className="text-md font-medium text-gray-900 mb-4">{key.replace(/([A-Z])/g, ' $1').replace('Seo', ' SEO')}</h4>
+					<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+							<input
+								type="text"
+								value={value.title}
+								onChange={e => setSeoSettings(prev => ({ ...prev, [key]: { ...prev[key], title: e.target.value } }))}
+								className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							/>
+						</div>
+						<div>
+							<label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+							<textarea
+								rows={3}
+								value={value.description}
+								onChange={e => setSeoSettings(prev => ({ ...prev, [key]: { ...prev[key], description: e.target.value } }))}
+								className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							/>
+						</div>
+						<div className="md:col-span-2">
+							<label className="block text-sm font-medium text-gray-700 mb-1">Keywords</label>
+							<input
+								type="text"
+								value={value.keywords}
+								onChange={e => setSeoSettings(prev => ({ ...prev, [key]: { ...prev[key], keywords: e.target.value } }))}
+								className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							/>
+						</div>
+						<div className="md:col-span-2">
+							<label className="block text-sm font-medium text-gray-700 mb-1">Canonical</label>
+							<input
+								type="text"
+								value={value.cannonical}
+								onChange={e => setSeoSettings(prev => ({ ...prev, [key]: { ...prev[key], cannonical: e.target.value } }))}
+								className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+							/>
+						</div>
+					</div>
+				</div>
+			))}
+		</div>
+	);
+
 	return (
 		<div className="space-y-6">
 			<div className="flex items-center justify-between">
@@ -1930,6 +1784,7 @@ export const WebsitePages = () => {
 					{activeTab === 'faqs' && renderFAQs()}
 					{activeTab === 'about' && renderAboutUs()}
 					{activeTab === 'contact-form' && renderContactForm()}
+					{activeTab === 'seo-settings' && renderSeoSettings()}
 				</div>
 			</div>
 		</div>

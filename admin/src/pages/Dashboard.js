@@ -41,7 +41,7 @@ export const Dashboard = ({moveToView}) => {
 	const [range, setRange] = useState('last7days');
 	const[stats,setStats] = useState([
 		{ name: 'Total Files', value: 'Loading..', icon: FileUp, change: '+12.5%', changeType: 'increase' },
-		{ name: 'Active Users', value: 'Loading...', icon: Users, change: '+5.2%', changeType: 'increase' },
+		{ name: 'Average Users increase', value: 'Loading...', icon: Users, change: '+5.2%', changeType: 'increase' },
 		{ name: 'Storage Used', value: 'Not Set', icon: HardDrive, change: 'Not set', changeType: 'increase' },
 		{ name: 'Avg. Expiry Time', value: 'Loading...', icon: Clock, change: '-2.3%', changeType: 'decrease' },
 	])
@@ -55,13 +55,13 @@ export const Dashboard = ({moveToView}) => {
 	useEffect(()=>{
 		if(AverageUser){
 			const ActiveUser = {
-				name: 'Active Users',
+				name: 'Average Users increase',
 				value: AverageUser?.currentPeriodCount,
 				changeType:AverageUser?.changeType,
 				change:AverageUser?.percentageChange,
 				icon: Users
 			}
-			setStats(prev => prev.map(stat => stat.name === 'Active Users' ? ActiveUser : stat))
+			setStats(prev => prev.map(stat => stat.name === 'Average Users increase' ? ActiveUser : stat))
 		}
 		if(AverageExpiresTime){
 			const AverageExpires = {
