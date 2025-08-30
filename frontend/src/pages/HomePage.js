@@ -158,10 +158,6 @@ export const HomePage = () => {
 				</div>
 				<div className="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-b from-transparent to-gray-50 dark:to-gray-900 pointer-events-none"></div>
 			</section>
-
-
-
-			
 			{/* How It Works Section */}
             {howItWorks.length > 0 && (
                 <section className="py-12 sm:py-16 bg-gray-50 dark:bg-gray-900">
