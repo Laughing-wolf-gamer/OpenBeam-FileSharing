@@ -1559,6 +1559,7 @@ export const getRecentUploadsByUniqueId = async(req,res)=>{
 }
 export const getRecentUploads = async(req,res)=>{
 	const userId = req.user.id;
+	logger.info('User ID for recent uploads: ' + userId);
 	if(!userId) return res.status(404).json({success:true, message: 'User ID is required' });
 	const files = await File.find({userId}).sort({createdAt:-1}).limit(20);
     res.status(200).json({success:true, files});
