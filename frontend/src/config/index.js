@@ -53,10 +53,22 @@ export const getTimeAgo = (date) => {
 	const now = new Date();
 	const created = new Date(date);
 	const diffMs = now - created;
-	const diffMins = Math.floor(diffMs / (1000 * 60));
-	if (diffMins < 60) return `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
+
+	const diffSecs = Math.floor(diffMs / 1000);
+	if (diffSecs < 60) {
+		return `${diffSecs} second${diffSecs !== 1 ? 's' : ''} ago`;
+	}
+
+	const diffMins = Math.floor(diffSecs / 60);
+	if (diffMins < 60) {
+		return `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
+	}
+
 	const diffHours = Math.floor(diffMins / 60);
-	if (diffHours < 24) return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
+	if (diffHours < 24) {
+		return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
+	}
+
 	const diffDays = Math.floor(diffHours / 24);
 	return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
 };

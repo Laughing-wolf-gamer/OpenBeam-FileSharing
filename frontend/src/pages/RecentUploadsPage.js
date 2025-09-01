@@ -16,6 +16,7 @@ import {
   deleteUploads,
   deleteUploadUnique,
   deleteUploadUniqueBulk,
+  removeFileById,
   setShareFile,
 } from "../store-slice/upload-slice";
 import { useAuth } from "../contexts/AuthContext";
@@ -27,6 +28,7 @@ import logger from "../utils/logger.utils";
 import { useLocation, useNavigate } from "react-router-dom";
 import SEOManager from "../hooks/SEOManager";
 import { useData } from "../contexts/DataContext";
+import { useExpirationCountdown } from "../hooks/useExpirationCountdown";
 
 // ✅ Import SeoManager
 
@@ -172,43 +174,14 @@ const FileCard = ({
 	handleShare,
 	handleDownload,
 }) => {
-	const [expirationText, setExpirationText] = useState("");
-
-	useEffect(() => {
-		if (!file?.expiresAt) return;
-
-		const updateCountdown = () => {
-			const now = new Date();
-			const expiry = new Date(file.expiresAt);
-			const diffMs = expiry - now;
-
-			if (diffMs <= 0) {
-				setExpirationText("Expired");
-				return;
-			}
-
-			const totalSeconds = Math.floor(diffMs / 1000);
-			const days = Math.floor(totalSeconds / (60 * 60 * 24));
-			const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
-			const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
-			const seconds = totalSeconds % 60;
-
-			let text = "Expires in ";
-			if (days > 0) text += `${days} day${days > 1 ? "s" : ""} `;
-			if (hours > 0 || days > 0)
-				text += `${hours} hour${hours !== 1 ? "s" : ""} `;
-			if (minutes > 0 || hours > 0 || days > 0)
-				text += `${minutes} minute${minutes !== 1 ? "s" : ""} `;
-			text += `${seconds} second${seconds !== 1 ? "s" : ""}`;
-
-			setExpirationText(text.trim());
-		};
-
-		updateCountdown();
-		const interval = setInterval(updateCountdown, 1000);
-
-		return () => clearInterval(interval);
-	}, [file?.expiresAt]);
+	const expirationText = useExpirationCountdown(file?.expiresAt);
+	const dispatch = useDispatch();
+	useEffect(()=>{
+		if(expirationText === "Expired"){
+			onSelect?.(file.fileId)
+			dispatch(removeFileById(file.fileId))
+		}
+	},[expirationText])
 
 	return (
 		<motion.div

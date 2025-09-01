@@ -47,8 +47,8 @@ const uploadsSlice = createSlice({
 		},
 		removeFileById:(state,action)=>{
 			const fileId = action.payload;
-			state.files = state.files.filter(file => file.id !== fileId);
-			state.RecentUploads = state.RecentUploads.filter(file => file.id !== fileId);
+			state.files = state.files.filter(file => file.fileId !== fileId);
+			state.RecentUploads = state.RecentUploads.filter(file => file.fileId !== fileId);
 		}
 	},
 	extraReducers: (builder) => {

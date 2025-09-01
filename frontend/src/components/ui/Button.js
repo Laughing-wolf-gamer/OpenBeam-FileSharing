@@ -19,6 +19,7 @@ export const Button = ({
 		outline: 'bg-transparent border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 focus:ring-gray-500',
 		ghost: 'bg-transparent text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 focus:ring-gray-500',
 		link: 'bg-transparent text-primary-600 dark:text-primary-400 hover:underline p-0 focus:ring-0',
+		destructive: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
 	};
 
 	const sizeStyles = {

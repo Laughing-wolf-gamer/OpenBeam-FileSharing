@@ -16,6 +16,7 @@ import { CLIENT_URL } from '../config';
 import { useSettings } from '../contexts/SettingContext';
 import ShareQRCode from '../components/layouts/ShareQRCode';
 import { useData } from '../contexts/DataContext';
+import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 
 export const SharePage = () => {
 	const{
@@ -36,16 +37,16 @@ export const SharePage = () => {
         autoExtendThreshold: 5,
         autoExtendBy: '1d'
     });
-    
-    const [expirationText, setExpirationText] = useState('');
+
     const [brandedLink, setBrandedLink] = useState('');
     const [brandCopied, setBrandCopied] = useState(false);
 	const {shareFile,isLoading:fileLoading,error,message } = useSelector(state => state.uploads);
 
+    const expirationText = useExpirationCountdown(shareFile?.expiresAt);
 	const dispatch = useDispatch();
 	const{toast} = useToast();
 	const[shareUrl,setShareUrl] = useState(`${window.location.origin}/d/${id}`);
-	useEffect(() => {
+	/* useEffect(() => {
 		if (!shareFile?.expiresAt) return;
 
 		const updateCountdown = () => {
@@ -79,7 +80,7 @@ export const SharePage = () => {
 		const interval = setInterval(updateCountdown, 1000);
 
 		return () => clearInterval(interval);
-	}, [shareFile?.expiresAt]);
+	}, [shareFile?.expiresAt]); */
 	useEffect(()=>{
         if(shareFile){
             setLifecycleEdit({
@@ -131,7 +132,7 @@ export const SharePage = () => {
 			return;
 		}
 		// Calculate expiration text
-		const now = new Date();
+		/* const now = new Date();
 		const expiry = new Date(shareFile.expiresAt);
 		const diffTime = Math.abs(expiry.getTime() - now.getTime());
 		const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -146,7 +147,7 @@ export const SharePage = () => {
 				const diffMinutes = Math.ceil(diffTime / (1000 * 60));
 				setExpirationText(`Expires in ${diffMinutes} minutes`);
 			}
-		}
+		} */
 	}
 	useEffect(() => {
         if(shareFile){
@@ -403,8 +404,8 @@ export const SharePage = () => {
 								{/* Lifecycle editor (only for owner) */}
 								{user && shareFile.userId && (user._id === shareFile.userId._id || user._id === shareFile.userId) && (
 									<div className="mt-8 border-t pt-6">
-										<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-3">Lifecycle Settings</h3>
-										<div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+										<h3 className="text-lg font-medium text-gray-900 dark:text-gray-50 mb-3">Lifecycle Settings</h3>
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs dark:text-gray-50 text-gray-500">
 											<div className="flex items-center gap-2">
 												<button
 													type="button"

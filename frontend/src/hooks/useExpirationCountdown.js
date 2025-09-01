@@ -12,7 +12,7 @@ export const useExpirationCountdown = (expiresAt) => {
 			const diffMs = expiry - now;
 
 			if (diffMs <= 0) {
-				setExpirationText("");
+				setExpirationText("Expired");
 				return;
 			}
 

@@ -19,6 +19,7 @@ import streamSaver from "streamsaver";
 import SEOManager from '../hooks/SEOManager';
 import { fetchBrandingPreset } from '../store-slice/branding-slice';
 import NetworkStatusPopup from '../components/ui/NetworkStatusPopup';
+import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 
 const MAX_RETRIES_PER_CHUNK = 3;
 const RETRY_BASE_DELAY_MS = 500;
@@ -131,7 +132,7 @@ export const DownloadPage = () => {
 	const [passwordError, setPasswordError] = useState('');
 	const [isUnlocked, setIsUnlocked] = useState(false);
 	const [downloadProgress, setDownloadProgress] = useState(0);
-	const [expirationText, setExpirationText] = useState('');
+	const expirationText = useExpirationCountdown(downloadingFile?.expiresAt);
     const [unlockTime, setUnlockTime] = useState(null);
 	const [isPasswordCorrect, setIsPasswordCorrect] = useState(false);
     const [unlockCountdown, setUnlockCountdown] = useState('');
@@ -150,24 +151,7 @@ export const DownloadPage = () => {
 		if (!downloadingFile) return;
 		if (!downloadingFile.encrypted) {
 			setIsUnlocked(true);
-		}
-		const now = new Date();
-		const expiry = new Date(downloadingFile.expiresAt);
-		const diffTime = Math.abs(expiry.getTime() - now.getTime());
-		const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-		if (diffDays > 1) {
-			setExpirationText(`Expires in ${diffDays} days`);
-		} else {
-			const diffHours = Math.ceil(diffTime / (1000 * 60 * 60));
-			if (diffHours > 1) {
-				setExpirationText(`Expires in ${diffHours} hours`);
-			} else {
-				const diffMinutes = Math.ceil(diffTime / (1000 * 60));
-				setExpirationText(`Expires in ${diffMinutes} minutes`);
-			}
-		}
-		
+		}		
 	}
 	useEffect(()=>{
 		if(downloadingFile){
@@ -295,40 +279,6 @@ export const DownloadPage = () => {
         }
     }, [downloadingFile]);
 
-    useEffect(() => {
-		if (!downloadingFile?.expiresAt) return;
-
-		const updateCountdown = () => {
-			const now = new Date();
-			const expiry = new Date(downloadingFile.expiresAt);
-			const diffMs = expiry - now;
-
-			if (diffMs <= 0) {
-				setExpirationText("Expired");
-                navigate('/upload');
-				return;
-			}
-
-			const totalSeconds = Math.floor(diffMs / 1000);
-			const days = Math.floor(totalSeconds / (60 * 60 * 24));
-			const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
-			const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
-			const seconds = totalSeconds % 60;
-
-			let text = "Expires in ";
-			if (days > 0) text += `${days} day${days > 1 ? 's' : ''} `;
-			if (hours > 0 || days > 0) text += `${hours} hour${hours !== 1 ? 's' : ''} `;
-			if (minutes > 0 || hours > 0 || days > 0) text += `${minutes} minute${minutes !== 1 ? 's' : ''} `;
-			text += `${seconds} second${seconds !== 1 ? 's' : ''}`;
-
-			setExpirationText(text.trim());
-		};
-
-		updateCountdown(); // Run immediately on mount
-		const interval = setInterval(updateCountdown, 1000);
-
-		return () => clearInterval(interval);
-	}, [downloadingFile?.expiresAt]);
 
     const decryptAES = async (encryptedData, base64Key) => {
         const keyBuffer = Uint8Array.from(atob(base64Key), c => c.charCodeAt(0));

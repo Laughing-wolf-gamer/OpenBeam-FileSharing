@@ -408,7 +408,7 @@ export const BlogDetailsPage = () => {
 									{post.author.name}
 								</p>
 								<p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
-									{post.author.bio}
+									{post?.author?.bio?.slice(0, 60)}{post?.author?.bio?.length > 60 ? '...' : ''}
 								</p>
 								<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-1">
 									<span>{post.author.totalPosts} posts</span>

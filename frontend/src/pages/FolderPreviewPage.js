@@ -41,6 +41,7 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import { useToast } from '../contexts/ToastingContext';
 import SEOManager from '../hooks/SEOManager';
+import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
@@ -53,7 +54,6 @@ export const FolderPreviewPage = () => {
 	const location = useLocation();
 	const navigate = useNavigate();
 
-	const [expirationText, setExpirationText] = useState('');
 	const [password, setPassword] = useState('');
 	const [passwordError, setPasswordError] = useState('');
 	const [isUnlocked, setIsUnlocked] = useState(false);
@@ -67,7 +67,8 @@ export const FolderPreviewPage = () => {
 	const [expandedNodes, setExpandedNodes] = useState(new Set());
 
 	const from = location.state?.from?.pathname || '/folder-upload';
-	useEffect(()=>{
+	const expirationText = useExpirationCountdown(selectedFolderTree?.expiresAt);
+	/* useEffect(()=>{
 		if(selectedFolderTree){
 
 			const now = new Date();
@@ -87,7 +88,7 @@ export const FolderPreviewPage = () => {
 				}
 			}
 		}
-	},[selectedFolderTree])
+	},[selectedFolderTree]) */
 	useEffect(() => {
         if (selectedFolderTree?.isLocked && selectedFolderTree?.unlockTime) {
             const unlockDate = new Date(selectedFolderTree.unlockTime);
@@ -118,7 +119,7 @@ export const FolderPreviewPage = () => {
             return () => clearInterval(intervalId);
         }
     }, [selectedFolderTree]);
-	useEffect(() => {
+	/* useEffect(() => {
 		if (!selectedFolderTree?.expiresAt) return;
 
 		const updateCountdown = () => {
@@ -152,7 +153,7 @@ export const FolderPreviewPage = () => {
 		const interval = setInterval(updateCountdown, 1000);
 
 		return () => clearInterval(interval);
-	}, [selectedFolderTree?.expiresAt]);
+	}, [selectedFolderTree?.expiresAt]); */
 	logger.log("Expiration Text: ",selectedFolderTree?.expiresAt,expirationText);
 	useEffect(()=>{
 		if(!folderId){

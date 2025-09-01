@@ -182,7 +182,7 @@ export const MyFilesPage = () => {
 			refreshAllUploads?.();
 			setSelectedFiles([])
 		}
-	}, [dispatch, selectedFiles]);
+	}, [dispatch, selectedFiles,refreshAllUploads]);
 	const getFileIcon = useCallback((type, filename = '') => {
 		if (type.startsWith('image/')) return Image;
 		if (type.startsWith('video/')) return Video;
@@ -207,10 +207,11 @@ export const MyFilesPage = () => {
 		if(!user && !isLoading){
 			navigate('/login',{ state: { from: location } });
 		}else{
-			dispatch(fetchAllUploads());
+			// dispatch(fetchAllUploads());
+			refreshAllUploads?.()
 		}
 
-	},[dispatch])
+	},[])
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
 			<SEOManager
@@ -236,8 +237,8 @@ export const MyFilesPage = () => {
 
 					<div className="mt-4 md:mt-0 flex flex-col sm:flex-row gap-3 w-full md:w-auto">
 						{selectedFiles.length > 0 && (
-							<div className="flex flex-col sm:flex-row gap-2 flex-1 sm:flex-none bg-primary-50 dark:bg-primary-900/30 px-3 py-2 rounded-md text-sm">
-								<span className="font-medium text-primary-700 dark:text-primary-300">
+							<div className="flex flex-col sm:flex-row gap-2 flex-1 sm:flex-none bg-primary-50 items-center dark:bg-primary-900/30 px-3 py-2 rounded-md text-sm">
+								<span className="font-medium text-center text-primary-700 dark:text-primary-300">
 									{selectedFiles.length} selected
 								</span>
 
@@ -247,7 +248,7 @@ export const MyFilesPage = () => {
 										variant="destructive"
 										onClick={bulkDelete}
 									>
-									Delete
+										Delete
 									</Button>
 
 									<Button
@@ -255,7 +256,7 @@ export const MyFilesPage = () => {
 										variant="secondary"
 										onClick={selectAllOnPage}
 									>
-									Select All
+										Select All
 									</Button>
 
 									<Button
@@ -263,7 +264,7 @@ export const MyFilesPage = () => {
 										variant="secondary"
 										onClick={clearSelection}
 									>
-									Clear
+										Clear
 									</Button>
 
 									<Button
@@ -272,7 +273,7 @@ export const MyFilesPage = () => {
 										className="bg-indigo-600 hover:bg-indigo-700 text-white"
 										onClick={() => setShowZipModal(true)}
 									>
-									Zip Selected
+										Zip Selected
 									</Button>
 								</div>
 							</div>
