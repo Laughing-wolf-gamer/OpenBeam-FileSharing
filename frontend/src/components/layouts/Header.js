@@ -1,6 +1,6 @@
 import React, { Fragment, useState } from 'react';
 import { Button } from '../ui/Button';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Moon, Sun, Menu, X, FileUp } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -13,6 +13,7 @@ export const Header = () => {
 	const { isDarkMode, toggleTheme } = useTheme();
 	const { user, logout } = useAuth();
 	const{Setting} = useSettings()
+	const navigate = useNavigate()
 	const location = useLocation();
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -166,23 +167,17 @@ export const Header = () => {
 								))}
 							</nav>
 
-							<div className="border-t border-gray-200 dark:border-gray-700 mt-4 p-4">
+							<div className="border-t border-gray-200 dark:border-gray-700 mt-4 px-4 py-2">
 								{user ? (
-									<>
-										<Link
-											to="/profile"
-											onClick={closeMenu}
-											className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+									<div className='w-full text-start justify-start space-y-2 flex flex-col'>
+										<Button
+											variant="outline"
+											size="sm"
+											className="block px-3 py-2 rounded-md text-base text-center font-medium justify-center items-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+											onClick = {() => navigate('/profile')}
 										>
-											<Button
-												variant="outline"
-												size="sm"
-												className="ml-2"
-												onClick={logout}
-											>
-												{user.name || user.email}
-											</Button>
-										</Link>
+											{user.name || user.email}
+										</Button>
 										<Button
 											onClick={() => {
 												logout();
@@ -192,7 +187,7 @@ export const Header = () => {
 										>
 											Logout
 										</Button>
-									</>
+									</div>
 								) : (
 									<>
 										<Link
