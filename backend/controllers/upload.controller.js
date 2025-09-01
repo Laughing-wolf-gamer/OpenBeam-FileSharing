@@ -172,7 +172,12 @@ export const mergeChunks = async (req, res) => {
     }
 
     // Expiry + Password
-    const expiresAt = getExpiresTime(req.body.expiresAt);
+    const expireTime = getExpiresTime(req.body.expiresAt || '60m');
+    if (req.body.unlockTime) {
+        if (expireTime && new Date(req.body.unlockTime) > new Date(expireTime)) {
+            return res.status(400).json({ error: 'Unlock time cannot be after expiration time' });
+        }
+    }
     const hashedPassword = req.body.password
         ? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
         : '';
@@ -206,7 +211,7 @@ export const mergeChunks = async (req, res) => {
         note: req.body.note || '',
         sendingEmail: sendingEmail && sendingEmail.length > 0 ? sendingEmail : [],
         uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
-        expiresAt: expiresAt ? new Date(expiresAt) : null,
+        expiresAt: expireTime,
         isLocked: req.body.isLocked || false,
         unlockTime: req.body.unlockTime || null,
         fileType: 'file',
@@ -1120,6 +1125,12 @@ export const mergeFilesIntoZip = async (req, res) => {
 			if(expireTime && new Date(unlockTime) > new Date(expireTime)){
 				return res.status(400).json({ error: 'Unlock time cannot be after expiration time' });
 			}
+		}
+		let contentHash;
+		try {
+			contentHash = await hashFileStream(fs.createReadStream(zipFilePath));
+		} catch (err) {
+			logger.error('Failed to hash file: ' + err.message);
 		}
 		
         const newFile = await File.create({
