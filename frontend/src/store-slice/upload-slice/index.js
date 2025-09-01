@@ -44,6 +44,11 @@ const uploadsSlice = createSlice({
         },
 		clearSelectedFolder:(state,action)=>{
 			state.selectedFolderTree = null;
+		},
+		removeFileById:(state,action)=>{
+			const fileId = action.payload;
+			state.files = state.files.filter(file => file.id !== fileId);
+			state.RecentUploads = state.RecentUploads.filter(file => file.id !== fileId);
 		}
 	},
 	extraReducers: (builder) => {
@@ -288,6 +293,7 @@ export const deleteUploads = createAsyncThunk(
 			return response.data;
 		} catch (error) {
 			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			logger.error("Error deleting upload:", { id, error: errMsg });
 			return rejectWithValue({ message: errMsg });
 		}
 	}
@@ -497,5 +503,5 @@ export const updateLifecycle = createAsyncThunk(
 
 
 
-export const{clearError,clearMessage,clearDownloadingFile,clearSelectedFolder} = uploadsSlice.actions
+export const{clearError,clearMessage,clearDownloadingFile,clearSelectedFolder,removeFileById} = uploadsSlice.actions
 export default uploadsSlice.reducer

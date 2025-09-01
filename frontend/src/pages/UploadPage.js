@@ -240,29 +240,41 @@ export const UploadPage = () => {
 
 
     return (
-		<div className='bg-gray-50 dark:bg-gray-900 py-12'>
-			<div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'>
-				<header className="text-center">
+		<div className="bg-gray-50 dark:bg-gray-900 py-12">
+			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+				{/* Header */}
+				<header className="text-center mb-10">
 					<SEOManager
-						title={seoSettings?.UploadPageSeo?.title || "Upload Files - Openbeam"}
-						description={seoSettings?.UploadPageSeo?.description || "Upload files securely with Openbeam. Enjoy fast, encrypted, and reliable file transfers with full control over privacy and sharing options."}
-						keywords={seoSettings?.UploadPageSeo?.keywords || "upload files, secure file upload, encrypted file transfer, fast file sharing, private file uploads, Openbeam"}
-						canonical={seoSettings?.UploadPageSeo?.cannonical || `${CLIENT_URL}/upload`}
+					title={seoSettings?.UploadPageSeo?.title || "Upload Files - Openbeam"}
+					description={
+						seoSettings?.UploadPageSeo?.description ||
+						"Upload files securely with Openbeam. Enjoy fast, encrypted, and reliable file transfers with full control over privacy and sharing options."
+					}
+					keywords={
+						seoSettings?.UploadPageSeo?.keywords ||
+						"upload files, secure file upload, encrypted file transfer, fast file sharing, private file uploads, Openbeam"
+					}
+					canonical={
+						seoSettings?.UploadPageSeo?.cannonical || `${CLIENT_URL}/upload`
+					}
 					/>
-					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
-						Upload & Share Files
+					<h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white">
+					Upload & Share Files
 					</h1>
-					<h3 className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
-						Securely share files with anyone, anywhere.
+					<h3 className="mt-3 max-w-2xl mx-auto text-lg sm:text-xl text-gray-600 dark:text-gray-300">
+					Securely share files with anyone, anywhere.
 					</h3>
 				</header>
-				<div className='py-12 flex flex-col md:flex-row gap-5'>
-					<Card>
-						<CardHeader>
-							<CardTitle>Select Files</CardTitle>
-						</CardHeader>
-						<CardContent>
-							<div>
+
+				{/* Content Layout */}
+				<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+					{/* Upload Card */}
+					<div className="lg:col-span-2">
+						<Card className="h-full">
+							<CardHeader>
+								<CardTitle>Select Files</CardTitle>
+							</CardHeader>
+							<CardContent>
 								<FileDropZone
 									getRootProps={getRootProps}
 									getInputProps={getInputProps}
@@ -270,6 +282,7 @@ export const UploadPage = () => {
 									user={user}
 									Setting={Setting}
 								/>
+
 								{files.length > 0 && (
 									<SelectedFilesList
 										files={files}
@@ -283,89 +296,99 @@ export const UploadPage = () => {
 									/>
 								)}
 
-								<div className="mt-6 space-y-4">
+								{/* Forms */}
+								<div className="mt-8 space-y-6">
+									{/* Message */}
 									<div>
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 											Add a Message (Optional)
 										</label>
 										<NotesForm onChangeNotes={(value) => setNote(value)} />
 									</div>
+
+									{/* Recipient */}
 									<div>
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 											Add Recipient Email (Optional)
 										</label>
 										<TagInputForm
 											isEditing
-											placeholder='Add the recipient email...'
-											className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
+											placeholder="Add the recipient email..."
+											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
 											onChange={(value) => setSendingEmails(value)}
 										/>
 									</div>
 
-									<div className="mt-6 space-y-4">
-										<div>
-											<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-												<Clock className="h-4 w-4 mr-1" />
-												Set Expiration
-											</label>
-											<select
-												value={expiration}
-												onChange={(e) => setExpiration(e.target.value)}
-												className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-											>
-												{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
-													let locked = false;
-													if (expire?.requiredLogin) {
-														locked = !user;
-													}
-													return (
-														<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
-													);
-												})}
-											</select>
-										</div>
-										<AdvanceSettings
-											unlockTime={unlockTime}
-											setUnlockTime={setUnlockTime}
-											isLocked={isLocked}
-											setIsLocked={setIsLocked}
-											isEncrypted={isEncrypted}
-											toggleEncryption={toggleEncryption}
-											password={password}
-											setPassword={setPassword}
-											deleteAfterDownload={deleteAfterDownload}
-											setDeleteAfterDownload={setDeleteAfterDownload}
-											deleteAfterFirstView={deleteAfterFirstView}
-											setDeleteAfterFirstView={setDeleteAfterFirstView}
-											maxAccesses={maxAccesses}
-											setMaxAccesses={setMaxAccesses}
-											autoExtend={autoExtend}
-											setAutoExtend={setAutoExtend}
-											autoExtendThreshold={autoExtendThreshold}
-											setAutoExtendThreshold={setAutoExtendThreshold}
-											autoExtendBy={autoExtendBy}
-											setAutoExtendBy={setAutoExtendBy}
-											inactivityDays={inactivityDays}
-											setInactivityDays={setInactivityDays}
-											requiredAccess={requiredAccess}
-											setRequiredAccess={setRequiredAccess}
-											handleSubmit={handleSubmit}
-											uploading={uploading}
-											files={files}
-											progresses={progresses}
-										/>
+									{/* Expiration */}
+									<div>
+										<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+											<Clock className="h-4 w-4 mr-1" />
+											Set Expiration
+										</label>
+										<select
+											value={expiration}
+											onChange={(e) => setExpiration(e.target.value)}
+											className="w-full border-2 border-dashed rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+										>
+											{Setting?.fileExpiresTime?.map((expire, index) => {
+												let locked = expire?.requiredLogin && !user;
+												return (
+													<option
+													disabled={locked}
+													key={index}
+													value={expire.value}
+													>
+													{expire.label} {locked && "🔒(Locked for Guest)"}
+													</option>
+												);
+											})}
+										</select>
 									</div>
+
+									{/* Advanced Settings */}
+									<AdvanceSettings
+										unlockTime={unlockTime}
+										setUnlockTime={setUnlockTime}
+										isLocked={isLocked}
+										setIsLocked={setIsLocked}
+										isEncrypted={isEncrypted}
+										toggleEncryption={toggleEncryption}
+										password={password}
+										setPassword={setPassword}
+										deleteAfterDownload={deleteAfterDownload}
+										setDeleteAfterDownload={setDeleteAfterDownload}
+										deleteAfterFirstView={deleteAfterFirstView}
+										setDeleteAfterFirstView={setDeleteAfterFirstView}
+										maxAccesses={maxAccesses}
+										setMaxAccesses={setMaxAccesses}
+										autoExtend={autoExtend}
+										setAutoExtend={setAutoExtend}
+										autoExtendThreshold={autoExtendThreshold}
+										setAutoExtendThreshold={setAutoExtendThreshold}
+										autoExtendBy={autoExtendBy}
+										setAutoExtendBy={setAutoExtendBy}
+										inactivityDays={inactivityDays}
+										setInactivityDays={setInactivityDays}
+										requiredAccess={requiredAccess}
+										setRequiredAccess={setRequiredAccess}
+										handleSubmit={handleSubmit}
+										uploading={uploading}
+										files={files}
+									progresses={progresses}
+								/>
 								</div>
-							</div>
-						</CardContent>
-					</Card>
-					<RecentUploadsCard
-						RecentUploads={RecentUploads}
-					/>
+							</CardContent>
+						</Card>
+					</div>
+
+				{/* Recent Uploads */}
+				<div className="lg:col-span-1">
+					<RecentUploadsCard RecentUploads={RecentUploads} />
 				</div>
 			</div>
 		</div>
-    );
+	</div>
+	);
 };
 
 const RecentUploadsCard = ({RecentUploads}) => {

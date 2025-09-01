@@ -1062,10 +1062,43 @@ export const mergeFilesIntoZip = async (req, res) => {
 
     try {
         // Find all files by IDs
-        const files = await File.find({ fileId: { $in: fileIds } });
+        /* const files = await File.find({ fileId: { $in: fileIds } });
         if (!files || files.length === 0) {
             return res.status(404).json({ error: 'No files found for provided IDs' });
-        }
+        } */
+		// Find all files by IDs
+		const files = await File.find({ fileId: { $in: fileIds } });
+		if (!files || files.length <= 0) {
+			return res.status(404).json({ error: 'No files found for provided IDs' });
+		}
+
+		// Filter out expired files
+		const now = new Date();
+		const validFiles = [];
+		for (const file of files) {
+			if (file.expiresAt && new Date(file.expiresAt) < now) {
+				try {
+					// Remove expired file from DB
+					await File.deleteOne({ _id: file._id });
+
+					// Remove from local storage if exists
+					
+					if (await fsExtra.pathExists(file.filePath)) {
+						await fsExtra.remove(file.filePath);
+					}
+
+					logger.info(`Removed expired file: ${file.filename}`);
+				} catch (err) {
+					logger.error(`Failed to remove expired file: ${file.filename} - ${err.message}`);
+				}
+			} else {
+				validFiles.push(file);
+			}
+		}
+
+		if (validFiles.length === 0) {
+			return res.status(400).json({ error: 'All selected files have expired' });
+		}
 
         // Prepare zip archive
         const zipFileId = `zip_${generateId()}`;
@@ -1079,7 +1112,7 @@ export const mergeFilesIntoZip = async (req, res) => {
         archive.pipe(output);
 
         // Add each file to the archive
-        for (const file of files) {
+        for (const file of validFiles) {
             if (fs.existsSync(file.filePath)) {
                 archive.file(file.filePath, { name: file.filename });
             } else {
@@ -1096,7 +1129,7 @@ export const mergeFilesIntoZip = async (req, res) => {
         });
 
         // Remove original files from collection and disk
-        for (const file of files) {
+        for (const file of validFiles) {
             try {
                 await File.deleteOne({ _id: file._id });
                 if (fs.existsSync(file.filePath)) {
@@ -1221,13 +1254,16 @@ export const deleteFileByUniqueId = async (req, res) => {
 	if (!filetoDelte) {
 		return res.status(404).json({ message: 'File not found' });
 	}
-	await remove(filetoDelte.filePath);
+	if(fsExtra.pathExists(filetoDelte.filePath)){
+		await fsExtra.remove(filetoDelte.filePath);
+	}
 	return res.status(200).json({ message: 'File deleted successfully' ,fileId});
 }
 
 
 export const deleteFile = async (req, res) => {
 	const fileId = req.params.id;
+	logger.info("Deleting file:", fileId);
 	if(!fileId) return res.status(404).json({ message: 'File not found' });
 	const file = await File.findOneAndDelete({fileId});
 	if(!file){
@@ -1570,7 +1606,7 @@ export const getRecentUploadsByUniqueId = async(req,res)=>{
 }
 export const getRecentUploads = async(req,res)=>{
 	const userId = req.user.id;
-	logger.info('User ID for recent uploads: ' + userId);
+	
 	if(!userId) return res.status(404).json({success:true, message: 'User ID is required' });
 	const files = await File.find({userId}).sort({createdAt:-1}).limit(20);
     res.status(200).json({success:true, files});

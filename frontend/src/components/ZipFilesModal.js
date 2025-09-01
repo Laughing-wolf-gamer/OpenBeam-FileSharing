@@ -9,10 +9,11 @@ import NotesForm from './layouts/NotesForm';
 import { useSettings } from '../contexts/SettingContext';
 import { generateRandomPassword } from '../utils/fileUtils';
 
-export const ZipFilesModal = ({ open, onClose, onSubmit }) => {
+export const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
 	const { Setting } = useSettings();
 	const { user } = useAuth();
     const [note, setNote] = useState('');
+	
 	const [sendingEmails, setSendingEmails] = useState([]);
 	const [expiration, setExpiration] = useState('60m');
 	const [isLocked, setIsLocked] = useState(false);
@@ -130,8 +131,8 @@ export const ZipFilesModal = ({ open, onClose, onSubmit }) => {
 						onClick={handleSubmit}
 						fullWidth
 						size="lg"
-						isLoading={false}
-						disabled={false}
+						isLoading={isLoading}
+						disabled={isLoading}
 						leftIcon={<Upload className="h-5 w-5" />}
 					>
 						Merge the files

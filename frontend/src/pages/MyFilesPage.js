@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useState } from 'react';
+import React, { Fragment, useEffect, useState, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { 
     FileUp, 
@@ -26,7 +26,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { deleteBulk, deleteUploads, fetchAllUploads, mergeFileToZip } from '../store-slice/upload-slice';
-import { CLIENT_URL, fileTypeOptions, sortOptions } from '../config';
+import { CLIENT_URL, fileTypeOptions, getTimeAgo, sortOptions } from '../config';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { useSearchParams } from 'react-router-dom';
 import logger from '../utils/logger.utils';
@@ -34,9 +34,11 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
 import { ZipFilesModal } from '../components/ZipFilesModal';
+import { useUnlockCountdown } from '../hooks/useUnlockCountdown';
+import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 
 export const MyFilesPage = () => {
-	const{files,Pagination} = useSelector(state => state.uploads);
+	const{files,isLoading:uploadLoading,Pagination} = useSelector(state => state.uploads);
 	const dispatch = useDispatch();
 	const navigate = useNavigate();
 	const [showFilters, setShowFilters] = useState(false);
@@ -50,19 +52,16 @@ export const MyFilesPage = () => {
 	const[searchParams, setSearchParams] = useSearchParams();
 	const [showZipModal, setShowZipModal] = useState(false);
 
-	const toggleFileSelection = (id) => {
-        setSelectedFiles(prev => {
-            if (prev.includes(id)) return prev.filter(x => x !== id);
-            return [...prev, id];
-        });
-    };
-    const clearSelection = () => setSelectedFiles([]);
-    const selectAllOnPage = () => {
-        if (files?.length) setSelectedFiles(files.map(f => f.fileId));
-    };
-    const bulkDelete = async () => {
-        if (!selectedFiles.length) return;
-        clearSelection();
+	const toggleFileSelection = useCallback((id) => {
+		setSelectedFiles(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+	}, [selectedFiles]);
+	const clearSelection = useCallback(() => setSelectedFiles([]), []);
+	const selectAllOnPage = useCallback(() => {
+		if (files?.length) setSelectedFiles(files.map(f => f.fileId));
+	}, [files]);
+	const bulkDelete = useCallback(async () => {
+		if (!selectedFiles.length) return;
+		clearSelection();
 		logger.log("Selected IDs for bulk delete:", selectedFiles);
 		try {
 			if(selectedFiles.length === 1){
@@ -75,43 +74,10 @@ export const MyFilesPage = () => {
 		} finally {
 			refreshAllUploads();
 		}
-    }
-
-	const location = useLocation();
-	useEffect(()=>{
-		if(!user && !isLoading){
-			navigate('/login',{ state: { from: location } });
-		}else{
-			dispatch(fetchAllUploads());
-		}
-
-	},[dispatch])
-	const getFileIcon = (type, filename = '') => {
-		if (type.startsWith('image/')) return Image;
-		if (type.startsWith('video/')) return Video;
-		if (type.startsWith('audio/')) return Music;
-		if (type === 'application/pdf') return FileText;
-
-		// Check for ZIP or compressed files by MIME or extension
-		if (
-			type === 'application/zip' || 
-			type === 'application/x-zip-compressed' || 
-			filename.endsWith('.zip') || 
-			filename.endsWith('.rar') || 
-			filename.endsWith('.7z')
-		) {
-			return Archive; // Replace with an appropriate icon like `Archive`
-		}
-
-		return FileIcon;
-	};
-	const nextPage = () => {
-		setPage(page + 1);
-	}
-	const previousPage = () => {
-		setPage(page - 1);
-	}
-	const handleToggleFilterParam = (key, value) => {
+	}, [selectedFiles, dispatch, clearSelection]);
+	const nextPage = useCallback(() => setPage(page + 1), [page]);
+	const previousPage = useCallback(() => setPage(page - 1), [page]);
+	const handleToggleFilterParam = useCallback((key, value) => {
 		const currentValue = searchParams.get(key);
 		const newParams = new URLSearchParams(searchParams.toString());
 
@@ -127,7 +93,7 @@ export const MyFilesPage = () => {
 			newParams.set(key, value); // Encoded automatically
 			setSearchParams(newParams);
 		}
-	};
+	}, [searchParams]);
 	useEffect(() => {
 		const newParams = new URLSearchParams(searchParams.toString());
 
@@ -145,30 +111,32 @@ export const MyFilesPage = () => {
 
 		setSearchParams(newParams);
 	}, [sortBy, sortDirection]);
-	const handleFindKeywoard = (e) => {
+	const handleFindKeywoard = useCallback((e) => {
         e.preventDefault();
         if(searchQuery.trim() !== ''){
             handleToggleFilterParam('keyword', searchQuery);
         }else{
 			handleToggleFilterParam('keyword', '');
 		}
-    }
-	useEffect(()=>{
+    }, [searchQuery, handleToggleFilterParam]);
+	useEffect(() => {
 		if(Pagination){
 			setPage(Pagination.page);
 		}
-	},[Pagination,files])
-	useEffect(()=>{
-		refreshAllUploads();
-	},[page,searchParams])
-	const removeFile = async (fileId) => {
-		await dispatch(deleteUploads(fileId));
-		refreshAllUploads();
-	};
-	const refreshAllUploads = ()=>{
+	}, [Pagination,files])
+	const refreshAllUploads = useCallback(() => {
 		dispatch(fetchAllUploads({page:page,limit:10}));
-	}
-	const hasActiveFilters = () => {
+	}, [dispatch, page]);
+	const removeFile = useCallback(async (fileId) => {
+		try {
+			await dispatch(deleteUploads(fileId)).unwrap();
+		} catch (error) {
+			logger.error("Error occurred while deleting file");
+		}finally{
+			refreshAllUploads();
+		}
+	}, [dispatch, refreshAllUploads]);
+	const hasActiveFilters = useMemo(() => {
 		const filterKeys = [
 			'dateRangeStart',
 			'dateRangeEnd',
@@ -184,11 +152,9 @@ export const MyFilesPage = () => {
 			}
 		}
 		return false;
-	};
-	const getQueryParam = (key) => {
-		return searchParams.get(key);
-	};
-	const clearAllFilters = () => {
+	}, [searchParams]);
+	const getQueryParam = useCallback((key) => searchParams.get(key), [searchParams]);
+	const clearAllFilters = useCallback(() => {
 		const newParams = new URLSearchParams(searchParams.toString());
 		[
 			'sortBy',
@@ -203,21 +169,48 @@ export const MyFilesPage = () => {
 
 		setSearchParams(newParams);
 		setSearchQuery('');
-	};
-	const handleZipFiles = async (options) => {
-        try {
-			logger.log("Zipping files:", selectedFiles,options);
-            await dispatch(mergeFileToZip({
-                fileIds: selectedFiles,
-                ...options
-            })).unwrap();
-            // setShowZipModal(false);
-            // clearSelection();
-            // refreshAllUploads();
-        } catch (err) {
-            logger.error("Failed to zip files", err);
-        }
-    };
+	}, [searchParams]);
+	const handleZipFiles = useCallback(async (options) => {
+		try {
+			await dispatch(mergeFileToZip({
+				fileIds: selectedFiles,
+				...options
+			})).unwrap();
+		} catch (err) {
+			logger.error("Failed to zip files", err);
+		}finally{
+			refreshAllUploads?.();
+			setSelectedFiles([])
+		}
+	}, [dispatch, selectedFiles]);
+	const getFileIcon = useCallback((type, filename = '') => {
+		if (type.startsWith('image/')) return Image;
+		if (type.startsWith('video/')) return Video;
+		if (type.startsWith('audio/')) return Music;
+		if (type === 'application/pdf') return FileText;
+
+		// Check for ZIP or compressed files by MIME or extension
+		if (
+			type === 'application/zip' || 
+			type === 'application/x-zip-compressed' || 
+			filename.endsWith('.zip') || 
+			filename.endsWith('.rar') || 
+			filename.endsWith('.7z')
+		) {
+			return Archive; // Replace with an appropriate icon like `Archive`
+		}
+
+		return FileIcon;
+	}, []);
+	const location = useLocation();
+	useEffect(()=>{
+		if(!user && !isLoading){
+			navigate('/login',{ state: { from: location } });
+		}else{
+			dispatch(fetchAllUploads());
+		}
+
+	},[dispatch])
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
 			<SEOManager
@@ -233,53 +226,69 @@ export const MyFilesPage = () => {
 			<div className="py-12 max-w-7xl mx-auto px-4 min-h-full sm:px-6 lg:px-8">
 				<div className="md:flex md:items-center md:justify-between mb-8">
 					<div>
-						<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Your Recent Uploads</h1>
+						<h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+						Your Recent Uploads
+						</h1>
 						<h4 className="mt-1 text-lg text-gray-600 dark:text-gray-400">
-							Manage and organize your uploaded files
+						Manage and organize your uploaded files
 						</h4>
 					</div>
-					<div className="mt-4 md:mt-0 flex items-center gap-3">
-						{
-							selectedFiles.length > 0 && (
-								<div className="flex items-center gap-2 bg-primary-50 dark:bg-primary-900/30 px-3 py-2 rounded-md text-sm">
-									<span className="font-medium text-primary-700 dark:text-primary-300">
-										{selectedFiles.length} selected
-									</span>
-									<button
+
+					<div className="mt-4 md:mt-0 flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+						{selectedFiles.length > 0 && (
+							<div className="flex flex-col sm:flex-row gap-2 flex-1 sm:flex-none bg-primary-50 dark:bg-primary-900/30 px-3 py-2 rounded-md text-sm">
+								<span className="font-medium text-primary-700 dark:text-primary-300">
+									{selectedFiles.length} selected
+								</span>
+
+								<div className="flex flex-wrap gap-2">
+									<Button
+										size="sm"
+										variant="destructive"
 										onClick={bulkDelete}
-										className="px-2 py-1 rounded bg-error-600 text-white text-xs hover:bg-error-700"
 									>
-										Delete
-									</button>
-									<button
+									Delete
+									</Button>
+
+									<Button
+										size="sm"
+										variant="secondary"
 										onClick={selectAllOnPage}
-										className="px-2 py-1 rounded bg-gray-200 dark:bg-gray-700 text-xs hover:bg-gray-300 dark:hover:bg-gray-600"
 									>
-										Select All
-									</button>
-									<button
+									Select All
+									</Button>
+
+									<Button
+										size="sm"
+										variant="secondary"
 										onClick={clearSelection}
-										className="px-2 py-1 rounded bg-gray-200 dark:bg-gray-700 text-xs hover:bg-gray-300 dark:hover:bg-gray-600"
 									>
-										Clear
-									</button>
-									<button
+									Clear
+									</Button>
+
+									<Button
+										size="sm"
+										variant="default"
+										className="bg-indigo-600 hover:bg-indigo-700 text-white"
 										onClick={() => setShowZipModal(true)}
-										className="px-2 py-1 rounded bg-indigo-600 text-white text-xs hover:bg-indigo-700"
 									>
-										Zip Selected
-									</button>
+									Zip Selected
+									</Button>
 								</div>
-							)
-						}
+							</div>
+
+						)}
+
 						<Button
 							leftIcon={<FileUp className="h-5 w-5" />}
-							onClick={() => navigate('/upload')}
+							onClick={() => navigate("/upload")}
+							className="w-full sm:w-auto"
 						>
 							Upload New Files
 						</Button>
 					</div>
 				</div>
+
 
 				<Card className="mb-8">
 					<CardContent className="p-6">
@@ -326,7 +335,7 @@ export const MyFilesPage = () => {
 									leftIcon={<Filter className="h-5 w-5" />}
 								>
 									Filters
-									{hasActiveFilters() && (
+									{hasActiveFilters && (
 										<span className="ml-1 bg-primary-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
 										!
 										</span>
@@ -428,7 +437,7 @@ export const MyFilesPage = () => {
 											variant="outline"
 											fullWidth
 											onClick={clearAllFilters}
-											disabled={!hasActiveFilters()}
+											disabled={!hasActiveFilters}
 											leftIcon={<X className="h-4 w-4" />}
 										>
 											Clear Filters
@@ -465,7 +474,7 @@ export const MyFilesPage = () => {
 						</div>
 					) : (
 						<Card>
-							<div className="divide-y divide-gray-200 dark:divide-gray-700">
+							<div className="flex flex-col gap-6">
 								{files.map((file, index) => (
 									<RowFileCard
 										key={file._id}
@@ -476,6 +485,7 @@ export const MyFilesPage = () => {
 										getFileIcon={getFileIcon}
 										selectedFiles={selectedFiles}
 										toggleFileSelection={toggleFileSelection}
+										isSelected={selectedFiles.includes(file.fileId)}
 									/>
 								))}
 							</div>
@@ -544,6 +554,7 @@ export const MyFilesPage = () => {
 						open={showZipModal}
 						onClose={() => setShowZipModal(false)}
 						onSubmit={handleZipFiles}
+						isLoading = {uploadLoading}
 					/>
 				)
 			}
@@ -551,330 +562,219 @@ export const MyFilesPage = () => {
 	);
 };
 
-const GridFileCard = ({file,index,onShare,getFileIcon,selectedFiles,downloadProgress,downloadingId,toggleFileSelection})=>{
-    const [isUnlocked, setIsUnlocked] = useState(false);
-    const [expirationText, setExpirationText] = useState('');
-    const [unlockTime, setUnlockTime] = useState(null);
-    const [unlockCountdown, setUnlockCountdown] = useState('');
-    useEffect(() => {
-        if (file?.isLocked && file?.unlockTime) {
-            const unlockDate = new Date(file.unlockTime);
-            setUnlockTime(unlockDate);
-            let intervalId;
-            const updateCountdown = () => {
-                const now = new Date();
-                const diff = unlockDate.getTime() - now.getTime();
+/* 📦 Grid Card */
+export const GridFileCard = ({
+	file,
+	index,
+	onShare,
+	getFileIcon,
+	selectedFiles,
+	toggleFileSelection,
+}) => {
+	const { isUnlocked, unlockCountdown } = useUnlockCountdown(file?.unlockTime);
+	const expirationText = useExpirationCountdown(file?.expiresAt);
+	const isSelected = selectedFiles.includes(file.fileId);
+	logger.log("Rendering GridFileCard for file:", file.fileId, "IsSelected:", isSelected);
+	return (
+		<motion.div
+			initial={{ opacity: 0, scale: 0.9 }}
+			animate={{ opacity: 1, scale: 1 }}
+			transition={{ duration: 0.25, delay: index * 0.05 }}
+			onClick={() => {
+				toggleFileSelection(file.fileId);
+			}}
+		>
+			<Card
+				className={`relative cursor-pointer transition-shadow hover:shadow-lg 
+				${isSelected ? "ring-2 ring-primary-500 ring-offset-2" : ""}`}
+				
+			>
+				{/* Checkbox */}
 
-                // If unlock time is in the future, file is locked
-                if (diff > 0) {
-                    const hours = Math.floor(diff / (1000 * 60 * 60));
-                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-                    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+				{/* Thumbnail */}
+				<div className="relative aspect-square">
+				{file?.thumbnail ? (
+					<LazyLoadImage
+						src={file.thumbnail}
+						alt={file.filename}
+						effect="blur"
+						className="w-full h-full object-cover rounded-t-lg"
+					/>
+				) : (
+					<div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-t-lg">
+					{React.createElement(
+						getFileIcon(file.filename.split(".").pop() || "zip"),
+						{ className: "h-16 w-16 text-gray-400" }
+					)}
+					</div>
+				)}
+				</div>
 
-                    setUnlockCountdown(`${hours}h ${minutes}m ${seconds}s`);
-                    setIsUnlocked(false); // File is still locked
-                } else {
-                    setUnlockCountdown('Unlocked!');
-                    setIsUnlocked(true); // File is now unlocked
-                    clearInterval(intervalId);
-                }
-            };
+				{/* Info */}
+				<CardContent className="p-4">
+				<div className="flex items-start justify-between">
+					<div className="flex-1 min-w-0">
+					<p className="text-sm font-medium truncate text-gray-900 dark:text-white">
+						{file.filename}
+					</p>
+					<p className="text-xs text-gray-500 dark:text-gray-400">
+						{formatBytes(file.size)}
+					</p>
 
-            updateCountdown(); // Initial call
-            intervalId = setInterval(updateCountdown, 1000);
+					{file?.isLocked && !isUnlocked && (
+						<p className="mt-1 text-xs text-yellow-600 dark:text-yellow-400">
+						🔒 Unlocks in: {unlockCountdown}
+						</p>
+					)}
+					{expirationText && (
+						<p className="mt-1 text-xs text-gray-600 dark:text-white">
+						⏳ {expirationText}
+						</p>
+					)}
+					</div>
 
-            return () => clearInterval(intervalId);
-        }
-    }, [file]);
+					{/* Actions */}
+					<div data-no-select className="flex flex-col gap-1">
+						<motion.a
+							href={file.shareUrl}
+							target='_blank'
+						>
+							<Button
+								variant="ghost"
+								size="sm"
+								leftIcon={<Download className="h-4 w-4" />}
+							>
+								Download
+							</Button>
+						</motion.a>
+						<motion.a
+							href={`/share/${file.fileId}`}
+							target='_blank'
+						>
+							<Button
+								variant="ghost"
+								size="sm"
+								leftIcon={<Share2 className="h-4 w-4" />}
+							>
+								Share
+							</Button>
+						</motion.a>
+						{/* <Button
+							disabled={downloadProgress > 0}
+							onClick={() => (window.location.href = file.shareUrl)}
+							variant="ghost"
+							size="sm"
+							leftIcon={<Download className="h-4 w-4" />}
+						>
+							{downloadProgress > 0 && downloadingId === file.fileId ? (
+							<ProgressBar value={downloadProgress} />
+							) : (
+							"Download"
+							)}
+						</Button>
+						<Button
+							onClick={() => onShare(`/share/${file.fileId}`)}
+							variant="ghost"
+							size="sm"
+							leftIcon={<Share2 className="h-4 w-4" />}
+						>
+							Share
+						</Button> */}
+					</div>
+				</div>
+				</CardContent>
+			</Card>
+		</motion.div>
+	);
+};
 
-    useEffect(() => {
-		if (!file?.expiresAt) return;
+/* 📑 Row Card */
+export const RowFileCard = ({
+	file,
+	index,
+	getFileIcon,
+	selectedFiles,
+	toggleFileSelection,
+	isSelected,
+}) => {
+	const { isUnlocked, unlockCountdown } = useUnlockCountdown(file?.unlockTime);
+	const expirationText = useExpirationCountdown(file?.expiresAt);
+	return (
+		<motion.div
+			initial={{ opacity: 0, x: -20 }}
+			animate={{ opacity: 1, x: 0 }}
+			transition={{ duration: 0.25, delay: index * 0.05 }}
+			className={`p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer border-l-4 
+				${isSelected ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-500' : 'border-transparent'}`}
+			onClick={() => {
+				toggleFileSelection(file.fileId);
+			}}
+		>
+			{/* Icon/Thumb */}
+			<div className="flex-shrink-0 h-10 w-10 self-start sm:self-center ml-2 sm:ml-0">
+				{file?.thumbnail ? (
+					<LazyLoadImage
+						src={file.thumbnail}
+						alt={file.filename}
+						effect="blur"
+						className="h-10 w-10 rounded object-cover"
+					/>
+				) : (
+					<div className="h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+						{React.createElement(getFileIcon("zip"), {
+							className: "h-5 w-5 text-gray-400",
+						})}
+					</div>
+				)}
+			</div>
 
-		const updateCountdown = () => {
-			const now = new Date();
-			const expiry = new Date(file.expiresAt);
-			const diffMs = expiry - now;
+			{/* Info */}
+			<div className="flex-1 min-w-0">
+				<p className="text-sm font-medium truncate text-gray-900 dark:text-white">
+					{file.filename}
+				</p>
+				<p className="text-xs text-gray-500 dark:text-gray-400">
+					{formatBytes(file.size)} • Uploaded{" "}
+					{getTimeAgo(file.createdAt)}
+				</p>
 
-			if (diffMs <= 0) {
-				setExpirationText("");
-				return;
-			}
+				{file?.isLocked && !isUnlocked && unlockCountdown && (
+					<p className="text-xs text-yellow-600 dark:text-yellow-400 mt-0.5">
+						🔒 Unlocks in: {unlockCountdown}
+					</p>
+				)}
+				{expirationText && (
+					<p className="text-xs text-gray-400 mt-0.5">⏳ {expirationText}</p>
+				)}
+			</div>
 
-			const totalSeconds = Math.floor(diffMs / 1000);
-			const days = Math.floor(totalSeconds / (60 * 60 * 24));
-			const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
-			const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
-			const seconds = totalSeconds % 60;
-
-			let text = "Expires in ";
-			if (days > 0) text += `${days} d${days > 1 ? 's' : ''} `;
-			if (hours > 0 || days > 0) text += `${hours} h${hours !== 1 ? 's' : ''} `;
-			if (minutes > 0 || hours > 0 || days > 0) text += `${minutes} m${minutes !== 1 ? 's' : ''} `;
-			text += `${seconds} s${seconds !== 1 ? 's' : ''}`;
-
-			setExpirationText(text.trim());
-		};
-
-		updateCountdown(); // Run immediately on mount
-		const interval = setInterval(updateCountdown, 1000);
-
-		return () => clearInterval(interval);
-	}, [file?.expiresAt]);
-    const isSelected = selectedFiles.includes(file.fileId);
-    return(
-        <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.2, delay: index * 0.05 }}
-        >
-            <Card
-                className={`relative cursor-pointer transition-shadow hover:shadow-lg ${
-                    isSelected ? 'ring-2 ring-primary-500 ring-offset-2' : ''
-                }`}
-                onClick={(e) => {
-                    if ((e.target.closest('button') || e.target.closest('[data-no-select]'))) return;
-                    toggleFileSelection(file.fileId);
-                }}
-            >
-                <div className="absolute top-2 left-2 z-10">
-                    <input
-                        type="checkbox"
-                        onChange={()=>toggleFileSelection(file.fileId)}
-                        checked={isSelected}
-                        className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                        onClick={(e)=>e.stopPropagation()}
-                    />
-                </div>
-                <div className="relative aspect-square">
-                    {file?.thumbnail ? (
-                        <LazyLoadImage
-                            src={file?.thumbnail}
-                            alt={file?.filename}
-                            className="w-full h-full object-cover rounded-t-lg"
-							effect='blur'
-                        />
-                    ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-t-lg">
-                            {React.createElement(getFileIcon(file.filename.split('.').pop() || 'application/zip'), {
-                                className: "h-16 w-16 text-gray-400"
-                            })}
-                        </div>
-                    )}
-                </div>
-                <CardContent className="p-4">
-                    <div className="flex items-start justify-between">
-                        <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                                {file.filename}
-                            </p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">
-                                {formatBytes(file?.size)}
-                            </p>
-
-                            {/* 🔐 Show Unlock Countdown if Locked */}
-                            {file?.isLocked && !isUnlocked && (
-                                <p className="mt-1 text-xs text-yellow-600 dark:text-yellow-400">
-                                    🔒 Unlocks in: {unlockCountdown}
-                                </p>
-                            )}
-
-                            {/* 🕒 Show Expiration Countdown */}
-                            {expirationText && (
-                                <p className="mt-1 text-xs text-gray-600 dark:text-white">
-                                    ⏳ {expirationText}
-                                </p>
-                            )}
-                        </div>
-                        <div data-no-select className="flex flex-col gap-1">
-                            <Button
-                                disabled={downloadProgress > 0}
-                                onClick={() => {
-                                    window.location.href = file?.shareUrl
-                                }}
-                                variant="ghost"
-                                size="sm"
-                                leftIcon={<Download className="h-4 w-4" />}
-                            >
-                                {downloadProgress > 0 && downloadingId === file?.fileId
-                                    ? <ProgressBar value={downloadProgress} />
-                                    : <span>Download</span>
-                                }
-                            </Button>
-                            <Button
-                                onClick={() => onShare(`/share/${file?.fileId}`)}
-                                variant="ghost"
-                                size="sm"
-                                leftIcon={<Share2 className="h-4 w-4" />}
-                                data-no-select
-                            >
-                                Share
-                            </Button>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-        </motion.div>
-    )
-}
-
-const RowFileCard = ({file,index,onShare,getFileIcon,selectedFiles,toggleFileSelection})=>{
-    const [isUnlocked, setIsUnlocked] = useState(false);
-    const [expirationText, setExpirationText] = useState('');
-    const [unlockTime, setUnlockTime] = useState(null);
-    const [unlockCountdown, setUnlockCountdown] = useState('');
-
-    useEffect(() => {
-        if (file?.isLocked && file?.unlockTime) {
-            const unlockDate = new Date(file.unlockTime);
-            setUnlockTime(unlockDate);
-            let intervalId;
-            const updateCountdown = () => {
-                const now = new Date();
-                const diff = unlockDate.getTime() - now.getTime();
-
-                // If unlock time is in the future, file is locked
-                if (diff > 0) {
-                    const hours = Math.floor(diff / (1000 * 60 * 60));
-                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-                    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
-                    setUnlockCountdown(`${hours}h ${minutes}m ${seconds}s`);
-                    setIsUnlocked(false); // File is still locked
-                } else {
-                    setUnlockCountdown('Unlocked!');
-                    setIsUnlocked(true); // File is now unlocked
-                    clearInterval(intervalId);
-                }
-            };
-
-            updateCountdown(); // Initial call
-            intervalId = setInterval(updateCountdown, 1000);
-
-            return () => clearInterval(intervalId);
-        }
-    }, [file]);
-
-    useEffect(() => {
-		if (!file?.expiresAt) return;
-
-		const updateCountdown = () => {
-			const now = new Date();
-			const expiry = new Date(file.expiresAt);
-			const diffMs = expiry - now;
-
-			if (diffMs <= 0) {
-				setExpirationText("");
-				return;
-			}
-
-			const totalSeconds = Math.floor(diffMs / 1000);
-			const days = Math.floor(totalSeconds / (60 * 60 * 24));
-			const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
-			const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
-			const seconds = totalSeconds % 60;
-
-			let text = "Expires in ";
-			if (days > 0) text += `${days} d${days > 1 ? 's' : ''} `;
-			if (hours > 0 || days > 0) text += `${hours} h${hours !== 1 ? 's' : ''} `;
-			if (minutes > 0 || hours > 0 || days > 0) text += `${minutes} m${minutes !== 1 ? 's' : ''} `;
-			text += `${seconds} s${seconds !== 1 ? 's' : ''}`;
-
-			setExpirationText(text.trim());
-		};
-
-		updateCountdown(); // Run immediately on mount
-		const interval = setInterval(updateCountdown, 1000);
-
-		return () => clearInterval(interval);
-	}, [file?.expiresAt]);
-
-    const isSelected = selectedFiles.includes(file.fileId);
-    return (
-        <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.2, delay: index * 0.05 }}
-            className={`p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer border-l-4 ${
-                isSelected
-                    ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-500'
-                    : 'border-transparent'
-            }`}
-            onClick={(e)=>{
-                if ((e.target.closest('button') || e.target.closest('[data-no-select]'))) return;
-                toggleFileSelection(file.fileId);
-            }}
-        >
-            <div className="absolute -ml-2 mt-1">
-                <input
-                    type="checkbox"
-                    onChange={()=>toggleFileSelection(file.fileId)}
-                    checked={isSelected}
-                    className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                    onClick={(e)=>e.stopPropagation()}
-                />
-            </div>
-            <div className="flex-shrink-0 h-10 w-10 self-start sm:self-center ml-4 sm:ml-0">
-                {file.thumbnail ? (
-                    <LazyLoadImage
-                        src={file?.thumbnail}
-                        alt={file?.filename}
-                        className="h-10 w-10 rounded object-cover"
-                        effect='blur'
-                    />
-                ) : (
-                    <div className="h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-                        {React.createElement(getFileIcon('application/zip'), {
-                            className: "h-5 w-5 text-gray-400"
-                        })}
-                    </div>
-                )}
-            </div>
-
-            {/* File Info + Timers */}
-            <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                    {file?.filename}
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {formatBytes(file.size)} • Uploaded {new Date(file.uploadedAt).toLocaleDateString()}
-                </p>
-
-                {/* 🔐 Unlock countdown */}
-                {file?.isLocked && !isUnlocked && unlockCountdown && (
-                    <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-0.5">
-                        🔒 Unlocks in: {unlockCountdown}
-                    </p>
-                )}
-
-                {/* ⏳ Expiration countdown */}
-                {expirationText && (
-                    <p className="text-xs text-gray-400 dark:text-gray-400 mt-0.5">
-                        ⏳ {expirationText}
-                    </p>
-                )}
-            </div>
-
-            {/* Actions */}
-            <div className="flex flex-wrap sm:flex-nowrap gap-2 mt-2 sm:mt-0" data-no-select>
-                <Button
-                    onClick={() => window.location.href = file?.shareUrl}
-                    variant="ghost"
-                    size="sm"
-                    leftIcon={<Download className="h-4 w-4" />}
-                >
-                    Download
-                </Button>
-                <Button
-                    onClick={() => onShare(`/share/${file?.fileId}`)}
-                    variant="ghost"
-                    size="sm"
-                    leftIcon={<Share2 className="h-4 w-4" />}
-                >
-                    Share
-                </Button>
-            </div>
-        </motion.div>
-
-    )
-}
-
+			{/* Actions */}
+			<div className="flex flex-wrap sm:flex-nowrap gap-2 mt-2 sm:mt-0">
+				<motion.a
+					href={file.shareUrl}
+					target='_blank'
+				>
+					<Button
+						variant="ghost"
+						size="sm"
+						leftIcon={<Download className="h-4 w-4" />}
+					>
+						Download
+					</Button>
+				</motion.a>
+				<motion.a
+					href={`/share/${file.fileId}`}
+					target='_blank'
+				>
+					<Button
+						variant="ghost"
+						size="sm"
+						leftIcon={<Share2 className="h-4 w-4" />}
+					>
+						Share
+					</Button>
+				</motion.a>
+			</div>
+		</motion.div>
+	);
+};
