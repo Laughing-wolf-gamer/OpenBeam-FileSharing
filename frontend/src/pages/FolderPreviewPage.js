@@ -32,7 +32,7 @@ import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchFolderById } from '../store-slice/upload-slice';
+import { fetchFolderById, fetchFolderByIdForUniqueId, fetchRecentFoldersByUniqueId } from '../store-slice/upload-slice';
 import { BASE_URL, CLIENT_URL } from '../config';
 import axios from 'axios';
 import logger from '../utils/logger.utils';
@@ -42,10 +42,12 @@ import 'react-lazy-load-image-component/src/effects/blur.css';
 import { useToast } from '../contexts/ToastingContext';
 import SEOManager from '../hooks/SEOManager';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
+import { useAuth } from '../contexts/AuthContext';
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
 	const { toast } = useToast();
+	const{user} = useAuth();
 	const{
 		isLoading,
 		selectedFolderTree,
@@ -68,27 +70,6 @@ export const FolderPreviewPage = () => {
 
 	const from = location.state?.from?.pathname || '/folder-upload';
 	const expirationText = useExpirationCountdown(selectedFolderTree?.expiresAt);
-	/* useEffect(()=>{
-		if(selectedFolderTree){
-
-			const now = new Date();
-			const expiry = new Date(selectedFolderTree.expiresAt);
-			const diffTime = Math.abs(expiry.getTime() - now.getTime());
-			const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-			if (diffDays > 1) {
-				setExpirationText(`Expires in ${diffDays} days`);
-			} else {
-				const diffHours = Math.ceil(diffTime / (1000 * 60 * 60));
-				if (diffHours > 1) {
-					setExpirationText(`Expires in ${diffHours} hours`);
-				} else {
-					const diffMinutes = Math.ceil(diffTime / (1000 * 60));
-					setExpirationText(`Expires in ${diffMinutes} minutes`);
-				}
-			}
-		}
-	},[selectedFolderTree]) */
 	useEffect(() => {
         if (selectedFolderTree?.isLocked && selectedFolderTree?.unlockTime) {
             const unlockDate = new Date(selectedFolderTree.unlockTime);
@@ -119,47 +100,16 @@ export const FolderPreviewPage = () => {
             return () => clearInterval(intervalId);
         }
     }, [selectedFolderTree]);
-	/* useEffect(() => {
-		if (!selectedFolderTree?.expiresAt) return;
-
-		const updateCountdown = () => {
-			const now = new Date();
-			const expiry = new Date(selectedFolderTree.expiresAt);
-			const diffMs = expiry - now;
-
-			if (diffMs <= 0) {
-				setExpirationText("Expired");
-				// dispatch(tryDownloadFile(id));
-				navigate(from,{replace:true});
-				return;
-			}
-
-			const totalSeconds = Math.floor(diffMs / 1000);
-			const days = Math.floor(totalSeconds / (60 * 60 * 24));
-			const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
-			const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
-			const seconds = totalSeconds % 60;
-
-			let text = "Expires in ";
-			if (days > 0) text += `${days} day${days > 1 ? 's' : ''} `;
-			if (hours > 0 || days > 0) text += `${hours} hour${hours !== 1 ? 's' : ''} `;
-			if (minutes > 0 || hours > 0 || days > 0) text += `${minutes} minute${minutes !== 1 ? 's' : ''} `;
-			text += `${seconds} second${seconds !== 1 ? 's' : ''}`;
-
-			setExpirationText(text.trim());
-		};
-
-		updateCountdown(); // Run immediately on mount
-		const interval = setInterval(updateCountdown, 1000);
-
-		return () => clearInterval(interval);
-	}, [selectedFolderTree?.expiresAt]); */
 	logger.log("Expiration Text: ",selectedFolderTree?.expiresAt,expirationText);
 	useEffect(()=>{
 		if(!folderId){
 			navigate(from,{replace:true});
 		}else{
-			dispatch(fetchFolderById(folderId));
+			if(user){
+				dispatch(fetchFolderById(folderId));
+			}else{
+				dispatch(fetchFolderByIdForUniqueId(folderId))
+			}
 		}
 	},[folderId]);
 	useEffect(()=>{

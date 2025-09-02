@@ -113,6 +113,14 @@ const uploadsSlice = createSlice({
 			state.isLoading = false;
 			state.error = null;
 			state.message = action.payload?.message;
+			state.selectedFolderTree = action.payload?.metaData;
+		})
+		.addCase(fetchFolderByIdForUniqueId.pending,setPending)
+		.addCase(fetchFolderByIdForUniqueId.rejected,setRejected)
+		.addCase(fetchFolderByIdForUniqueId.fulfilled, (state,action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
 			state.selectedFolderTree = action.payload?.metaData
 		})
 		.addCase(updateLifecycle.pending, setPending)
@@ -409,9 +417,9 @@ export const fetchAllFolders = createAsyncThunk(
 
 export const fetchRecentFoldersByUniqueId = createAsyncThunk(
 	'/uploads/folders/recent-by-unique-id', // Action type
-	async (uniqueId, { rejectWithValue }) => {
+	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axiosInstance.get(`${BASE_URL}/upload/folders/get-folders-unique-id?uniqueId=${uniqueId}`);
+			const response = await axiosInstance.get(`${BASE_URL}/upload/folders/get-folders-unique-id?uniqueId=${getOrCreateVisitorId()}`);
 			return response.data;
 		} catch (error) {
 			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
@@ -432,7 +440,18 @@ export const fetchFolderById = createAsyncThunk(
 		}
 	}
 )
-
+export const fetchFolderByIdForUniqueId = createAsyncThunk(
+	'/uploads/folder/unique', // Action type
+	async (folderId, { rejectWithValue }) => {
+		try {
+			const response = await axiosInstance.get(`${BASE_URL}/downloads/folders/get-by-uniqueqId/${folderId}?uniqueId=${getOrCreateVisitorId()}`);
+			return response.data;
+		} catch (error) {
+			const errMsg = error.response?.data?.message || error.message || 'An error occurred';
+			return rejectWithValue({ message: errMsg });
+		}
+	}
+)
 
 export const removeFoldersBulk = createAsyncThunk(
 	'/uploads/folders/remove-bulk',

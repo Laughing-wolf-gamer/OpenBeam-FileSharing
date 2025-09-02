@@ -14,6 +14,7 @@ import {
 	Radio,
 	Rss,
 	Mail,
+	Folder,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -33,6 +34,7 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
 	const navItems = [
 		{ id: 'dashboard', name: 'Dashboard', icon: LayoutDashboard },
 		{ id: 'files', name: 'Files', icon: Files },
+		{ id: 'folders', name: 'Folders', icon: Folder },
 		{ id: 'users', name: 'Users', icon: Users },
         { id: 'home-content', name: 'Home Content', icon: Globe },
 		{ id: 'website-pages', name: 'Website Pages', icon: Scale },

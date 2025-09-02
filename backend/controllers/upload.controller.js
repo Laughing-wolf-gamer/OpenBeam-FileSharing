@@ -543,7 +543,7 @@ export const uploadFolderChunk = async (req, res) => {
 
 
 export const mergeFolderChunks = async (req, res) => {
-	const { folderId, files, userId,uniqueId, encrypted,requiredAccess, sendingEmail } = req.body;
+	const { folderId, files, userId,uploadedBy,uniqueId, encrypted,requiredAccess, sendingEmail } = req.body;
 	if (!folderId || !Array.isArray(files) || files.length === 0) {
 		return res.status(400).json({ error: 'Invalid folder upload data' });
 	}
@@ -621,11 +621,12 @@ export const mergeFolderChunks = async (req, res) => {
 			deleteAfterFirstView = false,
 			maxAccesses = null
 		} = req.body || {};
-
+		logger.info(`📁 Merging folder chunks for folder: ${uniqueId}`);
 		const savedFile = await File.create({
 			fileId: folderId,
 			filename: finalFilename,
 			filePath: finalFilePath,
+			uploadedBy: uploadedBy,
 			folderPath: safeRelativePath,
 			size: actualSize,
 			shareUrl: `${process.env.CLIENT_URL}/d/${folderId}`,
@@ -929,11 +930,26 @@ export const getRecentFoldersByUniqueId = async (req, res) => {
 			name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
 			size: totalSize,
 			filesCount: files.length,
+			tree,
+			totalFolderSize: totalSize, // ✅ New field added
+			note: sample.note || '',
+			encrypted: sample.encrypted || false,
+			fileType: sample.fileType || false,
+			password: sample.password || false,
+			isLocked: sample.isLocked || false,
+			unlockTime: sample.unlockTime || null,
+			expiresAt: sample.expiresAt || null,
 			shareWith: sample.sendingEmail || [],
 			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
 			createdAt: sample.uploadedAt || sample.createdAt,
-			tree,
-			totalFolderSize: totalSize // ✅ New field added
+			updatedAt: sample.updatedAt,
+			deleteAfterDownload: sample.deleteAfterDownload || false,
+			inactivityDays: sample.inactivityDays || 0,
+			lastAccessAt: sample.lastAccessAt || null,
+			autoExtend: sample.autoExtend || false,
+			autoExtendThreshold: sample.autoExtendThreshold || 0,
+			autoExtendBy: sample.autoExtendBy || 0,
+			autoExtendedCount: sample.autoExtendedCount || 0,
 		});
 	}
 

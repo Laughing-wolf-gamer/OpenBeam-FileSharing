@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Download, Shield, Clock, File } from 'lucide-react';
@@ -123,129 +123,94 @@ const DEFAULT_BRAND = {
 
 
 export const DownloadPage = () => {
-	const { id } = useParams();
-	const {isLoading, downloadingFile,error } = useSelector(state => state.uploads);
-	const { preset, loading:brandingLoading } = useSelector((state) => state.branding);
-	const navigate = useNavigate();
-	const [share, setShare] = useState(null);
-	const [password, setPassword] = useState('');
-	const [passwordError, setPasswordError] = useState('');
-	const [isUnlocked, setIsUnlocked] = useState(false);
-	const [downloadProgress, setDownloadProgress] = useState(0);
-	const expirationText = useExpirationCountdown(downloadingFile?.expiresAt);
-    const [unlockTime, setUnlockTime] = useState(null);
-	const [isPasswordCorrect, setIsPasswordCorrect] = useState(false);
-    const [unlockCountdown, setUnlockCountdown] = useState('');
-	const [requiredAccess, setRequiredAccess] = useState(false);
-	const { toast } = useToast();
-	const dispatch = useDispatch();
-	const [requestAccessLoading, setRequestAccessLoading] = useState(false);
-	const [otpSentAccess, setOtpSentAccess] = useState(false);
-	const [accessOtp, setAccessOtp] = useState('');
-	const [otp, setOtp] = useState('');
-	const [accessOtpError, setAccessOtpError] = useState('');
-	const [isAccessVerified, setIsAccessVerified] = useState(false);
+    const { id } = useParams();
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const { isLoading, downloadingFile, error } = useSelector(state => state.uploads);
+    const { preset } = useSelector((state) => state.branding);
+    const { toast } = useToast();
 
-	const fetchExpirationTime = async () => {
-		setShare(downloadingFile);
-		if (!downloadingFile) return;
-		if (!downloadingFile.encrypted) {
-			setIsUnlocked(true);
-		}		
-	}
-	useEffect(()=>{
-		if(downloadingFile){
-			fetchExpirationTime();
-			setRequiredAccess(downloadingFile?.requiredAccess);
-		}
-	},[downloadingFile])
-	useEffect(() => {
-        if(id){
+    const [share, setShare] = useState(null);
+    const [password, setPassword] = useState('');
+    const [passwordError, setPasswordError] = useState('');
+    const [isUnlocked, setIsUnlocked] = useState(false);
+    const [downloadProgress, setDownloadProgress] = useState(0);
+    const [unlockTime, setUnlockTime] = useState(null);
+    const [isPasswordCorrect, setIsPasswordCorrect] = useState(false);
+    const [unlockCountdown, setUnlockCountdown] = useState('');
+    const [requiredAccess, setRequiredAccess] = useState(false);
+    const [requestAccessLoading, setRequestAccessLoading] = useState(false);
+    const [otpSentAccess, setOtpSentAccess] = useState(false);
+    const [accessOtp, setAccessOtp] = useState('');
+    const [otp, setOtp] = useState('');
+    const [accessOtpError, setAccessOtpError] = useState('');
+    const [isAccessVerified, setIsAccessVerified] = useState(false);
+
+    const expirationText = useExpirationCountdown(downloadingFile?.expiresAt);
+
+    // Memoize share object
+    const memoizedShare = useMemo(() => downloadingFile, [downloadingFile]);
+
+    const fetchExpirationTime = useCallback(async () => {
+        setShare(memoizedShare);
+        if (!memoizedShare) return;
+        if (!memoizedShare.encrypted) {
+            setIsUnlocked(true);
+        }		
+    }, [memoizedShare]);
+
+    useEffect(() => {
+        if (downloadingFile) {
+            fetchExpirationTime();
+            setRequiredAccess(downloadingFile?.requiredAccess);
+        }
+    }, [downloadingFile, fetchExpirationTime]);
+
+    useEffect(() => {
+        if (id) {
             dispatch(tryDownloadFile(id));
 			
         }
-	}, [id]);
-	useEffect(()=>{
-		if(downloadingFile){
-			const params = new URLSearchParams(window.location.search);
-			const brandToken = params.get('brand');
-			if (brandToken && brandToken.startsWith('P')) {
-				const brandId = brandToken.slice(1);
-				dispatch(fetchBrandingPreset(brandId));
-			}
-		}
-	},[id,downloadingFile])
-	// Apply branding (supports inline token or preset id)
-	/* useEffect(()=>{
-		(async ()=>{
-			try {
-				const params = new URLSearchParams(window.location.search);
-				const brandToken = params.get('brand');
-				if (brandToken && brandToken.startsWith('P')) {
-    				const id = brandToken.slice(1);
-					try {
-						const res = await axiosInstance.get(`${BASE_URL}/branding/preset/${id}`);
-						const json = await res.data;
-						logger.info('Brand preset fetched:', json.preset);
-						if(json?.preset){
-							applyBrandConfig({
-								primaryColor: json.preset.primaryColor,
-								backgroundStart: json.preset.backgroundStart,
-								backgroundEnd: json.preset.backgroundEnd,
-								textColor: json.preset.textColor,
-								logoUrl: json.preset.logoUrl,
-								backgroundImage: json.preset.backgroundUrl
-							});
-						}
-					} catch(e){
-						logger.error('Preset fetch failed '+e.message);
-					}
-				} else if (brandToken) {
-					const cfg = decodeBrandConfig(brandToken);
-					if(cfg) {
-						applyBrandConfig(cfg);
-					}
-				} else {
-					// No brand token, apply defaults only once
-					applyBrandConfig({
-						primaryColor: '#1dc98f',
-						backgroundStart: '#ff0505',
-						backgroundEnd: '#1e293b',
-						textColor: '#222222'
-					});
-				}
-			} catch (e){
-				logger.error('Brand parse failed: '+ e.message);
-			}
-		})();
-	},[preset]); */
-	
-	useEffect(()=>{
-		logger.log("Applying brand config",preset);
-		if(preset && downloadingFile){
-			applyBrandConfig({
-				primaryColor: preset.primaryColor,
-				backgroundStart: preset.backgroundStart,
-				backgroundEnd: preset.backgroundEnd,
-				textColor: preset.textColor,
-				logoUrl: preset.logoUrl,
-				backgroundImage: preset.backgroundUrl
-			});
-		}else{
-			applyBrandConfig(DEFAULT_BRAND);
-		}
-	},[preset,downloadingFile])
-	useEffect(() => {
-		if(downloadingFile){
-			setIsUnlocked(!downloadingFile?.encrypted);
-			setIsPasswordCorrect(downloadingFile?.encrypted ? false : true);
-		}
-	},[downloadingFile])
-	useEffect(()=>{
-		if(error){
-			setPasswordError(error);
-		}
-	},[error])
+    }, [id, dispatch]);
+
+    useEffect(() => {
+        if (downloadingFile) {
+            const params = new URLSearchParams(window.location.search);
+            const brandToken = params.get('brand');
+            if (brandToken && brandToken.startsWith('P')) {
+                const brandId = brandToken.slice(1);
+                dispatch(fetchBrandingPreset(brandId));
+            }
+        }
+    }, [id, downloadingFile, dispatch]);
+
+    useEffect(() => {
+        if (preset && downloadingFile) {
+            applyBrandConfig({
+                primaryColor: preset.primaryColor,
+                backgroundStart: preset.backgroundStart,
+                backgroundEnd: preset.backgroundEnd,
+                textColor: preset.textColor,
+                logoUrl: preset.logoUrl,
+                backgroundImage: preset.backgroundUrl
+            });
+        } else {
+            applyBrandConfig(DEFAULT_BRAND);
+        }
+    }, [preset, downloadingFile]);
+
+    useEffect(() => {
+        if (downloadingFile) {
+            setIsUnlocked(!downloadingFile?.encrypted);
+            setIsPasswordCorrect(downloadingFile?.encrypted ? false : true);
+        }
+    }, [downloadingFile]);
+
+    useEffect(() => {
+        if (error) {
+            setPasswordError(error);
+        }
+    }, [error]);
 
 
     useEffect(() => {
@@ -279,35 +244,7 @@ export const DownloadPage = () => {
         }
     }, [downloadingFile]);
 
-
-    const decryptAES = async (encryptedData, base64Key) => {
-        const keyBuffer = Uint8Array.from(atob(base64Key), c => c.charCodeAt(0));
-        const cryptoKey = await crypto.subtle.importKey('raw', keyBuffer, { name: 'AES-GCM' }, false, ['decrypt']);
-
-        // Assume first 12 bytes are the IV
-        const iv = encryptedData.slice(0, 12);
-        const ciphertext = encryptedData.slice(12);
-
-        return await crypto.subtle.decrypt(
-            { name: 'AES-GCM', iv: new Uint8Array(iv) },
-            cryptoKey,
-            ciphertext
-        );
-    };
-    const concatenateChunks = (chunks) => {
-        const totalLength = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0);
-        const combined = new Uint8Array(totalLength);
-        let offset = 0;
-        for (const chunk of chunks) {
-            combined.set(new Uint8Array(chunk), offset);
-            offset += chunk.byteLength;
-        }
-        return combined.buffer;
-    };
-
-
-
-	const unlockFiles = async () => {
+    const unlockFiles = useCallback(async () => {
         if (!share || !share.encrypted || isPasswordCorrect) return;
 		try {
         	const response = await dispatch(tryDecryptFile({id,password})).unwrap()
@@ -325,9 +262,9 @@ export const DownloadPage = () => {
 			setIsPasswordCorrect(downloadingFile?.encrypted ? false : true);
 			toast('error', 'Failed to decrypt file');
 		}
-    };
-	
-	const downloadInChunk = async () => {
+    }, [share, isPasswordCorrect, dispatch, id, password, downloadingFile, toast]);
+
+    const downloadInChunk = useCallback(async () => {
 		if (!share) {
 			toast('error', 'File is not found!');
 			return;
@@ -558,9 +495,9 @@ export const DownloadPage = () => {
 		} catch (e) {
 			logger.warn('mark-complete failed ' + e.message);
 		}
-	};
-    
-    const formatHtmlWithImageResize = (html) => {
+	}, [share, unlockTime, unlockCountdown, toast, downloadingFile, navigate]);
+
+    const formatHtmlWithImageResize = useCallback((html) => {
         const container = document.createElement('div');
         container.innerHTML = html;
         const images = container.querySelectorAll('img');
@@ -569,8 +506,9 @@ export const DownloadPage = () => {
             img.style.height = 'auto';
         });
         return container.innerHTML;
-    };
-	const requestAccess = async()=>{
+    }, []);
+
+    const requestAccess = useCallback(async () => {
 		if(!requiredAccess || requestAccessLoading || otpSentAccess) return;
 		setRequestAccessLoading(true);
 		try {
@@ -593,8 +531,9 @@ export const DownloadPage = () => {
 		} finally {
 			setRequestAccessLoading(false);
 		}
-	}
-	const verifyAccessOtp = async()=>{
+	}, [requiredAccess, requestAccessLoading, otpSentAccess, id, toast]);
+
+	const verifyAccessOtp = useCallback(async () => {
 		if (!accessOtp) {
 			setAccessOtpError('Please enter the OTP');
 			return;
@@ -610,7 +549,8 @@ export const DownloadPage = () => {
 		setOtpSentAccess(false);
 		
 		toast('success', 'Access granted');
-	};
+	}, [accessOtp, otp, toast]);
+
 	if (isLoading) {
 		return <LoadingSpinner/>
 	}

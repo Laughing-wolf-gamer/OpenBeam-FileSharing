@@ -403,12 +403,13 @@ export const downloadFolderFileById = async (req, res) => {
 	const stream = fs.createReadStream(filePath);
 	stream.pipe(res);
 };
-
-export const getFolderTree = async (req, res) => {
+export const getFolderForUniqueId = async (req, res) => {
+	const {uniqueId} = req.query;
 	const { folderId } = req.params;
+	if(!uniqueId) return res.status(404).json({success:false, message: 'Missing uniqueId' });
 	if (!folderId) return res.status(404).json({success:true, message: 'Missing folderId' });
 
-	const files = await File.find({ fileId: folderId });
+	const files = await File.find({ fileId: folderId,uniqueId:uniqueId});
 	if(!files || files.length === 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
 	const status = {
 		images: 0,
@@ -460,7 +461,7 @@ export const getFolderTree = async (req, res) => {
 				if (!pathMap.has(currentPath)) {
 					const node = {
 						type: isLast ? 'file' : 'folder',
-						id:uuidv4(), // generate unique ID
+						id:uuidv4(),
 						isExpanded: true,
 						name: part,
 						...(isLast ? {
@@ -470,7 +471,10 @@ export const getFolderTree = async (req, res) => {
 							filename: file.filename,
 							url: file.fileUrl,
 							note: file.note,
-							uploadedAt: file.uploadedAt
+							uploadedAt: file.uploadedAt,
+							expiresAt:file.expiresAt,
+							unlockTime:file.unlockTime,
+							isLocked:file.isLocked,
 						} : { children: [] })
 					};
 
@@ -504,14 +508,11 @@ export const getFolderTree = async (req, res) => {
 			name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
 			notes: sample.note,
 			size: totalSize,
-
 			downloadCount: sample.downloadCount ?? 0,
 			shareCount: sample.shareCount ?? 0,
 			totalFolderSize: totalSize,
 			filesCount: files.length,
 			stats:status, // ✅ File type count breakdown
-			tree,
-			
 			note: sample.note || '',
 			encrypted: sample.encrypted || false,
 			fileType: sample.fileType || false,
@@ -522,7 +523,6 @@ export const getFolderTree = async (req, res) => {
 			shareWith: sample.sendingEmail || [],
 			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
 			createdAt: sample.uploadedAt || sample.createdAt,
-			createdAt: sample.createdAt,
 			updatedAt: sample.updatedAt,
 			deleteAfterDownload: sample.deleteAfterDownload || false,
 			inactivityDays: sample.inactivityDays || 0,
@@ -530,7 +530,141 @@ export const getFolderTree = async (req, res) => {
 			autoExtend: sample.autoExtend || false,
 			autoExtendThreshold: sample.autoExtendThreshold || 0,
 			autoExtendBy: sample.autoExtendBy || 0,
-			autoExtendedCount: sample.autoExtendedCount || 0
+			autoExtendedCount: sample.autoExtendedCount || 0,
+			tree,
+		}
+	});
+};
+
+export const getFolderTree = async (req, res) => {
+	const userId = req.user.id;
+	if(!userId) return res.status(403).json({success:false, message: 'Not authorized' });
+	const { folderId } = req.params;
+	if (!folderId) return res.status(404).json({success:true, message: 'Missing folderId' });
+
+	const files = await File.find({ fileId: folderId,userId });
+	if(!files || files.length === 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
+	const status = {
+		images: 0,
+		videos: 0,
+		documents: 0,
+		audio: 0,
+		archives: 0,
+		code: 0,
+		other: 0
+	};
+
+	function getFileCategory(filename) {
+		const ext = filename.split('.').pop().toLowerCase();
+
+		const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp'];
+		const videoExts = ['mp4', 'mov', 'avi', 'wmv', 'mkv', 'webm'];
+		const docExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md'];
+		const audioExts = ['mp3', 'wav', 'aac', 'ogg', 'flac'];
+		const archiveExts = ['zip', 'rar', '7z', 'tar', 'gz'];
+		const codeExts = ['js', 'ts', 'html', 'css', 'py', 'cpp', 'java', 'json', 'xml'];
+
+		if (imageExts.includes(ext)) return 'images';
+		if (videoExts.includes(ext)) return 'videos';
+		if (docExts.includes(ext)) return 'documents';
+		if (audioExts.includes(ext)) return 'audio';
+		if (archiveExts.includes(ext)) return 'archives';
+		if (codeExts.includes(ext)) return 'code';
+		return 'other';
+	}
+
+	function buildTree(files) {
+		const root = [];
+		const pathMap = new Map();
+		let totalSize = 0;
+
+		const sortedFiles = files.sort((a, b) =>
+			a.folderPath.localeCompare(b.folderPath)
+		);
+
+		for (const file of sortedFiles) {
+			const pathParts = file.folderPath.split('/');
+			let currentPath = '';
+			let currentParent = root;
+
+			pathParts.forEach((part, index) => {
+				const isLast = index === pathParts.length - 1;
+				currentPath = currentPath ? `${currentPath}/${part}` : part;
+
+				if (!pathMap.has(currentPath)) {
+					const node = {
+						type: isLast ? 'file' : 'folder',
+						id:uuidv4(),
+						isExpanded: true,
+						name: part,
+						...(isLast ? {
+							size: file.size,
+							id: file._id,
+							path: file.folderPath,
+							filename: file.filename,
+							url: file.fileUrl,
+							note: file.note,
+							uploadedAt: file.uploadedAt,
+							expiresAt:file.expiresAt,
+							unlockTime:file.unlockTime,
+							isLocked:file.isLocked,
+						} : { children: [] })
+					};
+
+					pathMap.set(currentPath, node);
+					currentParent.push(node);
+
+					if (isLast && file.size) {
+						totalSize += file.size;
+						const category = getFileCategory(file.filename || '');
+						status[category]++;
+					}
+				}
+
+				if (!isLast) {
+					currentParent = pathMap.get(currentPath).children;
+				}
+			});
+		}
+
+		return { tree: root, totalSize };
+	}
+
+	const { tree, totalSize } = buildTree(files);
+	const sample = files[0] || {};
+
+	res.status(200).json({
+		success: true,
+		message: "Folder tree fetched successfully",
+		metaData: {
+			folderId,
+			name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
+			notes: sample.note,
+			size: totalSize,
+			downloadCount: sample.downloadCount ?? 0,
+			shareCount: sample.shareCount ?? 0,
+			totalFolderSize: totalSize,
+			filesCount: files.length,
+			stats:status, // ✅ File type count breakdown
+			note: sample.note || '',
+			encrypted: sample.encrypted || false,
+			fileType: sample.fileType || false,
+			password: sample.password || false,
+			isLocked: sample.isLocked || false,
+			unlockTime: sample.unlockTime || null,
+			expiresAt: sample.expiresAt || null,
+			shareWith: sample.sendingEmail || [],
+			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+			createdAt: sample.uploadedAt || sample.createdAt,
+			updatedAt: sample.updatedAt,
+			deleteAfterDownload: sample.deleteAfterDownload || false,
+			inactivityDays: sample.inactivityDays || 0,
+			lastAccessAt: sample.lastAccessAt || null,
+			autoExtend: sample.autoExtend || false,
+			autoExtendThreshold: sample.autoExtendThreshold || 0,
+			autoExtendBy: sample.autoExtendBy || 0,
+			autoExtendedCount: sample.autoExtendedCount || 0,
+			tree,
 		}
 	});
 };

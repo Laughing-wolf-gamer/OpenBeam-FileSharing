@@ -100,6 +100,7 @@ export const FolderUploadProvider = ({ children }) => {
             body: JSON.stringify({
                 folderId,
                 files: uploadItems,
+				uploadedBy: user ? user.email : options.uploadedBy,
                 encrypted: options.encrypted || false,
                 sendingEmail: options.sendingEmail || [],
                 userId: user?._id ?? "",

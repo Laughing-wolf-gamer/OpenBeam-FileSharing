@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { motion } from 'framer-motion';
 import { Download, FileUp,Share2 } from 'lucide-react';
 import { Button } from '../ui/Button';

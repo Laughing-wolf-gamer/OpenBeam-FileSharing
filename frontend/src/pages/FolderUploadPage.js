@@ -20,10 +20,6 @@ import { useToast } from '../contexts/ToastingContext';
 import AdvanceSettings from '../components/layouts/AdvanceSettings';
 import logger from '../utils/logger.utils';
 import { CLIENT_URL, getExpiresTime } from '../config';
-import {motion} from 'framer-motion';
-import { LazyLoadImage } from 'react-lazy-load-image-component';
-import { useDispatch } from 'react-redux';
-import { removeFolder, removeFolderBulkUniqueId, removeFoldersBulk, removeFolderUniqueId } from '../store-slice/upload-slice';
 import SEOManager from '../hooks/SEOManager';
 import { useData } from '../contexts/DataContext';
 import RecentFolderCard from '../components/layouts/RecentFolderCard';
@@ -330,7 +326,6 @@ export const FolderUploadPage = () => {
 	useEffect(()=>{
 		if(uploads){
 			window.open(`/folder-preview/${uploads?.folderId}`, "_blank", "noopener,noreferrer");
-			// navigate(`/folder-preview/${uploads?.folderId}`,{state:location});
 			clearUpload();
 		}
 	},[uploads])
@@ -341,7 +336,6 @@ export const FolderUploadPage = () => {
 
 		setMaxUploadingSize(size);
 	}, [Setting, user]);
-	logger.log("folderTree: ",folderTree);
 	const FileTree = ({ nodes }) => {
 		return (
 			<ul className="ml-4 border-l border-gray-300">

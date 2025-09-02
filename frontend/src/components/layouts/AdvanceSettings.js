@@ -130,10 +130,10 @@ const AdvanceSettings = ({
 		e.preventDefault();
 		if(!user){
 			if(!isVerified) return;
-			handleSubmit?.();
+			handleSubmit?.(guestEmail);
 			return;
 		}
-		handleSubmit?.();
+		handleSubmit?.(user.email);
 	},[
 		user,
 		guestEmail,
@@ -269,6 +269,18 @@ const AdvanceSettings = ({
 													// Move focus to next box
 													if (val && idx < 5) {
 														document.getElementById(`otp-box-${idx + 1}`)?.focus();
+													}
+												}}
+												onPaste={e => {
+													const paste = e.clipboardData.getData('Text').replace(/[^0-9]/g, '').slice(0, 6);
+													if (paste.length === 6) {
+														setOtp(paste);
+														setOtpError('');
+														// Focus last box
+														setTimeout(() => {
+															document.getElementById('otp-box-5')?.focus();
+														}, 0);
+														e.preventDefault();
 													}
 												}}
 												onKeyDown={e => {

@@ -20,6 +20,7 @@ import { LiveShares } from './pages/LiveShares';
 import { DataProvider } from './context/DataContext';
 import { EmailManagement } from './pages/EmailManagment';
 import BrandingPresetsPage from './pages/BrandingPresetsPage';
+import { FoldersPage } from './pages/FoldersPage';
 
 const AdminBlogsList = React.lazy(() =>
 	import('./pages/AdminBlogsList').then((m) => ({ default: m.AdminBlogsList }))
@@ -51,6 +52,7 @@ function AppContent() {
 						<Dashboard moveToView={(value) => setCurrentPage(value)} />
 					)}
 					{currentPage === 'files' && <Files />}
+					{currentPage === 'folders' && <FoldersPage />}
 					{currentPage === 'users' && <Users />}
 					{currentPage === 'home-content' && <HomeContent />}
 					{currentPage === 'contact-management' && <ContactManagement />}
