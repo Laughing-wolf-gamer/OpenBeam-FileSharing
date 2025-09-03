@@ -5,8 +5,8 @@ import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
 const router = express.Router();
 
-// router.post('/upload-chunk', upload.single('chunk'), uploadChunk);
-router.post('/upload-chunk', uploadChunk);
+router.post('/upload-chunk', upload.single('chunk'), uploadChunk);
+// router.post('/upload-chunk', uploadChunk);
 router.post('/folder-chunk', upload.single('chunk'), uploadFolderChunk);
 router.post('/merge', mergeChunks);
 router.post('/folder-merge', mergeFolderChunks);

@@ -448,22 +448,6 @@ export const DownloadPage = () => {
 					merged.set(new Uint8Array(b), offset);
 					offset += b.byteLength;
 				}
-
-				// Integrity check
-				if (share.contentHash && window.crypto?.subtle) {
-					try {
-						const digest = await window.crypto.subtle.digest('SHA-256', merged.buffer);
-						const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
-						if (hex !== share.contentHash) {
-							toast('error', 'Integrity check failed.');
-							logger.error(`Expected ${share.contentHash} got ${hex}`);
-							return;
-						}
-					} catch (err) {
-						logger.warn('Integrity check skipped: ' + err.message);
-					}
-				}
-
 				const blob = new Blob([merged.buffer], { type: 'application/octet-stream' });
 				const link = document.createElement('a');
 				link.href = URL.createObjectURL(blob);

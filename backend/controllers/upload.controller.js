@@ -18,7 +18,7 @@ const { ensureDir, writeFile, readdir, createWriteStream, readFile, remove } = f
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must be 32 bytes
 const IV_LENGTH = 16;
 
-const cleanupChunks = async (fileId) => {
+/* const cleanupChunks = async (fileId) => {
     const chunkDir = path.join(UPLOAD_DIR, fileId);
     try {
         if (await fsExtra.pathExists(chunkDir)) {
@@ -29,9 +29,9 @@ const cleanupChunks = async (fileId) => {
         logger.error(`Failed to cleanup chunks for fileId: ${fileId}: ${err.message}`);
         throw new Error('Cleanup failed');
     }
-};
+}; */
 
-/* const cleanupChunks = async (fileId) => {
+const cleanupChunks = async (fileId) => {
     const chunkDir = path.join(UPLOAD_DIR, fileId);
     try {
         const exists = await fsExtra.pathExists(chunkDir);
@@ -43,8 +43,8 @@ const cleanupChunks = async (fileId) => {
         logger.error(`Failed to cleanup chunks for fileId: ${fileId}: Error: ${err.message}`);
         throw new Error('Cleanup failed');
     }
-}; */
-/* export const uploadChunk = async (req, res) => {
+};
+export const uploadChunk = async (req, res) => {
 	const fileId = req.headers['file-id'];
 	const chunkNumber = req.headers['chunk-number'];
 	const canceled = req.headers['x-cancel'] === 'true';
@@ -61,13 +61,14 @@ const cleanupChunks = async (fileId) => {
 
 	await writeFile(chunkPath, req.file.buffer);
 	res.sendStatus(200);
-}; */
+};
+/* 
 
 
 /**
  * ✅ Upload a single chunk (stream directly to disk, no Multer)
  */
-export const uploadChunk = async (req, res) => {
+/* export const uploadChunk = async (req, res) => {
     const fileId = req.headers['file-id'];
     const chunkNumber = req.headers['chunk-number'];
     const canceled = req.headers['x-cancel'] === 'true';
@@ -94,12 +95,12 @@ export const uploadChunk = async (req, res) => {
         logger.error(`Chunk write error: ${err.message}`);
         res.status(500).json({ success: false, message: 'Failed to write chunk' });
     });
-};
+}; */
 
 /**
  * ✅ Merge chunks into final file (safe for 50GB+)
  */
-export const mergeChunks = async (req, res) => {
+/* export const mergeChunks = async (req, res) => {
     const { fileId, filename, size, userId, uniqueId, encrypted, requiredAccess, sendingEmail, canceled } = req.body;
     const chunkDir = path.join(UPLOAD_DIR, fileId);
 
@@ -283,8 +284,8 @@ export const mergeChunks = async (req, res) => {
         filePath: finalFilePath,
         downloadUrl: fileRecord.shareUrl,
     });
-};
-/* 
+}; */
+
 export const mergeChunks = async (req, res) => {
     const { fileId, filename, size, userId,uniqueId, encrypted,requiredAccess, sendingEmail, canceled } = req.body;
     const chunkDir = path.join(UPLOAD_DIR, fileId);
@@ -467,7 +468,7 @@ export const mergeChunks = async (req, res) => {
         downloadUrl: fileRecord.shareUrl,
     });
 };
-*/
+
 
 /* Folder Uploading..... */
 

@@ -8,7 +8,9 @@ import { getExpiresTime } from '../lib/other.utils.js';
 import logger from '../lib/winston.utils.js';
 import fs from 'fs';
 const { remove } = fsExtra;
-
+import { createDecipheriv } from 'crypto';
+const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must be 32 bytes
+const IV_LENGTH = 16;
 export const requestAccess = async(req,res)=>{
 	const { id } = req.params;
 	if(!id) return res.status(404).json({ message: 'Missing id' });
@@ -278,7 +280,6 @@ export const downloadChunkFiles = async (req, res) => {
 	file.lastAccessAt = nowChunk;
 	await file.save();
 
-	logger.info(`Chunk request start id=${id} index=${chunkIndex} secure=${req.secure}`);
 	const CHUNK_SIZE = 1024 * 1024; // 1MB
 	const index = Number(chunkIndex);
 	if (!Number.isInteger(index) || index < 0) {
@@ -320,6 +321,8 @@ export const downloadChunkFiles = async (req, res) => {
 		logger.debug(`Chunk served id=${id} index=${index} bytes=${end-start+1}/${totalSize}`);
 	});
 };
+
+
 export const downloadMultipleFiles = async (req, res) => {
 	try {
 		const { fileIds, chunkIndex = 0, chunkSize = 50 } = req.body;
