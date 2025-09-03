@@ -4,6 +4,9 @@ import { generateOTP } from "../lib/utils/keepAlive.utils.js";
 import File from "../models/File.model.js";
 import mime from 'mime-types';
 import fsExtra from 'fs-extra';
+import { getExpiresTime } from '../lib/other.utils.js';
+import logger from '../lib/winston.utils.js';
+import fs from 'fs';
 const { remove } = fsExtra;
 
 export const requestAccess = async(req,res)=>{
@@ -65,6 +68,7 @@ export const requestAccess = async(req,res)=>{
 
 	res.status(200).json({ success: true, message: 'OTP sent to your email', otpSent: true ,otp});
 }
+
 // Client calls after successful full download assembly (chunked or otherwise)
 export const markDownloadComplete = async (req,res) => {
 	const { id } = req.params;
@@ -91,10 +95,11 @@ export const markDownloadComplete = async (req,res) => {
 	}
 	res.status(200).json({ success:true, deleted:false });
 };
+
 // Return reliable metadata for chunked download (avoids trusting stale DB size/client-size)
 export const getChunkMetadata = async (req, res) => {
 	const { id } = req.params;
-	if (!id) return res.status(400).json({ message: 'Missing id' });
+	if (!id) return res.status(404).json({ message: 'Missing id' });
 	const file = await File.findOne({ fileId: id });
 	if (!file) return res.status(404).json({ message: 'File not found' });
 	if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
@@ -209,7 +214,6 @@ export const getDownloadUrl = async(req,res)=>{
 		if(totalLifetimeMs > 0 && remainingMs / totalLifetimeMs < 0.25 && file.autoExtendedCount < 3){
 			if((file.downloadCount + file.shareCount) >= file.autoExtendThreshold){
 				try {
-					const { getExpiresTime } = await import('../lib/other.utils.js');
 					const newExpire = getExpiresTime(file.autoExtendBy);
 					file.expiresAt = new Date(newExpire);
 					file.autoExtendedCount += 1;
@@ -240,7 +244,6 @@ export const getDownloadUrl = async(req,res)=>{
 
 export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
-	// logger.debug(`Chunk request start id=${id} index=${chunkIndex} secure=${req.secure}`);
 	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
 	if (!file) return res.status(404).json({ message: 'File not found' });
 
@@ -263,7 +266,7 @@ export const downloadChunkFiles = async (req, res) => {
 		if(totalLifetimeMs>0 && remainingMs/ totalLifetimeMs < 0.25 && file.autoExtendedCount < 3){
 			if((file.downloadCount + file.shareCount) >= file.autoExtendThreshold){
 				try {
-					const { getExpiresTime } = await import('../lib/other.utils.js');
+					// const { getExpiresTime } = await import('../lib/other.utils.js');
 					const newExpire = getExpiresTime(file.autoExtendBy);
 					file.expiresAt = new Date(newExpire);
 					file.autoExtendedCount += 1;
@@ -275,6 +278,7 @@ export const downloadChunkFiles = async (req, res) => {
 	file.lastAccessAt = nowChunk;
 	await file.save();
 
+	logger.info(`Chunk request start id=${id} index=${chunkIndex} secure=${req.secure}`);
 	const CHUNK_SIZE = 1024 * 1024; // 1MB
 	const index = Number(chunkIndex);
 	if (!Number.isInteger(index) || index < 0) {
@@ -403,8 +407,10 @@ export const downloadFolderFileById = async (req, res) => {
 	const stream = fs.createReadStream(filePath);
 	stream.pipe(res);
 };
+
+
 export const getFolderForUniqueId = async (req, res) => {
-	const {uniqueId} = req.query;
+	const { uniqueId } = req.query;
 	const { folderId } = req.params;
 	if(!uniqueId) return res.status(404).json({success:false, message: 'Missing uniqueId' });
 	if (!folderId) return res.status(404).json({success:true, message: 'Missing folderId' });
@@ -536,6 +542,7 @@ export const getFolderForUniqueId = async (req, res) => {
 	});
 };
 
+
 export const getFolderTree = async (req, res) => {
 	const userId = req.user.id;
 	if(!userId) return res.status(403).json({success:false, message: 'Not authorized' });
@@ -635,7 +642,7 @@ export const getFolderTree = async (req, res) => {
 
 	res.status(200).json({
 		success: true,
-		message: "Folder tree fetched successfully",
+		message: "Folder tree fetched Successfully",
 		metaData: {
 			folderId,
 			name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',

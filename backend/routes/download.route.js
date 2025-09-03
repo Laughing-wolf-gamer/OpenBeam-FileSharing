@@ -27,6 +27,8 @@ router.post('/folders/download-all', downloadAllFolderFiles)
 router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
 
 router.get('/folders/get-by-uniqueqId/:folderId', getFolderForUniqueId);
+
+
 router.use(verifyLoginToken);
 router.get('/folders/folder/:folderId', getFolderTree);
 

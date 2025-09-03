@@ -320,9 +320,7 @@ export const FolderUploadPage = () => {
 		autoExtendThreshold,
 		autoExtendBy,
 	]);
-	useEffect(()=>{
-		fetchRecentFolders?.()
-	},[])
+	
 	useEffect(()=>{
 		if(uploads){
 			window.open(`/folder-preview/${uploads?.folderId}`, "_blank", "noopener,noreferrer");
@@ -336,6 +334,9 @@ export const FolderUploadPage = () => {
 
 		setMaxUploadingSize(size);
 	}, [Setting, user]);
+	useEffect(()=>{
+		fetchRecentFolders?.()
+	},[])
 	const FileTree = ({ nodes }) => {
 		return (
 			<ul className="ml-4 border-l border-gray-300">

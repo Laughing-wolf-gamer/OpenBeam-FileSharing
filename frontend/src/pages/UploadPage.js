@@ -50,7 +50,6 @@ export const UploadPage = () => {
     const [unlockTime, setUnlockTime] = useState('');
     const [isEncrypted, setIsEncrypted] = useState(false);
     const [password, setPassword] = useState('');
-    const [showAdvanced, setShowAdvanced] = useState(false);
     // Smart Expiry & Ephemeral
     const [deleteAfterDownload, setDeleteAfterDownload] = useState(false);
     const [deleteAfterFirstView, setDeleteAfterFirstView] = useState(false);
@@ -105,9 +104,8 @@ export const UploadPage = () => {
     }, [user, password]);
 
     const handleSubmit = useCallback(async (guestEmail) => {
-        // e.preventDefault();
         if (!files.length) return;
-
+		
         // Validate unlock time
         if (isLocked && unlockTime) {
             const unlockDate = new Date(unlockTime);
@@ -202,7 +200,6 @@ export const UploadPage = () => {
                 }
             if (uploadedIds.length) {
                 toast('success', `Uploaded ${uploadedIds.length} file${uploadedIds.length > 1 ? 's' : ''}`);
-                // navigate(`/share/${uploadedIds[0]}`);
 				navigate(`/recent-file`);
             }
         } catch (err) {
@@ -220,7 +217,6 @@ export const UploadPage = () => {
         expiration,
         uploadFile,
         toast,
-        navigate,
         deleteAfterDownload,
         deleteAfterFirstView,
         maxAccesses,
@@ -228,13 +224,13 @@ export const UploadPage = () => {
         autoExtend,
         autoExtendThreshold,
         autoExtendBy,
-		requiredAccess
+		requiredAccess,
+        navigate,
     ]);
 
     useEffect(()=>{
         if(user){
-            setShowAdvanced(false);
-            fetchRecentFiles();
+            fetchRecentFiles?.();
         }
     },[user])
 
@@ -259,10 +255,10 @@ export const UploadPage = () => {
 					}
 					/>
 					<h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white">
-					Upload & Share Files
+						Upload & Share Files
 					</h1>
 					<h3 className="mt-3 max-w-2xl mx-auto text-lg sm:text-xl text-gray-600 dark:text-gray-300">
-					Securely share files with anyone, anywhere.
+						Securely share files with anyone, anywhere.
 					</h3>
 				</header>
 
