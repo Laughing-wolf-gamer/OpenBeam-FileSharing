@@ -99,33 +99,6 @@ const AdvanceSettings = ({
 		}
 	};
 
-	const handleUploadClick = useCallback(async (e) => {
-		e.preventDefault();
-		if (!user) {
-			if (!guestEmail || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(guestEmail)) {
-				setEmailError('Please enter a valid email address.');
-				return;
-			}
-			if (!otpSent) {
-				const sent = await sendOtpToEmail(guestEmail);
-				if (!sent) return;
-				return;
-			}
-			if (!otp || otp.length < 4) {
-				setOtpError('Please enter the OTP sent to your email.');
-				return;
-			}
-			const verified = await verifyOtp(guestEmail, otp);
-			if (!verified) return;
-			setEmailError('');
-			setOtpError('');
-			setIsVerified(true);
-			// Do not submit here; wait for user to click upload
-			return;
-		}
-		
-	}, [user, guestEmail, otp, otpSent, handleSubmit,isVerified,files]);
-
 	const handleUpload = useCallback (async(e)=>{
 		e.preventDefault();
 		if(!user){
@@ -235,7 +208,7 @@ const AdvanceSettings = ({
 									)}
 
 									<p className="sr-only">
-										OpenBeam requires a valid email address to send you a one-time password (OTP) 
+										For Your Security, OpenBeam requires a valid email address to send you a one-time password (OTP) 
 										for secure file access. Enter your active email to continue.
 									</p>
 								</div>

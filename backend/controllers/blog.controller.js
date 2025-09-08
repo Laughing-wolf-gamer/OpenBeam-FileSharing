@@ -9,8 +9,14 @@ export const createBlog = async (req,res,next)=>{
 		status = 'draft', seo = {}, author
     } = req.body;
 
-    if(!title || !content) return res.status(400).json({ message:'Title & content required' });
-    if(!author || !author.name) return res.status(400).json({ message:'Author name required' });
+    if(!title || !content) return res.status(400).json({
+		success:false,
+		message:'Title & content required'
+	});
+    if(!author || !author.name) return res.status(400).json({
+		success:false,
+		message:'Author name required'
+	});
 
     // Normalize gallery (accept array OR comma/newline separated string)
     let galleryArr = [];
@@ -92,7 +98,11 @@ export const updateBlog = async (req,res)=>{
 	}
 
 	await blog.save();
-	res.status(200).json({ blog,message:"Blog updated successfully" });
+	res.status(200).json({ 
+		success:true,
+		message:"Blog updated successfully",
+		blog
+	});
 };
 
 export const listBlogs = async (req,res)=>{

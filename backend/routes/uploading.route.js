@@ -1,13 +1,15 @@
 import express from 'express'
-import { cancelUpload, deleteFile, getAllFolders, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk, updateFileLifecycle, deleteBulk, deleteFolderById, deleteFolderBullk, getRecentUploadsByUniqueId, getRecentFoldersByUniqueId, deleteFileByUniqueId, deleteFolderByUniqueId, deleteBulkByUniqueId, deleteFolderBullkUnique } from '../controllers/upload.controller.js';
+import { cancelUpload, deleteFile, getAllFolders, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk, updateFileLifecycle, deleteBulk, deleteFolderById, deleteFolderBullk, getRecentUploadsByUniqueId, getRecentFoldersByUniqueId, deleteFileByUniqueId, deleteFolderByUniqueId, deleteBulkByUniqueId, deleteFolderBullkUnique, mergeFilesIntoZipUniqueId } from '../controllers/upload.controller.js';
 import { upload } from '../lib/multer.utils.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
 const router = express.Router();
 
 router.post('/upload-chunk', upload.single('chunk'), uploadChunk);
-// router.post('/upload-chunk', uploadChunk);
 router.post('/folder-chunk', upload.single('chunk'), uploadFolderChunk);
+
+router.post('/merge-zip-uniqueId', mergeFilesIntoZipUniqueId);
+
 router.post('/merge', mergeChunks);
 router.post('/folder-merge', mergeFolderChunks);
 router.post('/cancel', cancelUpload);
@@ -15,7 +17,6 @@ router.get('/share-data/:id', getShareFile);
 router.put('/share-file/:id', setShareFiles);
 // Public upload/download routes
 router.get('/decrypt/:id', tryDecryptFile);
-// router.get('/chunk-metadata/:id', getChunkMetadata);
 // Update lifecycle / smart expiry settings
 router.patch('/lifecycle/:id', updateFileLifecycle)
 

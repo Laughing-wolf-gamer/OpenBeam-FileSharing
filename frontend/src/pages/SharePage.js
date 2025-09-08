@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearError, clearMessage, fetchShareFile, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
+import { clearError, clearMessage, fetchShareFile, removeFileById, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
 import { BrandingCustomizer } from '../components/BrandingCustomizer';
 import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -94,6 +94,14 @@ export const SharePage = () => {
             });
         }
     },[shareFile]);
+
+	useEffect(()=>{
+		if(expirationText === "Expired"){
+			toast("info","Link has expired");
+			dispatch(removeFileById(id));
+			window.location.replace(`${CLIENT_URL}/upload`);
+		}
+	},[expirationText])
 
     const submitLifecycle = async () => {
         if(!shareFile) return;

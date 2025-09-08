@@ -20,7 +20,7 @@ import { useDropzone } from 'react-dropzone';
 import AdvanceSettings from '../components/layouts/AdvanceSettings';
 import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
 import { useDispatch } from 'react-redux';
-import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, fetchRecentUploads, setShareFile } from '../store-slice/upload-slice';
+import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, fetchRecentUploads, mergeFileToZip, mergeFileToZipUniqueId, setShareFile } from '../store-slice/upload-slice';
 import { Button } from '../components/ui/Button';
 import SEOManager from '../hooks/SEOManager';
 import { useData } from '../contexts/DataContext';
@@ -36,12 +36,13 @@ export const UploadPage = () => {
     const { user } = useAuth();
     const { toast } = useToast();
     const navigate = useNavigate();
-
+	const dispatch = useDispatch();
     // Local state
     const [files, setFiles] = useState([]);
     const [disabledFiles, setDisabledFiles] = useState([]); // Track disabled files during upload
     const [shareIds, setShareIds] = useState({}); // map original temp file id -> generated share id
     const [note, setNote] = useState('');
+	const [mergeingFileIds, setMergeingFileIds] = useState([]);
     const [sendingEmails, setSendingEmails] = useState([]);
     const [isExpanded, setIsExpanded] = useState(true);
     const [expiration, setExpiration] = useState('60m');
@@ -102,7 +103,60 @@ export const UploadPage = () => {
             return !prev;
         });
     }, [user, password]);
-
+	const uploadAndMergeToZip = useCallback(async (options) => {
+		toast('info', 'Merging files to zip and uploading. Please wait...');
+		if (mergeingFileIds.length < 2) {
+			toast('info', 'Please select at least 2 files to merge.');
+			return;
+		}
+		if (!files.length) return;
+		// Validate unlock time
+		if (isLocked && unlockTime) {
+			const unlockDate = new Date(unlockTime);
+			const expiresAt = getExpiresTime(expiration);
+			if (expiresAt.getTime() <= unlockDate.getTime()) {
+				toast('error', 'Expiration time must be later than the unlock time.');
+				return;
+			}
+		}
+		// Emails
+		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+		if (!sendingEmails.every(e => emailRegex.test(e))) {
+			toast('error', 'Invalid email addresses');
+			return;
+		}
+		try {
+			if(user){
+				await dispatch(mergeFileToZip({
+					fileIds: mergeingFileIds,
+					...options,
+				})).unwrap();
+			}else{
+				await dispatch(mergeFileToZipUniqueId({
+					fileIds: mergeingFileIds,
+					...options
+				})).unwrap();
+			}
+		} catch (err) {
+			logger.error('Zip upload failed', err);
+			toast('error', err.message || 'Upload failed');
+		}finally{
+			setMergeingFileIds([]);
+			navigate(`/recent-file`);
+		}
+	},[
+		dispatch,
+		mergeingFileIds,
+		navigate,
+		files,
+		isLocked,
+		unlockTime,
+		expiration,
+		sendingEmails,
+		toast,
+		user,
+		setMergeingFileIds,
+	])
     const handleSubmit = useCallback(async (guestEmail) => {
         if (!files.length) return;
 		
@@ -126,7 +180,7 @@ export const UploadPage = () => {
         try {
             if (files.length === 1) {
                 const tempId = files[0].id;
-                const id = generateId();
+                const id = files[0].id; // generateId();
                 // map early so progress updates reference correct share id
                 setShareIds(prev => ({ ...prev, [tempId]: id }));
                 const shareDetails = {
@@ -162,46 +216,66 @@ export const UploadPage = () => {
             }
             const uploadedIds = [];
             for (let i = 0; i < files.length; i++) {
-                const f = files[i];
-                const tempId = f.id;
-                const id = generateId();
-                // map early for progress tracking
-                setShareIds(prev => ({ ...prev, [tempId]: id }));
-                    // toast('info', `Uploading ${f.name} (${i + 1}/${files.length})`);
-                    const shareDetails = {
-                        id,
-                        file: f,
-                        uploadedBy: user ? user.email : guestEmail,
-                        sendingEmail: sendingEmails.length ? sendingEmails : [],
-                        note: note.trim(),
-                        type: f.type,
-                        createdAt: Date.now(),
-                        expiresAt: expiration,
-                        downloadCount: 0,
-                        encrypted: user ? isEncrypted : false,
-                        password: user ? (isEncrypted ? password : '') : '',
-                        isLocked,
-                        unlockTime: user ? (isLocked ? unlockTime : null) : null,
-                        deleteAfterDownload: user ? deleteAfterDownload : false,
-                        deleteAfterFirstView: user ? deleteAfterFirstView : false,
-                        maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
-                        inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
-                        autoExtend: user ? autoExtend : false,
-                        autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
-                        autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
-						requiredAccess: user ? requiredAccess : false
-                    };
-                    
-                    const { fileUrl } = await uploadFile(shareDetails) || {};
-                    if (fileUrl) {
-                        uploadedIds.push(id);
-                        setShareIds(prev => ({ ...prev, [tempId]: id }));
-                    } else break;
-                }
-            if (uploadedIds.length) {
-                toast('success', `Uploaded ${uploadedIds.length} file${uploadedIds.length > 1 ? 's' : ''}`);
+				const f = files[i];
+				const tempId = f.id;
+				const id = files[i].id; // generateId();
+				setShareIds(prev => ({ ...prev, [tempId]: id }));
+				const shareDetails = {
+					id,
+					file: f,
+					uploadedBy: user ? user.email : guestEmail,
+					sendingEmail: sendingEmails.length ? sendingEmails : [],
+					note: note.trim(),
+					type: f.type,
+					createdAt: Date.now(),
+					expiresAt: expiration,
+					downloadCount: 0,
+					encrypted: user ? isEncrypted : false,
+					password: user ? (isEncrypted ? password : '') : '',
+					isLocked,
+					unlockTime: user ? (isLocked ? unlockTime : null) : null,
+					deleteAfterDownload: user ? deleteAfterDownload : false,
+					deleteAfterFirstView: user ? deleteAfterFirstView : false,
+					maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
+					inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
+					autoExtend: user ? autoExtend : false,
+					autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
+					autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
+					requiredAccess: user ? requiredAccess : false
+				};
+				
+				logger.info(`Uploaded ${files[i].id}`,mergeingFileIds);
+				const { fileUrl } = await uploadFile(shareDetails) || {};
+				if (fileUrl) {
+					uploadedIds.push(id);
+					setShareIds(prev => ({ ...prev, [tempId]: id }));
+				} else break;
+			}
+			if(mergeingFileIds.length > 0){
+				uploadAndMergeToZip({
+					uploadedBy: user ? user.email : guestEmail,
+					sendingEmails: sendingEmails.length ? sendingEmails : [],
+					note: note.trim(),
+					expiration,
+					downloadCount: 0,
+					isEncrypted: user ? isEncrypted : false,
+					password: user ? (isEncrypted ? password : '') : '',
+					isLocked,
+					unlockTime: user ? (isLocked ? unlockTime : null) : null,
+					deleteAfterDownload: user ? deleteAfterDownload : false,
+					deleteAfterFirstView: user ? deleteAfterFirstView : false,
+					maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
+					inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
+					autoExtend: user ? autoExtend : false,
+					autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
+					autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
+					requiredAccess: user ? requiredAccess : false
+				})
+			}else{
+				toast('success', `Uploaded ${uploadedIds.length} file${uploadedIds.length > 1 ? 's' : ''}`);
 				navigate(`/recent-file`);
-            }
+			}
+			
         } catch (err) {
             logger.error('Sequential upload failed', err);
             toast('error', err.message || 'Upload failed');
@@ -226,14 +300,17 @@ export const UploadPage = () => {
         autoExtendBy,
 		requiredAccess,
         navigate,
+		mergeingFileIds,
+		uploadAndMergeToZip,
     ]);
-
+	
     useEffect(()=>{
         if(user){
             fetchRecentFiles?.();
         }
     },[user])
 
+	
 
     return (
 		<div className="bg-gray-50 dark:bg-gray-900 py-12">
@@ -289,11 +366,14 @@ export const UploadPage = () => {
 										shareIds={shareIds}
 										disabledFiles={disabledFiles}
 										onCrossRemove={handleCrossRemove}
+										mergeTozipFileIds={mergeingFileIds}
+										setMergeToZip={setMergeingFileIds}
 									/>
 								)}
 
 								{/* Forms */}
 								<div className="mt-8 space-y-6">
+									
 									{/* Message */}
 									<div>
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -330,11 +410,11 @@ export const UploadPage = () => {
 												let locked = expire?.requiredLogin && !user;
 												return (
 													<option
-													disabled={locked}
-													key={index}
-													value={expire.value}
+														disabled={locked}
+														key={index}
+														value={expire.value}
 													>
-													{expire.label} {locked && "🔒(Locked for Guest)"}
+														{expire.label} {locked && "🔒(Locked for Guest)"}
 													</option>
 												);
 											})}

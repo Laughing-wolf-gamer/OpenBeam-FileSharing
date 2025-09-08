@@ -3,6 +3,7 @@ import { Eye, Heart, Bookmark } from 'lucide-react';
 import { Card, CardContent } from '../ui/Card';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import { getTimeAgo } from '../../config';
 const BlogPostCard = ({
     post,
     categoryMeta = [],
@@ -60,7 +61,7 @@ const BlogPostCard = ({
                     <div className="flex items-center gap-2">
                         <span>{post.author.name}</span>
                         <span>&middot;</span>
-                        <time dateTime={post.publishedAt}>{new Date(post.publishedAt).toLocaleDateString()}</time>
+                        <time dateTime={post.publishedAt}>{getTimeAgo(post.publishedAt)}</time>
                     </div>
                     <div className="flex items-center gap-3">
                         <span className="flex items-center gap-1"><Eye className="h-3 w-3" />{post.views}</span>

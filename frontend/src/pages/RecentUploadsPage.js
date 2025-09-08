@@ -109,7 +109,8 @@ export const RecentUploadsPage = () => {
 	);
 
 	const handleDownload = useCallback((file) => {
-		window.open(file.fileUrl, "_blank");
+		const downloadUrl = `${CLIENT_URL}/d/${file.fileId}`;
+		window.open(downloadUrl, "_blank");
 	}, []);
 
 	return (
@@ -174,6 +175,7 @@ const FileCard = ({
 	handleShare,
 	handleDownload,
 }) => {
+	logger.log("Rendering FileCard for file:", isSelected);
 	const expirationText = useExpirationCountdown(file?.expiresAt);
 	const dispatch = useDispatch();
 	useEffect(()=>{
@@ -196,7 +198,7 @@ const FileCard = ({
 			whileTap={{ scale: 0.98 }}
 			transition={{ duration: 0.2, ease: "easeOut" }}
 			className={`flex flex-col md:flex-row md:items-center md:justify-between gap-3 p-4 rounded-lg shadow-sm border bg-white dark:bg-gray-900 cursor-pointer min-w-0
-				${isSelected ? "ring-2 ring-primary-500" : ""}
+				${isSelected ? "border-2 border-primary-500" : ""}
 				${
 				expirationText === "Expired"
 					? "border-red-500 ring-2 ring-red-500 opacity-60 pointer-events-none"
@@ -204,7 +206,7 @@ const FileCard = ({
 				}`}
 			{...(expirationText === "Expired"
 				? { onClick: undefined }
-				: { onClick: () => onSelect(file.fileId) })}
+				: { onClick: () => onSelect?.(file.fileId) })}
 			>
 			{/* Left side: icon + file info */}
 			<div className="flex items-center gap-3 flex-1">
