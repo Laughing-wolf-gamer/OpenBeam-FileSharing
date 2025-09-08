@@ -2,74 +2,101 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="%PUBLIC_URL%/logo2.png" />
+
+    <!-- Favicon & Icons (default, updated dynamically via React) -->
+    <link id="favicon" rel="icon" href="%PUBLIC_URL%/logo2.webp" sizes="any" />
+    <link id="apple-icon" rel="apple-touch-icon" href="%PUBLIC_URL%/logo2.webp" />
+    <link id="mask-icon" rel="mask-icon" href="%PUBLIC_URL%/logo2.webp" color="#4f46e5" />
+    <meta id="theme-color" name="theme-color" content="#000000" />
+
+    <!-- Preloads for performance -->
+    <link
+      rel="preload"
+      as="font"
+      href="/fonts/inter.woff2"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/logo2.png"
+      imagesrcset="/logo2.webp"
+      fetchpriority="high"
+    />
+
+    <!-- Mobile / PWA support -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
-   	<meta
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+
+    <!-- SEO -->
+    <title>OpenBeam | Free Secure File Sharing up to 50GB</title>
+    <meta
       name="description"
       content="OpenBeam lets you share files up to 50GB seamlessly, securely, and without registration. Fast, private, and encrypted file transfers for everyone."
     />
-	<meta
+    <meta
       name="keywords"
       content="file sharing, upload large files, send big files, free file transfer, secure file sharing, OpenBeam"
     />
-	<meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo2.png" />
-    <!--
-      manifest.json provides metadata used when your web app is installed on a
-      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
-    -->
+
+    <!-- Manifest -->
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-    <!--
-      Notice the use of %PUBLIC_URL% in the tags above.
-      It will be replaced with the URL of the `public` folder during the build.
-      Only files inside the `public` folder can be referenced from the HTML.
 
-      Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
-      work correctly both with client-side routing and a non-root public URL.
-      Learn how to configure a non-root public URL by running `npm run build`.
-    -->
-	<title>OpenBeam | Free Secure File Sharing up to 50GB</title>
-	<!-- Google tag (gtag.js) -->
-	<script async src="https://www.googletagmanager.com/gtag/js?id=G-TG6TJ0N49V"></script>
-	<script src="https://analytics.ahrefs.com/analytics.js" data-key="kDgeGV8KailPoDrrtLKJvg" async></script>
-	<script>
-		// Define dataLayer and the gtag function.
-		window.dataLayer = window.dataLayer || [];
-		function gtag(){dataLayer.push(arguments);}
+    <!-- Analytics -->
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=G-TG6TJ0N49V"
+    ></script>
+    <script
+      src="https://analytics.ahrefs.com/analytics.js"
+      data-key="kDgeGV8KailPoDrrtLKJvg"
+      async
+    ></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
 
-		// Set default consent to 'denied' as a placeholder
-		// Determine actual values based on your own requirements
-		gtag('consent', 'default', {
-		'ad_storage': 'denied',
-		'ad_user_data': 'denied',
-		'ad_personalization': 'denied',
-		'analytics_storage': 'denied'
-		});
-	</script>
-	<script>
-		window.dataLayer = window.dataLayer || [];
-		function gtag(){dataLayer.push(arguments);}
-		gtag('js', new Date());
+      // Default consent (will be updated later)
+      gtag("consent", "default", {
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+        analytics_storage: "denied",
+      });
 
-		gtag('config', 'G-TG6TJ0N49V');
-		
-	</script>
+      gtag("js", new Date());
+      gtag("config", "G-TG6TJ0N49V");
+    </script>
+
+    <!-- Minimal inline CSS for FCP -->
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #fff;
+      }
+      h1 {
+        font-weight: 800;
+        line-height: 1.1;
+      }
+      .hero-btn {
+        padding: 1rem 2rem;
+        border-radius: 1rem;
+        background: linear-gradient(to right, #4f46e5, #ec4899);
+        color: #fff;
+      }
+    </style>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
-    <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
-
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
-
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
   </body>
 </html>

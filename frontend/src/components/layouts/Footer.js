@@ -25,10 +25,13 @@ export const Footer = () => {
 				<div className="xl:grid xl:grid-cols-3 xl:gap-8">
 					<div className="space-y-8 xl:col-span-1">
 						<h1 className="flex items-center">
-							<LazyLoadImage
-								src={Setting?.branding?.logo || "/logo2.png"}
+							<img
+								src={Setting?.branding?.logo || '/logo2.webp'}
 								alt="OpenBeam Logo"
-								className="xl:h-12 xl:w-12 sm:h-6 sm:w-6 w-10 h-10 object-cover"
+								width="40"
+								height="40"
+								loading="eager"
+								fetchpriority="high"
 							/>
 							<span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">{Setting?.seo?.siteTitle}</span>
 						</h1>

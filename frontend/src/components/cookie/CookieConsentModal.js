@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useData } from '../../contexts/DataContext';
 import { Link } from 'react-router-dom';
 import logger from '../../utils/logger.utils';
-import { trackSystem } from '../../utils/analytics';
 
 // Non-blocking floating consent panel at bottom-left (maintain .js extension)
 export default function CookieConsentModal(){

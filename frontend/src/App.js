@@ -5,7 +5,6 @@ import React, { useEffect, useRef, Suspense, lazy } from 'react';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { trackPageView, trackClick } from './utils/analytics';
 import ScrollToTop from './components/ScrollToTop';
-import CookieConsentModal from './components/cookie/CookieConsentModal';
 import { BlogPage } from './pages/BlogPage';
 import { BlogDetailsPage } from './pages/BlogDetailsPage';
 import LoadingSpinner from './components/overlays/LoadingSpinner';
@@ -15,6 +14,8 @@ import { useVisitorEngagement } from './hooks/useVisitorEngagement';
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));
 const SignUpPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.SignUpPage })));
+
+const CookieConsentModal = lazy(() => import('./components/cookie/CookieConsentModal'));
 
 
 const UploadPage = lazy(()=> import('./pages/UploadPage').then(m=>({ default: m.UploadPage })));
@@ -158,8 +159,8 @@ function App() {
 					{/* Catch all route */}
 					<Route path="*" element={<Navigate to="/" replace />} />
 				</Routes>
+				<CookieConsentModal />
 			</Suspense>
-			<CookieConsentModal />
 		</Layout>
 	);
 }

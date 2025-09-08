@@ -41,7 +41,6 @@ export const Header = () => {
 				<div className="flex justify-between h-16">
 					{/* Branding */}
 					<motion.div
-						
 						initial={{ opacity: 0, x: -20 }}
 						animate={{ opacity: 1, x: 0 }}
 						transition={{ duration: 0.6, ease: "easeOut" }}
@@ -52,11 +51,15 @@ export const Header = () => {
 							className="flex-shrink-0 flex items-center min-w-0" // ensure flex container respects width
 							onClick={closeMenu}
 						>
-							<LazyLoadImage
-								src={Setting?.branding?.logo || '/logo2.png'}
+							<img
+								src={Setting?.branding?.logo || '/logo2.webp'}
 								alt="OpenBeam Logo"
-								className="xl:h-10 xl:w-10 sm:h-6 sm:w-6 w-10 h-10 object-contain flex-shrink-0"
+								width="40"
+								height="40"
+								loading="eager"
+								fetchpriority="high"
 							/>
+
 							<h1
 								className="ml-2 text-sm md:text-lg xl:text-xl font-bold text-gray-900 dark:text-white text-wrap max-w-[180px] sm:max-w-[220px] md:max-w-[300px] lg:max-w-[400px]"
 							>
