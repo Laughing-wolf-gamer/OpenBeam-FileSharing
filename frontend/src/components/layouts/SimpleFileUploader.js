@@ -14,6 +14,8 @@ import logger from '../../utils/logger.utils';
 import { Button } from '../ui/Button';
 import AdvanceSettings from './AdvanceSettings';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useDispatch } from 'react-redux';
+import { mergeFileToZip, mergeFileToZipUniqueId } from '../../store-slice/upload-slice';
 
 const SimpleFileUploader = () => {
     const { uploadFile, uploading, progresses } = useUploading();
@@ -26,6 +28,7 @@ const SimpleFileUploader = () => {
 	const [files, setFiles] = useState([]);
 	const [shareIds, setShareIds] = useState({}); // map original temp file id -> generated share id
 	const [note, setNote] = useState('');
+	const [mergingFileIds, setMergingFileIds] = useState([]);
 	const [sendingEmails, setSendingEmails] = useState([]);
 	const [isExpanded, setIsExpanded] = useState(true);
 	const [expiration, setExpiration] = useState('60m');
@@ -44,7 +47,7 @@ const SimpleFileUploader = () => {
 	const [autoExtendBy, setAutoExtendBy] = useState('1d');
 	const [requiredAccess, setRequiredAccess] = useState(false);
 	const [showRegisterOverlay, setShowRegisterOverlay] = useState(false);
-
+	const dispatch = useDispatch();
 	// Dropzone
 	const onDrop = useCallback((acceptedFiles) => {
 		const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
@@ -72,7 +75,60 @@ const SimpleFileUploader = () => {
 			return !prev;
 		});
 	}, [handleLockedFeature, password]);
-
+	const uploadAndMergeToZip = useCallback(async (options) => {
+		toast('info', 'Merging files to zip and uploading. Please wait...');
+		if (mergingFileIds.length < 2) {
+			toast('info', 'Please select at least 2 files to merge.');
+			return;
+		}
+		if (!files.length) return;
+		// Validate unlock time
+		if (isLocked && unlockTime) {
+			const unlockDate = new Date(unlockTime);
+			const expiresAt = getExpiresTime(expiration);
+			if (expiresAt.getTime() <= unlockDate.getTime()) {
+				toast('error', 'Expiration time must be later than the unlock time.');
+				return;
+			}
+		}
+		// Emails
+		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+		if (!sendingEmails.every(e => emailRegex.test(e))) {
+			toast('error', 'Invalid email addresses');
+			return;
+		}
+		try {
+			if(user){
+				await dispatch(mergeFileToZip({
+					fileIds: mergingFileIds,
+					...options,
+				})).unwrap();
+			}else{
+				await dispatch(mergeFileToZipUniqueId({
+					fileIds: mergingFileIds,
+					...options
+				})).unwrap();
+			}
+		} catch (err) {
+			logger.error('Zip upload failed', err);
+			toast('error', err.message || 'Upload failed');
+		}finally{
+			setMergingFileIds([]);
+			navigate(`/recent-file`);
+		}
+	},[
+		dispatch,
+		mergingFileIds,
+		navigate,
+		files,
+		isLocked,
+		unlockTime,
+		expiration,
+		sendingEmails,
+		toast,
+		user,
+		setMergingFileIds,
+	])
 	const handleSubmit = useCallback(async (guestEmail) => {
 		// e.preventDefault();
 		if (!files.length) return;
@@ -98,7 +154,7 @@ const SimpleFileUploader = () => {
 		try {
 			if (files.length === 1) {
 				const tempId = files[0].id;
-				const id = generateId();
+				const id = files[0].id;
 				// map early so progress updates reference correct share id
 				setShareIds(prev => ({ ...prev, [tempId]: id }));
 				const shareDetails = {
@@ -134,10 +190,10 @@ const SimpleFileUploader = () => {
 			const uploadedIds = [];
 			for (let i = 0; i < files.length; i++) {
 				const f = files[i];
-			const tempId = f.id;
-			const id = generateId();
-			// map early for progress tracking
-			setShareIds(prev => ({ ...prev, [tempId]: id }));
+				const tempId = f.id;
+				const id = f.id;
+				// map early for progress tracking
+				setShareIds(prev => ({ ...prev, [tempId]: id }));
 				const shareDetails = {
 					id,
 					file: f,
@@ -167,10 +223,31 @@ const SimpleFileUploader = () => {
 					setShareIds(prev => ({ ...prev, [tempId]: id }));
 				} else break;
 			}
-			if (uploadedIds.length) {
-				// toast('success', `Uploaded ${uploadedIds.length} file${uploadedIds.length > 1 ? 's' : ''}`);
-				navigate(`/recent-file`);
-			}
+				if (uploadedIds.length) {
+					if(mergingFileIds.length > 1){
+						uploadAndMergeToZip({
+							uploadedBy: user ? user.email : guestEmail,
+							sendingEmails: sendingEmails.length ? sendingEmails : [],
+							note: note.trim(),
+							expiration,
+							downloadCount: 0,
+							isEncrypted: user ? isEncrypted : false,
+							password: user ? (isEncrypted ? password : '') : '',
+							isLocked,
+							unlockTime: user ? (isLocked ? unlockTime : null) : null,
+							deleteAfterDownload: user ? deleteAfterDownload : false,
+							deleteAfterFirstView: user ? deleteAfterFirstView : false,
+							maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
+							inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
+							autoExtend: user ? autoExtend : false,
+							autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
+							autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
+							requiredAccess: user ? requiredAccess : false
+						})
+					}else{
+						navigate(`/recent-file`);
+					}
+				}
 		} catch (err) {
 			logger.error('Sequential upload failed', err);
 			toast('error', err.message || 'Upload failed');
@@ -194,6 +271,8 @@ const SimpleFileUploader = () => {
 		autoExtend,
 		autoExtendThreshold,
 		autoExtendBy,
+		mergingFileIds,
+		uploadAndMergeToZip,
 	]);
     return (
 		<div className='rounded-xl relative border border-separate p-4 max-w-3xl mx-auto bg-white dark:bg-gray-800'>
@@ -264,6 +343,8 @@ const SimpleFileUploader = () => {
 							removeFile={removeFile}
 							clearAllFiles={() => setFiles([])}
 							shareIds={shareIds}
+							mergeTozipFileIds={mergingFileIds}
+							setMergeToZip={setMergingFileIds}
 						/>
 						<div className="mt-6 space-y-4">
 							<div>

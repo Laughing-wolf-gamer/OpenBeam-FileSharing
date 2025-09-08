@@ -272,7 +272,6 @@ export const UploadPage = () => {
 					requiredAccess: user ? requiredAccess : false
 				})
 			}else{
-				toast('success', `Uploaded ${uploadedIds.length} file${uploadedIds.length > 1 ? 's' : ''}`);
 				navigate(`/recent-file`);
 			}
 			
