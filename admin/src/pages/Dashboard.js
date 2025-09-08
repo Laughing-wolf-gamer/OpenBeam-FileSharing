@@ -14,14 +14,16 @@ import {
 	CategoryScale,
 	LinearScale,
 	Tooltip,
-	Legend
+	Legend,
+	LineElement,
+	PointElement
 } from 'chart.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { getActiveFileSharers, getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser, getFolderUploadFrequency, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate, getVisitorEngagement } from '../store-slice/dashboard-slice';
 import { fetchAllFilesByQuery } from '../store-slice/files-slice';
 import { formatBytes } from '../config';
 import logger from '../utils/logger.utils';
-ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend);
+ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend, LineElement, PointElement);
 export const Dashboard = ({moveToView}) => {
 	const{
 		isLoading,
@@ -121,7 +123,7 @@ export const Dashboard = ({moveToView}) => {
 
 		setLastRefreshed(new Date());
 	};
-	logger.log("Dashboard refreshed",FolderUploadFrequency);
+	logger.log("Dashboard refreshed",VisitorEngagement);
 
 	const chartConfig = {
 		labels: DashboardChart?.labels,
@@ -134,6 +136,91 @@ export const Dashboard = ({moveToView}) => {
 			},
 		],
 	};
+
+	// ---------------- Visitor Engagement chart config ----------------
+    const formatSeconds = (sec = 0) => {
+        const s = Math.max(0, Number(sec) || 0);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        return [h, m, r].map(v => String(v).padStart(2, '0')).join(':');
+    };
+
+    const visitorLabels = (VisitorEngagement || []).map(d => d.date);
+    const visitorChartData = {
+        labels: visitorLabels,
+        datasets: [
+            {
+                type: 'bar',
+                label: 'First-Time Visitors',
+                data: (VisitorEngagement || []).map(d => d.firstTime || 0),
+                backgroundColor: '#38BDF8',
+                borderRadius: 4,
+                stack: 'visitors'
+            },
+            {
+                type: 'bar',
+                label: 'Repeat Visitors',
+                data: (VisitorEngagement || []).map(d => d.repeat || 0),
+                backgroundColor: '#F59E42',
+                borderRadius: 4,
+                stack: 'visitors'
+            },
+            {
+                type: 'line',
+                label: 'Sessions',
+                data: (VisitorEngagement || []).map(d => d.sessions || 0),
+                borderColor: '#6366F1',
+                backgroundColor: 'rgba(99,102,241,0.2)',
+                yAxisID: 'y1',
+                tension: 0.3,
+                pointRadius: 2,
+                fill: false
+            }
+        ]
+    };
+
+    const visitorChartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+            x: { stacked: true },
+            y: {
+                title: { display: true, text: 'Visitors' },
+                beginAtZero: true,
+                stacked: true
+            },
+            y1: {
+                title: { display: true, text: 'Sessions' },
+                beginAtZero: true,
+                position: 'right',
+                grid: { drawOnChartArea: false }
+            }
+        },
+        plugins: {
+            tooltip: {
+                callbacks: {
+                    afterBody: (items) => {
+                        // One tooltip for a given index; enrich with extra metrics
+                        if (!items?.length) return [];
+                        const idx = items[0].dataIndex;
+                        const row = (VisitorEngagement || [])[idx];
+                        if (!row) return [];
+                        const lines = [];
+                        lines.push(`Unique Visitors: ${row.uniqueVisitors ?? 0}`);
+                        lines.push(`Avg Session: ${formatSeconds(row.avgSessionDurationSec ?? 0)}`);
+                        lines.push(`Total Pages: ${row.totalPages ?? 0}`);
+                        const devices = row.devices || { desktop: 0, mobile: 0, tablet: 0, other: 0 };
+                        lines.push(`Devices: D:${devices.desktop||0} M:${devices.mobile||0} T:${devices.tablet||0} O:${devices.other||0}`);
+                        return lines;
+                    }
+                }
+            },
+            legend: { position: 'top' }
+        }
+    };
+    // ---------------- end Visitor Engagement chart config ----------------
 
 	return (
 		<div className="space-y-6">
@@ -489,30 +576,8 @@ export const Dashboard = ({moveToView}) => {
 						<p className="text-gray-500 text-sm">No visitor data found</p>
 					) : (
 						<Bar
-							data={{
-								labels: VisitorEngagement.map(d => d.date),
-								datasets: [
-									{
-										label: 'First-Time Visitors',
-										data: VisitorEngagement.map(d => d.firstTime),
-										backgroundColor: '#38BDF8',
-										borderRadius: 4,
-									},
-									{
-										label: 'Repeat Visitors',
-										data: VisitorEngagement.map(d => d.repeat),
-										backgroundColor: '#F59E42',
-										borderRadius: 4,
-									}
-								]
-							}}
-							options={{
-								responsive: true,
-								maintainAspectRatio: false,
-								scales: {
-									y: { beginAtZero: true }
-								}
-							}}
+							data={visitorChartData}
+							options={visitorChartOptions}
 						/>
 					)}
 				</div>

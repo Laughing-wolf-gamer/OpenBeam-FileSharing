@@ -10,7 +10,6 @@ import { BlogDetailsPage } from './pages/BlogDetailsPage';
 import LoadingSpinner from './components/overlays/LoadingSpinner';
 import { useVisitorEngagement } from './hooks/useVisitorEngagement';
 
-
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));
 const SignUpPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.SignUpPage })));
@@ -26,7 +25,7 @@ const MyFilesPage = lazy(()=> import('./pages/MyFilesPage').then(m=>({ default: 
 const MyInboxPage = lazy(()=> import('./pages/MyInboxPage').then(m=>({ default: m.MyInboxPage })));
 const SettingsPage = lazy(()=> import('./pages/SettingsPage').then(m=>({ default: m.SettingsPage })));
 const PricingPage = lazy(()=> import('./pages/PricingPage').then(m=>({ default: m.PricingPage })));
-const AboutPage = lazy(()=> import('./pages/AboutPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })));
 const LiveSharePage = lazy(()=> import('./pages/LiveSharePage').then(m=>({ default: m.LiveSharePage })));
 const LiveRoomPage = lazy(()=> import('./pages/LiveRoomPage').then(m=>({ default: m.LiveRoomPage })));
 const GitHubCallbackPage = lazy(()=> import('./pages/GitHubCallbackPage').then(m=>({ default: m.GitHubCallbackPage })));
@@ -75,7 +74,6 @@ function RouteChangeTracker(){
 }
 
 function App() {
-	
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');
