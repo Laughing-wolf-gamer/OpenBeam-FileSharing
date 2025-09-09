@@ -841,7 +841,6 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
     if (!fileIds || !Array.isArray(fileIds) || fileIds.length === 0) {
         return res.status(400).json({ message: 'fileIds array required' });
     }
-	console.log('Zipping files:', fileIds,req.body);
 	// Find all files by IDs
 	const files = await File.find({ fileId: { $in: fileIds }});
 	if (!files || files.length <= 0) {
@@ -883,7 +882,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 	}
 
 	// Prepare zip archive
-	const zipFileId = `zip_${generateId()}`;
+	const zipFileId = `openbeam_zip_${generateId()}`;
 	const zipFilename = `${zipFileId}.zip`;
 	const zipFilePath = path.join(UPLOAD_DIR, zipFilename);
 
@@ -1065,7 +1064,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 	}
 
 	// Prepare zip archive
-	const zipFileId = `zip_${generateId()}`;
+	const zipFileId = `openbeam_zip_${generateId()}`;
 	const zipFilename = `${zipFileId}.zip`;
 	const zipFilePath = path.join(UPLOAD_DIR, zipFilename);
 
