@@ -142,7 +142,7 @@ export const mergeChunks = async (req, res) => {
         deleteAfterFirstView = false,
         maxAccesses = null
     } = req.body || {};
-	logger.info(`📄 Merging chunks for file: ${fileId}`);
+	logger.info(`📄 Merging chunks for file: ${fileId} userId ${userId}`);
     const fileRecordPayload = {
         fileId,
 		uploadedBy: req.body.uploadedBy || '',
@@ -1222,10 +1222,10 @@ export const deleteFileByUniqueId = async (req, res) => {
 
 
 export const deleteFile = async (req, res) => {
+	const userId = req.user.id;
 	const fileId = req.params.id;
-	logger.info("Deleting file:", fileId);
 	if(!fileId) return res.status(404).json({ message: 'File not found' });
-	const file = await File.findOneAndDelete({fileId});
+	const file = await File.findOneAndDelete({fileId,userId});
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
@@ -1239,7 +1239,9 @@ export const deleteFile = async (req, res) => {
 	if (!file) {
 		return res.status(404).json({ message: 'File not found' });
 	}
-	await remove(file.filePath);
+	if(await fsExtra.pathExists(file.filePath)){
+		await fsExtra.remove(file.filePath);
+	}
 	res.status(200).json({ message: 'File deleted successfully',fileId });
 }
 export const deleteBulkByUniqueId = async(req,res)=>{
@@ -1261,7 +1263,6 @@ export const deleteBulkByUniqueId = async(req,res)=>{
 	);
 
 	// Find and delete all files with the given IDs
-	console.log("Deleting files:", ids);
 	for (const path of filesPaths) {
 		if (path && await fsExtra.pathExists(path)) {
 			await fsExtra.remove(path);
@@ -1273,7 +1274,6 @@ export const deleteBulkByUniqueId = async(req,res)=>{
 export const deleteBulk = async (req, res) => {
 	const userId = req.user.id;
 	const { ids } = req.body;
-
 	if (!Array.isArray(ids) || ids.length === 0) {
 		return res.status(400).json({ error: 'No file IDs provided.' });
 	}
@@ -1289,7 +1289,12 @@ export const deleteBulk = async (req, res) => {
 	);
 
 	// Find and delete all files with the given IDs
-
+	for (const path of filesPaths) {
+		if (path && await fsExtra.pathExists(path)) {
+			await fsExtra.remove(path);
+		}
+	}
+	await File.deleteMany({ fileId: { $in: ids }, userId: { $in: [userId] } });
 	res.status(200).json({ message: 'Files deleted successfully',ids });
 };
 
@@ -1580,82 +1585,77 @@ export const getRecentUploads = async(req,res)=>{
 
 // Update lifecycle / smart expiry settings for an existing file
 export const updateFileLifecycle = async (req, res) => {
-	try {
-		const { id } = req.params; // fileId
-		if(!id) return res.status(400).json({ message: 'Missing id' });
-		const file = await File.findOne({ fileId: id });
-		if(!file) return res.status(404).json({ message: 'File not found' });
+	const { id } = req.params; // fileId
+	if(!id) return res.status(400).json({ message: 'Missing id' });
+	const file = await File.findOne({ fileId: id });
+	if(!file) return res.status(404).json({ message: 'File not found' });
 
-		// Optional ownership check (only if authenticated user present)
-		if(req.user && file.userId && file.userId.toString() !== req.user.id){
-			return res.status(403).json({ message: 'Not allowed to modify this file' });
-		}
-
-		const fields = [
-			'deleteAfterDownload',
-			'inactivityDays',
-			'autoExtend',
-			'autoExtendThreshold',
-			'autoExtendBy',
-			'deleteAfterFirstView',
-			'maxAccesses'
-		];
-
-		let changed = false;
-		for(const f of fields){
-			if(Object.prototype.hasOwnProperty.call(req.body, f)){
-				// Normalize values
-				switch(f){
-					case 'deleteAfterDownload':
-					case 'autoExtend':
-					case 'deleteAfterFirstView':
-						file[f] = !!req.body[f];
-						break;
-					case 'inactivityDays':
-						file[f] = (req.body[f] === null || req.body[f] === '' || req.body[f] === undefined) ? null : Number(req.body[f]);
-						break;
-					case 'autoExtendThreshold':
-					case 'maxAccesses':
-						file[f] = req.body[f] === null || req.body[f] === '' || req.body[f] === undefined ? null : Number(req.body[f]);
-						break;
-					case 'autoExtendBy':
-						file[f] = typeof req.body[f] === 'string' ? req.body[f] : file[f];
-						break;
-					default:
-						file[f] = req.body[f];
-				}
-				changed = true;
-			}
-		}
-
-		if(!changed){
-			return res.status(400).json({ message: 'No lifecycle fields provided' });
-		}
-
-		// Immediate enforcement checks
-		const totalAccesses = (file.downloadCount || 0) + (file.shareCount || 0);
-		if(file.deleteAfterFirstView && totalAccesses > 0){
-			try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterFirstView '+e.message); }
-			await File.deleteOne({ _id: file._id });
-			return res.json({ success:true, deleted:true, reason:'deleteAfterFirstView already satisfied' });
-		}
-		if(file.maxAccesses && totalAccesses >= file.maxAccesses){
-			try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after lowering maxAccesses '+e.message); }
-			await File.deleteOne({ _id: file._id });
-			return res.json({ success:true, deleted:true, reason:'maxAccesses reached' });
-		}
-		if(file.deleteAfterDownload && (file.downloadCount || 0) > 0){
-			try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterDownload '+e.message); }
-			await File.deleteOne({ _id: file._id });
-			return res.json({ success:true, deleted:true, reason:'deleteAfterDownload already satisfied' });
-		}
-
-		await file.save();
-		res.status(200).json({ success:true, deleted:false, file });
-	} catch (e){
-		logger.error('updateFileLifecycle error: '+e.message);
-		res.status(500).json({ message:'Failed to update lifecycle', error:e.message });
+	// Optional ownership check (only if authenticated user present)
+	if(req.user && file.userId && file.userId.toString() !== req.user.id){
+		return res.status(403).json({ message: 'Not allowed to modify this file' });
 	}
+
+	const fields = [
+		'deleteAfterDownload',
+		'inactivityDays',
+		'autoExtend',
+		'autoExtendThreshold',
+		'autoExtendBy',
+		'deleteAfterFirstView',
+		'maxAccesses'
+	];
+
+	let changed = false;
+	for(const f of fields){
+		if(Object.prototype.hasOwnProperty.call(req.body, f)){
+			// Normalize values
+			switch(f){
+				case 'deleteAfterDownload':
+				case 'autoExtend':
+				case 'deleteAfterFirstView':
+					file[f] = !!req.body[f];
+					break;
+				case 'inactivityDays':
+					file[f] = (req.body[f] === null || req.body[f] === '' || req.body[f] === undefined) ? null : Number(req.body[f]);
+					break;
+				case 'autoExtendThreshold':
+				case 'maxAccesses':
+					file[f] = req.body[f] === null || req.body[f] === '' || req.body[f] === undefined ? null : Number(req.body[f]);
+					break;
+				case 'autoExtendBy':
+					file[f] = typeof req.body[f] === 'string' ? req.body[f] : file[f];
+					break;
+				default:
+					file[f] = req.body[f];
+			}
+			changed = true;
+		}
+	}
+
+	if(!changed){
+		return res.status(400).json({ message: 'No lifecycle fields provided' });
+	}
+
+	// Immediate enforcement checks
+	const totalAccesses = (file.downloadCount || 0) + (file.shareCount || 0);
+	if(file.deleteAfterFirstView && totalAccesses > 0){
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterFirstView '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json({ success:true, deleted:true, reason:'deleteAfterFirstView already satisfied' });
+	}
+	if(file.maxAccesses && totalAccesses >= file.maxAccesses){
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after lowering maxAccesses '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json({ success:true, deleted:true, reason:'maxAccesses reached' });
+	}
+	if(file.deleteAfterDownload && (file.downloadCount || 0) > 0){
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterDownload '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json({ success:true, deleted:true, reason:'deleteAfterDownload already satisfied' });
+	}
+
+	await file.save();
+	res.status(200).json({ success:true,message:"", deleted:false, file });
 };
 
 
