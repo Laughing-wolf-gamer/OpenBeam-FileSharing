@@ -23,8 +23,8 @@ const TestimonialCard = lazy(() => import("../components/home/TestimonialCard"))
 const SimpleFileUploader = lazy(() => import("../components/layouts/SimpleFileUploader"));
 
 const containerVariants = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.2 } },
+	hidden: { opacity: 0 },
+	show: { opacity: 1, transition: { staggerChildren: 0.2 } },
 };
 
 export const HomePage = () => {
@@ -91,48 +91,48 @@ export const HomePage = () => {
 
 				{/* Hero Content */}
 				<div className="relative z-10 max-w-5xl mx-auto text-center px-6">
-				{/* Make text visible immediately, animate opacity only */}
-				<h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-gray-900 dark:text-white leading-tight">
-					{HeroContent?.title}
-					<span className="block text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-pink-500">
-					{HeroContent?.subtitle}
-					</span>
-				</h1>
+					{/* Make text visible immediately, animate opacity only */}
+					<h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-gray-900 dark:text-white leading-tight">
+						{HeroContent?.title}
+						<span className="block text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-pink-500">
+						{HeroContent?.subtitle}
+						</span>
+					</h1>
 
-				<motion.p
-					initial={{ opacity: 0 }}
-					animate={{ opacity: 1 }}
-					transition={{ duration: 0.8 }}
-					className="mt-6 text-lg sm:text-xl text-gray-600 dark:text-gray-300"
-				>
-					{HeroContent?.description}
-				</motion.p>
-
-				{/* Simple File Uploader */}
-				<motion.div
-					initial={{ opacity: 0 }}
-					animate={{ opacity: 1 }}
-					transition={{ duration: 1 }}
-					className="mt-10 flex flex-col items-center gap-6"
-				>
-					<Link to={HeroContent?.ctaLink || "/upload"}>
-					<Button
-						size="lg"
-						className="px-8 py-4 text-lg rounded-2xl shadow-lg hover:scale-105 transition-transform bg-gradient-to-r from-primary-600 to-pink-500 text-white"
-						leftIcon={<Upload size={22} />}
+					<motion.p
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						transition={{ duration: 0.8 }}
+						className="mt-6 text-lg sm:text-xl text-gray-600 dark:text-gray-300"
 					>
-						{HeroContent?.ctaText || "Start Uploading"}
-					</Button>
-					</Link>
-					<p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-					No registration required. Free up to {Setting?.maximumUploadSizeOffline}GB per file.
-					</p>
-					<div className="w-full max-w-xl">
-					<Suspense fallback={<div>Loading uploader...</div>}>
-						<SimpleFileUploader />
-					</Suspense>
-					</div>
-				</motion.div>
+						{HeroContent?.description}
+					</motion.p>
+
+					{/* Simple File Uploader */}
+					<motion.div
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						transition={{ duration: 1 }}
+						className="mt-10 flex flex-col items-center gap-6"
+					>
+						<Link to={HeroContent?.ctaLink || "/upload"}>
+							<Button
+								size="lg"
+								className="px-8 py-4 text-lg rounded-2xl shadow-lg hover:scale-105 transition-transform bg-gradient-to-r from-primary-600 to-pink-500 text-white"
+								leftIcon={<Upload size={22} />}
+							>
+								{HeroContent?.ctaText || "Start Uploading"}
+							</Button>
+						</Link>
+						<p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+							No registration required. Free up to {Setting?.maximumUploadSizeOffline}GB per file.
+						</p>
+						<div className="w-full max-w-3xl">
+							<Suspense fallback={<div className="min-h-[480px] flex items-center justify-center">Loading uploader...</div>}>
+								<SimpleFileUploader />
+							</Suspense>
+						</div>
+					</motion.div>
 				</div>
 				<div className="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-b from-transparent to-gray-50 dark:to-gray-900 pointer-events-none"></div>
 			</section>

@@ -17,3 +17,7 @@
 	--color-primary: var(--brand-primary-dark);
 	--color-secondary: var(--brand-secondary-dark);
 }
+
+html, body {
+  scrollbar-gutter: stable both-edges;
+}

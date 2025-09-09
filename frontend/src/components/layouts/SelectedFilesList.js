@@ -6,29 +6,88 @@ import { useNavigate } from 'react-router-dom';
 import { useUploading } from '../../contexts/UploadingContext';
 import logger from '../../utils/logger.utils';
 
-export default function SelectedFilesList({ files, isExpanded, toggleExpand, removeFile, clearAllFiles, shareIds, mergeTozipFileIds, setMergeToZip }) {
+export default function SelectedFilesList({
+    files,
+    isExpanded,
+    toggleExpand,
+    removeFile,
+    clearAllFiles,
+    shareIds,
+    mergeTozipFileIds,
+    setMergeToZip
+}) {
     const { getFileProgress } = useUploading();
     const navigate = useNavigate();
+
     const handleAddToZipChange = (fileId, isChecked) => {
         if (isChecked) {
-            setMergeToZip([...mergeTozipFileIds, fileId]);
+            setMergeToZip(prev => (prev.includes(fileId) ? prev : [...prev, fileId]));
         } else {
-            setMergeToZip(mergeTozipFileIds.filter(id => id !== fileId));
+            setMergeToZip(prev => prev.filter(id => id !== fileId));
         }
-		logger.log("Merge to zip files:", mergeTozipFileIds);
-    }
+        logger.log("Merge to zip files:", mergeTozipFileIds);
+    };
+
+    // --- Global toggle logic ---
+    const allSelected = files.length > 0 &&
+        mergeTozipFileIds.length === files.length &&
+        files.every(f => mergeTozipFileIds.includes(f.id));
+
+    const partiallySelected = !allSelected && mergeTozipFileIds.length > 0;
+
+    const toggleAllZip = () => {
+        if (allSelected) {
+            setMergeToZip([]);
+            logger.log("Cleared all from ZIP selection");
+        } else {
+            const allIds = files.map(f => f.id);
+            setMergeToZip(allIds);
+            logger.log("Added all files to ZIP selection:", allIds);
+        }
+    };
+
     return (
         <div className="mt-6 w-full">
             {/* Header Actions */}
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-3 gap-2">
-                <button
-                    type="button"
-                    onClick={clearAllFiles}
-                    className="flex items-center text-sm text-red-500 hover:text-red-600 dark:hover:text-red-400"
-                >
-                    <Trash2 className="w-4 h-4 mr-1" />
-                    Clear All
-                </button>
+                <div className="flex items-center gap-3 flex-wrap">
+                    <button
+                        type="button"
+                        onClick={clearAllFiles}
+                        className="flex items-center text-sm text-red-500 hover:text-red-600 dark:hover:text-red-400"
+                    >
+                        <Trash2 className="w-4 h-4 mr-1" />
+                        Clear All
+                    </button>
+
+                    {/* Global Add All to ZIP switch */}
+                    <button
+                        type="button"
+                        role="switch"
+                        aria-checked={allSelected}
+                        aria-label="Add all files to ZIP"
+                        onClick={toggleAllZip}
+                        className={`relative inline-flex h-6 w-12 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500
+                            ${allSelected ? 'bg-primary-600'
+                                : partiallySelected ? 'bg-amber-400'
+                                : 'bg-gray-300 dark:bg-gray-700'}`}
+                        title={allSelected ? 'Remove all from ZIP' : 'Add all to ZIP'}
+                    >
+                        <span
+                            className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition
+                                ${allSelected ? 'translate-x-7'
+                                    : partiallySelected ? 'translate-x-3.5'
+                                    : 'translate-x-1'}`}
+                        />
+                    </button>
+                    <span className="text-xs text-gray-600 dark:text-gray-300">
+                        {allSelected
+                            ? 'All in ZIP'
+                            : partiallySelected
+                                ? `${mergeTozipFileIds.length}/${files.length} in ZIP`
+                                : 'Add All to ZIP'}
+                    </span>
+                </div>
 
                 <button
                     type="button"
@@ -73,13 +132,10 @@ export default function SelectedFilesList({ files, isExpanded, toggleExpand, rem
                                     className="py-3 flex flex-col"
                                 >
                                     <div className="flex flex-col sm:flex-row sm:items-center w-full gap-3 sm:gap-2">
-                                        
-                                        {/* File Icon */}
                                         <span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
                                             <FileIcon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
                                         </span>
 
-                                        {/* File Info */}
                                         <div className="flex-1 min-w-0">
                                             <p className="text-sm font-medium text-gray-900 dark:text-white truncate flex items-center gap-2">
                                                 <span className="truncate max-w-[180px] sm:max-w-[260px]">{file.name}</span>
@@ -96,9 +152,7 @@ export default function SelectedFilesList({ files, isExpanded, toggleExpand, rem
                                             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{formatBytes(file.size)}</p>
                                         </div>
 
-                                        {/* Actions */}
                                         <div className="flex items-center gap-3 sm:flex-nowrap flex-wrap sm:mt-0 mt-2">
-                                            {/* Add to ZIP switch */}
                                             <div className="flex items-center gap-2">
                                                 <button
                                                     type="button"
@@ -131,12 +185,9 @@ export default function SelectedFilesList({ files, isExpanded, toggleExpand, rem
                                         </div>
                                     </div>
 
-                                    {/* Progress Bar */}
                                     {progress > 0 && !isDone && (
                                         <ProgressBar className="mt-2 w-full" value={progress} />
                                     )}
-
-                                    {/* Upload Complete */}
                                     {isDone && (
                                         <div className="mt-2 text-xs text-green-600 dark:text-green-400 font-medium">Uploaded</div>
                                     )}

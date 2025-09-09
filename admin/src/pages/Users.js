@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Search, UserPlus, MoreVertical, Edit, Trash2, Ban } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { banUserById, clearSingleUser, deleteUserById, getDashboardUser, getSingleUser, trySendMail } from '../store-slice/dashboard-slice';
-import { getInitials, paginationOptions } from '../config';
+import { getInitials, getTimeAgo, paginationOptions } from '../config';
 import { useSearchParams } from 'react-router-dom';
 import logger from '../utils/logger.utils';
 
@@ -185,6 +185,9 @@ export const Users = () => {
 											<div className="ml-4">
 												<div className="text-sm font-medium text-gray-900">{user.name}</div>
 												<div className="text-sm text-gray-500">{user.email}</div>
+												<p className="text-[10px] text-gray-500">
+													joined {getTimeAgo(user.createdAt)}
+												</p>
 											</div>
 										</div>
 									</td>

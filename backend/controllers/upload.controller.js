@@ -1577,17 +1577,16 @@ export const getRecentUploadsByUniqueId = async(req,res)=>{
 export const getRecentUploads = async(req,res)=>{
 	const userId = req.user.id;
 	if(!userId) return res.status(404).json({success:true, message: 'User ID is required' });
-	const files = await File.find({userId}).sort({createdAt:-1}).limit(20);
-    res.status(200).json({success:true, files});
+	const files = await File.find({userId}).sort({createdAt:-1}).limit(15);
+    res.status(200).json({success:true,message:"", files});
 }
-
-
 
 // Update lifecycle / smart expiry settings for an existing file
 export const updateFileLifecycle = async (req, res) => {
+	const userId = req.user.id;
 	const { id } = req.params; // fileId
 	if(!id) return res.status(400).json({ message: 'Missing id' });
-	const file = await File.findOne({ fileId: id });
+	const file = await File.findOne({ fileId: id, userId});
 	if(!file) return res.status(404).json({ message: 'File not found' });
 
 	// Optional ownership check (only if authenticated user present)
@@ -1633,7 +1632,7 @@ export const updateFileLifecycle = async (req, res) => {
 	}
 
 	if(!changed){
-		return res.status(400).json({ message: 'No lifecycle fields provided' });
+		return res.status(400).json({success:false, message: 'No lifecycle fields provided' });
 	}
 
 	// Immediate enforcement checks
@@ -1655,7 +1654,7 @@ export const updateFileLifecycle = async (req, res) => {
 	}
 
 	await file.save();
-	res.status(200).json({ success:true,message:"", deleted:false, file });
+	res.status(200).json({ success:true,message:"File updated successfully", deleted:false, file });
 };
 
 

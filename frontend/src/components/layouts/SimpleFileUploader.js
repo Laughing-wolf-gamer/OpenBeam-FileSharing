@@ -275,135 +275,121 @@ const SimpleFileUploader = () => {
 		uploadAndMergeToZip,
 	]);
     return (
-		<div className='rounded-xl relative border border-separate p-4 max-w-3xl mx-auto bg-white dark:bg-gray-800'>
-			{/* Overlay for registration prompt */}
-			{showRegisterOverlay && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-					<div className="bg-white dark:bg-gray-900 rounded-xl shadow-lg p-8 max-w-sm w-full text-center">
-						<h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Create an Account</h2>
-						<p className="text-gray-600 dark:text-gray-300 mb-4">
-							To use advanced features like encryption or unlock time, please register or log in.
-						</p>
-						<Link to="/reigister">
-							<Button size="lg" className="w-full mb-2">Register / Login</Button>
-						</Link>
-						<Button
-							variant="ghost"
-							className="w-full"
-							onClick={() => setShowRegisterOverlay(false)}
-						>
-							Maybe Later
-						</Button>
-					</div>
-				</div>
-			)}
-			<AnimatePresence mode="wait">
-				{files.length === 0 ? (
-					<motion.div
-						key="dropzone"
-						initial={{ opacity: 0, x: 40, scale: 0.95, boxShadow: '0 0 0 rgba(0,0,0,0)' }}
-						animate={{ opacity: 1, x: 0, scale: 1, boxShadow: '0 8px 32px rgba(60,60,180,0.10)' }}
-						exit={{ opacity: 0, x: -40, scale: 0.95, boxShadow: '0 0 0 rgba(0,0,0,0)' }}
-						transition={{ duration: 0.4, type: 'spring', bounce: 0.3 }}
-						style={{ boxShadow: '0 8px 32px rgba(60,60,180,0.10)', borderRadius: '1rem' }}
-					>
-						<FileDropZone
-							className='rounded-2xl'
-							getRootProps={getRootProps}
-							getInputProps={getInputProps}
-							isDragActive={isDragActive}
-							user={user}
-							Setting={Setting}
-						/>
-					</motion.div>
-				) : (
-					<motion.div
-						key="filedetails"
-						initial={{ opacity: 0, x: -40 }}
-						animate={{ opacity: 1, x: 0 }}
-						exit={{ opacity: 0, x: 40 }}
-						transition={{ duration: 0.3 }}
-					>
-						{/* Arrow BackButton */}
-						<div className="mb-4 flex items-center">
-							<Button
-								variant="ghost"
-								size="sm"
-								className="flex items-center gap-2"
-								onClick={() => setFiles([])}
-							>
-								<ChevronLeft className="h-5 w-5" />
-								<span>Back</span>
-							</Button>
-						</div>
-						<SelectedFilesList
-							files={files}
-							isExpanded={isExpanded}
-							toggleExpand={() => setIsExpanded(!isExpanded)}
-							removeFile={removeFile}
-							clearAllFiles={() => setFiles([])}
-							shareIds={shareIds}
-							mergeTozipFileIds={mergingFileIds}
-							setMergeToZip={setMergingFileIds}
-						/>
-						<div className="mt-6 space-y-4">
-							<div>
-								<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-									<Clock className="h-4 w-4 mr-1" />
-									Set Expiration
-								</label>
-								<select
-									value={expiration}
-									onChange={(e) => setExpiration(e.target.value)}
-									className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-								>
-									{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
-										let locked = false;
-										if (expire?.requiredLogin) {
-											locked = !user;
-										}
-										return (
-											<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
-										);
-									})}
-								</select>
-							</div>
-							<AdvanceSettings
-								unlockTime ={unlockTime}
-								setUnlockTime ={setUnlockTime}
-								isLocked ={isLocked}
-								setIsLocked ={setIsLocked}
-								isEncrypted ={isEncrypted}
-								toggleEncryption ={toggleEncryption}
-								password ={password}
-								setPassword ={setPassword}
-								deleteAfterDownload ={deleteAfterDownload}
-								setDeleteAfterDownload ={setDeleteAfterDownload}
-								deleteAfterFirstView ={deleteAfterFirstView}
-								setDeleteAfterFirstView ={setDeleteAfterFirstView}
-								maxAccesses ={maxAccesses}
-								setMaxAccesses ={setMaxAccesses}
-								autoExtend ={autoExtend}
-								setAutoExtend ={setAutoExtend}
-								autoExtendThreshold ={autoExtendThreshold}
-								setAutoExtendThreshold ={setAutoExtendThreshold}
-								autoExtendBy ={autoExtendBy}
-								setAutoExtendBy ={setAutoExtendBy}
-								inactivityDays={inactivityDays}
-								setInactivityDays={setInactivityDays}
-								requiredAccess={requiredAccess}
-								setRequiredAccess={setRequiredAccess}
-								files={files}
-								uploading={uploading}
-								progresses={progresses}
-								handleSubmit={handleSubmit}
-							/>
-						</div>
-					</motion.div>
-				)}
-			</AnimatePresence>
-		</div>
-	)
+        <div className='rounded-xl relative border border-separate p-4 max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-hidden'>
+            {/* Stable height wrapper (was min-h-min) */}
+            <div className="min-h-[480px] w-full">
+                <AnimatePresence mode="wait">
+                    {files.length === 0 ? (
+                        <motion.div
+                            key="dropzone"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.25 }}
+                            className="h-full flex"
+                        >
+                            <FileDropZone
+                                className='rounded-2xl flex-1'
+                                getRootProps={getRootProps}
+                                getInputProps={getInputProps}
+                                isDragActive={isDragActive}
+                                user={user}
+                                Setting={Setting}
+                            />
+                        </motion.div>
+                    ) : (
+                        <motion.div
+                            key="filedetails"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.25 }}
+                            className="h-full flex flex-col"
+                        >
+                            <div className="mb-4 flex items-center">
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="flex items-center gap-2"
+                                    onClick={() => setFiles([])}
+                                >
+                                    <ChevronLeft className="h-5 w-5" />
+                                    <span>Back</span>
+                                </Button>
+                            </div>
+
+                            <div className="flex-1 overflow-auto pr-1">
+                                <SelectedFilesList
+                                    files={files}
+                                    isExpanded={isExpanded}
+                                    toggleExpand={() => setIsExpanded(!isExpanded)}
+                                    removeFile={removeFile}
+                                    clearAllFiles={() => setFiles([])}
+                                    shareIds={shareIds}
+                                    mergeTozipFileIds={mergingFileIds}
+                                    setMergeToZip={setMergingFileIds}
+                                />
+
+                                <div className="mt-6 space-y-4">
+                                    <div>
+                                        <label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                            <Clock className="h-4 w-4 mr-1" />
+                                            Set Expiration
+                                        </label>
+                                        <select
+                                            value={expiration}
+                                            onChange={(e) => setExpiration(e.target.value)}
+                                            className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+                                        >
+                                            {Setting?.fileExpiresTime?.map((expire, index) => {
+                                                const locked = expire?.requiredLogin && !user;
+                                                return (
+                                                    <option disabled={locked} key={index} value={expire.value}>
+                                                        {expire.label} {locked && '🔒(Locked for Guest)'}
+                                                    </option>
+                                                );
+                                            })}
+                                        </select>
+                                    </div>
+
+                                    <AdvanceSettings
+                                        unlockTime={unlockTime}
+                                        setUnlockTime={setUnlockTime}
+                                        isLocked={isLocked}
+                                        setIsLocked={setIsLocked}
+                                        isEncrypted={isEncrypted}
+                                        toggleEncryption={toggleEncryption}
+                                        password={password}
+                                        setPassword={setPassword}
+                                        deleteAfterDownload={deleteAfterDownload}
+                                        setDeleteAfterDownload={setDeleteAfterDownload}
+                                        deleteAfterFirstView={deleteAfterFirstView}
+                                        setDeleteAfterFirstView={setDeleteAfterFirstView}
+                                        maxAccesses={maxAccesses}
+                                        setMaxAccesses={setMaxAccesses}
+                                        autoExtend={autoExtend}
+                                        setAutoExtend={setAutoExtend}
+                                        autoExtendThreshold={autoExtendThreshold}
+                                        setAutoExtendThreshold={setAutoExtendThreshold}
+                                        autoExtendBy={autoExtendBy}
+                                        setAutoExtendBy={setAutoExtendBy}
+                                        inactivityDays={inactivityDays}
+                                        setInactivityDays={setInactivityDays}
+                                        requiredAccess={requiredAccess}
+                                        setRequiredAccess={setRequiredAccess}
+                                        files={files}
+                                        uploading={uploading}
+                                        progresses={progresses}
+                                        handleSubmit={handleSubmit}
+                                    />
+                                </div>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
+        </div>
+    )
 };
 
 export default SimpleFileUploader;
