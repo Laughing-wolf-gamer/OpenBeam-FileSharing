@@ -58,7 +58,7 @@ const TeamMemberCard = memo(({ member, onSocialMediaClick }) => (
 ));
 TeamMemberCard.displayName = "TeamMemberCard";
 
-const AboutPage = () => {
+export const AboutPage = () => {
 	const {
 		isLoading,
 		aboutMeta,
@@ -143,4 +143,3 @@ const AboutPage = () => {
 	);
 };
 
-export default AboutPage;

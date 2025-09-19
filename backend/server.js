@@ -137,23 +137,7 @@ app.use('/api/admin/dashboard', adminDashboardRoute);
 app.use('/api/admin/files', adminFilesRoute);
 app.use('/api/admin/live-share', adminLiveShareRoute);
 app.use('/api/admin/media',adminMediaRoutes)
-
-
 app.use("/api/downloads",downloadRoute)
-
-
-// Serve uploaded files
-// app.use('/api/files', express.static(UPLOAD_DIR));
-/* app.use(compression({
-	level: 6, // compression level (1 fastest - 9 best, default is 6)
-	threshold: 1024, // only compress responses > 1KB
-	filter: (req, res) => {
-		if (req.headers['x-no-compression']) {
-			return false; // skip compression if header is set
-		}
-		return compression.filter(req, res);
-	},
-})); */
 app.use(compression());
 app.use('/api/files', express.static(UPLOAD_DIR, {
 	maxAge: '30d',
@@ -169,6 +153,9 @@ app.get('/api/health-check',(req,res)=>{
         message: "Server is running"
     })
 })
+
+
+
 // Error Handler (should be last)
 app.use((err, req, res, next) => {
 	logger.error("❗Server Error:" + err.message);

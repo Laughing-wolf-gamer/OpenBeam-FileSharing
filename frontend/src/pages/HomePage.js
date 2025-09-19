@@ -28,41 +28,40 @@ const containerVariants = {
 };
 
 export const HomePage = () => {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const { isLoading, HomePageContent, featuredBlogs } = useData();
-  const { Setting } = useSettings();
+	const dispatch = useDispatch();
+	const navigate = useNavigate();
+	const { isLoading, HomePageContent, featuredBlogs } = useData();
+	const { Setting } = useSettings();
 
-  const [HeroContent, setHeroContent] = useState({});
-  const [Testimonials, setTestimonials] = useState([]);
-  const [whyChooseUs, setWhyChooseUs] = useState([]);
-  const [statistics, setStatistics] = useState([]);
-  const [howItWorks, setHowItWorks] = useState([]);
-  const [howDemoVideos, setHowDemoVideos] = useState(null);
-  const [mounted, setMounted] = useState(false);
+	const [HeroContent, setHeroContent] = useState({});
+	const [Testimonials, setTestimonials] = useState([]);
+	const [whyChooseUs, setWhyChooseUs] = useState([]);
+	const [statistics, setStatistics] = useState([]);
+	const [howItWorks, setHowItWorks] = useState([]);
+	const [howDemoVideos, setHowDemoVideos] = useState(null);
+	const [mounted, setMounted] = useState(false);
 
-  const toggleBookmark = id => dispatch(updateBookMark(id));
-  const like = id => {
-    dispatch(incrementMetric({ id, field: 'likes' }));
-    trackClick('content.like', { id });
-  };
+	const toggleBookmark = id => dispatch(updateBookMark(id));
+	const like = id => {
+		dispatch(incrementMetric({ id, field: 'likes' }));
+		trackClick('content.like', { id });
+	};
 
-  useEffect(() => {
-    setMounted(true); // ensure decorative items load after hydration
-    if (HomePageContent) {
-      setHeroContent(HomePageContent?.HeroContent);
-      setTestimonials(HomePageContent?.Testimonials.filter(t => t.enable));
-      setWhyChooseUs(HomePageContent?.whyChooseUs.filter(f => f.enable));
-      setStatistics(HomePageContent?.statistics.filter(s => s.enable));
-      setHowItWorks(HomePageContent?.howItWorks.filter(h => h.enable));
-      setHowDemoVideos(HomePageContent?.DemoVideos?.enable ? HomePageContent?.DemoVideos : null);
-    }
-  }, [HomePageContent]);
+	useEffect(() => {
+		setMounted(true); // ensure decorative items load after hydration
+		if (HomePageContent) {
+			setHeroContent(HomePageContent?.HeroContent);
+			setTestimonials(HomePageContent?.Testimonials.filter(t => t.enable));
+			setWhyChooseUs(HomePageContent?.whyChooseUs.filter(f => f.enable));
+			setStatistics(HomePageContent?.statistics.filter(s => s.enable));
+			setHowItWorks(HomePageContent?.howItWorks.filter(h => h.enable));
+			setHowDemoVideos(HomePageContent?.DemoVideos?.enable ? HomePageContent?.DemoVideos : null);
+		}
+	}, [HomePageContent]);
 
-  if (isLoading || !HomePageContent) {
-    return <LoadingSpinner />;
-  }
+	if (isLoading || !HomePageContent) {
+		return <LoadingSpinner />;
+	}
     return (
         <main className="bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
              <SEOManager
@@ -70,7 +69,9 @@ export const HomePage = () => {
 			/>
 
 			{/* Hero Section */}
-			<section className="relative min-h-[95vh] pt-12 flex items-center justify-center overflow-hidden bg-gradient-to-br from-primary-50 via-white to-primary-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+			<section
+				className="relative min-h-[95vh] pt-12 flex flex-col justify-center items-center overflow-hidden bg-gradient-to-br from-primary-50 via-white to-primary-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900"
+			>
 				{/* Gradient Orbs (lazy after hydration) */}
 				{mounted && (
 					<>
@@ -82,20 +83,19 @@ export const HomePage = () => {
 
 				{/* Floating Icons (lazy after hydration) */}
 				{mounted && (
-				<>
-					<Upload className="floating-icon left-[10%] top-[20%] text-primary-500 opacity-30" size={52} />
-					<File className="floating-icon right-[15%] top-[30%] text-pink-500 opacity-30" size={48} />
-					<Cloud className="floating-icon left-[20%] bottom-[25%] text-cyan-500 opacity-30" size={56} />
-				</>
+					<>
+						<Upload className="floating-icon left-[10%] top-[20%] text-primary-500 opacity-30 absolute" size={52} />
+						<File className="floating-icon right-[15%] top-[30%] text-pink-500 opacity-30 absolute" size={48} />
+						<Cloud className="floating-icon left-[20%] bottom-[25%] text-cyan-500 opacity-30 absolute" size={56} />
+					</>
 				)}
 
 				{/* Hero Content */}
-				<div className="relative z-10 max-w-5xl mx-auto text-center px-6">
-					{/* Make text visible immediately, animate opacity only */}
-					<h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-gray-900 dark:text-white leading-tight">
+				<div className="relative z-10 w-full max-w-5xl mx-auto text-center px-6 flex flex-col items-center">
+					<h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-gray-900 dark:text-white leading-tight mb-2">
 						{HeroContent?.title}
 						<span className="block text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-pink-500">
-						{HeroContent?.subtitle}
+							{HeroContent?.subtitle}
 						</span>
 					</h1>
 
@@ -108,12 +108,12 @@ export const HomePage = () => {
 						{HeroContent?.description}
 					</motion.p>
 
-					{/* Simple File Uploader */}
+					{/* CTA and Uploader */}
 					<motion.div
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						transition={{ duration: 1 }}
-						className="mt-10 flex flex-col items-center gap-6"
+						className="mt-10 flex flex-col items-center gap-6 w-full"
 					>
 						<Link to={HeroContent?.ctaLink || "/upload"}>
 							<Button
@@ -127,7 +127,7 @@ export const HomePage = () => {
 						<p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
 							No registration required. Free up to {Setting?.maximumUploadSizeOffline}GB per file.
 						</p>
-						<div className="w-full max-w-3xl">
+						<div className="w-full max-w-3xl mx-auto">
 							<Suspense fallback={<div className="min-h-[480px] flex items-center justify-center">Loading uploader...</div>}>
 								<SimpleFileUploader />
 							</Suspense>
