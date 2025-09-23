@@ -8,7 +8,6 @@ import { useSettings } from '../contexts/SettingContext';
 import { useDispatch } from 'react-redux';
 import { incrementMetric, updateBookMark } from '../store-slice/blog-slice';
 import { trackClick } from '../utils/analytics';
-import { useAuth } from '../contexts/AuthContext';
 import DemoVideoSection from '../components/home/DemoVideoSection';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';

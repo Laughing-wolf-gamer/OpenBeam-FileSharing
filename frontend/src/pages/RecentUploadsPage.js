@@ -175,7 +175,6 @@ const FileCard = ({
 	handleShare,
 	handleDownload,
 }) => {
-	logger.log("Rendering FileCard for file:", isSelected);
 	const expirationText = useExpirationCountdown(file?.expiresAt);
 	const dispatch = useDispatch();
 	useEffect(()=>{

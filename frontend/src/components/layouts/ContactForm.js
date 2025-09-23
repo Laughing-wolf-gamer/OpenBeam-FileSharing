@@ -11,10 +11,10 @@ const ContactForm = () => {
 	const { toast } = useToast();
 	const dispatch = useDispatch();
     const [form,setForm] = useState({})
-	const [visibleFields, setVisibleFields] = useState([]); // ✅ Initialized as empty object
+	const [visibleFields, setVisibleFields] = useState([]); 
     
 	const handleChange = e => {
-		const { name, value, type, checked } = e.target; // ✅ corrected
+		const { name, value, type, checked } = e.target;
         switch(type){
             case "tel":
             case 'number':

@@ -31,7 +31,7 @@ export const UploadPage = () => {
 	const{
 		seoSettings,
 	} = useData();
-    const { uploadFile, uploading, progresses, RecentUploads, fetchRecentFiles } = useUploading();
+    const { uploadFile, uploading, progresses,getFileProgress, RecentUploads, fetchRecentFiles } = useUploading();
     const { Setting } = useSettings();
     const { user } = useAuth();
     const { toast } = useToast();
@@ -308,6 +308,20 @@ export const UploadPage = () => {
             fetchRecentFiles?.();
         }
     },[user])
+	const totalProgress = (() => {
+        if (!files || files.length === 0) return 0;
+        const ids = files.map(f => f.id);
+        /* if (typeof totalFilesProgress === 'function') {
+            // context helper (preferred)
+            return Math.max(0, Math.min(100, Number(totalFilesProgress(ids) || 0)));
+        } */
+        if (typeof getFileProgress === 'function') {
+            const values = ids.map(id => Number(getFileProgress(id) || 0)).filter(v => Number.isFinite(v));
+            if (values.length === 0) return 0;
+            return Math.round(values.reduce((s, v) => s + v, 0) / values.length);
+        }
+        return 0;
+    })();
 
 	
 
@@ -449,8 +463,9 @@ export const UploadPage = () => {
 										handleSubmit={handleSubmit}
 										uploading={uploading}
 										files={files}
-									progresses={progresses}
-								/>
+										progresses={progresses}
+										totalProgress={totalProgress}
+									/>
 								</div>
 							</CardContent>
 						</Card>

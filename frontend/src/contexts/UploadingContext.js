@@ -245,6 +245,18 @@ export const UploadingProvider = ({ children }) => {
     const progresses = () => {
         return Math.max(mergeProgress, uploadProgress);
     };
+    const totalFilesProgress = (fileIds = null) => {
+        const arr = fileIds
+            ? fileIds.map(id => Number(fileProgresses[id])).filter(v => Number.isFinite(v))
+            : Object.values(fileProgresses).map(Number).filter(v => Number.isFinite(v));
+
+        if (arr.length === 0) {
+            return progresses(); // fallback to merge/upload progress
+        }
+
+        const avg = Math.round(arr.reduce((s, v) => s + v, 0) / arr.length);
+        return Math.max(0, Math.min(100, avg));
+    };
     const getFileProgress = (id) => fileProgresses[id] ?? 0;
 	const fetchRecentFiles =()=>{
 		if(user){
@@ -267,16 +279,17 @@ export const UploadingProvider = ({ children }) => {
                 error,
                 fileProgresses,
                 getFileProgress,
-
+                totalFilesProgress,
+ 
 
 				// uploads files.
 				RecentUploads,
 				fetchRecentFiles
-            }}
-        >
-            {children}
-        </UploadingContext.Provider>
-    );
-};
+             }}
+         >
+			{children}
+         </UploadingContext.Provider>
+     );
+ };
 
 export const useUploading = () => useContext(UploadingContext);

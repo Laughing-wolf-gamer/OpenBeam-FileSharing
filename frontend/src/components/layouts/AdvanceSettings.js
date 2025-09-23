@@ -40,6 +40,7 @@ const AdvanceSettings = ({
 
     uploading,
     progresses,
+	totalProgress,
     handleSubmit,
 }) => {
     const [showAdvanced, setShowAdvanced] = useState(false);
@@ -329,6 +330,7 @@ const AdvanceSettings = ({
                     uploading={uploading}
                     files={files}
                     progresses={progresses}
+					totalProgress = {totalProgress}
                 />
             ) : uploadType === 'folder' ? (
                 <Button
