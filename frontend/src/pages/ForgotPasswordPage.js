@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useToast } from '../contexts/ToastingContext';
 import { useNavigate } from 'react-router-dom';
+import axiosInstance from '../utils/axiosInstance';
 
 export const ForgotPasswordPage = () => {
 	const [step,setStep] = useState(1);
@@ -16,14 +17,14 @@ export const ForgotPasswordPage = () => {
 	const navigate = useNavigate();
 	const requestOtp = async ()=>{
 		try {
-			await axios.post(`${BASE_URL}/auth/forgot-password`, { email });
+			await axiosInstance.post(`auth/forgot-password`, { email });
 			toast('success','If account exists, OTP sent');
 			setStep(2);
 		} catch (e){ toast('error', e.response?.data?.message || 'Error'); }
 	};
 	const verifyOtp = async ()=>{
 		try {
-			const res = await axios.post(`${BASE_URL}/auth/verify-reset-otp`, { email, otp });
+			const res = await axiosInstance.post(`auth/verify-reset-otp`, { email, otp });
 			toast('success','OTP verified');
 			setResetToken(res.data.resetToken);
 			setStep(3);
@@ -31,7 +32,7 @@ export const ForgotPasswordPage = () => {
 	};
 	const finalize = async ()=>{
 		try {
-			await axios.post(`${BASE_URL}/auth/reset-password`, { email, resetToken, newPassword });
+			await axiosInstance.post(`auth/reset-password`, { email, resetToken, newPassword });
 			toast('success','Password reset, please login');
 			navigate('/login')
 		} catch(e){ toast('error', e.response?.data?.message || 'Reset failed'); }

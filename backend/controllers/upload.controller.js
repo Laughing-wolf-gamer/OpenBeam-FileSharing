@@ -824,6 +824,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
     const {
         fileIds,
         note,
+		uploadedBy,
 		sendingEmails,
 		expiration,
 		isLocked,
@@ -949,6 +950,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 	
 	const newFile = await File.create({
 		fileId: zipFileId,
+		uploadedBy: uploadedBy || '',
 		filename: zipFilename,
 		filePath: zipFilePath,
 		size: zipSize,
@@ -1011,6 +1013,7 @@ export const mergeFilesIntoZip = async (req, res) => {
     const {
         fileIds,
         note,
+		uploadedBy,
 		sendingEmails,
 		expiration,
 		isLocked,
@@ -1028,7 +1031,6 @@ export const mergeFilesIntoZip = async (req, res) => {
     if (!fileIds || !Array.isArray(fileIds) || fileIds.length === 0) {
         return res.status(400).json({ message: 'fileIds array required' });
     }
-
 	// Find all files by IDs
 	const files = await File.find({ fileId: { $in: fileIds }, userId: { $in: [userId] }});
 	if (!files || files.length <= 0) {
@@ -1133,6 +1135,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 		fileId: zipFileId,
 		filename: zipFilename,
 		filePath: zipFilePath,
+		uploadedBy: uploadedBy || '',
 		size: zipSize,
 		shareUrl: `${process.env.CLIENT_URL}/d/${zipFileId}`,
 		fileUrl: `${process.env.API_URL}/api/files/${path.basename(zipFilePath)}`,

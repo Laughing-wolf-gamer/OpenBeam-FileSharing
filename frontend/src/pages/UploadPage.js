@@ -1,6 +1,9 @@
-import { Upload, X,ChevronUp, Lock, Clock, Shield, Trash } from 'lucide-react';
+import { useState, useCallback, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useDropzone } from 'react-dropzone';
+import { Clock, Trash } from 'lucide-react';
+
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
-import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastingContext';
 import { useSettings } from '../contexts/SettingContext';
@@ -13,14 +16,10 @@ import NotesForm from '../components/layouts/NotesForm';
 import TagInputForm from '../components/layouts/TagInputForm';
 import logger from '../utils/logger.utils';
 
-// React & libs
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useDropzone } from 'react-dropzone';
 import AdvanceSettings from '../components/layouts/AdvanceSettings';
 import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
 import { useDispatch } from 'react-redux';
-import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, fetchRecentUploads, mergeFileToZip, mergeFileToZipUniqueId, setShareFile } from '../store-slice/upload-slice';
+import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, mergeFileToZip, mergeFileToZipUniqueId, setShareFile } from '../store-slice/upload-slice';
 import { Button } from '../components/ui/Button';
 import SEOManager from '../hooks/SEOManager';
 import { useData } from '../contexts/DataContext';
@@ -311,10 +310,6 @@ export const UploadPage = () => {
 	const totalProgress = (() => {
         if (!files || files.length === 0) return 0;
         const ids = files.map(f => f.id);
-        /* if (typeof totalFilesProgress === 'function') {
-            // context helper (preferred)
-            return Math.max(0, Math.min(100, Number(totalFilesProgress(ids) || 0)));
-        } */
         if (typeof getFileProgress === 'function') {
             const values = ids.map(id => Number(getFileProgress(id) || 0)).filter(v => Number.isFinite(v));
             if (values.length === 0) return 0;

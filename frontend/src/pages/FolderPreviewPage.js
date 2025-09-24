@@ -100,7 +100,6 @@ export const FolderPreviewPage = () => {
             return () => clearInterval(intervalId);
         }
     }, [selectedFolderTree]);
-	logger.log("Expiration Text: ",selectedFolderTree?.expiresAt,expirationText);
 	useEffect(()=>{
 		if(!folderId){
 			navigate(from,{replace:true});

@@ -26,6 +26,7 @@ const MyInboxPage = lazy(()=> import('./pages/MyInboxPage').then(m=>({ default: 
 const SettingsPage = lazy(()=> import('./pages/SettingsPage').then(m=>({ default: m.SettingsPage })));
 const PricingPage = lazy(()=> import('./pages/PricingPage').then(m=>({ default: m.PricingPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 const LiveSharePage = lazy(()=> import('./pages/LiveSharePage').then(m=>({ default: m.LiveSharePage })));
 const LiveRoomPage = lazy(()=> import('./pages/LiveRoomPage').then(m=>({ default: m.LiveRoomPage })));
 const GitHubCallbackPage = lazy(()=> import('./pages/GitHubCallbackPage').then(m=>({ default: m.GitHubCallbackPage })));
@@ -155,7 +156,7 @@ function App() {
 					<Route path="/terms" element={<TermsPage />} />
 					<Route path="/privacy" element={<PrivacyPolicyPage />} />
 					{/* Catch all route */}
-					<Route path="*" element={<Navigate to="/" replace />} />
+					<Route path="*" element={<NotFoundPage />} />
 				</Routes>
 				<CookieConsentModal />
 			</Suspense>

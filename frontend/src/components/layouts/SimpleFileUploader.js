@@ -397,7 +397,7 @@ const SimpleFileUploader = () => {
                                         progresses={progresses}
 										totalProgress={totalProgress}
                                      	handleSubmit={handleSubmit}
-                                 />
+                                 	/>
                                 </div>
                             </div>
                         </motion.div>
