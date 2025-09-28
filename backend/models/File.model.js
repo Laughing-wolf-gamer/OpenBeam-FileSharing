@@ -8,7 +8,7 @@ const fileSchema = new mongoose.Schema({
 	sendingEmail:[{type:String}],
 	sharedWith:{type:Number,default:0},
 	shareUrl:{type:String},
-	uniqueId:{type:String,unique:true,default:null},
+	uniqueId:{type:String,default:null},
 	userId:{type:mongoose.Schema.Types.ObjectId,ref:"User"},
 	size:{type:Number},
 	filePath:{type:String,required:true},

@@ -1,11 +1,8 @@
 import { Upload } from "lucide-react";
-import { ProgressBar } from "../ui/ProgressBar";
 import { Button } from "../ui/Button";
-import logger from "../../utils/logger.utils";
 import TotalProgressView from "./TotalProgressView";
 
 export default function UploadButtonWithProgress({ handleSubmit, totalProgress, uploading, files, className = "" }) {
-    logger.log('Render UploadButtonWithProgress - totalProgress:', totalProgress);
     const filesCount = Array.isArray(files) ? files.length : 0;
     const pct = Math.max(0, Math.min(100, Number(totalProgress) || 0));
 
