@@ -39,7 +39,7 @@ import engagmentTrackingRoute from './routes/engagement.routes.js';
 
 import emailVerifyRoute from './routes/emailVerify.route.js';
 
-import { connectToDb } from './lib/connectDB.js';
+import { connectToDb, fixIndexes } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import { allowedOrigins } from './lib/other.utils.js';
@@ -166,6 +166,7 @@ app.use((err, req, res, next) => {
 const startServer = async () => {
 	try {
 		await connectToDb();
+		// await fixIndexes();
 		initSocketServer(server, allowedOrigins);
 		server.listen(PORT, () => {
 			logger.info(`🚀 Server & Socket.IO is running on ${process.env.API_URL}`);

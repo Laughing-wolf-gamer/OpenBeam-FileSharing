@@ -3,6 +3,8 @@ import { allowedOrigins } from '../other.utils.js';
 import logger from '../winston.utils.js';
 dotenv.config()
 
+
+
 export const logFrontendErrors = (req,res)=>{
 	const { message, time } = req.body;
   	logger.error(`[CLIENT-ERROR] ${time}: ${message}`);

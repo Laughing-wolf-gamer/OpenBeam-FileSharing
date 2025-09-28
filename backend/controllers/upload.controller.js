@@ -142,7 +142,7 @@ export const mergeChunks = async (req, res) => {
         deleteAfterFirstView = false,
         maxAccesses = null
     } = req.body || {};
-	logger.info(`📄 Merging chunks for file: ${fileId} userId ${userId}`);
+	logger.info(`📄 Merging chunks for file: ${fileId} userId ${userId} uniqueId: ${uniqueId}`);
     const fileRecordPayload = {
         fileId,
 		uploadedBy: req.body.uploadedBy || '',
@@ -155,7 +155,7 @@ export const mergeChunks = async (req, res) => {
         encrypted: encrypted ?? false,
         password: hashedPassword,
         userId: userId || null,
-		uniqueId: uniqueId || null,
+		uniqueId: uniqueId || '',
         note: req.body.note || '',
         sendingEmail: sendingEmail && sendingEmail.length > 0 ? sendingEmail : [],
         uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
@@ -820,6 +820,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 	const{
 		uniqueId
 	} = req.query;
+	console.log("uniqueId",uniqueId);
 	if(!uniqueId) return res.status(400).json({ message: 'uniqueId is required' });
     const {
         fileIds,
@@ -1143,6 +1144,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 		encrypted: !!isEncrypted,
 		password: hashedPassword,
 		userId: userId || req.user.id,
+		uniqueId: null,
 		note: note || '',
 		sendingEmails: sendingEmails?.length > 0 ? sendingEmails : [],
 		uploadedAt: new Date(),
