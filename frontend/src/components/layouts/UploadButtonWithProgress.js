@@ -1,11 +1,11 @@
 import { Upload } from "lucide-react";
 import { Button } from "../ui/Button";
 import TotalProgressView from "./TotalProgressView";
+import logger from "../../utils/logger.utils";
 
 export default function UploadButtonWithProgress({ handleSubmit, totalProgress, uploading, files, className = "" }) {
     const filesCount = Array.isArray(files) ? files.length : 0;
     const pct = Math.max(0, Math.min(100, Number(totalProgress) || 0));
-
     return (
         <div className={`${className} relative gap-4`}>
 			{/* Dedicated total progress view */}
@@ -13,8 +13,7 @@ export default function UploadButtonWithProgress({ handleSubmit, totalProgress, 
 				<div className="mt-3">
 					<TotalProgressView 
 						className="bg-gray-200 dark:bg-gray-700 p-3 rounded-lg h-fit py-2"
-						totalProgress={pct} 
-						filesCount={filesCount} 
+						value={pct} 
 					/>
 				</div>
             )}
@@ -22,7 +21,7 @@ export default function UploadButtonWithProgress({ handleSubmit, totalProgress, 
             {/* When complete show a thin success bar */}
             {pct >= 100 && (
 				<div className="mt-3">
-					<TotalProgressView totalProgress={100} filesCount={filesCount} compact />
+					<TotalProgressView value={totalProgress} compact />
 				</div>
             )}
             <Button
@@ -36,7 +35,7 @@ export default function UploadButtonWithProgress({ handleSubmit, totalProgress, 
             >
                 Upload & Generate Link
             </Button>
-
+			
             
         </div>
     );

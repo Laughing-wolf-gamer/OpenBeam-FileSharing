@@ -37,6 +37,7 @@ export const UploadPage = () => {
     const navigate = useNavigate();
 	const dispatch = useDispatch();
     // Local state
+	const[isFullLoading,setIsFullLoading] = useState(false);
     const [files, setFiles] = useState([]);
     const [disabledFiles, setDisabledFiles] = useState([]); // Track disabled files during upload
     const [shareIds, setShareIds] = useState({}); // map original temp file id -> generated share id
@@ -175,7 +176,7 @@ export const UploadPage = () => {
             toast('error', 'Invalid email addresses');
             return;
         }
-
+		setIsFullLoading(true);
         try {
             if (files.length === 1) {
                 const tempId = files[0].id;
@@ -209,6 +210,7 @@ export const UploadPage = () => {
                 const { fileUrl } = await uploadFile(shareDetails) || {};
                 if (fileUrl) {
                     setShareIds(prev => ({ ...prev, [tempId]: id }));
+					setIsFullLoading(false);
                     navigate(`/share/${id}`);
                 }
                 return;
@@ -271,6 +273,7 @@ export const UploadPage = () => {
 					requiredAccess: user ? requiredAccess : false
 				})
 			}else{
+				setIsFullLoading(false);
 				navigate(`/recent-file`);
 			}
 			
@@ -300,6 +303,8 @@ export const UploadPage = () => {
         navigate,
 		mergeingFileIds,
 		uploadAndMergeToZip,
+		isFullLoading,
+		setIsFullLoading
     ]);
 	
     useEffect(()=>{
@@ -456,7 +461,7 @@ export const UploadPage = () => {
 										requiredAccess={requiredAccess}
 										setRequiredAccess={setRequiredAccess}
 										handleSubmit={handleSubmit}
-										uploading={uploading}
+										uploading={uploading || isFullLoading}
 										files={files}
 										progresses={progresses}
 										totalProgress={totalProgress}

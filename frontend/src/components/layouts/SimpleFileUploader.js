@@ -27,7 +27,8 @@ const SimpleFileUploader = () => {
     const { toast } = useToast();
     const navigate = useNavigate();
     
-     // Local state
+	// Local state
+	const[isFullLoading,setIsFullLoading] = useState(false);
     const [files, setFiles] = useState([]);
     const [shareIds, setShareIds] = useState({}); // map original temp file id -> generated share id
     const [note, setNote] = useState('');
@@ -154,6 +155,7 @@ const SimpleFileUploader = () => {
         }
 
         toast('info', files.length > 1 ? 'Uploading files sequentially...' : 'Uploading file...');
+		setIsFullLoading(true);
         try {
             if (files.length === 1) {
                 const tempId = files[0].id;
@@ -186,6 +188,7 @@ const SimpleFileUploader = () => {
                 const { fileUrl } = await uploadFile(shareDetails) || {};
                 if (fileUrl) {
                     setShareIds(prev => ({ ...prev, [tempId]: id }));
+					setIsFullLoading(false);
                     navigate(`/share/${id}`);
                 }
                 return;
@@ -248,6 +251,7 @@ const SimpleFileUploader = () => {
 							requiredAccess: user ? requiredAccess : false
 						})
 					}else{
+						setIsFullLoading(false);
 						navigate(`/recent-file`);
 					}
 				}
@@ -276,6 +280,8 @@ const SimpleFileUploader = () => {
 		autoExtendBy,
 		mergingFileIds,
 		uploadAndMergeToZip,
+		isFullLoading,
+		setIsFullLoading
 	]);
 	// single percentage representing overall progress for current files (0-100)
     const totalProgress = (() => {
@@ -393,7 +399,7 @@ const SimpleFileUploader = () => {
                                         requiredAccess={requiredAccess}
                                         setRequiredAccess={setRequiredAccess}
                                         files={files}
-                                        uploading={uploading}
+                                        uploading={uploading || isFullLoading}
                                         progresses={progresses}
 										totalProgress={totalProgress}
                                      	handleSubmit={handleSubmit}

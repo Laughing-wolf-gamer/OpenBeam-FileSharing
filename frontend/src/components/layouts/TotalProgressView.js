@@ -1,13 +1,3 @@
-import React from 'react';
-import { ProgressBar } from '../ui/ProgressBar';
-
-/**
- * Props:
- *  - totalProgress: number (0-100)
- *  - filesCount: number (optional)
- *  - compact: boolean (optional) - smaller height, minimal text
- *  - className: string (optional)
- */
 export default function TotalProgressView({ value = 0, compact = false, showLabel = true, className = '' }) {
 	const pct = Math.max(0, Math.min(100, value));
 
