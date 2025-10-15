@@ -10,7 +10,7 @@ export default function UploadButtonWithProgress({ handleSubmit, totalProgress, 
         <div className={`${className} relative gap-4`}>
 			{/* Dedicated total progress view */}
             {pct > 0 && pct < 100 && (
-				<div className="mt-3">
+				<div className="my-3">
 					<TotalProgressView 
 						className="bg-gray-200 dark:bg-gray-700 p-3 rounded-lg h-fit py-2"
 						value={pct} 
@@ -35,8 +35,6 @@ export default function UploadButtonWithProgress({ handleSubmit, totalProgress, 
             >
                 Upload & Generate Link
             </Button>
-			
-            
         </div>
     );
 }
