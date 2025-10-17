@@ -30,7 +30,17 @@ export const UploadPage = () => {
 	const{
 		seoSettings,
 	} = useData();
-    const { uploadFile, uploading, progresses,getFileProgress, RecentUploads, fetchRecentFiles } = useUploading();
+    const { 
+		uploadFile, 
+		uploading, 
+		progresses,
+		getFileProgress, 
+		RecentUploads, 
+		fetchRecentFiles,
+		createUploadAttempt,
+		markUploadSuccess,
+		markUploadFail
+	} = useUploading();
     const { Setting } = useSettings();
     const { user } = useAuth();
     const { toast } = useToast();
@@ -178,6 +188,14 @@ export const UploadPage = () => {
         }
 		setIsFullLoading(true);
         try {
+			const attempt = await createUploadAttempt({
+				userId: user?._id,
+				guestEmail,
+				recipientEmails: sendingEmails,
+				files,
+				note,
+				zipMerged: (mergeingFileIds?.length || 0) > 1,
+			});
             if (files.length === 1) {
                 const tempId = files[0].id;
                 const id = files[0].id; // generateId();
@@ -211,6 +229,7 @@ export const UploadPage = () => {
                 if (fileUrl) {
                     setShareIds(prev => ({ ...prev, [tempId]: id }));
 					setIsFullLoading(false);
+					await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
                     navigate(`/share/${id}`);
                 }
                 return;
@@ -274,12 +293,14 @@ export const UploadPage = () => {
 				})
 			}else{
 				setIsFullLoading(false);
+				await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
 				navigate(`/recent-file`);
 			}
 			
         } catch (err) {
             logger.error('Sequential upload failed', err);
             toast('error', err.message || 'Upload failed');
+			await markUploadFail({ errorMessage: err?.message || 'Upload failed' });
         }
     }, [
         files,

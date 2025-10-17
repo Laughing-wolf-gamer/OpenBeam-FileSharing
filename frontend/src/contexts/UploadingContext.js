@@ -6,11 +6,40 @@ import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, MAX_RETRIES } from "../conf
 import logger from "../utils/logger.utils";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchRecentUploads, fetchRecentUploadsByUniqueId } from "../store-slice/upload-slice";
+import { emitUploadAttempt, emitUploadFail, emitUploadProgress, emitUploadSuccess } from '../utils/uploadEvents';
+
+const postJSON = async (url, body, token) => {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.message || 'Request failed');
+  return data;
+};
+
+const patchJSON = async (url, body, token) => {
+  const res = await fetch(url, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.message || 'Request failed');
+  return data;
+};
 
 const UploadingContext = createContext();
 
 export const UploadingProvider = ({ children }) => {
-	const {RecentUploads } = useSelector(state => state.uploads);
+	const { RecentUploads } = useSelector((state) => state.uploads);
 	const dispatch = useDispatch();
 	// 1. Add this at the top
 	let wakeLock = null;
@@ -51,6 +80,7 @@ export const UploadingProvider = ({ children }) => {
     const { toast } = useToast();
     const { user } = useAuth();
     const [error, setError] = useState(null);
+    const [attemptId, setAttemptId] = useState(null);
     
     const [uploading, setUploading] = useState(false);
     const [mergeProgress, setMergeProgress] = useState(0);
@@ -268,6 +298,48 @@ export const UploadingProvider = ({ children }) => {
 	useEffect(()=>{
 		fetchRecentFiles();
 	},[user])
+    // Create an attempt at the start of a user-triggered upload
+    const createUploadAttempt = async ({ userId, guestEmail, recipientEmails, files, note, zipMerged }) => {
+		const payload = {
+			userId,
+			guestEmail,
+			recipientEmails,
+			files: (files || []).map((f) => ({ id: f.id, name: f.name, size: f.size, type: f.type })),
+			note,
+			zipMerged: !!zipMerged,
+			userAgent: navigator.userAgent,
+		};
+		const { attempt } = await postJSON(`${BASE_URL}/upload-attempts`, payload);
+		setAttemptId(attempt?._id);
+		emitUploadAttempt({ attempt });
+		return attempt;
+    };
+
+    const reportUploadProgress = async (progress) => {
+		if (!attemptId) return;
+		emitUploadProgress({ attemptId, progress });
+		// Optional: throttle server updates; for simplicity, send directly
+		try {
+			await patchJSON(`${BASE_URL}/upload-attempts/${attemptId}/progress`, { progress });
+		} catch {}
+    };
+
+    const markUploadSuccess = async ({ shareIds = [] } = {}) => {
+		if (!attemptId) return;
+		const { attempt } = await patchJSON(`${BASE_URL}/upload-attempts/${attemptId}/success`, { shareIds });
+		emitUploadSuccess({ attempt });
+		setAttemptId(null);
+		return attempt;
+    };
+
+    const markUploadFail = async ({ errorMessage }) => {
+		if (!attemptId) return;
+		const { attempt } = await patchJSON(`${BASE_URL}/upload-attempts/${attemptId}/fail`, { errorMessage });
+		emitUploadFail({ attempt });
+		setAttemptId(null);
+		return attempt;
+    };
+
     return (
         <UploadingContext.Provider
             value={{
@@ -284,7 +356,12 @@ export const UploadingProvider = ({ children }) => {
 
 				// uploads files.
 				RecentUploads,
-				fetchRecentFiles
+
+				// Attempts API for consumers
+				createUploadAttempt,
+				reportUploadProgress,
+				markUploadSuccess,
+				markUploadFail,
              }}
          >
 			{children}

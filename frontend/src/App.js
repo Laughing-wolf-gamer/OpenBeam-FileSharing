@@ -9,6 +9,9 @@ import { BlogPage } from './pages/BlogPage';
 import { BlogDetailsPage } from './pages/BlogDetailsPage';
 import LoadingSpinner from './components/overlays/LoadingSpinner';
 import { useVisitorEngagement } from './hooks/useVisitorEngagement';
+import { useUploadEvents } from './hooks/useUploadEvents';
+import { UploadEvents } from './utils/uploadEvents';
+import { useToast } from './contexts/ToastingContext';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));
@@ -87,6 +90,26 @@ function App() {
 		return ()=> document.removeEventListener('click', handler);
 	},[]);
 	useVisitorEngagement();
+
+    const { toast } = useToast();
+
+    useUploadEvents({
+        [UploadEvents.Attempt]: ({ attempt }) => {
+            toast('info', `Upload started: ${attempt?.totalFiles || 0} file(s)`);
+        },
+        [UploadEvents.Progress]: ({ attemptId, progress }) => {
+            // Optional: update a global progress bar/state here if you have one
+            // console.debug('Upload progress', attemptId, progress);
+			toast('info', `Upload progress: ${progress}%`);
+        },
+        [UploadEvents.Success]: ({ attempt }) => {
+            toast('success', 'Upload completed successfully.');
+        },
+        [UploadEvents.Fail]: ({ attempt }) => {
+            toast('error', attempt?.errorMessage || 'Upload failed.');
+        },
+    });
+
 	return (
 		<Layout>
 			<ScrollToTop/>

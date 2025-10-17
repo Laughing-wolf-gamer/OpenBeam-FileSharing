@@ -26,6 +26,7 @@ import adminDashboardRoute from './routes/admin-routes/dashboard.route.js';
 import adminFilesRoute from './routes/admin-routes/files.route.js';
 import adminLiveShareRoute from './routes/admin-routes/liveShare.route.js';
 import adminEmailRoute from './routes/admin-routes/admin.email.route.js';
+import adminUploadAttemptRoutes from './routes/admin-routes/uploadAttempts.routes.js';
 /* Common routes */
 import settingRoute from './routes/site.settings.route.js';
 import brandingRoute from './routes/branding.route.js'
@@ -36,6 +37,8 @@ import cookieConsentRoute from './routes/cookieConsent.route.js';
 import analyticsRoute from './routes/analytics.route.js';
 import blogRoutes from './routes/blog.route.js';
 import engagmentTrackingRoute from './routes/engagement.routes.js';
+import uploadAttemptRoutes from './routes/uploadAttempt.routes.js';
+
 
 import emailVerifyRoute from './routes/emailVerify.route.js';
 
@@ -123,6 +126,7 @@ app.use('/api/cookie-consent', cookieConsentRoute);
 app.use('/api/analytics', analyticsRoute);
 app.use('/api/captcha', captchRoute);
 app.use('/api/branding',brandingRoute)
+app.use('/api/upload-attempts', uploadAttemptRoutes);
 
 /* Utils Route */
 app.use("/api/engagement",engagmentTrackingRoute)
@@ -138,6 +142,9 @@ app.use('/api/admin/files', adminFilesRoute);
 app.use('/api/admin/live-share', adminLiveShareRoute);
 app.use('/api/admin/media',adminMediaRoutes)
 app.use("/api/downloads",downloadRoute)
+app.use('/api/admin/uploads-attempts', adminUploadAttemptRoutes);
+
+
 app.use(compression());
 app.use('/api/files', express.static(UPLOAD_DIR, {
 	maxAge: '30d',

@@ -37,6 +37,7 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
 		{ id: 'folders', name: 'Folders', icon: Folder },
 		{ id: 'users', name: 'Users', icon: Users },
         { id: 'home-content', name: 'Home Content', icon: Globe },
+        { id: 'upload-attempts', name: 'Upload Attempts', icon: Files },
 		{ id: 'website-pages', name: 'Website Pages', icon: Scale },
         { id: 'analytics', name: 'Analytics', icon: LayoutDashboard },
         { id: 'live-shares', name: 'Live Shares', icon: Radio },

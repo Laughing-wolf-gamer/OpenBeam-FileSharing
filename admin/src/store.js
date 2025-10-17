@@ -12,6 +12,7 @@ import liveShareSlice from './store-slice/live-share-slice';
 import blogsReducer from './store-slice/blog-slice';
 import emailSlice from './store-slice/email-slice';
 import brandingSlice from './store-slice/branding-slice';
+import uploadAttemptsReducer from './store-slice/upload-attempt-slice';
 
 const store = configureStore({
 	reducer:{
@@ -27,7 +28,8 @@ const store = configureStore({
 		liveShares:liveShareSlice,
 		blogs: blogsReducer,
 		emails: emailSlice,
-		branding:brandingSlice
+		branding:brandingSlice,
+		uploadAttempts: uploadAttemptsReducer,
 	}
 })
 
