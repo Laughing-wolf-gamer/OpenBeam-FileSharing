@@ -9,31 +9,31 @@ import { fetchRecentUploads, fetchRecentUploadsByUniqueId } from "../store-slice
 import { emitUploadAttempt, emitUploadFail, emitUploadProgress, emitUploadSuccess } from '../utils/uploadEvents';
 
 const postJSON = async (url, body, token) => {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.message || 'Request failed');
-  return data;
+	const res = await fetch(url, {
+		method: 'POST',
+		headers: {
+		'Content-Type': 'application/json',
+		...(token ? { Authorization: `Bearer ${token}` } : {}),
+		},
+		body: JSON.stringify(body),
+	});
+	const data = await res.json();
+	if (!res.ok) throw new Error(data?.message || 'Request failed');
+	return data;
 };
 
 const patchJSON = async (url, body, token) => {
-  const res = await fetch(url, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.message || 'Request failed');
-  return data;
+	const res = await fetch(url, {
+		method: 'PATCH',
+		headers: {
+			'Content-Type': 'application/json',
+			...(token ? { Authorization: `Bearer ${token}` } : {}),
+		},
+		body: JSON.stringify(body),
+	});
+	const data = await res.json();
+	if (!res.ok) throw new Error(data?.message || 'Request failed');
+	return data;
 };
 
 const UploadingContext = createContext();

@@ -325,7 +325,9 @@ export const UploadPage = () => {
 		mergeingFileIds,
 		uploadAndMergeToZip,
 		isFullLoading,
-		setIsFullLoading
+		setIsFullLoading,
+		markUploadSuccess,
+		markUploadFail
     ]);
 	
     useEffect(()=>{

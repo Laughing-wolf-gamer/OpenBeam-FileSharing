@@ -18,7 +18,16 @@ import { useDispatch } from 'react-redux';
 import { mergeFileToZip, mergeFileToZipUniqueId } from '../../store-slice/upload-slice';
 
 const SimpleFileUploader = () => {
-    const { uploadFile, uploading, progresses, getFileProgress, totalFilesProgress } = useUploading();
+    const {
+		uploadFile,
+		uploading,
+		progresses,
+		getFileProgress,
+		totalFilesProgress,
+		createUploadAttempt,
+		markUploadSuccess,
+		markUploadFail
+	} = useUploading();
     
     
  
@@ -157,10 +166,17 @@ const SimpleFileUploader = () => {
         toast('info', files.length > 1 ? 'Uploading files sequentially...' : 'Uploading file...');
 		setIsFullLoading(true);
         try {
+			const attempt = await createUploadAttempt({
+				userId: user?._id,
+				guestEmail,
+				recipientEmails: sendingEmails,
+				files,
+				note,
+				zipMerged: (mergingFileIds?.length || 0) > 1,
+			});
             if (files.length === 1) {
                 const tempId = files[0].id;
                 const id = files[0].id;
-                // map early so progress updates reference correct share id
                 setShareIds(prev => ({ ...prev, [tempId]: id }));
                 const shareDetails = {
                     id,
@@ -189,6 +205,7 @@ const SimpleFileUploader = () => {
                 if (fileUrl) {
                     setShareIds(prev => ({ ...prev, [tempId]: id }));
 					setIsFullLoading(false);
+					await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
                     navigate(`/share/${id}`);
                 }
                 return;
@@ -252,12 +269,14 @@ const SimpleFileUploader = () => {
 						})
 					}else{
 						setIsFullLoading(false);
+						await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
 						navigate(`/recent-file`);
 					}
 				}
 		} catch (err) {
 			logger.error('Sequential upload failed', err);
 			toast('error', err.message || 'Upload failed');
+			await markUploadFail({ errorMessage: err?.message || 'Upload failed' });
 		}
 	}, [
 		files,
@@ -281,7 +300,9 @@ const SimpleFileUploader = () => {
 		mergingFileIds,
 		uploadAndMergeToZip,
 		isFullLoading,
-		setIsFullLoading
+		setIsFullLoading,
+		markUploadSuccess,
+		markUploadFail
 	]);
 	// single percentage representing overall progress for current files (0-100)
     const totalProgress = (() => {
