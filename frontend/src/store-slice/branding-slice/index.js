@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axiosInstance from '../../utils/axiosInstance';
+import logger from '../../utils/logger.utils';
 
 // Async thunk to create branding preset
 export const createBrandingPreset = createAsyncThunk(
@@ -49,11 +50,13 @@ const brandingSlice = createSlice({
 		})
 		.addCase(createBrandingPreset.fulfilled, (state, action) => {
 			state.loading = false;
+			logger.log('Branding preset created:', action.payload);
 			state.preset = action.payload;
 		})
 		.addCase(createBrandingPreset.rejected, (state, action) => {
 			state.loading = false;
-			state.error = action.payload;
+			logger.log('Error fetching branding preset:', action.payload);
+			state.error = action?.payload?.message || 'An error occurred';
 		})
 		.addCase(fetchBrandingPreset.pending, state => {
 			state.loading = true;
@@ -65,7 +68,8 @@ const brandingSlice = createSlice({
 		})
 		.addCase(fetchBrandingPreset.rejected, (state, action) => {
 			state.loading = false;
-			state.error = action.payload;
+			logger.log('Error fetching branding preset:', action.payload);
+			state.error = action.payload?.message;
 		});
 	}
 });

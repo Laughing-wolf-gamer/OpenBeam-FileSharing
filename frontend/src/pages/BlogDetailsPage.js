@@ -9,7 +9,6 @@ import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
 // New components
-import { BlogHeader } from '../components/blog/BlogHeader';
 import { AuthorBioCard } from '../components/blog/AuthorBioCard';
 import { ShareMenu } from '../components/blog/ShareMenu';
 import { FeaturedMedia } from '../components/blog/FeaturedMedia';

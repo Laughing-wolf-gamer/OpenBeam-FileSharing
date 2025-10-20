@@ -76,8 +76,8 @@ export const BrandingCustomizer = ({ baseShareUrl, fileId, onGenerate }) => {
 	};
 
 	useEffect(() => {
+		logger.log('Generated branded link:', preset);
 		if (preset && baseShareUrl) {
-			logger.log('Generated branded link:', preset);
 			const url = `${baseShareUrl}?brand=P${preset.id}`;
 			setBrandedLink(url);
 			onGenerate?.({ url });

@@ -1,7 +1,7 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
-import React, { useEffect, useRef, Suspense, lazy } from 'react';
+import React, { useEffect, useRef, Suspense, lazy, useState } from 'react';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { trackPageView, trackClick } from './utils/analytics';
 import ScrollToTop from './components/ScrollToTop';
@@ -12,6 +12,7 @@ import { useVisitorEngagement } from './hooks/useVisitorEngagement';
 import { useUploadEvents } from './hooks/useUploadEvents';
 import { UploadEvents } from './utils/uploadEvents';
 import { useToast } from './contexts/ToastingContext';
+import UploadFeedbackPopup from './components/feedback/UploadFeedbackPopup';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));
@@ -78,6 +79,8 @@ function RouteChangeTracker(){
 }
 
 function App() {
+	const [showFeedback, setShowFeedback] = useState(false);
+	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');
@@ -104,11 +107,28 @@ function App() {
         },
         [UploadEvents.Success]: ({ attempt }) => {
             toast('success', 'Upload completed successfully.');
+			setAttemptForFeedback(attempt || null);
+			setShowFeedback(true);
         },
         [UploadEvents.Fail]: ({ attempt }) => {
             toast('error', attempt?.errorMessage || 'Upload failed.');
         },
     });
+
+	
+
+	/* // Open popup after successful upload
+	useUploadEvents({
+		[UploadEvents.Success]: ({ attempt }) => {
+			setAttemptForFeedback(attempt || null);
+			setShowFeedback(true);
+		},
+	}); */
+
+	const closeFeedback = () => {
+		setShowFeedback(false);
+		setAttemptForFeedback(null);
+	};
 
 	return (
 		<Layout>
@@ -183,6 +203,11 @@ function App() {
 				</Routes>
 				<CookieConsentModal />
 			</Suspense>
+			{/* <UploadFeedbackPopup
+				open={showFeedback}
+				onClose={closeFeedback}
+				attempt={attemptForFeedback}
+			/> */}
 		</Layout>
 	);
 }

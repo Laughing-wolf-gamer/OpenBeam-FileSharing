@@ -43,7 +43,7 @@ const fileSchema = new mongoose.Schema({
 	deleteAfterFirstView:{ type:Boolean, default:false },
 	maxAccesses:{ type:Number, default:null }, // total (downloads + shares) threshold
 	/* Branding */
-	brandingPreset: { type: mongoose.Schema.Types.ObjectId, ref: 'BrandingPreset' }
+	brandingPreset: { type: String, ref: 'BrandingPreset', default: null },
 },{timestamps:true});
 const File = mongoose.model('File', fileSchema);
 

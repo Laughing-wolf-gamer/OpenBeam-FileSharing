@@ -33,7 +33,7 @@ export const createBrandingPreset = async (req,res) => {
 		backgroundUrl:allImages.find(f => f.name === 'background')?.url || '',
 		userId: req.user?.id
 	});
-	const file = await File.findOneAndUpdate({fileId}, { brandingPreset: newBranding._id });
+	const file = await File.findOneAndUpdate({fileId}, { brandingPreset: String(newBranding._id) });
 	res.status(200).json({ success:true,message:"Branding preset created successfully", id });
 };
 

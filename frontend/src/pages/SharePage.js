@@ -17,8 +17,11 @@ import { useSettings } from '../contexts/SettingContext';
 import ShareQRCode from '../components/layouts/ShareQRCode';
 import { useData } from '../contexts/DataContext';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
+import UploadFeedbackPopup from '../components/feedback/UploadFeedbackPopup';
 
 export const SharePage = () => {
+	const [showFeedback, setShowFeedback] = useState(false);
+	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
 	const{
 		seoSettings
 	} = useData();
@@ -688,6 +691,13 @@ export const SharePage = () => {
 					</Button>
 				</div>
 			</div>
+
+			{/* Feedback popup */}
+			<UploadFeedbackPopup
+                open={showFeedback}
+                onClose={() => setShowFeedback(false)}
+                attempt={attemptForFeedback}
+            />
 		</div>
 	);
 

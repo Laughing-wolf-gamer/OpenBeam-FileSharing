@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Download, Shield, Clock, File } from 'lucide-react';
+import { motion,AnimatePresence } from 'framer-motion';
+import { Download, Shield, Clock, File, Megaphone, X } from 'lucide-react';
 import { formatBytes } from '../utils/fileUtils';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -11,7 +11,7 @@ import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
 import { BASE_URL, CLIENT_URL } from '../config';
 import logger from '../utils/logger.utils';
-// import { decodeBrandConfig, applyBrandConfig } from '../utils/branding';
+
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
@@ -20,28 +20,11 @@ import SEOManager from '../hooks/SEOManager';
 import { fetchBrandingPreset } from '../store-slice/branding-slice';
 import NetworkStatusPopup from '../components/ui/NetworkStatusPopup';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
+import { useTheme } from '../contexts/ThemeContext';
 
 const MAX_RETRIES_PER_CHUNK = 3;
 const RETRY_BASE_DELAY_MS = 500;
 const CHUNK_SIZE_DEFAULT = 1024 * 1024; // 1MB default
-// Branding utilities: encode/decode brand config and apply CSS variables dynamically
-// Brand config structure:
-// {
-//   primaryColor: string,
-//   backgroundStart: string,
-//   backgroundEnd: string,
-//   textColor: string,
-//   logoDataUrl?: string, // optional data URL for logo
-//   backgroundImage?: string // optional data URL or URL
-// }
-
-// Encode brand config into a compact, URL-safe token.
-// Strategy:
-// 1. Omit values that match defaults.
-// 2. Use short keys (p,s,e,t,l,i) for (primary,start,end,text,logo,image).
-// 3. Strip leading '#' from colors (re-added on decode).
-// 4. Base64URL (no padding) of the minimized JSON.
-// Backward compatibility: decode also supports legacy (encodeURIComponent+base64) format.
 function encodeBrandConfig(cfg){
 	try {
 		const out = {};
@@ -121,6 +104,99 @@ const DEFAULT_BRAND = {
 	textColor:'#ffffff'
 };
 
+function PromoBanner() {
+	const [visible, setVisible] = useState(() => {
+		try {
+			const until = Number(localStorage.getItem("promo:download:banner:hiddenUntil") || 0);
+			return Date.now() > until;
+		} catch {
+			return true;
+		}
+	});
+
+	const hideForDays = (days = 7) => {
+		try {
+		localStorage.setItem(
+			"promo:download:banner:hiddenUntil",
+			String(Date.now() + days * 86400000)
+		);
+		} catch(error) {
+			logger.log("Failed to hide promo banner",error);
+		} finally {
+			setVisible(false);
+		}
+	};
+
+	return (
+		<AnimatePresence>
+			{visible && (
+				<motion.div
+					initial={{ opacity: 0, y: -15 }}
+					animate={{ opacity: 1, y: 0 }}
+					exit={{ opacity: 0, y: -15 }}
+					transition={{ duration: 0.3 }}
+					className="mb-4"
+				>
+					<div className="relative overflow-hidden rounded-2xl border border-indigo-400/30 shadow-md bg-gradient-to-r from-indigo-600 via-indigo-500 to-fuchsia-500 text-white">
+						{/* Decorative glow */}
+						<div
+							className="absolute inset-0 opacity-20 pointer-events-none"
+							style={{
+								backgroundImage:
+								"radial-gradient(circle at 25% 25%, #fff, transparent 35%)",
+							}}
+						/>
+
+						<div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-5 px-5 py-5 sm:px-8">
+							{/* Left section */}
+							<div className="flex items-start gap-4">
+								<div className="shrink-0 mt-0.5">
+									<Megaphone className="h-6 w-6 text-white drop-shadow-sm" />
+								</div>
+								<div>
+									<div className="font-semibold text-lg leading-tight">
+										Enjoying OpenBeam?
+									</div>
+									<div className="text-sm opacity-90 leading-snug mt-1">
+										Fast, secure file sharing. Upload your files instantly or
+										create a free account to track and manage your transfers.
+									</div>
+								</div>
+							</div>
+
+							{/* Right section */}
+							<div className="flex flex-col sm:items-center sm:justify-end gap-3 mt-3 sm:mt-0">
+								<a
+									href="/upload"
+									target="_blank"
+									className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-white text-indigo-700 hover:bg-gray-100 text-sm font-medium transition min-w-[140px]"
+								>
+									Upload Files
+								</a>
+								<a
+									href="/signup"
+									className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-white/70 text-white hover:bg-white/10 text-sm font-medium transition min-w-[140px]"
+								>
+									Create Account
+								</a>
+							</div>
+
+
+							{/* Dismiss button */}
+							<button
+								onClick={() => hideForDays(1)}
+								className="absolute top-3 left-3 p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition"
+								aria-label="Dismiss banner"
+							>
+								<X className="h-4 w-4 text-white" />
+							</button>
+						</div>
+					</div>
+				</motion.div>
+			)}
+		</AnimatePresence>
+	);
+}
 
 export const DownloadPage = () => {
     const { id } = useParams();
@@ -129,6 +205,7 @@ export const DownloadPage = () => {
     const { isLoading, downloadingFile, error } = useSelector(state => state.uploads);
     const { preset } = useSelector((state) => state.branding);
     const { toast } = useToast();
+    const { isDarkMode } = useTheme();
 
     const [share, setShare] = useState(null);
     const [password, setPassword] = useState('');
@@ -535,26 +612,34 @@ export const DownloadPage = () => {
 		toast('success', 'Access granted');
 	}, [accessOtp, otp, toast]);
 
-	if (isLoading) {
+	// Compute background style based on brand image presence and theme
+	const bgStyle = useMemo(() => {
+       const root = document.documentElement;
+       const hasBrandImage =
+           getComputedStyle(root).getPropertyValue('--brand-background-image').trim() !== 'none';
+       // Choose gradient based on theme when there's no background image
+       const fallbackGradient = isDarkMode
+           ? 'linear-gradient(135deg, #0f172a, #1e293b)' // dark
+           : 'linear-gradient(to bottom right, #f8fafc, #ffffff)'; // light
+       return hasBrandImage
+           ? {
+               color: 'var(--brand-text)',
+               backgroundImage: 'var(--brand-background-image)',
+               backgroundSize: 'cover',
+               backgroundPosition: 'center',
+               backgroundRepeat: 'no-repeat',
+             }
+           : {
+               color: 'var(--brand-text)',
+               background: fallbackGradient,
+             };
+   }, [isDarkMode, preset]);
+
+    if (isLoading) {
 		return <LoadingSpinner/>
 	}
 	return (
-		<div
-			className="min-h-screen flex items-center justify-center px-4"
-			style={{
-				background: 'var(--brand-bg-gradient, linear-gradient(to bottom right, #f8fafc,#fff))',
-				color: 'var(--brand-text)',
-				...(getComputedStyle(document.documentElement).getPropertyValue('--brand-background-image') === 'none'
-					? {}
-					: {
-						backgroundImage: 'var(--brand-background-image)',
-						backgroundSize: 'cover',
-						backgroundPosition: 'center',
-						backgroundRepeat: 'no-repeat'
-					}
-				)
-			}}
-		>
+		<div className="min-h-screen flex items-center justify-center px-4" style={bgStyle}>
 			<NetworkStatusPopup />
 			<SEOManager
 				title={`Download Your File – Openbeam`}
@@ -591,22 +676,28 @@ export const DownloadPage = () => {
 					<p className="text-gray-700 dark:text-gray-300">Loading your files...</p>
 				</div>
 			) : !share ? (
-				<div className="text-center max-w-md">
-					<LazyLoadImage src="/not-found-illustration.svg" alt="Not Found" className="w-48 mx-auto mb-6" effect='blur' />
-					<h2 className="text-2xl font-bold text-gray-900 dark:text-white">Files Not Found</h2>
-					<p className="mt-2 text-gray-600 dark:text-gray-400">
-					    This link may have expired or been removed.
-					</p>
-					<Button className="mt-6" onClick={() => navigate('/upload')}>Upload New Files</Button>
+				<div className="flex flex-col items-center w-full">
+					<div className="text-center max-w-md">
+						<LazyLoadImage src="/not-found-illustration.svg" alt="Not Found" className="w-48 mx-auto mb-6" effect='blur' />
+						<h2 className="text-2xl font-bold text-gray-900 dark:text-white">Files Not Found</h2>
+						<p className="mt-2 text-gray-600 dark:text-gray-400">
+							This link may have expired or been removed.
+						</p>
+						<Button className="mt-6" onClick={() => navigate('/upload')}>Upload New Files</Button>
+					</div>
+					<div className="w-full mt-4">
+						<PromoBanner />
+					</div>
 				</div>
 			) : (
 				<div className="w-full max-w-xl mx-auto px-2 sm:px-0">
-					<motion.div
-						initial={{ opacity: 0, y: 10 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.4 }}
-						className="bg-white dark:bg-gray-900 shadow-lg rounded-xl p-4 sm:p-6"
-					>
+				<PromoBanner />
+				<motion.div
+					initial={{ opacity: 0, y: 10 }}
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ duration: 0.4 }}
+					className="bg-white dark:bg-gray-900 shadow-lg rounded-xl p-4 sm:p-6"
+				>
 					<h1 className="text-2xl font-semibold text-gray-900 dark:text-white text-center">
 						{isUnlocked ? 'Download Your File' : 'Protected File Access'}
 					</h1>
