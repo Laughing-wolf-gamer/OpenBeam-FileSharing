@@ -16,6 +16,7 @@ import AdvanceSettings from './AdvanceSettings';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import { mergeFileToZip, mergeFileToZipUniqueId } from '../../store-slice/upload-slice';
+import TagInputForm from './TagInputForm';
 
 const SimpleFileUploader = () => {
     const {
@@ -40,7 +41,6 @@ const SimpleFileUploader = () => {
 	const[isFullLoading,setIsFullLoading] = useState(false);
     const [files, setFiles] = useState([]);
     const [shareIds, setShareIds] = useState({}); // map original temp file id -> generated share id
-    const [note, setNote] = useState('');
     const [mergingFileIds, setMergingFileIds] = useState([]);
     const [sendingEmails, setSendingEmails] = useState([]);
     const [isExpanded, setIsExpanded] = useState(true);
@@ -76,11 +76,12 @@ const SimpleFileUploader = () => {
     const removeFile = useCallback((id) => setFiles(f => f.filter(x => x.id !== id)), []);
     const handleLockedFeature = useCallback(() => {
         if (!user) {
-            setShowRegisterOverlay(true);
+            // setShowRegisterOverlay(true);
             return false;
         }
         return true;
     }, [user]);
+
     const toggleEncryption = useCallback(() => {
         if (!handleLockedFeature()) return;
         setIsEncrypted(prev => {
@@ -88,6 +89,7 @@ const SimpleFileUploader = () => {
             return !prev;
         });
     }, [handleLockedFeature, password]);
+
     const uploadAndMergeToZip = useCallback(async (options) => {
         toast('info', 'Merging files to zip and uploading. Please wait...');
         if (mergingFileIds.length < 2) {
@@ -171,7 +173,7 @@ const SimpleFileUploader = () => {
 				guestEmail,
 				recipientEmails: sendingEmails,
 				files,
-				note,
+				note: '',
 				zipMerged: (mergingFileIds?.length || 0) > 1,
 			});
             if (files.length === 1) {
@@ -183,7 +185,7 @@ const SimpleFileUploader = () => {
                     uploadedBy: user ? user.email : guestEmail,
                     file: files[0],
                     sendingEmail: sendingEmails.length ? sendingEmails : [],
-                    note: note.trim(),
+                    note: '',
                     type: files[0].type,
                     createdAt: Date.now(),
                     expiresAt: expiration,
@@ -222,7 +224,7 @@ const SimpleFileUploader = () => {
                     file: f,
                     uploadedBy: user ? user.email : guestEmail,
                     sendingEmail: sendingEmails.length ? sendingEmails : [],
-                    note: note.trim(),
+                    note: '',
                     type: f.type,
                     createdAt: Date.now(),
                     expiresAt: expiration,
@@ -251,7 +253,7 @@ const SimpleFileUploader = () => {
 						uploadAndMergeToZip({
 							uploadedBy: user ? user.email : guestEmail,
 							sendingEmails: sendingEmails.length ? sendingEmails : [],
-							note: note.trim(),
+							note: '',
 							expiration,
 							downloadCount: 0,
 							isEncrypted: user ? isEncrypted : false,
@@ -281,7 +283,6 @@ const SimpleFileUploader = () => {
 	}, [
 		files,
 		sendingEmails,
-		note,
 		isEncrypted,
 		password,
 		isLocked,
@@ -373,6 +374,17 @@ const SimpleFileUploader = () => {
                                 />
 
                                 <div className="mt-6 space-y-4">
+									<div>
+										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+											Add Recipient Email (Optional)
+										</label>
+										<TagInputForm
+											isEditing
+											placeholder="Add the recipient email..."
+											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
+											onChange={(value) => setSendingEmails(value)}
+										/>
+									</div>
                                     <div>
                                         <label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                             <Clock className="h-4 w-4 mr-1" />

@@ -18,9 +18,7 @@
 	--color-secondary: var(--brand-secondary-dark);
 }
 
-html, body {
-  scrollbar-gutter: stable both-edges;
-}
+
 @keyframes move-stripes {
   from { background-position: 0 0; }
   to { background-position: 1rem 0; }

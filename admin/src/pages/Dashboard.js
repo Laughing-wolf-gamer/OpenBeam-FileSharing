@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { 
 	FileUp, 
 	Users, 
@@ -23,164 +23,208 @@ import { getActiveFileSharers, getAverageFiles, getAverageUser, getDashboardChar
 import { fetchAllFilesByQuery } from '../store-slice/files-slice';
 import { formatBytes } from '../config';
 import logger from '../utils/logger.utils';
-ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend, LineElement, PointElement);
+
+// Avoid re-registering chartJS on HMR
+let chartRegistered = false;
+if (!chartRegistered) {
+    ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend, LineElement, PointElement);
+    chartRegistered = true;
+}
+
+// Small debounce hook (local)
+const useDebounce = (value, delay = 200) => {
+    const [v, setV] = useState(value);
+    useEffect(() => {
+        const id = setTimeout(() => setV(value), delay);
+        return () => clearTimeout(id);
+    }, [value, delay]);
+    return v;
+};
+
 export const Dashboard = ({moveToView}) => {
-	const{
-		isLoading,
-		AverageUser,
-		AverageFiles,
-		AverageExpiresTime,
-		DashboardChart,
-		UserGrowthRate,
-		TotalUploadsPerDay,
-		NewUsersPerDay,
-		ActiveFileSharers,
-		VisitorEngagement,
-		FolderUploadFrequency,
-	} = useSelector(state => state.dashboard)
-	const{files} = useSelector(state => state.files);
-	const dispatch = useDispatch();
-	const [range, setRange] = useState('last7days');
-	const[stats,setStats] = useState([
-		{ name: 'Total Files', value: 'Loading..', icon: FileUp, change: '+12.5%', changeType: 'increase' },
-		{ name: 'Average Users increase', value: 'Loading...', icon: Users, change: '+5.2%', changeType: 'increase' },
-		{ name: 'Storage Used', value: 'Not Set', icon: HardDrive, change: 'Not set', changeType: 'increase' },
-		{ name: 'Avg. Expiry Time', value: 'Loading...', icon: Clock, change: '-2.3%', changeType: 'decrease' },
-	])
-	const [lastRefreshed, setLastRefreshed] = useState(new Date());
-	// Add state for chart filters
-	const [usersChartDays, setUsersChartDays] = useState(7);
-	const [uploadsChartDays, setUploadsChartDays] = useState(7);
-	const [growthChartDays, setGrowthChartDays] = useState(7);
-	const [visitorEngagementDays, setVisitorEngagementDays] = useState(7);
+    const{
+        isLoading,
+        AverageUser,
+        AverageFiles,
+        AverageExpiresTime,
+        DashboardChart,
+        UserGrowthRate,
+        TotalUploadsPerDay,
+        NewUsersPerDay,
+        ActiveFileSharers,
+        VisitorEngagement,
+        FolderUploadFrequency,
+    } = useSelector(state => state.dashboard);
+    const{files} = useSelector(state => state.files);
+    const dispatch = useDispatch();
 
-	useEffect(()=>{
-		if(AverageUser){
-			const ActiveUser = {
-				name: 'Average Users increase',
-				value: AverageUser?.currentPeriodCount,
-				changeType:AverageUser?.changeType,
-				change:AverageUser?.percentageChange,
-				icon: Users
-			}
-			setStats(prev => prev.map(stat => stat.name === 'Average Users increase' ? ActiveUser : stat))
-		}
-		if(AverageExpiresTime){
-			const AverageExpires = {
-				name: 'Avg. Expiry Time',
-				value: `${AverageExpiresTime?.currentAvg} days`,
-				changeType:AverageExpiresTime?.changeType,
-				change:AverageExpiresTime?.percentageChange,
-				icon: FileUp
-			}
-			
-			setStats(prev => prev.map(stat => stat.name === 'Avg. Expiry Time' ? AverageExpires : stat))
-		}
-		if(AverageFiles){
-			const TotalFiles = {
-				name: 'Total Files',
-				value: AverageFiles?.currentPeriodCount,
-				changeType:AverageFiles?.changeType,
-				change:AverageFiles?.percentageChange,
-				icon: FileUp
-			}
-			setStats(prev => prev.map(stat => stat.name === 'Total Files' ? TotalFiles : stat))
-		}
-	},[AverageExpiresTime,AverageUser,AverageFiles])
-	useEffect(()=>{
-		dispatch(getDashboardChart(`?chartType=${range}`));
-	},[range])
+    const [range, setRange] = useState('last7days');
+    const [lastRefreshed, setLastRefreshed] = useState(new Date());
 
-	useEffect(() => {
-		dispatch(getNewUsersPerDay({ days: usersChartDays }));
-	}, [usersChartDays, dispatch]);
+    // Filters
+    const [usersChartDays, setUsersChartDays] = useState(7);
+    const [uploadsChartDays, setUploadsChartDays] = useState(7);
+    const [growthChartDays, setGrowthChartDays] = useState(7);
+    const [visitorEngagementDays, setVisitorEngagementDays] = useState(7);
 
-	useEffect(() => {
-		dispatch(getTotalUploadsPerDay({ days: uploadsChartDays }));
-	}, [uploadsChartDays, dispatch]);
+    // Debounced filter values to avoid spamming API on rapid changes
+    const debUsersDays = useDebounce(usersChartDays, 200);
+    const debUploadsDays = useDebounce(uploadsChartDays, 200);
+    const debGrowthDays = useDebounce(growthChartDays, 200);
+    const debVisitorDays = useDebounce(visitorEngagementDays, 200);
+    const debRange = useDebounce(range, 200);
 
-	useEffect(() => {
-		dispatch(getUserGrowthRate({ days: growthChartDays }));
-	}, [growthChartDays, dispatch]);
+    // Compute stats in one pass (avoid setState churn)
+    const stats = useMemo(() => {
+        return [
+            {
+                name: 'Total Files',
+                value: AverageFiles?.currentPeriodCount ?? '—',
+                icon: FileUp,
+                change: AverageFiles?.percentageChange ?? '—',
+                changeType: AverageFiles?.changeType ?? 'increase'
+            },
+            {
+                name: 'Average Users increase',
+                value: AverageUser?.currentPeriodCount ?? '—',
+                icon: Users,
+                change: AverageUser?.percentageChange ?? '—',
+                changeType: AverageUser?.changeType ?? 'increase'
+            },
+            {
+                name: 'Storage Used',
+                value: 'Not Set',
+                icon: HardDrive,
+                change: 'Not set',
+                changeType: 'increase'
+            },
+            {
+                name: 'Avg. Expiry Time',
+                value: AverageExpiresTime?.currentAvg ? `${AverageExpiresTime.currentAvg} days` : '—',
+                icon: Clock,
+                change: AverageExpiresTime?.percentageChange ?? '—',
+                changeType: AverageExpiresTime?.changeType ?? 'decrease'
+            },
+        ];
+    }, [AverageFiles, AverageUser, AverageExpiresTime]);
 
-	useEffect(() => {
-		dispatch(getVisitorEngagement({ days: visitorEngagementDays }));
-	}, [visitorEngagementDays, dispatch]);
-	
-	const refreshDashboard = () => {
-		dispatch(getDashboardData());
-		dispatch(getDashboardChart(`?chartType=${range}`));
-		dispatch(getDashboardUser());
-		dispatch(getAverageUser());
-		dispatch(getAverageFiles());
-		dispatch(fetchAllFilesByQuery({ page: 1, limit: 5,keyWord: ''}));
-		dispatch(getUserGrowthRate({days:growthChartDays}))
-		dispatch(getNewUsersPerDay({days:usersChartDays}))
-		dispatch(getTotalUploadsPerDay({days:uploadsChartDays}))
-		dispatch(getActiveFileSharers({days:7}))
-		dispatch(getVisitorEngagement({days:7}))
-		dispatch(getFolderUploadFrequency({days:7}))
+    // Initial load
+    useEffect(() => {
+        dispatch(getDashboardData());
+        dispatch(getDashboardUser());
+        dispatch(getAverageUser());
+        dispatch(getAverageFiles());
+        dispatch(fetchAllFilesByQuery({ page: 1, limit: 5, keyWord: '' }));
+        dispatch(getActiveFileSharers({days: 7}));
+        dispatch(getFolderUploadFrequency({days: 7}));
+    }, [dispatch]);
 
-		setLastRefreshed(new Date());
-	};
-	logger.log("Dashboard refreshed",VisitorEngagement);
+    // Chart fetches (debounced)
+    useEffect(() => {
+        dispatch(getDashboardChart(`?chartType=${debRange}`));
+    }, [dispatch, debRange]);
 
-	const chartConfig = {
-		labels: DashboardChart?.labels,
-		datasets: [
-			{
-				label: 'Files Uploaded',
-				data: DashboardChart?.counts,
-				backgroundColor: '#4F46E5', // Indigo-600
-				borderRadius: 4,
-			},
-		],
-	};
+    useEffect(() => {
+        dispatch(getNewUsersPerDay({ days: debUsersDays }));
+    }, [dispatch, debUsersDays]);
 
-	// ---------------- Visitor Engagement chart config ----------------
-    const formatSeconds = (sec = 0) => {
+    useEffect(() => {
+        dispatch(getTotalUploadsPerDay({ days: debUploadsDays }));
+    }, [dispatch, debUploadsDays]);
+
+    useEffect(() => {
+        dispatch(getUserGrowthRate({ days: debGrowthDays }));
+    }, [dispatch, debGrowthDays]);
+
+    useEffect(() => {
+        dispatch(getVisitorEngagement({ days: debVisitorDays }));
+    }, [dispatch, debVisitorDays]);
+
+    const refreshDashboard = useCallback(() => {
+        // Use current filters (fix: previously hardcoded 7)
+        dispatch(getDashboardData());
+        dispatch(getDashboardChart(`?chartType=${range}`));
+        dispatch(getDashboardUser());
+        dispatch(getAverageUser());
+        dispatch(getAverageFiles());
+        dispatch(fetchAllFilesByQuery({ page: 1, limit: 5, keyWord: ''}));
+        dispatch(getUserGrowthRate({days: growthChartDays}));
+        dispatch(getNewUsersPerDay({days: usersChartDays}));
+        dispatch(getTotalUploadsPerDay({days: uploadsChartDays}));
+        dispatch(getActiveFileSharers({days: 7}));
+        dispatch(getVisitorEngagement({days: visitorEngagementDays}));
+        dispatch(getFolderUploadFrequency({days: 7}));
+        setLastRefreshed(new Date());
+    }, [
+        dispatch,
+        range,
+        growthChartDays,
+        usersChartDays,
+        uploadsChartDays,
+        visitorEngagementDays
+    ]);
+
+    logger.log("Dashboard refreshed", VisitorEngagement);
+
+    // Memoize chart configs to avoid re-renders of <Bar/>
+    const chartConfig = useMemo(() => ({
+        labels: DashboardChart?.labels || [],
+        datasets: [
+            {
+                label: 'Files Uploaded',
+                data: DashboardChart?.counts || [],
+                backgroundColor: '#4F46E5',
+                borderRadius: 4,
+            },
+        ],
+    }), [DashboardChart]);
+
+    // Visitor Engagement chart config
+    const formatSeconds = useCallback((sec = 0) => {
         const s = Math.max(0, Number(sec) || 0);
         const h = Math.floor(s / 3600);
         const m = Math.floor((s % 3600) / 60);
         const r = s % 60;
         return [h, m, r].map(v => String(v).padStart(2, '0')).join(':');
-    };
+    }, []);
 
-    const visitorLabels = (VisitorEngagement || []).map(d => d.date);
-    const visitorChartData = {
-        labels: visitorLabels,
-        datasets: [
-            {
-                type: 'bar',
-                label: 'First-Time Visitors',
-                data: (VisitorEngagement || []).map(d => d.firstTime || 0),
-                backgroundColor: '#38BDF8',
-                borderRadius: 4,
-                stack: 'visitors'
-            },
-            {
-                type: 'bar',
-                label: 'Repeat Visitors',
-                data: (VisitorEngagement || []).map(d => d.repeat || 0),
-                backgroundColor: '#F59E42',
-                borderRadius: 4,
-                stack: 'visitors'
-            },
-            {
-                type: 'line',
-                label: 'Sessions',
-                data: (VisitorEngagement || []).map(d => d.sessions || 0),
-                borderColor: '#6366F1',
-                backgroundColor: 'rgba(99,102,241,0.2)',
-                yAxisID: 'y1',
-                tension: 0.3,
-                pointRadius: 2,
-                fill: false
-            }
-        ]
-    };
+    const visitorChartData = useMemo(() => {
+        const ve = Array.isArray(VisitorEngagement) ? VisitorEngagement : [];
+        return {
+            labels: ve.map(d => d.date),
+            datasets: [
+                {
+                    type: 'bar',
+                    label: 'First-Time Visitors',
+                    data: ve.map(d => d.firstTime || 0),
+                    backgroundColor: '#38BDF8',
+                    borderRadius: 4,
+                    stack: 'visitors'
+                },
+                {
+                    type: 'bar',
+                    label: 'Repeat Visitors',
+                    data: ve.map(d => d.repeat || 0),
+                    backgroundColor: '#F59E42',
+                    borderRadius: 4,
+                    stack: 'visitors'
+                },
+                {
+                    type: 'line',
+                    label: 'Sessions',
+                    data: ve.map(d => d.sessions || 0),
+                    borderColor: '#6366F1',
+                    backgroundColor: 'rgba(99,102,241,0.2)',
+                    yAxisID: 'y1',
+                    tension: 0.3,
+                    pointRadius: 2,
+                    fill: false
+                }
+            ]
+        };
+    }, [VisitorEngagement]);
 
-    const visitorChartOptions = {
+    const visitorChartOptions = useMemo(() => ({
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
@@ -202,7 +246,6 @@ export const Dashboard = ({moveToView}) => {
             tooltip: {
                 callbacks: {
                     afterBody: (items) => {
-                        // One tooltip for a given index; enrich with extra metrics
                         if (!items?.length) return [];
                         const idx = items[0].dataIndex;
                         const row = (VisitorEngagement || [])[idx];
@@ -219,10 +262,9 @@ export const Dashboard = ({moveToView}) => {
             },
             legend: { position: 'top' }
         }
-    };
-    // ---------------- end Visitor Engagement chart config ----------------
+    }), [VisitorEngagement, formatSeconds]);
 
-	return (
+    return (
 		<div className="space-y-6">
 			<div className="flex items-center justify-between">
 				<h1 className="text-2xl font-semibold text-gray-900">Dashboard</h1>
@@ -292,7 +334,7 @@ export const Dashboard = ({moveToView}) => {
 				<div className="relative h-80 flex items-center justify-center bg-gray-50 rounded p-4">
 					{isLoading ? (
 						<p className="text-gray-500 text-sm">Loading chart...</p>
-					) : DashboardChart?.labels.length === 0 ? (
+					) : (DashboardChart?.labels?.length || 0) === 0 ? (
 						<>
 							<BarChart3 className="h-40 w-40 text-gray-300" />
 							<div className="absolute inset-0 flex items-center justify-center">

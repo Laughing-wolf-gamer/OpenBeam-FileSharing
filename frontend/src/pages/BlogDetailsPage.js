@@ -21,7 +21,7 @@ import { CommentsSection } from '../components/blog/CommentsSection';
 import { RelatedPostsGrid } from '../components/blog/RelatedPostsGrid';
 import { FloatingActions } from '../components/blog/FloatingActions';
 import { Button } from '../components/ui/Button';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Share2, Heart, Bookmark } from 'lucide-react';
 
 export const BlogDetailsPage = () => {
     const { id } = useParams();
@@ -46,6 +46,56 @@ export const BlogDetailsPage = () => {
     const [replyBoxOpen, setReplyBoxOpen] = useState(null);
     const [replyText, setReplyText] = useState('');
     const [openReplies, setOpenReplies] = useState({});
+
+    // New: table of contents + scroll spy
+    const [toc, setToc] = useState([]);
+    const [activeHeading, setActiveHeading] = useState(null);
+
+    const slugify = useCallback((t) => {
+        return (t || '')
+            .toString()
+            .toLowerCase()
+            .trim()
+            .replace(/[^\w\s-]/g, '')
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-');
+    }, []);
+
+    // Build TOC and ensure headings have IDs
+    useEffect(() => {
+        const container = document.querySelector('#article-content');
+        if (!container) return;
+
+        const headings = Array.from(container.querySelectorAll('h2, h3'));
+        const items = headings.map((h) => {
+            const text = h.textContent || '';
+            const id = h.id || slugify(text);
+            if (!h.id) h.id = id;
+            return {
+                id,
+                text,
+                level: h.tagName.toLowerCase(), // h2 | h3
+            };
+        });
+        setToc(items);
+    }, [post?.content, slugify]);
+
+    // Scroll spy
+    useEffect(() => {
+        const onScroll = () => {
+            const headings = Array.from(document.querySelectorAll('#article-content h2, #article-content h3'));
+            let current = null;
+            for (const h of headings) {
+                const rect = h.getBoundingClientRect();
+                if (rect.top <= 120) current = h.id;
+                else break;
+            }
+            setActiveHeading(current);
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+        return () => window.removeEventListener('scroll', onScroll);
+    }, [post?.content]);
 
     // Fetch post + root comments
     useEffect(() => {
@@ -199,6 +249,10 @@ export const BlogDetailsPage = () => {
         );
     }
 
+    const publishDate = post.publishedAt || post.createdAt;
+    const author = post.author || {};
+    const cover = post.coverImage;
+
     return (
         <div className="bg-gray-50 dark:bg-gray-900 relative min-h-screen">
             <BlogSEO post={post} />
@@ -222,58 +276,172 @@ export const BlogDetailsPage = () => {
                 </Button>
             </div>
 
-            <article className="max-w-4xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8 py-6 sm:py-8 w-full">
-                <BlogHeader
-                    post={post}
-                    categories={categories}
-                    getCategoryColor={getCategoryColor}
-                    isLiked={isLiked}
-                    isBookmarked={isBookmarked}
-                    onLike={handleLike}
-                    onBookmark={handleBookmark}
-                    onToggleShare={() => setIsSharing(v => !v)}
+            {/* Hero Header */}
+            <section className="relative">
+                <div
+                    className="absolute inset-0 bg-cover bg-center blur-[2px] opacity-30"
+                    style={{ backgroundImage: cover ? `url(${cover})` : 'none' }}
+                    aria-hidden="true"
                 />
+                <div className="relative bg-gradient-to-b from-white/80 to-transparent dark:from-gray-900/80">
+                    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+                        <div className="flex flex-wrap items-center gap-2 mb-3">
+                            {post.tags?.slice(0, 3).map((t, i) => (
+                                <span key={i} className="px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300">
+                                    {t}
+                                </span>
+                            ))}
+                        </div>
+                        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+                            {post.title}
+                        </h1>
 
-                <ShareMenu visible={isSharing} onShare={handleShare} copied={copied} />
+                        <div className="mt-5 flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-300">
+                            <div className="flex items-center gap-3">
+                                <img
+                                    alt={author.name || 'Author'}
+                                    src={author.avatar || 'https://placehold.co/64'}
+                                    className="h-8 w-8 rounded-full object-cover"
+                                />
+                                <div className="flex flex-col">
+                                    <span className="font-medium text-gray-900 dark:text-white">{author.name || 'Unknown'}</span>
+                                    <span className="text-xs">{publishDate ? new Date(publishDate).toLocaleDateString() : ''}</span>
+                                </div>
+                            </div>
+                            <span aria-hidden="true">•</span>
+                            <span>{post.views || 0} views</span>
+                            <span aria-hidden="true">•</span>
+                            <span>{post.readTime || '—'} read</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-                <FeaturedMedia src={post.coverImage} alt={post.title} />
+            {/* Main Content + Sidebar */}
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    {/* Main */}
+                    <div className="lg:col-span-8">
+                        {/* Featured media optional below hero */}
+                        {cover && (
+                            <div className="rounded-xl overflow-hidden shadow mb-6">
+                                <FeaturedMedia src={cover} alt={post.title} />
+                            </div>
+                        )}
 
-                <ArticleContent html={post.content} />
+                        <div id="article-content" className="prose prose-lg dark:prose-invert max-w-none">
+                            <ArticleContent html={post.content} />
+                        </div>
 
-                <MediaGallery gallery={post.gallery} />
+                        <div className="mt-8">
+                            <MediaGallery gallery={post.gallery} />
+                        </div>
 
-                <TagsList tags={post.tags} />
+                        <div className="mt-6">
+                            <TagsList tags={post.tags} />
+                        </div>
 
-                <StatsStrip views={post.views} likes={post.likes} shares={post.shares} comments={rootComments?.length} />
+                        <div className="mt-6">
+                            <StatsStrip views={post.views} likes={post.likes} shares={post.shares} comments={(commentsState?.root?.items || []).length} />
+                        </div>
 
-                <AuthorBioCard author={post.author} />
+                        <div className="mt-10">
+                            <AuthorBioCard author={author} />
+                        </div>
 
-                <CommentsSection
-                    user={user}
-                    newComment={newComment}
-                    setNewComment={setNewComment}
-                    onSubmit={handleCommentSubmit}
-                    rootComments={rootComments}
-                    rootLoading={rootLoading}
-                    byParent={byParent}
-                    openReplies={openReplies}
-                    onToggleReplies={loadReplies}
-                    onLikeComment={handleCommentLike}
-                    replyBoxOpen={replyBoxOpen}
-                    setReplyBoxOpen={setReplyBoxOpen}
-                    replyText={replyText}
-                    setReplyText={setReplyText}
-                    onSubmitReply={submitReply}
-                />
+                        <div className="mt-10">
+                            <CommentsSection
+                                user={user}
+                                newComment={newComment}
+                                setNewComment={setNewComment}
+                                onSubmit={handleCommentSubmit}
+                                rootComments={rootComments}
+                                rootLoading={rootLoading}
+                                byParent={byParent}
+                                openReplies={openReplies}
+                                onToggleReplies={loadReplies}
+                                onLikeComment={handleCommentLike}
+                                replyBoxOpen={replyBoxOpen}
+                                setReplyBoxOpen={setReplyBoxOpen}
+                                replyText={replyText}
+                                setReplyText={setReplyText}
+                                onSubmitReply={submitReply}
+                            />
+                        </div>
 
-                <RelatedPostsGrid
-                    posts={relatedPosts}
-                    categories={categories}
-                    getCategoryColor={getCategoryColor}
-                    onOpen={(slug) => { navigate(`/blog/${slug}`); dispatch(fetchBlogBySlug(slug)); }}
-                />
-            </article>
+                        <div className="mt-10">
+                            <RelatedPostsGrid
+                                posts={relatedPosts}
+                                categories={categories}
+                                getCategoryColor={getCategoryColor}
+                                onOpen={(slug) => { navigate(`/blog/${slug}`); dispatch(fetchBlogBySlug(slug)); }}
+                            />
+                        </div>
+                    </div>
 
+                    {/* Sidebar */}
+                    <aside className="lg:col-span-4">
+                        <div className="lg:sticky lg:top-24 space-y-6">
+                            {/* Quick Actions */}
+                            <div className="rounded-xl border bg-white dark:bg-gray-800 shadow p-4">
+                                <div className="flex items-center justify-between">
+                                    <div className="font-semibold text-gray-900 dark:text-white">Quick actions</div>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            onClick={handleLike}
+                                            className={`p-2 rounded-full border ${isLiked ? 'bg-red-50 text-red-600 border-red-200' : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700'}`}
+                                            title="Like"
+                                        >
+                                            <Heart className={`h-5 w-5 ${isLiked ? 'fill-red-500' : ''}`} />
+                                        </button>
+                                        <button
+                                            onClick={handleBookmark}
+                                            className={`p-2 rounded-full border ${isBookmarked ? 'bg-amber-50 text-amber-600 border-amber-200' : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700'}`}
+                                            title="Bookmark"
+                                        >
+                                            <Bookmark className={`h-5 w-5 ${isBookmarked ? 'fill-amber-500' : ''}`} />
+                                        </button>
+                                        <button
+                                            onClick={() => setIsSharing((v) => !v)}
+                                            className="p-2 rounded-full border text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700"
+                                            title="Share"
+                                        >
+                                            <Share2 className="h-5 w-5" />
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="mt-3">
+                                    <ShareMenu visible={isSharing} onShare={handleShare} copied={copied} />
+                                </div>
+                            </div>
+
+                            {/* Table of Contents */}
+                            {toc.length > 0 && (
+                                <div className="rounded-xl border bg-white dark:bg-gray-800 shadow p-4">
+                                    <div className="font-semibold text-gray-900 dark:text-white mb-3">On this page</div>
+                                    <nav className="space-y-1">
+                                        {toc.map((item) => (
+                                            <a
+                                                key={item.id}
+                                                href={`#${item.id}`}
+                                                className={`block text-sm rounded px-2 py-1 transition-colors ${
+                                                    activeHeading === item.id
+                                                        ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300'
+                                                        : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'
+                                                } ${item.level === 'h3' ? 'ml-3' : ''}`}
+                                            >
+                                                {item.text}
+                                            </a>
+                                        ))}
+                                    </nav>
+                                </div>
+                            )}
+                        </div>
+                    </aside>
+                </div>
+            </div>
+
+            {/* FloatingActions retained if you still want it */}
             <FloatingActions
                 isLiked={isLiked}
                 isBookmarked={isBookmarked}
