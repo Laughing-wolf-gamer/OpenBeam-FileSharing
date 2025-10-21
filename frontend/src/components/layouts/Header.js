@@ -7,7 +7,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSettings } from '../../contexts/SettingContext';
 import { getInitials } from '../../config';
-import { LazyLoadImage } from 'react-lazy-load-image-component';
+
+
 export const Header = () => {
 	const { isDarkMode, toggleTheme } = useTheme();
 	const { user, logout } = useAuth();
@@ -22,7 +23,7 @@ export const Header = () => {
 	const isActive = (path) => location.pathname === path;
 
 	const navLinks = [
-		{ path: '/', label: 'Home' },
+		// { path: '/', label: 'Home' },
 		{ path: '/upload', label: 'Upload Files' },
 		{ path: '/folder-upload', label: 'Folder' },
 		...(user
@@ -30,9 +31,8 @@ export const Header = () => {
 					{ path: '/live-share', label: 'Real-Time' },
 					{ path: '/files', label: 'Files' },
 			  ]
-			: []),
-		{ path: '/blog', label: 'Blog' },
-		{ path: '/about', label: 'About' },
+		: []),
+		// { path: '/blog', label: 'Blog' },
 	];
 
 	return (
@@ -189,24 +189,6 @@ export const Header = () => {
 									<X size={24} />
 								</button>
 							</div>
-
-							{/* Links */}
-							{/* <nav className="p-4 space-y-2">
-								{navLinks.map((link) => (
-									<Link
-										key={link.path}
-										to={link.path}
-										onClick={closeMenu}
-										className={`block px-3 py-2 rounded-md text-base font-medium ${
-											isActive(link.path)
-												? 'bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300'
-												: 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-										}`}
-									>
-										{link.label}
-									</Link>
-								))}
-							</nav> */}
 							<motion.nav
 								className="p-4 space-y-2"
 								initial="hidden"

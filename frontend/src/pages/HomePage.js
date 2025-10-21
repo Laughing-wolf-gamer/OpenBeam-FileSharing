@@ -124,7 +124,7 @@ export const HomePage = () => {
 							</Button>
 						</Link>
 						<p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-							No registration required. Free up to {Setting?.maximumUploadSizeOffline}GB per file.
+							No registration required. Without registration up to {Setting?.maximumUploadSizeOffline}GB sharing.
 						</p>
 						<div className="w-full max-w-3xl mx-auto">
 							<Suspense fallback={<div className="min-h-[480px] flex items-center justify-center">Loading uploader...</div>}>
@@ -208,12 +208,27 @@ export const HomePage = () => {
                             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
                                 Why choose OpenBeam?
                             </h1>
-                            <p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
+                            <h3 className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
                                 Simple, secure, and lightning-fast file sharing without compromises.
-                            </p>
+                            </h3>
                         </div>
                         <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
-                            <Suspense fallback={<div>Loading Features...</div>}>
+                            <Suspense fallback={
+								<div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
+									{[...Array(4)].map((_, i) => (
+										<div
+											key={i}
+											className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-900 animate-pulse"
+										>
+											<div className="h-5 w-32 bg-gray-300 dark:bg-gray-700 rounded mb-4"></div>
+											<div className="h-4 w-48 bg-gray-200 dark:bg-gray-800 rounded mb-3"></div>
+											<div className="h-4 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-3"></div>
+											<div className="h-4 w-28 bg-gray-200 dark:bg-gray-800 rounded"></div>
+										</div>
+									))}
+									</div>
+								}
+							>
                                 {whyChooseUs.map((feature, index) => <FeatureCard key={index} feature={feature} index={index} />)}
                             </Suspense>
                         </div>
@@ -229,9 +244,9 @@ export const HomePage = () => {
                             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
                                 Platform Statistics
                             </h1>
-                            <p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
+                            <h4 className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
                                 Real-time insights into how OpenBeam is helping people share files every day.
-                            </p>
+                            </h4>
                         </div>
                         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-center">
                             <Suspense fallback={<div>Loading Stats...</div>}>

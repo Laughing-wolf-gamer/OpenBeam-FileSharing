@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
 import { streamZipLargeFiles } from "../utils/fileUtils";
-import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, MAX_RETRIES } from "../config";
+import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, inProduction, MAX_RETRIES } from "../config";
 import logger from "../utils/logger.utils";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchRecentUploads, fetchRecentUploadsByUniqueId } from "../store-slice/upload-slice";
@@ -316,6 +316,7 @@ export const UploadingProvider = ({ children }) => {
     };
 
     const reportUploadProgress = async (progress) => {
+		if(!inProduction) return;
 		if (!attemptId) return;
 		emitUploadProgress({ attemptId, progress });
 		// Optional: throttle server updates; for simplicity, send directly
@@ -325,6 +326,7 @@ export const UploadingProvider = ({ children }) => {
     };
 
     const markUploadSuccess = async ({ shareIds = [] } = {}) => {
+		if(!inProduction) return;
 		if (!attemptId) return;
 		const { attempt } = await patchJSON(`${BASE_URL}/upload-attempts/${attemptId}/success`, { shareIds });
 		emitUploadSuccess({ attempt });
@@ -333,6 +335,7 @@ export const UploadingProvider = ({ children }) => {
     };
 
     const markUploadFail = async ({ errorMessage }) => {
+		if(!inProduction) return;
 		if (!attemptId) return;
 		const { attempt } = await patchJSON(`${BASE_URL}/upload-attempts/${attemptId}/fail`, { errorMessage });
 		emitUploadFail({ attempt });

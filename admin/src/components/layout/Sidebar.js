@@ -1,21 +1,5 @@
 import React, { useEffect } from 'react';
-import { 
-    LayoutDashboard, 
-    Files, 
-    Users, 
-    Settings, 
-    LogOut,
-    FileText,
-    Globe,
-    Scale,
-    Phone,
-	IndianRupee,
-	Camera,
-	Radio,
-	Rss,
-	Mail,
-	Folder,
-} from 'lucide-react';
+import * as LucideIcons from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const Sidebar = ({ currentPage, setCurrentPage }) => {
@@ -32,22 +16,22 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
         return () => window.removeEventListener('admin:navigate', handler);
     }, [setCurrentPage]);
 	const navItems = [
-		{ id: 'dashboard', name: 'Dashboard', icon: LayoutDashboard },
-		{ id: 'files', name: 'Files', icon: Files },
-		{ id: 'folders', name: 'Folders', icon: Folder },
-		{ id: 'users', name: 'Users', icon: Users },
-        { id: 'home-content', name: 'Home Content', icon: Globe },
-        { id: 'upload-attempts', name: 'Upload Attempts', icon: Files },
-		{ id: 'website-pages', name: 'Website Pages', icon: Scale },
-        { id: 'analytics', name: 'Analytics', icon: LayoutDashboard },
-        { id: 'live-shares', name: 'Live Shares', icon: Radio },
-		{ id: 'admin-blogs', name: 'Admin Blogs', icon: Rss },
-		{ id: 'pricing-plans', name: 'Pricing Plans', icon: IndianRupee },
-		{ id: 'media', name: 'Media', icon: Camera },
-		{ id: 'contact-management', name: 'Contact Management', icon: Phone },
-		{ id: 'settings', name: 'Settings', icon: Settings },
-		{ id: 'email-management', name: 'Email Management', icon: Mail },
-		{ id: 'branding', name: 'Branding', icon: Mail },
+		{ id: 'dashboard', name: 'Dashboard', icon: LucideIcons.LayoutDashboard },
+		{ id: 'files', name: 'Files', icon: LucideIcons.Files },
+		{ id: 'folders', name: 'Folders', icon: LucideIcons.Folder },
+		{ id: 'users', name: 'Users', icon: LucideIcons.Users },
+		{ id: 'home-content', name: 'Home Content', icon: LucideIcons.Globe },
+		{ id: 'upload-attempts', name: 'Upload Attempts', icon: LucideIcons.Upload },
+		{ id: 'website-pages', name: 'Website Pages', icon: LucideIcons.FileSearch },
+		{ id: 'analytics', name: 'Analytics', icon: LucideIcons.BarChart3 },
+		{ id: 'live-shares', name: 'Live Shares', icon: LucideIcons.Radio },
+		{ id: 'admin-blogs', name: 'Admin Blogs', icon: LucideIcons.Rss },
+		{ id: 'pricing-plans', name: 'Pricing Plans', icon: LucideIcons.IndianRupee },
+		{ id: 'media', name: 'Media', icon: LucideIcons.Image },
+		{ id: 'contact-management', name: 'Contact Management', icon: LucideIcons.PhoneCall },
+		{ id: 'settings', name: 'Settings', icon: LucideIcons.Settings },
+		{ id: 'email-management', name: 'Email Management', icon: LucideIcons.Mail },
+		{ id: 'branding', name: 'Branding', icon: LucideIcons.Paintbrush },
 	];
 
 	return (
@@ -56,7 +40,7 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
 				<div className="flex flex-col h-0 flex-1 bg-indigo-800">
 					<div className="flex items-center h-16 flex-shrink-0 px-4 bg-indigo-900">
 						<div className="flex items-center space-x-2">
-                            <FileText className="h-8 w-8 text-white" />
+                            <LucideIcons.FileText className="h-8 w-8 text-white" />
                             <span className="text-white text-lg font-semibold">Bean Share Admin</span>
 						</div>
 					</div>
@@ -97,7 +81,7 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
                                 onClick={logout}
                                 className="mt-4 flex items-center text-sm font-medium text-indigo-100 hover:text-white w-full"
                             >
-                                <LogOut className="mr-3 h-5 w-5" />
+                                <LucideIcons.LogOut className="mr-3 h-5 w-5" />
                                 Sign out
                             </button>
 						</div>

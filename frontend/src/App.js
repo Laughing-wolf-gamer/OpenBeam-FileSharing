@@ -20,7 +20,7 @@ const SignUpPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.Si
 
 const CookieConsentModal = lazy(() => import('./components/cookie/CookieConsentModal'));
 
-
+const DropZonePage = lazy(()=> import('./pages/DropZonePage').then(m=>({ default: m.DropZonePage })));
 const UploadPage = lazy(()=> import('./pages/UploadPage').then(m=>({ default: m.UploadPage })));
 const SharePage = lazy(()=> import('./pages/SharePage').then(m=>({ default: m.SharePage })));
 const DownloadPage = lazy(()=> import('./pages/DownloadPage').then(m=>({ default: m.DownloadPage })));
@@ -193,6 +193,16 @@ function App() {
 						</ProtectedRoute>
 					} />
 					
+					<Route path='/drop-zone' element={
+						<ProtectedRoute>
+							<DropZonePage />
+						</ProtectedRoute>
+					} />
+					<Route path="/drop-zone/:ownerId" element={
+						<ProtectedRoute>
+							<DropZonePage />
+						</ProtectedRoute>
+					} />
 					<Route path="/about" element={<AboutPage />} />
 					<Route path="/faq" element={<FAQPage />} />
 					<Route path="/contact" element={<ContactUsPage />} />

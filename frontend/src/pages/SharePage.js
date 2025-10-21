@@ -49,41 +49,8 @@ export const SharePage = () => {
 	const dispatch = useDispatch();
 	const{toast} = useToast();
 	const[shareUrl,setShareUrl] = useState(`${window.location.origin}/d/${id}`);
-	/* useEffect(() => {
-		if (!shareFile?.expiresAt) return;
 
-		const updateCountdown = () => {
-			const now = new Date();
-			const expiry = new Date(shareFile.expiresAt);
-			const diffMs = expiry - now;
 
-			if (diffMs <= 0) {
-				setExpirationText("Expired");
-                // navigate('/upload')
-                dispatch(fetchShareFile(id));
-				return;
-			}
-
-			const totalSeconds = Math.floor(diffMs / 1000);
-			const days = Math.floor(totalSeconds / (60 * 60 * 24));
-			const hours = Math.floor((totalSeconds % (60 * 60 * 24)) / (60 * 60));
-			const minutes = Math.floor((totalSeconds % (60 * 60)) / 60);
-			const seconds = totalSeconds % 60;
-
-			let text = "Expires in ";
-			if (days > 0) text += `${days} day${days > 1 ? 's' : ''} `;
-			if (hours > 0 || days > 0) text += `${hours} hour${hours !== 1 ? 's' : ''} `;
-			if (minutes > 0 || hours > 0 || days > 0) text += `${minutes} minute${minutes !== 1 ? 's' : ''} `;
-			text += `${seconds} second${seconds !== 1 ? 's' : ''}`;
-
-			setExpirationText(text.trim());
-		};
-
-		updateCountdown(); // Run immediately on mount
-		const interval = setInterval(updateCountdown, 1000);
-
-		return () => clearInterval(interval);
-	}, [shareFile?.expiresAt]); */
 	useEffect(()=>{
         if(shareFile){
             setLifecycleEdit({
@@ -137,13 +104,13 @@ export const SharePage = () => {
     }, [id,fileLoading, shareFile]);
 
 	
-	const fetchShareData = async () => {
+	/* const fetchShareData = async () => {
 		if (!id) {
 			navigate('/upload');
 			return;
 		}
 		// Calculate expiration text
-		/* const now = new Date();
+		const now = new Date();
 		const expiry = new Date(shareFile.expiresAt);
 		const diffTime = Math.abs(expiry.getTime() - now.getTime());
 		const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -158,13 +125,13 @@ export const SharePage = () => {
 				const diffMinutes = Math.ceil(diffTime / (1000 * 60));
 				setExpirationText(`Expires in ${diffMinutes} minutes`);
 			}
-		} */
+		}
 	}
 	useEffect(() => {
         if(shareFile){
             fetchShareData();
         }
-	}, [shareFile]);
+	}, [shareFile]); */
 	useEffect(()=>{
 		if(id){
 			dispatch(fetchShareFile(id));
@@ -203,6 +170,10 @@ export const SharePage = () => {
 				setCopied(false);
 			}, 100);
 		}
+	};
+	const closeFeedback = () => {
+		setShowFeedback(false);
+		setAttemptForFeedback(null);
 	};
 
     
@@ -695,7 +666,7 @@ export const SharePage = () => {
 			{/* Feedback popup */}
 			<UploadFeedbackPopup
                 open={showFeedback}
-                onClose={() => setShowFeedback(false)}
+                onClose={closeFeedback}
                 attempt={attemptForFeedback}
             />
 		</div>

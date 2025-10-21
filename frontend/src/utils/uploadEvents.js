@@ -1,14 +1,14 @@
 export const UploadEvents = {
-  Attempt: 'upload:attempt',
-  Progress: 'upload:progress',
-  Success: 'upload:success',
-  Fail: 'upload:fail',
+	Attempt: 'upload:attempt',
+	Progress: 'upload:progress',
+	Success: 'upload:success',
+	Fail: 'upload:fail',
 };
 
 const emit = (type, detail) => {
-  try {
-    window.dispatchEvent(new CustomEvent(type, { detail }));
-  } catch {}
+	try {
+		window.dispatchEvent(new CustomEvent(type, { detail }));
+	} catch {}
 };
 
 export const emitUploadAttempt = (payload) => emit(UploadEvents.Attempt, payload);
