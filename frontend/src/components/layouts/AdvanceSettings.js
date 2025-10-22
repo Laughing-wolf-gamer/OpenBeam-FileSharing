@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../ui/Button';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronUp, Lock, Clock, Shield, Upload } from 'lucide-react';
+import { ChevronUp, Lock, Clock, Shield, Upload, Info } from 'lucide-react';
 import { Input } from '../ui/Input';
 import { AnimatePresence, motion } from 'framer-motion';
 import UploadButtonWithProgress from './UploadButtonWithProgress';
@@ -86,29 +86,7 @@ const AdvanceSettings = ({
         <div className='relative'>
             {!user && (
                 <>
-                    <div className="mb-6 bg-white dark:bg-gray-800 rounded-xl shadow-sm space-y-4 p-4">
-                        <h1 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                            Guest Email
-                        </h1>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                            Enter a valid email. We’ll use it to send your file link.
-                        </p>
-                        <div className="space-y-2">
-                            <label className="text-xs font-medium text-gray-600 dark:text-gray-300">
-                                Email Address
-                            </label>
-                            <Input
-                                type="email"
-                                value={guestEmail}
-                                onChange={(e) => { setGuestEmail(e.target.value); setEmailError(''); }}
-                                placeholder="you@example.com"
-                                className="w-full"
-                            />
-                            {emailError && <p className="text-red-600 text-xs mt-1">{emailError}</p>}
-                        </div>
-                    </div>
-
-                    {/* Upgrade Prompt */}
+					{/* Upgrade Prompt */}
                     <div className="relative z-10 flex flex-col lg:flex-col items-center justify-between gap-4 bg-white/80 dark:bg-gray-900/80 rounded-xl p-6 backdrop-blur-lg shadow">
                         <div className="text-center md:text-left">
                             <h2 className="text-base md:text-lg font-semibold text-gray-900 dark:text-white">
@@ -139,6 +117,56 @@ const AdvanceSettings = ({
                             </Button>
                         </div>
                     </div>
+
+					{/* Guest Email Input */}
+                    <div className="mb-6 relative rounded-2xl p-[1px] bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 shadow-md">
+						{/* Inner container with background contrast */}
+						<div className="bg-white dark:bg-gray-900 rounded-2xl p-5 space-y-5">
+							{/* Title */}
+							<h1 className="text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
+								Guest Email
+							</h1>
+
+							{/* Disclaimer box */}
+							<div className="flex items-start gap-3 rounded-xl border border-blue-200/40 dark:border-blue-900/40 bg-gradient-to-r from-blue-50/70 to-indigo-50/70 dark:from-blue-900/30 dark:to-indigo-900/30 p-4 shadow-sm backdrop-blur-sm">
+								<div className="p-1.5 rounded-full bg-blue-500/10">
+									<Info className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5" />
+								</div>
+								<p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+									Enter a valid email where you’d like to receive your file link.{" "}
+									<span className="block text-blue-600 dark:text-blue-400 font-medium mt-1">
+										We’ll keep your address private and secure.
+									</span>
+								</p>
+							</div>
+
+							{/* Input field */}
+							<div className="space-y-2">
+								<label className="text-xs font-semibold text-gray-700 dark:text-gray-300 tracking-wide">
+									Email Address
+								</label>
+
+								<div className="relative group">
+									{/* Gradient border wrapper */}
+									<div className="absolute -inset-[2px] rounded-xl bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 opacity-0 group-focus-within:opacity-100 transition-opacity duration-300 blur-[2px]" />
+									<Input
+										type="email"
+										value={guestEmail}
+										onChange={(e) => {
+											setGuestEmail(e.target.value);
+											setEmailError("");
+										}}
+										placeholder="YourEmail@email.com"
+										className="w-full relative z-10 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-0 focus:outline-none focus:border-transparent px-3 py-2 shadow-sm transition-all duration-300 group-focus-within:shadow-lg"
+									/>
+								</div>
+
+								{emailError && (
+									<p className="text-red-500 text-xs mt-1">{emailError}</p>
+								)}
+							</div>
+						</div>
+					</div>
                 </>
             )}
 

@@ -1,7 +1,9 @@
-import { useState, useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useCallback, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
-import { Clock, Trash } from 'lucide-react';
+import { useDispatch } from 'react-redux';
+
+import { Clock } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
@@ -10,20 +12,19 @@ import { useSettings } from '../contexts/SettingContext';
 import { useUploading } from '../contexts/UploadingContext';
 import { generateRandomPassword } from '../utils/fileUtils';
 import { CLIENT_URL, generateId, getExpiresTime } from '../config';
-import FileDropZone from '../components/layouts/FileDropZone';
-import SelectedFilesList from '../components/layouts/SelectedFilesList';
-import NotesForm from '../components/layouts/NotesForm';
-import TagInputForm from '../components/layouts/TagInputForm';
+import { mergeFileToZip, mergeFileToZipUniqueId } from '../store-slice/upload-slice';
+import { useData } from '../contexts/DataContext';
+import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
 
-import AdvanceSettings from '../components/layouts/AdvanceSettings';
-import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
-import { useDispatch } from 'react-redux';
-import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, mergeFileToZip, mergeFileToZipUniqueId, setShareFile } from '../store-slice/upload-slice';
-import { Button } from '../components/ui/Button';
-import SEOManager from '../hooks/SEOManager';
-import { useData } from '../contexts/DataContext';
 
+const FileDropZone = lazy(() => import('../components/layouts/FileDropZone'));
+const SelectedFilesList = lazy(() => import('../components/layouts/SelectedFilesList'));
+const NotesForm = lazy(() => import('../components/layouts/NotesForm'));
+const TagInputForm = lazy(() => import('../components/layouts/TagInputForm'));
+
+const RecentFilesUploadsCardView = lazy(() =>import('../components/layouts/RecentFilesUploadsCardView').then(m => ({ default: m.RecentFilesUploadsCardView })));
+const AdvanceSettings = lazy(() => import('../components/layouts/AdvanceSettings'));
 
 
 export const UploadPage = () => {
@@ -41,9 +42,12 @@ export const UploadPage = () => {
 		markUploadSuccess,
 		markUploadFail
 	} = useUploading();
+
     const { Setting } = useSettings();
     const { user } = useAuth();
     const { toast } = useToast();
+	const location = useLocation();
+	
     const navigate = useNavigate();
 	const dispatch = useDispatch();
     // Local state
@@ -199,7 +203,6 @@ export const UploadPage = () => {
             if (files.length === 1) {
                 const tempId = files[0].id;
                 const id = files[0].id; // generateId();
-                // map early so progress updates reference correct share id
                 setShareIds(prev => ({ ...prev, [tempId]: id }));
                 const shareDetails = {
                     id,
@@ -335,17 +338,18 @@ export const UploadPage = () => {
             fetchRecentFiles?.();
         }
     },[user])
-	const totalProgress = (() => {
-        if (!files || files.length === 0) return 0;
-        const ids = files.map(f => f.id);
-        if (typeof getFileProgress === 'function') {
-            const values = ids.map(id => Number(getFileProgress(id) || 0)).filter(v => Number.isFinite(v));
-            if (values.length === 0) return 0;
-            return Math.round(values.reduce((s, v) => s + v, 0) / values.length);
-        }
-        return 0;
-    })();
-
+	const totalProgress = useMemo(() => {
+	  if (!files || files.length === 0) return 0;
+	  const ids = files.map(f => f.id);
+	  if (typeof getFileProgress === 'function') {
+		const values = ids
+		  .map(id => Number(getFileProgress(id) || 0))
+		  .filter(v => Number.isFinite(v));
+		if (values.length === 0) return 0;
+		return Math.round(values.reduce((s, v) => s + v, 0) / values.length);
+	  }
+	  return 0;
+	}, [files, getFileProgress, progresses]);
 	
 
     return (
@@ -384,27 +388,42 @@ export const UploadPage = () => {
 								<CardTitle>Select Files</CardTitle>
 							</CardHeader>
 							<CardContent>
-								<FileDropZone
+								<Suspense fallback={<div className="h-40 w-full rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 animate-pulse" />}>
+								  <FileDropZone
 									getRootProps={getRootProps}
 									getInputProps={getInputProps}
 									isDragActive={isDragActive}
 									user={user}
 									Setting={Setting}
-								/>
+								  />
+								</Suspense>
 
 								{files.length > 0 && (
+								  <Suspense
+									fallback={
+									  <div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+										<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-3" />
+										<div className="space-y-2">
+										  {[...Array(3)].map((_, i) => (
+											<div key={i} className="h-10 bg-gray-100 dark:bg-gray-800 rounded" />
+										  ))}
+										</div>
+									  </div>
+									}
+								  >
 									<SelectedFilesList
-										files={files}
-										isExpanded={isExpanded}
-										toggleExpand={() => setIsExpanded(!isExpanded)}
-										removeFile={removeFile}
-										clearAllFiles={() => setFiles([])}
-										shareIds={shareIds}
-										disabledFiles={disabledFiles}
-										onCrossRemove={handleCrossRemove}
-										mergeTozipFileIds={mergeingFileIds}
-										setMergeToZip={setMergeingFileIds}
+									  files={files}
+									  isExpanded={isExpanded}
+									  toggleExpand={() => setIsExpanded(!isExpanded)}
+									  removeFile={removeFile}
+									  clearAllFiles={() => setFiles([])}
+									  shareIds={shareIds}
+									  disabledFiles={disabledFiles}
+									  onCrossRemove={handleCrossRemove}
+									  mergeTozipFileIds={mergeingFileIds}
+									  setMergeToZip={setMergeingFileIds}
 									/>
+								  </Suspense>
 								)}
 
 								{/* Forms */}
@@ -415,7 +434,9 @@ export const UploadPage = () => {
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 											Add a Message (Optional)
 										</label>
-										<NotesForm onChangeNotes={(value) => setNote(value)} />
+										<Suspense fallback={<div className="h-24 rounded-md bg-gray-100 dark:bg-gray-800 animate-pulse" />}>
+										  <NotesForm onChangeNotes={(value) => setNote(value)} />
+										</Suspense>
 									</div>
 
 									{/* Recipient */}
@@ -423,12 +444,14 @@ export const UploadPage = () => {
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 											Add Recipient Email (Optional)
 										</label>
-										<TagInputForm
+										<Suspense fallback={<div className="h-10 rounded-md bg-gray-100 dark:bg-gray-800 animate-pulse" />}>
+										  <TagInputForm
 											isEditing
 											placeholder="Add the recipient email..."
 											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
 											onChange={(value) => setSendingEmails(value)}
-										/>
+										  />
+										</Suspense>
 									</div>
 
 									{/* Expiration */}
@@ -458,37 +481,50 @@ export const UploadPage = () => {
 									</div>
 
 									{/* Advanced Settings */}
-									<AdvanceSettings
-										unlockTime={unlockTime}
-										setUnlockTime={setUnlockTime}
-										isLocked={isLocked}
-										setIsLocked={setIsLocked}
-										isEncrypted={isEncrypted}
-										toggleEncryption={toggleEncryption}
-										password={password}
-										setPassword={setPassword}
-										deleteAfterDownload={deleteAfterDownload}
-										setDeleteAfterDownload={setDeleteAfterDownload}
-										deleteAfterFirstView={deleteAfterFirstView}
-										setDeleteAfterFirstView={setDeleteAfterFirstView}
-										maxAccesses={maxAccesses}
-										setMaxAccesses={setMaxAccesses}
-										autoExtend={autoExtend}
-										setAutoExtend={setAutoExtend}
-										autoExtendThreshold={autoExtendThreshold}
-										setAutoExtendThreshold={setAutoExtendThreshold}
-										autoExtendBy={autoExtendBy}
-										setAutoExtendBy={setAutoExtendBy}
-										inactivityDays={inactivityDays}
-										setInactivityDays={setInactivityDays}
-										requiredAccess={requiredAccess}
-										setRequiredAccess={setRequiredAccess}
-										handleSubmit={handleSubmit}
-										uploading={uploading || isFullLoading}
-										files={files}
-										progresses={progresses}
-										totalProgress={totalProgress}
-									/>
+									<Suspense
+									  fallback={
+										<div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+										  <div className="h-5 w-48 bg-gray-200 dark:bg-gray-800 rounded mb-3" />
+										  <div className="space-y-2">
+											{[...Array(5)].map((_, i) => (
+											  <div key={i} className="h-9 bg-gray-100 dark:bg-gray-800 rounded" />
+											))}
+										  </div>
+										</div>
+									  }
+									>
+									  <AdvanceSettings
+										 unlockTime={unlockTime}
+										 setUnlockTime={setUnlockTime}
+										 isLocked={isLocked}
+										 setIsLocked={setIsLocked}
+										 isEncrypted={isEncrypted}
+										 toggleEncryption={toggleEncryption}
+										 password={password}
+										 setPassword={setPassword}
+										 deleteAfterDownload={deleteAfterDownload}
+										 setDeleteAfterDownload={setDeleteAfterDownload}
+										 deleteAfterFirstView={deleteAfterFirstView}
+										 setDeleteAfterFirstView={setDeleteAfterFirstView}
+										 maxAccesses={maxAccesses}
+										 setMaxAccesses={setMaxAccesses}
+										 autoExtend={autoExtend}
+										 setAutoExtend={setAutoExtend}
+										 autoExtendThreshold={autoExtendThreshold}
+										 setAutoExtendThreshold={setAutoExtendThreshold}
+										 autoExtendBy={autoExtendBy}
+										 setAutoExtendBy={setAutoExtendBy}
+										 inactivityDays={inactivityDays}
+										 setInactivityDays={setInactivityDays}
+										 requiredAccess={requiredAccess}
+										 setRequiredAccess={setRequiredAccess}
+										 handleSubmit={handleSubmit}
+										 uploading={uploading || isFullLoading}
+										 files={files}
+										 progresses={progresses}
+										 totalProgress={totalProgress}
+									  />
+									</Suspense>
 								</div>
 							</CardContent>
 						</Card>
@@ -496,7 +532,20 @@ export const UploadPage = () => {
 
 				{/* Recent Uploads */}
 				<div className="lg:col-span-1">
-					<RecentUploadsCard RecentUploads={RecentUploads} />
+				  <Suspense
+					fallback={
+					  <div className="rounded-2xl border border-gray-200 dark:border-gray-700 shadow-md p-4">
+						<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-4" />
+						<div className="space-y-3">
+						  {[...Array(6)].map((_, i) => (
+							<div key={i} className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse" />
+						  ))}
+						</div>
+					  </div>
+					}
+				  >
+					<RecentFilesUploadsCardView RecentUploads={RecentUploads} />
+				  </Suspense>
 				</div>
 			</div>
 		</div>
@@ -504,81 +553,4 @@ export const UploadPage = () => {
 	);
 };
 
-const RecentUploadsCard = ({RecentUploads}) => {
-	const dispatch = useDispatch();
-	const {user} = useAuth();
-	const {toast} = useToast();
-	const [selectedFiles,setSelectedFiles] = useState([]);
-	const HandleDeletFiles = useCallback(() => {
-		if(selectedFiles.length === 0) return;
-		if(user){
-			if(selectedFiles.length > 1){
-				dispatch(deleteBulk(selectedFiles))
-			}else{
-				dispatch(deleteUploads(selectedFiles[0]))
-			}
-		}else{
-			if(selectedFiles.length > 1){
-				dispatch(deleteUploadUniqueBulk(selectedFiles))
-			}else{
-				dispatch(deleteUploadUnique(selectedFiles[0]))
-			}
-		}
-		setSelectedFiles([])
-	}, [dispatch,selectedFiles]);
-	
-	const handleSelectFile = (id)=>{
-		if(selectedFiles.includes(id)){
-			setSelectedFiles(selectedFiles.filter(fileId => fileId !== id));
-		}else{
-			setSelectedFiles([...selectedFiles, id]);
-		}
-	}
 
-	const handleCopy = useCallback((fileId) => {
-		const shareUrl = `${CLIENT_URL}/share/${fileId}`;
-		dispatch(setShareFile(fileId));
-		window.open(shareUrl, '_blank');
-	}, [dispatch, toast]);
-
-	return (
-		<Card className="shadow-md rounded-2xl border border-gray-200 dark:border-gray-700">
-			<CardHeader className="pb-2 flex flex-row">
-				<CardTitle>Recent Uploads ({RecentUploads?.length || 0})</CardTitle>
-				<Button
-					variant="danger"
-					size="sm"
-					className={`ml-2 rounded-lg ${selectedFiles.length <= 0 ? 'opacity-0 cursor-not-allowed' : ''}`}
-					onClick={HandleDeletFiles}
-				>
-					<Trash color='red' className="h-4 w-4 mr-1" />
-					<span>Delete Selected</span>
-				</Button>
-			</CardHeader>
-			<CardContent
-				className={"overflow-y-auto max-h-[1150px]"}
-			
-			>
-				{RecentUploads?.length > 0 ? (
-					<div className='space-y-4'>
-						{RecentUploads.map((activity, index) => (
-							<RecentUploadsWithActions 
-								key={activity._id || index} 
-								file={activity}
-								index={index} 
-								selectedFiles={selectedFiles}
-								onCopy={handleCopy}
-								onSelect={handleSelectFile}
-							/>
-						))}
-
-					</div>
-				):(
-					<div className="py-8 text-center text-gray-500 dark:text-gray-400">
-                        No Recent Uploads found.
-					</div>
-				)} 
-			</CardContent>
-		</Card>
-	);
-}

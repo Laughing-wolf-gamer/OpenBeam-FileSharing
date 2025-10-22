@@ -104,34 +104,6 @@ export const SharePage = () => {
     }, [id,fileLoading, shareFile]);
 
 	
-	/* const fetchShareData = async () => {
-		if (!id) {
-			navigate('/upload');
-			return;
-		}
-		// Calculate expiration text
-		const now = new Date();
-		const expiry = new Date(shareFile.expiresAt);
-		const diffTime = Math.abs(expiry.getTime() - now.getTime());
-		const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-		
-		if (diffDays > 1) {
-			setExpirationText(`Expires in ${diffDays} days`);
-		} else {
-			const diffHours = Math.ceil(diffTime / (1000 * 60 * 60));
-			if (diffHours > 1) {
-				setExpirationText(`Expires in ${diffHours} hours`);
-			} else {
-				const diffMinutes = Math.ceil(diffTime / (1000 * 60));
-				setExpirationText(`Expires in ${diffMinutes} minutes`);
-			}
-		}
-	}
-	useEffect(() => {
-        if(shareFile){
-            fetchShareData();
-        }
-	}, [shareFile]); */
 	useEffect(()=>{
 		if(id){
 			dispatch(fetchShareFile(id));
@@ -492,6 +464,7 @@ export const SharePage = () => {
 							</CardFooter>
 						</Card>
 					</motion.div>
+
 					{/* RIGHT COLUMN - Invite & Branded Link */}
 					<div className="space-y-6 lg:sticky lg:top-4 h-fit w-full">
 						{/* Invite & Earn */}
@@ -594,20 +567,20 @@ export const SharePage = () => {
 												Register or Login to customize your branded share link and unlock more features.
 											</p>
 											<div className="flex gap-3">
-											<Button
-												variant="primary"
-												size="md"
-												onClick={() => navigate("/signup", { state: location })}
-											>
-												Register
-											</Button>
-											<Button
-												variant="outline"
-												size="md"
-												onClick={() => navigate("/login", { state: location })}
-											>
-												Login
-											</Button>
+												<Button
+													variant="primary"
+													size="md"
+													onClick={() => navigate("/signup", { state: location })}
+												>
+													Register
+												</Button>
+												<Button
+													variant="outline"
+													size="md"
+													onClick={() => navigate("/login", { state: location })}
+												>
+													Login
+												</Button>
 											</div>
 										</div>
 									) : (
@@ -631,11 +604,11 @@ export const SharePage = () => {
 														onClick={handleCopyBranded}
 														aria-label="Copy branded link"
 													>
-													{brandCopied ? (
-														<Check className="h-4 w-4 text-success-500" />
-													) : (
-														<Copy className="h-4 w-4" />
-													)}
+														{brandCopied ? (
+															<Check className="h-4 w-4 text-success-500" />
+														) : (
+															<Copy className="h-4 w-4" />
+														)}
 													</Button>
 												</div>
 											)}

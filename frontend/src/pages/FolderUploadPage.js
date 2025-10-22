@@ -1,14 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
 	FolderOpen,
 	File as FileIcon,
 	Folder,
-	Clock,
-	Eye,
-	Trash
-} from 'lucide-react';
-import { Button } from '../components/ui/Button';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
+	Clock} from 'lucide-react';
+import { CardContent } from '../components/ui/Card';
 import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { useNavigate , useLocation} from 'react-router-dom';
@@ -22,7 +18,7 @@ import logger from '../utils/logger.utils';
 import { CLIENT_URL, getExpiresTime } from '../config';
 import SEOManager from '../hooks/SEOManager';
 import { useData } from '../contexts/DataContext';
-import RecentFolderCard from '../components/layouts/RecentFolderCard';
+const RecentFolderCard = lazy(() => import('../components/layouts/RecentFolderCard'));
 
 export const FolderUploadPage = () => {
 	const{
@@ -520,9 +516,22 @@ export const FolderUploadPage = () => {
 							</div>
 						</div>
 					</div>
-					<RecentFolderCard
-						folderTree={folderTree}
-					/>
+					<Suspense
+						fallback={
+							<div className="md:min-w-[400px] w-full">
+								<div className="rounded-2xl border border-gray-200 dark:border-gray-700 shadow-md p-4">
+									<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-4" />
+									<div className="space-y-3">
+										{[...Array(5)].map((_, i) => (
+											<div key={i} className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse" />
+										))}
+									</div>
+								</div>
+							</div>
+						}
+					>
+						<RecentFolderCard folderTree={folderTree} />
+					</Suspense>
 				</div>
 			</div>
 		</div>

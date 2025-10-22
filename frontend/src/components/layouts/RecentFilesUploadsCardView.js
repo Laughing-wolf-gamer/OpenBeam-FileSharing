@@ -1,0 +1,121 @@
+import { Trash } from "lucide-react";
+import React, { memo, useCallback, useMemo, useState, useDeferredValue } from "react";
+import { useDispatch } from "react-redux";
+
+import { CLIENT_URL } from "../../config";
+import { useAuth } from "../../contexts/AuthContext";
+import { useToast } from "../../contexts/ToastingContext";
+import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, setShareFile } from "../../store-slice/upload-slice";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
+import { Button } from "../ui/Button";
+import RecentUploadsWithActions from "./RecentUploadsWithActions";
+
+
+
+function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
+	const dispatch = useDispatch();
+	const { user } = useAuth();
+	const { toast } = useToast();
+	const [selectedFiles, setSelectedFiles] = useState([]);
+	// Keep UI responsive for large lists
+	const deferredUploads = useDeferredValue(RecentUploads);
+
+	/** 🔹 Handle Delete Files */
+	const handleDeleteFiles = useCallback(() => {
+		if (selectedFiles.length === 0) return;
+
+		const isBulk = selectedFiles.length > 1;
+
+		if (user) {
+			dispatch(isBulk ? deleteBulk(selectedFiles) : deleteUploads(selectedFiles[0]));
+		} else {
+			dispatch(isBulk ? deleteUploadUniqueBulk(selectedFiles) : deleteUploadUnique(selectedFiles[0]));
+		}
+
+		toast('success', `${selectedFiles.length} file(s) deleted successfully.`);
+		setSelectedFiles([]);
+	}, [dispatch, selectedFiles, user, toast]);
+
+	/** 🔹 Handle Select / Deselect File */
+	const handleSelectFile = useCallback(
+		(id) => {
+			setSelectedFiles((prev) =>
+				prev.includes(id) ? prev.filter((fileId) => fileId !== id) : [...prev, id]
+			);
+		},
+		[]
+	);
+
+	/** 🔹 Handle Copy (Open File in New Tab) */
+	const handleCopy = useCallback(
+		(fileId) => {
+			const shareUrl = `${CLIENT_URL}/share/${fileId}`;
+			dispatch(setShareFile(fileId));
+			window.open(shareUrl, "_blank", "noopener,noreferrer");
+		},
+		[dispatch]
+	);
+
+	/** 🔹 Derived Values (memoized for performance) */
+const uploadCount = useMemo(() => deferredUploads.length, [deferredUploads]);
+	const hasSelection = selectedFiles.length > 0;
+
+	return (
+		<Card className="shadow-md rounded-2xl border border-gray-200 dark:border-gray-700">
+			<CardHeader className="flex flex-row items-center justify-between pb-2">
+				<CardTitle className="text-base font-semibold">
+					Recent Uploads ({uploadCount})
+				</CardTitle>
+
+				<Button
+					variant="destructive"
+					size="sm"
+					onClick={handleDeleteFiles}
+					disabled={!hasSelection}
+					className={`transition-all duration-200 ${
+						hasSelection
+						? "opacity-100 translate-y-0"
+						: "opacity-0 -translate-y-1 pointer-events-none"
+					}`}
+				>
+					<Trash className="h-4 w-4 mr-1" />
+					Delete Selected
+				</Button>
+			</CardHeader>
+
+			<CardContent className="overflow-y-auto max-h-[1150px]">
+			{uploadCount > 0 ? (
+					<div className="space-y-4">
+					{deferredUploads.map((file, index) => (
+							<RecentUploadsWithActions
+								key={file._id || index}
+								file={file}
+								index={index}
+								selectedFiles={selectedFiles}
+								onCopy={handleCopy}
+								onSelect={handleSelectFile}
+							/>
+						))}
+					</div>
+				) : (
+					<div className="py-10 text-center text-gray-500 dark:text-gray-400">
+						No recent uploads found.
+					</div>
+				)}
+			</CardContent>
+		</Card>
+	);
+}
+
+// Shallow-equality heuristic to skip re-renders when list identity changes but contents are same-ish
+const areEqual = (prev, next) => {
+	if (prev.RecentUploads === next.RecentUploads) return true;
+	const a = prev.RecentUploads || [];
+	const b = next.RecentUploads || [];
+	if (a.length !== b.length) return false;
+	const lastA = a[a.length - 1]?._id ?? a[a.length - 1];
+	const lastB = b[b.length - 1]?._id ?? b[b.length - 1];
+	return lastA === lastB;
+};
+
+export const RecentFilesUploadsCardView = memo(RecentFilesUploadsCardViewInner, areEqual);
