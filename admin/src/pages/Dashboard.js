@@ -16,7 +16,9 @@ import {
 	Tooltip,
 	Legend,
 	LineElement,
-	PointElement
+	PointElement,
+	BarController,
+	LineController,
 } from 'chart.js';
 import { useDispatch, useSelector } from 'react-redux';
 import { getActiveFileSharers, getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser, getFolderUploadFrequency, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate, getVisitorEngagement } from '../store-slice/dashboard-slice';
@@ -27,7 +29,19 @@ import logger from '../utils/logger.utils';
 // Avoid re-registering chartJS on HMR
 let chartRegistered = false;
 if (!chartRegistered) {
-    ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend, LineElement, PointElement);
+    ChartJS.register(
+        // scales/elements/plugins
+        CategoryScale,
+        LinearScale,
+        BarElement,
+        LineElement,
+        PointElement,
+        Tooltip,
+        Legend,
+        // controllers needed for mixed charts
+        BarController,
+        LineController
+    );
     chartRegistered = true;
 }
 
