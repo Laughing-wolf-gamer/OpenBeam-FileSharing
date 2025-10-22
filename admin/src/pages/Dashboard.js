@@ -30,7 +30,6 @@ import logger from '../utils/logger.utils';
 let chartRegistered = false;
 if (!chartRegistered) {
     ChartJS.register(
-        // scales/elements/plugins
         CategoryScale,
         LinearScale,
         BarElement,
@@ -38,7 +37,6 @@ if (!chartRegistered) {
         PointElement,
         Tooltip,
         Legend,
-        // controllers needed for mixed charts
         BarController,
         LineController
     );
