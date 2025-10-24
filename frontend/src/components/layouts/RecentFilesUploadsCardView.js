@@ -20,7 +20,6 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 	// Keep UI responsive for large lists
 	const deferredUploads = useDeferredValue(RecentUploads);
 
-	/** 🔹 Handle Delete Files */
 	const handleDeleteFiles = useCallback(() => {
 		if (selectedFiles.length === 0) return;
 
@@ -36,7 +35,6 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 		setSelectedFiles([]);
 	}, [dispatch, selectedFiles, user, toast]);
 
-	/** 🔹 Handle Select / Deselect File */
 	const handleSelectFile = useCallback(
 		(id) => {
 			setSelectedFiles((prev) =>
@@ -56,8 +54,7 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 		[dispatch]
 	);
 
-	/** 🔹 Derived Values (memoized for performance) */
-const uploadCount = useMemo(() => deferredUploads.length, [deferredUploads]);
+	const uploadCount = useMemo(() => deferredUploads.length, [deferredUploads]);
 	const hasSelection = selectedFiles.length > 0;
 
 	return (

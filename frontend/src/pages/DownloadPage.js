@@ -116,10 +116,10 @@ function PromoBanner() {
 
 	const hideForDays = (days = 7) => {
 		try {
-		localStorage.setItem(
-			"promo:download:banner:hiddenUntil",
-			String(Date.now() + days * 86400000)
-		);
+			localStorage.setItem(
+				"promo:download:banner:hiddenUntil",
+				String(Date.now() + days * 86400000)
+			);
 		} catch(error) {
 			logger.log("Failed to hide promo banner",error);
 		} finally {

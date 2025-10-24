@@ -96,9 +96,9 @@ export const DropZonePage = () => {
 		}
 			const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 			if (!sendingEmails.every(e => emailRegex.test(e))) {
-			toast('error', 'Invalid recipient email(s).');
-			return false;
-		}
+				toast('error', 'Invalid recipient email(s).');
+				return false;
+			}
 		return true;
 	};
 
@@ -106,54 +106,54 @@ export const DropZonePage = () => {
 		if (!validate()) return;
 		setIsFullLoading(true);
 		try {
-		await createUploadAttempt({
-			userId: ownerId,            // record attempt for target owner
-			guestEmail: null,
-			recipientEmails: sendingEmails,
-			files,
-			note: 'DropZone upload',
-			zipMerged: false
-		});
-
-		const uploadedIds = [];
-		for (let i = 0; i < files.length; i++) {
-			const f = files[i];
-			const id = f.id;
-			// map early to track progress UI
-			setShareIds(prev => ({ ...prev, [id]: id }));
-
-			const shareDetails = {
-				id,
-				file: f,
-				uploadedBy: `DropZone:${ownerId}`, // notification label
-				sendingEmail: sendingEmails.length ? sendingEmails : [],
+			await createUploadAttempt({
+				userId: ownerId,            // record attempt for target owner
+				guestEmail: null,
+				recipientEmails: sendingEmails,
+				files,
 				note: 'DropZone upload',
-				type: f.type,
-				createdAt: Date.now(),
-				expiresAt: expiration,
-				encrypted: false,
-				password: '',
-				isLocked: false,
-				unlockTime: null,
+				zipMerged: false
+			});
 
-				// Important: make the OWNER the passed userId
-				userId: ownerId
-			};
-
-			const { fileUrl } = await uploadFile(shareDetails) || {};
-			if (fileUrl) {
-				uploadedIds.push(id);
+			const uploadedIds = [];
+			for (let i = 0; i < files.length; i++) {
+				const f = files[i];
+				const id = f.id;
+				// map early to track progress UI
 				setShareIds(prev => ({ ...prev, [id]: id }));
-			} else {
-				break;
-			}
-		}
 
-		if (uploadedIds.length) {
-			await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
-			setFiles([]);
-			toast('success', 'Files sent to receiver successfully.');
-		}
+				const shareDetails = {
+					id,
+					file: f,
+					uploadedBy: `DropZone:${ownerId}`, // notification label
+					sendingEmail: sendingEmails.length ? sendingEmails : [],
+					note: 'DropZone upload',
+					type: f.type,
+					createdAt: Date.now(),
+					expiresAt: expiration,
+					encrypted: false,
+					password: '',
+					isLocked: false,
+					unlockTime: null,
+
+					// Important: make the OWNER the passed userId
+					userId: ownerId
+				};
+
+				const { fileUrl } = await uploadFile(shareDetails) || {};
+				if (fileUrl) {
+					uploadedIds.push(id);
+					setShareIds(prev => ({ ...prev, [id]: id }));
+				} else {
+					break;
+				}
+			}
+
+			if (uploadedIds.length) {
+				await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+				setFiles([]);
+				toast('success', 'Files sent to receiver successfully.');
+			}
 		} catch (err) {
 			logger.error('DropZone upload failed', err);
 			toast('error', err?.message || 'Upload failed');
@@ -171,7 +171,8 @@ export const DropZonePage = () => {
 		createUploadAttempt,
 		markUploadSuccess,
 		markUploadFail,
-		shareIds
+		shareIds,
+		markUploadSuccess,
 	]);
 
 	return (

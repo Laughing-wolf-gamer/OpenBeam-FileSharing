@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
 import { streamZipLargeFiles } from "../utils/fileUtils";
@@ -288,15 +288,17 @@ export const UploadingProvider = ({ children }) => {
         return Math.max(0, Math.min(100, avg));
     };
     const getFileProgress = (id) => fileProgresses[id] ?? 0;
-	const fetchRecentFiles =()=>{
+
+
+	const fetchRecentFiles = useCallback(()=>{
 		if(user){
 			dispatch(fetchRecentUploads());
 		}else{
 			dispatch(fetchRecentUploadsByUniqueId())
 		}
-	}
+	}, [dispatch, user]);
 	useEffect(()=>{
-		fetchRecentFiles();
+		fetchRecentFiles?.();
 	},[user])
     // Create an attempt at the start of a user-triggered upload
     const createUploadAttempt = async ({ userId, guestEmail, recipientEmails, files, note, zipMerged }) => {
@@ -355,6 +357,7 @@ export const UploadingProvider = ({ children }) => {
                 fileProgresses,
                 getFileProgress,
                 totalFilesProgress,
+				fetchRecentFiles,
  
 
 				// uploads files.

@@ -63,10 +63,9 @@ export const HomePage = () => {
 	}
     return (
         <main className="bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
-             <SEOManager
+			<SEOManager
 				canonical={`${CLIENT_URL}/`}
 			/>
-
 			{/* Hero Section */}
 			<section
 				className="relative min-h-[95vh] pt-12 flex flex-col justify-center items-center overflow-hidden bg-gradient-to-br from-primary-50 via-white to-primary-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900"
@@ -90,51 +89,100 @@ export const HomePage = () => {
 				)}
 
 				{/* Hero Content */}
-				<div className="relative z-10 w-full max-w-5xl mx-auto text-center px-6 flex flex-col items-center">
-					<h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-gray-900 dark:text-white leading-tight mb-2">
-						{HeroContent?.title}
-						<span className="block text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-pink-500">
-							{HeroContent?.subtitle}
-						</span>
-					</h1>
+				<div className="relative z-10 w-full max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+					{/* Left Column — Text Content */}
+					<div className="text-center lg:text-left flex flex-col items-center lg:items-start">
+						<h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-gray-900 dark:text-white leading-snug md:leading-tight mb-3 break-words">
+							{HeroContent?.title}
+							<span className="block text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-pink-500">
+								{HeroContent?.subtitle}
+							</span>
+						</h1>
 
-					<motion.p
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						transition={{ duration: 0.8 }}
-						className="mt-6 text-lg sm:text-xl text-gray-600 dark:text-gray-300"
-					>
-						{HeroContent?.description}
-					</motion.p>
+						<motion.p
+							initial={{ opacity: 0, y: 10 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.8 }}
+							className="mt-3 text-base sm:text-lg md:text-xl text-gray-600 dark:text-gray-300 max-w-xl"
+						>
+							{HeroContent?.description}
+						</motion.p>
 
-					{/* CTA and Uploader */}
+						<motion.div
+							initial={{ opacity: 0 }}
+							animate={{ opacity: 1 }}
+							transition={{ duration: 1 }}
+							className="mt-6 sm:mt-8 flex flex-col items-stretch sm:items-center lg:items-start gap-3 sm:gap-4 w-full"
+						>
+							<Link to={HeroContent?.ctaLink || "/upload"}>
+								<Button
+									size="lg"
+									className="w-full sm:w-auto px-6 py-3 sm:px-8 sm:py-4 text-base sm:text-lg rounded-2xl shadow-lg hover:scale-105 transition-transform bg-gradient-to-r from-primary-600 to-pink-500 text-white"
+									leftIcon={<Upload size={22} />}
+								>
+									{HeroContent?.ctaText || "Upload Now"}
+								</Button>
+							</Link>
+							<p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center lg:text-left">
+								No registration required. Without registration up to {Setting?.maximumUploadSizeOffline}GB sharing.
+							</p>
+						</motion.div>
+					</div>
+
+					{/* Right Column — File Uploader */}
 					<motion.div
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
+						initial={{ opacity: 0, x: 30 }}
+						animate={{ opacity: 1, x: 0 }}
 						transition={{ duration: 1 }}
-						className="mt-10 flex flex-col items-center gap-6 w-full"
+						className="w-full flex justify-center"
 					>
-						<Link to={HeroContent?.ctaLink || "/upload"}>
-							<Button
-								size="lg"
-								className="px-8 py-4 text-lg rounded-2xl shadow-lg hover:scale-105 transition-transform bg-gradient-to-r from-primary-600 to-pink-500 text-white"
-								leftIcon={<Upload size={22} />}
-							>
-								{HeroContent?.ctaText || "Start Uploading"}
-							</Button>
-						</Link>
-						<p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-							No registration required. Without registration up to {Setting?.maximumUploadSizeOffline}GB sharing.
-						</p>
-						<div className="w-full max-w-3xl mx-auto">
-							<Suspense fallback={<div className="min-h-[480px] flex items-center justify-center">Loading uploader...</div>}>
+						<div className="w-full max-w-sm sm:max-w-md md:max-w-lg">
+							<Suspense fallback={<div className="min-h-[300px] sm:min-h-[420px] flex items-center justify-center w-full">Loading uploader...</div>}>
 								<SimpleFileUploader />
 							</Suspense>
 						</div>
 					</motion.div>
 				</div>
+
 				<div className="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-b from-transparent to-gray-50 dark:to-gray-900 pointer-events-none"></div>
 			</section>
+
+			{/* Why Choose Us Section */}
+			{whyChooseUs.length > 0 && (
+				<section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
+					<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+						<div className="text-center">
+							<h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
+								Why choose OpenBeam?
+							</h1>
+							<h3 className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
+								Simple, secure, and lightning-fast file sharing without compromises.
+							</h3>
+						</div>
+						<div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
+							<Suspense fallback={
+								<div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
+									{[...Array(4)].map((_, i) => (
+										<div
+											key={i}
+											className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-900 animate-pulse"
+										>
+											<div className="h-5 w-32 bg-gray-300 dark:bg-gray-700 rounded mb-4"></div>
+											<div className="h-4 w-48 bg-gray-200 dark:bg-gray-800 rounded mb-3"></div>
+											<div className="h-4 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-3"></div>
+											<div className="h-4 w-28 bg-gray-200 dark:bg-gray-800 rounded"></div>
+										</div>
+									))}
+									</div>
+								}
+							>
+								{whyChooseUs.map((feature, index) => <FeatureCard key={index} feature={feature} index={index} />)}
+							</Suspense>
+						</div>
+					</div>
+				</section>
+			)}
+
 			{/* How It Works Section */}
             {howItWorks.length > 0 && (
                 <section className="py-12 sm:py-16 bg-gray-50 dark:bg-gray-900">
@@ -200,42 +248,6 @@ export const HomePage = () => {
                 </section>
             )}
 
-            {/* Why Choose Us Section */}
-            {whyChooseUs.length > 0 && (
-                <section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
-                    <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
-                        <div className="text-center">
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
-                                Why choose OpenBeam?
-                            </h1>
-                            <h3 className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
-                                Simple, secure, and lightning-fast file sharing without compromises.
-                            </h3>
-                        </div>
-                        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
-                            <Suspense fallback={
-								<div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
-									{[...Array(4)].map((_, i) => (
-										<div
-											key={i}
-											className="p-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-900 animate-pulse"
-										>
-											<div className="h-5 w-32 bg-gray-300 dark:bg-gray-700 rounded mb-4"></div>
-											<div className="h-4 w-48 bg-gray-200 dark:bg-gray-800 rounded mb-3"></div>
-											<div className="h-4 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-3"></div>
-											<div className="h-4 w-28 bg-gray-200 dark:bg-gray-800 rounded"></div>
-										</div>
-									))}
-									</div>
-								}
-							>
-                                {whyChooseUs.map((feature, index) => <FeatureCard key={index} feature={feature} index={index} />)}
-                            </Suspense>
-                        </div>
-                    </div>
-                </section>
-            )}
-
             {/* Statistics Section */}
             {statistics.length > 0 && (
                 <section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
@@ -282,47 +294,11 @@ export const HomePage = () => {
                 </section>
             )}
 
-            {/* CTA Section */}
-            <section className="bg-primary-700 dark:bg-primary-900">
-                <div className="max-w-7xl mx-auto py-8 px-2 sm:px-4 lg:py-12 lg:px-8 flex flex-col lg:flex-row lg:items-center lg:justify-between">
-                    <h2 className="font-extrabold tracking-tight text-white text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-snug mb-6 lg:mb-0">
-                        <span className="block">Ready to get started?</span>
-                        <span className="block text-primary-300">
-                            Share your first file today.
-                        </span>
-                    </h2>
-                    <div className="flex flex-col gap-3 sm:flex-row">
-                        <div className="inline-flex rounded-md shadow">
-                            <Link to={HeroContent?.ctaLink || "/upload"}>
-                                <Button
-                                    size="lg"
-                                    className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
-                                    leftIcon={<Upload size={20} />}
-                                >
-                                    {HeroContent?.ctaText}
-                                </Button>
-                            </Link>
-                        </div>
-                        <div className="rounded-md shadow">
-                            <Link to="/signup">
-                                <Button
-                                    variant="outline"
-                                    size="lg"
-                                    className="border-white text-white flex flex-col items-center text-center hover:bg-primary-600 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
-                                >
-                                    Create a Free File Sharing Account
-                                </Button>
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
             {/* Blog Section */}
             <section className="py-12 sm:py-16 bg-gray-50 dark:bg-gray-900">
                 <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
                     <div className="text-center mb-8">
-                        <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
+                        <h1 className="text-2xl sm:3xl font-extrabold text-gray-900 dark:text-white">
                             Latest Blog Posts
                         </h1>
                         <p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
@@ -407,6 +383,42 @@ export const HomePage = () => {
                     </div>
                 </div>
             </section>
+
+            {/* CTA Section (moved last) */}
+            <section className="bg-primary-700 dark:bg-primary-900">
+      <div className="max-w-7xl mx-auto py-8 px-2 sm:px-4 lg:py-12 lg:px-8 flex flex-col lg:flex-row lg:items-center lg:justify-between">
+        <h2 className="font-extrabold tracking-tight text-white text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-snug mb-6 lg:mb-0">
+          <span className="block">Ready to get started?</span>
+          <span className="block text-primary-300">
+            Share your first file today.
+          </span>
+        </h2>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="inline-flex rounded-md shadow">
+            <Link to={HeroContent?.ctaLink || "/upload"}>
+              <Button
+                size="lg"
+                className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
+                leftIcon={<Upload size={20} />}
+              >
+                {HeroContent?.ctaText}
+              </Button>
+            </Link>
+          </div>
+          <div className="rounded-md shadow">
+            <Link to="/signup">
+              <Button
+                variant="outline"
+                size="lg"
+                className="border-white text-white flex flex-col items-center text-center hover:bg-primary-600 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
+              >
+                Create a Free File Sharing Account
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
         </main>
     );
 };

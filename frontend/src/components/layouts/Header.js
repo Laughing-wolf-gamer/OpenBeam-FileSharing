@@ -23,16 +23,14 @@ export const Header = () => {
 	const isActive = (path) => location.pathname === path;
 
 	const navLinks = [
-		// { path: '/', label: 'Home' },
 		{ path: '/upload', label: 'Upload Files' },
 		{ path: '/folder-upload', label: 'Folder' },
 		...(user
 			? [
-					{ path: '/live-share', label: 'Real-Time' },
-					{ path: '/files', label: 'Files' },
-			  ]
-		: []),
-		// { path: '/blog', label: 'Blog' },
+				{ path: '/live-share', label: 'Real-Time' },
+				{ path: '/files', label: 'Files' },
+			]
+		: [])
 	];
 
 	return (
@@ -90,7 +88,6 @@ export const Header = () => {
 
 					{/* Right Side */}
 					<div className="flex items-center">
-						{/* Theme Toggle */}
 						<button
 							onClick={toggleTheme}
 							className="p-2 rounded-md text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
@@ -99,7 +96,6 @@ export const Header = () => {
 							{isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
 						</button>
 
-						{/* Desktop Auth */}
 						<div className="hidden md:ml-4 md:flex md:items-center">
 							{user ? (
 								<>

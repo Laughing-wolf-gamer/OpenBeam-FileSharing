@@ -320,7 +320,7 @@ const SimpleFileUploader = () => {
     return (
         <div className='rounded-xl relative border border-separate p-4 max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-hidden'>
             {/* Stable height wrapper (was min-h-min) */}
-            <div className="min-h-[480px] w-full">
+            <div className="min-h-fit w-full">
                 <AnimatePresence mode="wait">
                     {files.length === 0 ? (
                         <motion.div

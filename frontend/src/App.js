@@ -79,8 +79,6 @@ function RouteChangeTracker(){
 }
 
 function App() {
-	const [showFeedback, setShowFeedback] = useState(false);
-	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');
@@ -107,8 +105,8 @@ function App() {
         },
         [UploadEvents.Success]: ({ attempt }) => {
             toast('success', 'Upload completed successfully.');
-			setAttemptForFeedback(attempt || null);
-			setShowFeedback(true);
+			/* setAttemptForFeedback(attempt || null);
+			setShowFeedback(true); */
         },
         [UploadEvents.Fail]: ({ attempt }) => {
             toast('error', attempt?.errorMessage || 'Upload failed.');
@@ -125,10 +123,10 @@ function App() {
 		},
 	}); */
 
-	const closeFeedback = () => {
+	/* const closeFeedback = () => {
 		setShowFeedback(false);
 		setAttemptForFeedback(null);
-	};
+	}; */
 
 	return (
 		<Layout>
@@ -213,11 +211,6 @@ function App() {
 				</Routes>
 				<CookieConsentModal />
 			</Suspense>
-			{/* <UploadFeedbackPopup
-				open={showFeedback}
-				onClose={closeFeedback}
-				attempt={attemptForFeedback}
-			/> */}
 		</Layout>
 	);
 }

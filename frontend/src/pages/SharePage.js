@@ -637,11 +637,15 @@ export const SharePage = () => {
 			</div>
 
 			{/* Feedback popup */}
-			<UploadFeedbackPopup
-                open={showFeedback}
-                onClose={closeFeedback}
-                attempt={attemptForFeedback}
-            />
+			{
+				showFeedback && (
+					<UploadFeedbackPopup
+						open={showFeedback}
+						onClose={closeFeedback}
+						attempt={attemptForFeedback}
+					/>
+				)
+			}
 		</div>
 	);
 

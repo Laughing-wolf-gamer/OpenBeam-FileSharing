@@ -25,7 +25,6 @@ export default function SelectedFilesList({
         } else {
             setMergeToZip(prev => prev.filter(id => id !== fileId));
         }
-        logger.log("Merge to zip files:", mergeTozipFileIds);
     };
 
     // --- Global toggle logic ---
