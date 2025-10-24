@@ -147,8 +147,29 @@ export const SharePage = () => {
 		setShowFeedback(false);
 		setAttemptForFeedback(null);
 	};
+	// Open feedback form
+	const openFeedback = () => {
+		setAttemptForFeedback({
+			_id: '',
+			userId: user?._id || user?.id || '',
+			shareIds: shareFile?.fileId ? [shareFile.fileId] : [],
+		});
+		setShowFeedback(true);
+	};
 
-    
+	// Auto-open Feedback on page view when share is ready
+	useEffect(() => {
+		if (!shareFile?.fileId) return;
+		// prepare attempt and show popup
+		setAttemptForFeedback({
+			_id: '',
+			userId: user?._id || user?.id || '',
+			shareIds: [shareFile.fileId],
+		});
+		setShowFeedback(true);
+		// runs once per share load
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [shareFile?.fileId]);
 
     const handleCopyBranded = async () => {
         if(!brandedLink) return;
@@ -449,8 +470,8 @@ export const SharePage = () => {
 											transition={{ duration: 0.4, delay: 0.2 }}
 											className="flex items-center justify-center"
 										>
-										<Download className="h-6 w-6 mr-2" />
-											View Download Page
+											<Download className="h-6 w-6 mr-2" />
+											Download Now
 										</motion.span>
 
 										{/* Glow / Pulse Animation Layer */}
@@ -467,85 +488,114 @@ export const SharePage = () => {
 
 					{/* RIGHT COLUMN - Invite & Branded Link */}
 					<div className="space-y-6 lg:sticky lg:top-4 h-fit w-full">
-						{/* Invite & Earn */}
+						{/* Feedback */}
 						<motion.div
 							initial={{ opacity: 0, y: 30 }}
 							animate={{ opacity: 1, y: 0 }}
-							transition={{ duration: 0.6, delay: 0.2 }}
+							transition={{ duration: 0.6, delay: 0.15 }}
 						>
 							<Card className="w-full">
 								<CardHeader>
 									<CardTitle className="flex items-center gap-2">
 										<Sparkles className="h-5 w-5 text-primary-500" />
-										Invite & Earn
+										Feedback
 									</CardTitle>
 								</CardHeader>
-								<CardContent>
-									<p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-										Share your referral link and invite friends to try{" "}
-									<span className="font-semibold text-primary-600">OpenBeam</span>.  
-										Unlock faster transfers and extra storage when they join 🚀
+								<CardContent className="space-y-3">
+									<p className="text-sm text-gray-600 dark:text-gray-400">
+										Tell us what you think about this share. Your feedback helps improve the experience.
 									</p>
-
-									{/* Referral Link */}
-									<div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700">
-										<span className="truncate text-xs text-gray-700 dark:text-gray-300">
-											{window.location.origin}
-										</span>
-										<Button
-											size="sm"
-											variant="secondary"
-											onClick={async () => {
-												await navigator.clipboard.writeText(window.location.origin);
-												toast("success", "Referral link copied!");
-											}}
-										>
-											Copy
-										</Button>
-									</div>
-
-									{/* Share Buttons */}
-									<div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-										<Button
-											variant="outline"
-											className="flex items-center justify-center gap-2"
-											onClick={() =>
-												window.open(
-													`mailto:?subject=Try OpenBeam&body=Check out OpenBeam: ${window.location.origin}`
-												)
-											}
-										>
-											<Mail className="h-4 w-4" /> Email
-										</Button>
-										<Button
-											variant="outline"
-											className="flex items-center justify-center gap-2"
-											onClick={() =>
-												window.open(
-													`https://wa.me/?text=Try OpenBeam for free file sharing: ${window.location.origin}`
-												)
-											}
-										>
-											<Phone className="h-4 w-4" /> WhatsApp
-										</Button>
-										<Button
-											variant="outline"
-											className="flex items-center justify-center gap-2"
-											onClick={() =>
-												navigator.share &&
-												navigator.share({
-													title: "OpenBeam Referral",
-													text: "Check out OpenBeam for fast, free file sharing",
-													url: window.location.origin,
-												})
-											}
-										>
-											<Share2 className="h-4 w-4" /> More
-										</Button>
-									</div>
+									<Button
+										variant="primary"
+										className="w-full"
+										onClick={openFeedback}
+										disabled={!shareFile}
+									>
+										Give Feedback
+									</Button>
 								</CardContent>
 							</Card>
 						</motion.div>
+
+                        {/* Invite & Earn */}
+                        <motion.div
+                            initial={{ opacity: 0, y: 30 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, delay: 0.2 }}
+                        >
+                            <Card className="w-full">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2">
+                                        <Sparkles className="h-5 w-5 text-primary-500" />
+                                        Invite & Earn
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                                        Share your referral link and invite friends to try{" "}
+                                    <span className="font-semibold text-primary-600">OpenBeam</span>.  
+                                        Unlock faster transfers and extra storage when they join 🚀
+                                    </p>
+
+                                    {/* Referral Link */}
+                                    <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700">
+                                        <span className="truncate text-xs text-gray-700 dark:text-gray-300">
+                                            {window.location.origin}
+                                        </span>
+                                        <Button
+                                            size="sm"
+                                            variant="secondary"
+                                            onClick={async () => {
+                                                await navigator.clipboard.writeText(window.location.origin);
+                                                toast("success", "Referral link copied!");
+                                            }}
+                                        >
+                                            Copy
+                                        </Button>
+                                    </div>
+
+                                    {/* Share Buttons */}
+                                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        <Button
+                                            variant="outline"
+                                            className="flex items-center justify-center gap-2"
+                                            onClick={() =>
+                                                window.open(
+                                                    `mailto:?subject=Try OpenBeam&body=Check out OpenBeam: ${window.location.origin}`
+                                                )
+                                            }
+                                        >
+                                            <Mail className="h-4 w-4" /> Email
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            className="flex items-center justify-center gap-2"
+                                            onClick={() =>
+                                                window.open(
+                                                    `https://wa.me/?text=Try OpenBeam for free file sharing: ${window.location.origin}`
+                                                )
+                                            }
+                                        >
+                                            <Phone className="h-4 w-4" /> WhatsApp
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            className="flex items-center justify-center gap-2"
+                                            onClick={() =>
+                                                navigator.share &&
+                                                navigator.share({
+                                                    title: "OpenBeam Referral",
+                                                    text: "Check out OpenBeam for fast, free file sharing",
+                                                    url: window.location.origin,
+                                                })
+                                            }
+                                        >
+                                            <Share2 className="h-4 w-4" /> More
+                                        </Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        </motion.div>
 
 						{/* Branded Link */}
 						<motion.div
@@ -637,16 +687,14 @@ export const SharePage = () => {
 			</div>
 
 			{/* Feedback popup */}
-			{
-				showFeedback && (
-					<UploadFeedbackPopup
-						open={showFeedback}
-						onClose={closeFeedback}
-						attempt={attemptForFeedback}
-					/>
-				)
-			}
-		</div>
+			{showFeedback && (
+				<UploadFeedbackPopup
+					open={showFeedback}
+					onClose={closeFeedback}
+					attempt={attemptForFeedback}
+				/>
+			)}
+        </div>
 	);
 
 };
