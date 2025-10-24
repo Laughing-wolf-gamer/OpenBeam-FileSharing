@@ -1033,6 +1033,7 @@ export const mergeFilesIntoZip = async (req, res) => {
         return res.status(400).json({ message: 'fileIds array required' });
     }
 	// Find all files by IDs
+	console.log("fileIds",fileIds, "UserId: ",userId);
 	const files = await File.find({ fileId: { $in: fileIds }, userId: { $in: [userId] }});
 	if (!files || files.length <= 0) {
 		return res.status(404).json({ message: 'No files found for provided IDs' });
