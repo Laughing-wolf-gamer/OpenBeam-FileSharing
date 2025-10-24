@@ -12,7 +12,6 @@ import { useVisitorEngagement } from './hooks/useVisitorEngagement';
 import { useUploadEvents } from './hooks/useUploadEvents';
 import { UploadEvents } from './utils/uploadEvents';
 import { useToast } from './contexts/ToastingContext';
-import UploadFeedbackPopup from './components/feedback/UploadFeedbackPopup';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));

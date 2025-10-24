@@ -92,12 +92,15 @@ export const HomePage = () => {
 				<div className="relative z-10 w-full max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
 					{/* Left Column — Text Content */}
 					<div className="text-center lg:text-left flex flex-col items-center lg:items-start">
-						<h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-gray-900 dark:text-white leading-snug md:leading-tight mb-3 break-words">
-							{HeroContent?.title}
-							<span className="block text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-pink-500">
+						<h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-gray-900 dark:text-white leading-tight mb-6">
+							<span className="block mb-2">
+								{HeroContent?.title}
+							</span>
+							<span className="block text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold bg-gradient-to-r from-purple-500 via-pink-500 to-red-500 text-transparent bg-clip-text animate-gradient-x">
 								{HeroContent?.subtitle}
 							</span>
 						</h1>
+
 
 						<motion.p
 							initial={{ opacity: 0, y: 10 }}

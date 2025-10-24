@@ -1,12 +1,12 @@
 import { UploadCloud, File, FolderOpen, Sparkles, Plus } from "lucide-react";
 
 export default function FileDropZone({
-  getRootProps,
-  getInputProps,
-  isDragActive,
-  user,
-  Setting,
-  className = "rounded-2xl",
+	getRootProps,
+	getInputProps,
+	isDragActive,
+	user,
+	Setting,
+	className = "rounded-2xl",
 }) {
 	return (
 		<div
@@ -17,8 +17,7 @@ export default function FileDropZone({
 			className={`relative overflow-hidden p-10 text-center cursor-pointer transition-all
 				bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-800 dark:via-gray-900 dark:to-gray-950
 				border-2 border-dashed rounded-2xl shadow-xl
-				${
-				isDragActive
+				${isDragActive
 					? "border-primary-500 bg-primary-50/60 dark:bg-primary-900/30"
 					: "border-gray-300 dark:border-gray-700 hover:border-primary-500"
 				}
@@ -34,18 +33,18 @@ export default function FileDropZone({
 
 			<style>
 				{`
-				.floating-icon {
-				position: absolute;
-				animation: floaty 6s ease-in-out infinite;
-				}
-				.floating-icon:nth-child(2) { animation-delay: 2s; }
-				.floating-icon:nth-child(3) { animation-delay: 4s; }
-				.floating-icon:nth-child(4) { animation-delay: 1s; }
+					.floating-icon {
+					position: absolute;
+					animation: floaty 6s ease-in-out infinite;
+					}
+					.floating-icon:nth-child(2) { animation-delay: 2s; }
+					.floating-icon:nth-child(3) { animation-delay: 4s; }
+					.floating-icon:nth-child(4) { animation-delay: 1s; }
 
-				@keyframes floaty {
-				0% { transform: translateY(0px) rotate(0deg); }
-				50% { transform: translateY(-15px) rotate(8deg); }
-				100% { transform: translateY(0px) rotate(0deg); }
+					@keyframes floaty {
+					0% { transform: translateY(0px) rotate(0deg); }
+					50% { transform: translateY(-15px) rotate(8deg); }
+					100% { transform: translateY(0px) rotate(0deg); }
 				}
 				`}
 			</style>
@@ -65,7 +64,7 @@ export default function FileDropZone({
 				/>
 
 				<h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-				{isDragActive ? "Drop it now!" : "Upload to the beam"}
+					{isDragActive ? "Drop it now!" : "Upload to the beam"}
 				</h3>
 
 				<p className="text-gray-600 dark:text-gray-400 mb-6">
@@ -83,13 +82,13 @@ export default function FileDropZone({
 				</div>
 
 				{!isDragActive && (
-				<p className="text-xs text-gray-500 dark:text-gray-400 mt-4">
-					(Up to{" "}
-					{user
-					? Setting?.maximumUploadSizeRegistered ?? 1
-					: Setting?.maximumUploadSizeOffline ?? 1}{" "}
-					GB)
-				</p>
+					<p className="text-xs text-gray-500 dark:text-gray-400 mt-4">
+						(Any File Type Up to{" "}
+						{user
+							? Setting?.maximumUploadSizeRegistered ?? 1
+							: Setting?.maximumUploadSizeOffline ?? 1}{" "}
+						GB)
+					</p>
 				)}
 			</div>
 		</div>
