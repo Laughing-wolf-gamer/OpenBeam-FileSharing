@@ -2,6 +2,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import axiosInstance from '../../utils/axiosInstance';
 import { handleError } from '../../utils/handleError';
+import logger from '../../utils/logger.utils';
 
 const initialState = {
 	isLoading: false,
@@ -23,6 +24,7 @@ export const fetchUploadAttempts = createAsyncThunk(
 			if (to) params.append('to', to);
 
 			const res = await axiosInstance.get(`/admin/uploads-attempts/attempts?${params.toString()}`);
+			logger.log('Fetched upload attempts:', res.data);
 			return res.data;
 		} catch (err) {
 			return rejectWithValue(handleError(err));

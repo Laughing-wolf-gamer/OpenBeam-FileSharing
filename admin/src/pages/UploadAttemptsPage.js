@@ -105,7 +105,7 @@ export default function UploadAttemptsPage() {
 						{items?.map((row) => (
 							<tr key={row._id} className="hover:bg-gray-50">
 								<td className="px-4 py-3 text-sm">{row.startedAt ? new Date(row.startedAt).toLocaleString() : '-'}</td>
-								<td className="px-4 py-3 text-sm">{row.userId ? `User: ${row.userId}` : (row.guestEmail || 'Guest')}</td>
+								<td className="px-4 py-3 text-sm">{row.userId ? `User: ${Object.entries(row.userId).map(([key, value]) => `${key}: ${value}`).join(', ')}` : (row.guestEmail || 'Guest')}</td>
 								<td className="px-4 py-3 text-sm">{row.totalFiles ?? row.files?.length ?? 0}</td>
 								<td className="px-4 py-3 text-sm">{formatBytes(row.totalBytes)}</td>
 								<td className="px-4 py-3 text-sm">{row.progress}%</td>
