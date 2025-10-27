@@ -17,11 +17,12 @@ export const Sidebar = ({ currentPage, setCurrentPage }) => {
     }, [setCurrentPage]);
 	const navItems = [
 		{ id: 'dashboard', name: 'Dashboard', icon: LucideIcons.LayoutDashboard },
+		{ id: 'upload-attempts', name: 'Upload Attempts', icon: LucideIcons.Upload },
+		{ id: 'newsletter', name: 'NewsLetters', icon: LucideIcons.Newspaper },
 		{ id: 'files', name: 'Files', icon: LucideIcons.Files },
 		{ id: 'folders', name: 'Folders', icon: LucideIcons.Folder },
 		{ id: 'users', name: 'Users', icon: LucideIcons.Users },
 		{ id: 'home-content', name: 'Home Content', icon: LucideIcons.Globe },
-		{ id: 'upload-attempts', name: 'Upload Attempts', icon: LucideIcons.Upload },
 		{ id: 'website-pages', name: 'Website Pages', icon: LucideIcons.FileSearch },
 		{ id: 'analytics', name: 'Analytics', icon: LucideIcons.BarChart3 },
 		{ id: 'live-shares', name: 'Live Shares', icon: LucideIcons.Radio },

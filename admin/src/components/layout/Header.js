@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Bell, Menu, Search, X, Command, ArrowUpRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import * as LucideIcons from 'lucide-react';
 
-export const Header = () => {
+export const Header = ({currentPage, setCurrentPage}) => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const { user } = useAuth();
     const [showSearch, setShowSearch] = useState(false);
@@ -21,6 +22,25 @@ export const Header = () => {
         { id: 'media', label: 'Media Library', keywords: 'images videos assets media' },
         { id: 'settings', label: 'Platform Settings', keywords: 'site config email smtp limits security' },
     ];
+	const navItems = [
+		{ id: 'dashboard', name: 'Dashboard', icon: LucideIcons.LayoutDashboard },
+		{ id: 'upload-attempts', name: 'Upload Attempts', icon: LucideIcons.Upload },
+		{ id: 'files', name: 'Files', icon: LucideIcons.Files },
+		{ id: 'newsletter', name: 'NewsLetters', icon: LucideIcons.Newspaper },
+		{ id: 'folders', name: 'Folders', icon: LucideIcons.Folder },
+		{ id: 'users', name: 'Users', icon: LucideIcons.Users },
+		{ id: 'home-content', name: 'Home Content', icon: LucideIcons.Globe },
+		{ id: 'website-pages', name: 'Website Pages', icon: LucideIcons.FileSearch },
+		{ id: 'analytics', name: 'Analytics', icon: LucideIcons.BarChart3 },
+		{ id: 'live-shares', name: 'Live Shares', icon: LucideIcons.Radio },
+		{ id: 'admin-blogs', name: 'Admin Blogs', icon: LucideIcons.Rss },
+		{ id: 'pricing-plans', name: 'Pricing Plans', icon: LucideIcons.IndianRupee },
+		{ id: 'media', name: 'Media', icon: LucideIcons.Image },
+		{ id: 'contact-management', name: 'Contact Management', icon: LucideIcons.PhoneCall },
+		{ id: 'settings', name: 'Settings', icon: LucideIcons.Settings },
+		{ id: 'email-management', name: 'Email Management', icon: LucideIcons.Mail },
+		{ id: 'branding', name: 'Branding', icon: LucideIcons.Paintbrush },
+	];
 
     const filtered = query.trim() === '' ? searchableItems : searchableItems.filter(i => {
         const q = query.toLowerCase();
@@ -108,31 +128,22 @@ export const Header = () => {
 			{/* Mobile menu, show/hide based on menu state */}
 			{isMobileMenuOpen && (
 				<div className="md:hidden">
-                    <div className="pt-2 pb-3 space-y-1">
-                        <a
-                            href="#"
-                            className="bg-indigo-50 border-indigo-500 text-indigo-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium"
-                        >
-                            Dashboard
-                        </a>
-                        <a
-                            href="#"
-                            className="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium"
-                        >
-                            Files
-                        </a>
-                        <a
-                            href="#"
-                            className="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium"
-                        >
-                            Users
-                        </a>
-                        <a
-                            href="#"
-                            className="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium"
-                        >
-                            Settings
-                        </a>
+                    <div className="pt-2 pb-3 space-y-1 max-h-[calc(100vh-80px)] overflow-y-auto">
+						{navItems.map(item => {
+							const Icon = item.icon;
+							return (
+							<button
+								key={item.id}
+								onClick={() => { setCurrentPage(item.id); setIsMobileMenuOpen(false); }}
+								className={`border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium ${
+									item.id === currentPage ? 'bg-indigo-50 border-indigo-500 text-indigo-700' : ''
+								}`}
+							>
+								<Icon className="mr-3 h-5 w-5 inline-block" />
+								{item.name}
+							</button>
+						)
+						})}
                     </div>
 				</div>
 			)}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
@@ -22,8 +22,9 @@ import { EmailManagement } from './pages/EmailManagment';
 import BrandingPresetsPage from './pages/BrandingPresetsPage';
 import { FoldersPage } from './pages/FoldersPage';
 import UploadAttemptsPage from './pages/UploadAttemptsPage';
+import NewsletterAdmin from './pages/NewsletterAdmin';
 
-const AdminBlogsList = React.lazy(() =>
+const AdminBlogsList = lazy(() =>
 	import('./pages/AdminBlogsList').then((m) => ({ default: m.AdminBlogsList }))
 );
 
@@ -47,7 +48,7 @@ function AppContent() {
 		<div className="flex h-screen bg-gray-50">
 			<Sidebar currentPage={currentPage} setCurrentPage={setCurrentPage} />
 			<div className="flex-1 flex flex-col overflow-hidden">
-				<Header />
+				<Header currentPage={currentPage} setCurrentPage={setCurrentPage} />
 				<main className="flex-1 overflow-y-auto bg-gray-50 p-4">
 					{currentPage === 'dashboard' && (
 						<Dashboard moveToView={(value) => setCurrentPage(value)} />
@@ -68,6 +69,7 @@ function AppContent() {
 					{currentPage === 'admin-blogs' && <AdminBlogsList />}
 					{currentPage === 'branding' && <BrandingPresetsPage />}
 					{currentPage === 'upload-attempts' && <UploadAttemptsPage />}
+					{currentPage === 'newsletter' && <NewsletterAdmin />}
 				</main>
 			</div>
 		</div>

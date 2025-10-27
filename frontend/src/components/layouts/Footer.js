@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 
 import { FileUp,Newspaper } from 'lucide-react';
+import NewsletterSignup from '../common/NewsletterSignup';
 
 import { useSettings } from '../../contexts/SettingContext';
 import { openSocial } from '../../config';
@@ -238,38 +239,20 @@ export const Footer = () => {
 				</div>
 
 				{/* Add your custom section here */}
-				<div className="mt-12 text-center min-h-[120px]">
-					 <h3 className="text-lg font-semibold flex items-center justify-center space-x-2 text-gray-900 dark:text-white mb-4">
-						<Newspaper className="h-8 w-8 text-primary-600 dark:text-primary-400" />
-						<span className='ml-2 text-xl font-bold'>Newsletter</span>
-					</h3>
-					<form
-						onSubmit={handleSubmit}
-						className="flex flex-col sm:flex-row items-center justify-center gap-2 max-w-lg mx-auto"
-					>
-						<input
-							type="email"
-							value={email}
-							onChange={(e) => setEmail(e.target.value)}
-							placeholder="Your email address"
-							className="flex-1 w-full px-4 py-2 rounded-md border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-						/>
-						<button
-							type="submit"
-							className="px-6 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700"
-						>
-							Subscribe
-						</button>
-					</form>
-				</div>
-
-				{/* End custom section */}
+				<NewsletterSignup
+					className="mt-12"
+					variant="inline"
+					size="md"
+					onSubscribe={subscribeToNewsletter}
+					title="Newsletter"
+					description="Get product updates, tips, and occasional promos."
+				/>
+                {/* End custom section */}
 
 				<div className="mt-12 border-t border-gray-200 dark:border-gray-700 pt-8">
 					<p className="text-base text-gray-500 dark:text-gray-400 text-center">
 						{Setting?.branding?.copyright || "© 2025 OpenBeam. All rights reserved."}
 					</p>
-
 				</div>
 			</div>
 		</footer>

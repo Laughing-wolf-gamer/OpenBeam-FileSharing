@@ -38,7 +38,7 @@ import analyticsRoute from './routes/analytics.route.js';
 import blogRoutes from './routes/blog.route.js';
 import engagmentTrackingRoute from './routes/engagement.routes.js';
 import uploadAttemptRoutes from './routes/uploadAttempt.routes.js';
-
+import newsletterRoutes from './routes/newsletter.routes.js';
 
 import emailVerifyRoute from './routes/emailVerify.route.js';
 
@@ -143,7 +143,7 @@ app.use('/api/admin/live-share', adminLiveShareRoute);
 app.use('/api/admin/media',adminMediaRoutes)
 app.use("/api/downloads",downloadRoute)
 app.use('/api/admin/uploads-attempts', adminUploadAttemptRoutes);
-
+app.use("/api/admin/newsletter", newsletterRoutes);
 
 app.use(compression());
 app.use('/api/files', express.static(UPLOAD_DIR, {

@@ -1,7 +1,7 @@
 import { useEffect, useState, Suspense, lazy } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Upload, ArrowRight, Bookmark, File, Cloud } from 'lucide-react';
+import { Upload, ArrowRight, Bookmark, File, Cloud, FolderOpen, Share2 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { useData } from '../contexts/DataContext';
 import { useSettings } from '../contexts/SettingContext';
@@ -11,6 +11,7 @@ import { trackClick } from '../utils/analytics';
 import DemoVideoSection from '../components/home/DemoVideoSection';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
+import NewsletterSignup from '../components/common/NewsletterSignup';
 
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
@@ -30,7 +31,7 @@ export const HomePage = () => {
 	const dispatch = useDispatch();
 	const navigate = useNavigate();
 	const { isLoading, HomePageContent, featuredBlogs } = useData();
-	const { Setting } = useSettings();
+	const { Setting, subscribeToNewsletter } = useSettings();
 
 	const [HeroContent, setHeroContent] = useState({});
 	const [Testimonials, setTestimonials] = useState([]);
@@ -112,24 +113,61 @@ export const HomePage = () => {
 						</motion.p>
 
 						<motion.div
-							initial={{ opacity: 0 }}
-							animate={{ opacity: 1 }}
-							transition={{ duration: 1 }}
-							className="mt-6 sm:mt-8 flex flex-col items-stretch sm:items-center lg:items-start gap-3 sm:gap-4 w-full"
+							initial={{ opacity: 0, y: 10 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.8 }}
+							className="mt-8 flex flex-col items-center lg:items-start gap-5 w-full"
 						>
-							<Link to={HeroContent?.ctaLink || "/upload"}>
+							{/* Primary CTA */}
+							<Link to={HeroContent?.ctaLink || "/upload"} className="w-full sm:w-auto">
 								<Button
 									size="lg"
-									className="w-full sm:w-auto px-6 py-3 sm:px-8 sm:py-4 text-base sm:text-lg rounded-2xl shadow-lg hover:scale-105 transition-transform bg-gradient-to-r from-primary-600 to-pink-500 text-white"
-									leftIcon={<Upload size={22} />}
+									className="group relative w-full sm:w-auto px-8 py-4 text-lg font-semibold rounded-2xl 
+									bg-gradient-to-r from-primary-600 via-pink-500 to-red-500 text-white shadow-xl 
+									transition-all duration-300 hover:shadow-2xl hover:scale-105 overflow-hidden"
+									leftIcon={<Upload size={22} className="transition-transform group-hover:-translate-y-2" />}
 								>
-									{HeroContent?.ctaText || "Upload Now"}
+									<span className="relative z-10">
+										{HeroContent?.ctaText || "Upload Files Instantly"}
+									</span>
+									<div className="absolute inset-0 bg-gradient-to-r from-pink-600 to-primary-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl"></div>
 								</Button>
 							</Link>
-							<p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center lg:text-left">
-								No registration required. Without registration up to {Setting?.maximumUploadSizeOffline}GB sharing.
+
+							{/* Secondary Options */}
+							<div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap gap-3 justify-center lg:justify-start">
+								<Link to="/folder-upload" aria-label="Upload a folder" className="flex-1 sm:flex-none">
+									<Button
+										variant="outline"
+										size="lg"
+										className="w-full border-gray-300 dark:border-gray-600 hover:border-primary-500 hover:text-primary-500 transition-colors rounded-xl"
+										leftIcon={<FolderOpen size={20} />}
+									>
+										Upload Folder
+									</Button>
+								</Link>
+								<Link to="/live-room" aria-label="Create a real-time sharing room" className="flex-1 sm:flex-none">
+									<Button
+										variant="outline"
+										size="lg"
+										className="w-full border-gray-300 dark:border-gray-600 hover:border-pink-500 hover:text-pink-500 transition-colors rounded-xl"
+										leftIcon={<Share2 size={20} />}
+									>
+										Live Share
+									</Button>
+								</Link>
+							</div>
+
+							{/* Info Line */}
+							<p className="mt-2 text-sm text-gray-500 dark:text-gray-400 text-center lg:text-left">
+								🚀 No registration needed — share up to{" "}
+								<span className="font-semibold text-primary-600 dark:text-primary-400">
+									{Setting?.maximumUploadSizeOffline}GB
+								</span>{" "}
+								without signing up.
 							</p>
 						</motion.div>
+
 					</div>
 
 					{/* Right Column — File Uploader */}
@@ -158,9 +196,9 @@ export const HomePage = () => {
 							<h3 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
 								Why choose OpenBeam?
 							</h3>
-							<h3 className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
+							<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
 								Simple, secure, and lightning-fast file sharing without compromises.
-							</h3>
+							</p>
 						</div>
 						<div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
 							<Suspense fallback={
@@ -259,9 +297,9 @@ export const HomePage = () => {
                             <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
                                 Platform Statistics
                             </h2>
-                            <h4 className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
+                            <p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
                                 Real-time insights into how OpenBeam is helping people share files every day.
-                            </h4>
+                            </p>
                         </div>
                         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-center">
                             <Suspense fallback={<div>Loading Stats...</div>}>
@@ -387,6 +425,20 @@ export const HomePage = () => {
                 </div>
             </section>
 
+            {/* Newsletter Section */}
+            <section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <NewsletterSignup
+                        variant="card"
+                        size="lg"
+                        centered
+                        onSubscribe={subscribeToNewsletter}
+                        title="Subscribe to our Newsletter"
+                        description="Get product updates, tips, and occasional promos. No spam, unsubscribe anytime."
+                    />
+                </div>
+            </section>
+
             {/* CTA Section (moved last) */}
             <section className="bg-primary-700 dark:bg-primary-900">
 				<div className="max-w-7xl mx-auto py-8 px-2 sm:px-4 lg:py-12 lg:px-8 flex flex-col lg:flex-row lg:items-center lg:justify-between">
@@ -415,7 +467,7 @@ export const HomePage = () => {
 									size="lg"
 									className="border-white text-white flex flex-col items-center text-center hover:bg-primary-600 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
 								>
-									Create a Free File Sharing Account
+									Create a Free OpenBeam Account
 								</Button>
 							</Link>
 						</div>
