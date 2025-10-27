@@ -41,10 +41,10 @@ export const HomePage = () => {
 	const [mounted, setMounted] = useState(false);
 
 	const toggleBookmark = id => dispatch(updateBookMark(id));
-	const like = id => {
+	/* const like = id => {
 		dispatch(incrementMetric({ id, field: 'likes' }));
 		trackClick('content.like', { id });
-	};
+	}; */
 
 	useEffect(() => {
 		setMounted(true); // ensure decorative items load after hydration
@@ -155,9 +155,9 @@ export const HomePage = () => {
 				<section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
 					<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
 						<div className="text-center">
-							<h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
+							<h3 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
 								Why choose OpenBeam?
-							</h1>
+							</h3>
 							<h3 className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
 								Simple, secure, and lightning-fast file sharing without compromises.
 							</h3>
@@ -232,9 +232,9 @@ export const HomePage = () => {
                 <section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
                     <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
                         <motion.div className="text-center mb-8" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} viewport={{ once: true }}>
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
+                            <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
                                 {howDemoVideos.title}
-                            </h1>
+                            </h2>
                             <p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
                                 {howDemoVideos.description}
                             </p>
@@ -256,9 +256,9 @@ export const HomePage = () => {
                 <section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
                     <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
                         <div className="text-center">
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
+                            <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
                                 Platform Statistics
-                            </h1>
+                            </h2>
                             <h4 className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
                                 Real-time insights into how OpenBeam is helping people share files every day.
                             </h4>
@@ -301,9 +301,9 @@ export const HomePage = () => {
             <section className="py-12 sm:py-16 bg-gray-50 dark:bg-gray-900">
                 <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
                     <div className="text-center mb-8">
-                        <h1 className="text-2xl sm:3xl font-extrabold text-gray-900 dark:text-white">
+                        <h2 className="text-2xl sm:3xl font-extrabold text-gray-900 dark:text-white">
                             Latest Blog Posts
-                        </h1>
+                        </h2>
                         <p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
                             Tips, updates, and stories from the OpenBeam team.
                         </p>
@@ -348,9 +348,9 @@ export const HomePage = () => {
 											</div>
 										</div>
                                         <button onClick={() => navigate(`/blog/${blog.slug}`)}>
-                                            <h1 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2 hover:text-primary-600 transition-colors">
+                                            <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2 hover:text-primary-600 transition-colors">
                                                 {blog.title}
-                                            </h1>
+                                            </h2>
                                         </button>
                                         <p className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm mb-4 line-clamp-3">
                                             {blog.excerpt}
@@ -389,39 +389,39 @@ export const HomePage = () => {
 
             {/* CTA Section (moved last) */}
             <section className="bg-primary-700 dark:bg-primary-900">
-      <div className="max-w-7xl mx-auto py-8 px-2 sm:px-4 lg:py-12 lg:px-8 flex flex-col lg:flex-row lg:items-center lg:justify-between">
-        <h2 className="font-extrabold tracking-tight text-white text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-snug mb-6 lg:mb-0">
-          <span className="block">Ready to get started?</span>
-          <span className="block text-primary-300">
-            Share your first file today.
-          </span>
-        </h2>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="inline-flex rounded-md shadow">
-            <Link to={HeroContent?.ctaLink || "/upload"}>
-              <Button
-                size="lg"
-                className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
-                leftIcon={<Upload size={20} />}
-              >
-                {HeroContent?.ctaText}
-              </Button>
-            </Link>
-          </div>
-          <div className="rounded-md shadow">
-            <Link to="/signup">
-              <Button
-                variant="outline"
-                size="lg"
-                className="border-white text-white flex flex-col items-center text-center hover:bg-primary-600 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
-              >
-                Create a Free File Sharing Account
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-    </section>
+				<div className="max-w-7xl mx-auto py-8 px-2 sm:px-4 lg:py-12 lg:px-8 flex flex-col lg:flex-row lg:items-center lg:justify-between">
+					<h2 className="font-extrabold tracking-tight text-white text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-snug mb-6 lg:mb-0">
+						<span className="block">Ready to get started?</span>
+						<span className="block text-primary-300">
+							Share your first file today.
+						</span>
+					</h2>
+					<div className="flex flex-col gap-3 sm:flex-row">
+						<div className="inline-flex rounded-md shadow">
+							<Link to={HeroContent?.ctaLink || "/upload"}>
+								<Button
+									size="lg"
+									className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
+									leftIcon={<Upload size={20} />}
+								>
+									{HeroContent?.ctaText}
+								</Button>
+							</Link>
+						</div>
+						<div className="rounded-md shadow">
+							<Link to="/signup">
+								<Button
+									variant="outline"
+									size="lg"
+									className="border-white text-white flex flex-col items-center text-center hover:bg-primary-600 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
+								>
+									Create a Free File Sharing Account
+								</Button>
+							</Link>
+						</div>
+					</div>
+				</div>
+			</section>
         </main>
     );
 };

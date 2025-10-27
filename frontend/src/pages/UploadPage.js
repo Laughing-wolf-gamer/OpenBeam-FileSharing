@@ -4,6 +4,7 @@ import { useDropzone } from 'react-dropzone';
 import { useDispatch } from 'react-redux';
 
 import { Clock } from 'lucide-react';
+import { FolderOpen, Share2 } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
@@ -46,7 +47,6 @@ export const UploadPage = () => {
     const { Setting } = useSettings();
     const { user } = useAuth();
     const { toast } = useToast();
-	const location = useLocation();
 	
     const navigate = useNavigate();
 	const dispatch = useDispatch();
@@ -353,42 +353,83 @@ export const UploadPage = () => {
 	
 
     return (
-		<div className="bg-gray-50 dark:bg-gray-900 py-12">
-			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-				{/* Header */}
-				<header className="text-center mb-10">
-					<SEOManager
-					title={seoSettings?.UploadPageSeo?.title || "Upload Files - Openbeam"}
-					description={
-						seoSettings?.UploadPageSeo?.description ||
-						"Upload files securely with Openbeam. Enjoy fast, encrypted, and reliable file transfers with full control over privacy and sharing options."
-					}
-					keywords={
-						seoSettings?.UploadPageSeo?.keywords ||
-						"upload files, secure file upload, encrypted file transfer, fast file sharing, private file uploads, Openbeam"
-					}
-					canonical={
-						seoSettings?.UploadPageSeo?.cannonical || `${CLIENT_URL}/upload`
-					}
-					/>
-					<h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white">
-						Upload & Share Files
-					</h1>
-					<h3 className="mt-3 max-w-2xl mx-auto text-lg sm:text-xl text-gray-600 dark:text-gray-300">
-						Securely share files with anyone, anywhere.
-					</h3>
-				</header>
+        <div className="bg-gray-50 dark:bg-gray-900 py-12">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                {/* Header */}
+                <header className="text-center mb-10">
+                    <SEOManager
+                        title={seoSettings?.UploadPageSeo?.title || "Upload Files - Openbeam"}
+                        description={
+                            seoSettings?.UploadPageSeo?.description ||
+                            "Upload files securely with Openbeam. Enjoy fast, encrypted, and reliable file transfers with full control over privacy and sharing options."
+                        }
+                        keywords={
+                            seoSettings?.UploadPageSeo?.keywords ||
+                            "upload files, secure file upload, encrypted file transfer, fast file sharing, private file uploads, Openbeam"
+                        }
+                        canonical={
+                            seoSettings?.UploadPageSeo?.cannonical || `${CLIENT_URL}/upload`
+                        }
+                    />
+                    <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white">
+                        Upload & Share Files
+                    </h1>
+                    <h3 className="mt-3 max-w-2xl mx-auto text-lg sm:text-xl text-gray-600 dark:text-gray-300">
+                        Securely share files with anyone, anywhere.
+                    </h3>
+                </header>
 
-				{/* Content Layout */}
-				<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-					{/* Upload Card */}
-					<div className="lg:col-span-2">
-						<Card className="h-full">
-							<CardHeader>
-								<CardTitle>Select Files</CardTitle>
-							</CardHeader>
-							<CardContent>
-								<Suspense fallback={<div className="h-40 w-full rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 animate-pulse" />}>
+				{/* Quick Navigation */}
+				<div className="mb-8">
+					<Card>
+						<CardHeader>
+							<CardTitle>Quick navigation</CardTitle>
+						</CardHeader>
+						<CardContent>
+							<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+								<button
+									type="button"
+									onClick={() => navigate('/folder-upload')}
+									className="group flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 hover:border-primary-500 hover:shadow-md transition"
+									aria-label="Go to Folders"
+								>
+									<span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-100 text-primary-600 group-hover:bg-primary-600 group-hover:text-white transition">
+										<FolderOpen className="h-5 w-5" />
+									</span>
+									<div className="text-left">
+										<div className="font-semibold text-gray-900 dark:text-white">Folders</div>
+										<div className="text-xs text-gray-500 dark:text-gray-400">Browse and manage your folders</div>
+									</div>
+								</button>
+								<button
+									type="button"
+									onClick={() => navigate('/live-share')}
+									className="group flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 hover:border-primary-500 hover:shadow-md transition"
+									aria-label="Go to Live Share"
+								>
+									<span className="flex h-10 w-10 items-center justify-center rounded-lg bg-pink-100 text-pink-600 group-hover:bg-pink-600 group-hover:text-white transition">
+										<Share2 className="h-5 w-5" />
+									</span>
+									<div className="text-left">
+										<div className="font-semibold text-gray-900 dark:text-white">Real‑time Share</div>
+										<div className="text-xs text-gray-500 dark:text-gray-400">Create a live sharing room</div>
+									</div>
+								</button>
+							</div>
+						</CardContent>
+					</Card>
+				</div>
+
+                {/* Content Layout */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Upload Card */}
+                    <div className="lg:col-span-2">
+                        <Card className="h-full">
+                            <CardHeader>
+                                <CardTitle>Select Files</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <Suspense fallback={<div className="h-40 w-full rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 animate-pulse" />}>
 								  <FileDropZone
 									getRootProps={getRootProps}
 									getInputProps={getInputProps}
