@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
 import { streamZipLargeFiles } from "../utils/fileUtils";
@@ -81,6 +81,7 @@ export const UploadingProvider = ({ children }) => {
     const { user } = useAuth();
     const [error, setError] = useState(null);
     const [attemptId, setAttemptId] = useState(null);
+    const attemptIdRef = useRef(null); // always-current id
     
     const [uploading, setUploading] = useState(false);
     const [mergeProgress, setMergeProgress] = useState(0);
@@ -301,7 +302,8 @@ export const UploadingProvider = ({ children }) => {
 		fetchRecentFiles?.();
 	},[user])
     // Create an attempt at the start of a user-triggered upload
-    const createUploadAttempt = async ({ userId, guestEmail, recipientEmails, files, note, zipMerged }) => {
+    const createUploadAttempt = useCallback(async ({ userId, guestEmail, recipientEmails, files, note, zipMerged }) => {
+		if(!inProduction) return;
 		const payload = {
 			userId,
 			guestEmail,
@@ -312,67 +314,79 @@ export const UploadingProvider = ({ children }) => {
 			userAgent: navigator.userAgent,
 		};
 		const { attempt } = await postJSON(`${BASE_URL}/upload-attempts`, payload);
-		setAttemptId(attempt?._id);
+		const id = attempt?._id || null;
+		setAttemptId(id);
+		attemptIdRef.current = id;
 		emitUploadAttempt({ attempt });
-		return attempt;
-    };
-
-    const reportUploadProgress = async (progress) => {
+        return attempt; // let callers use id immediately
+    }, [emitUploadAttempt]);
+ 
+    const reportUploadProgress = useCallback(async (progress, overrideAttemptId) => {
 		if(!inProduction) return;
-		if (!attemptId) return;
-		emitUploadProgress({ attemptId, progress });
+        const id = overrideAttemptId || attemptIdRef.current;
+		if (!id) return;
+		emitUploadProgress({ attemptId: id, progress });
 		// Optional: throttle server updates; for simplicity, send directly
 		try {
-			await patchJSON(`${BASE_URL}/upload-attempts/${attemptId}/progress`, { progress });
-		} catch {}
-    };
-
-    const markUploadSuccess = async ({ shareIds = [] } = {}) => {
+			await patchJSON(`${BASE_URL}/upload-attempts/${id}/progress`, { progress });
+		} catch {
+			logger.error('Failed to report upload progress');
+		}
+    }, []);
+ 
+    const markUploadSuccess = useCallback(async ({ shareIds = [], attemptId: overrideAttemptId } = {}) => {
 		if(!inProduction) return;
-		if (!attemptId) return;
-		const { attempt } = await patchJSON(`${BASE_URL}/upload-attempts/${attemptId}/success`, { shareIds });
+		const id = overrideAttemptId || attemptIdRef.current;
+		logger.log('Marking upload success for attemptId:', id);
+		if (!id) return;
+		const { attempt } = await patchJSON(`${BASE_URL}/upload-attempts/${id}/success`, { shareIds });
 		emitUploadSuccess({ attempt });
 		setAttemptId(null);
+        attemptIdRef.current = null;
 		return attempt;
-    };
-
-    const markUploadFail = async ({ errorMessage }) => {
+    }, [emitUploadSuccess]);
+ 
+    const markUploadFail = useCallback(async ({ errorMessage, attemptId: overrideAttemptId }) => {
 		if(!inProduction) return;
-		if (!attemptId) return;
-		const { attempt } = await patchJSON(`${BASE_URL}/upload-attempts/${attemptId}/fail`, { errorMessage });
+		const id = overrideAttemptId || attemptIdRef.current;
+		if (!id) return;
+		const { attempt } = await patchJSON(`${BASE_URL}/upload-attempts/${id}/fail`, { errorMessage });
 		emitUploadFail({ attempt });
 		setAttemptId(null);
+		attemptIdRef.current = null;
 		return attempt;
-    };
-
-    return (
-        <UploadingContext.Provider
-            value={{
-                uploadFile,
-                uploadChunks: uploadChunkWithRetry,
-                handleMerge,
-                progresses,
-                uploading,
-                error,
-                fileProgresses,
-                getFileProgress,
-                totalFilesProgress,
-				fetchRecentFiles,
+    }, [emitUploadFail]);
  
-
-				// uploads files.
-				RecentUploads,
-
-				// Attempts API for consumers
-				createUploadAttempt,
-				reportUploadProgress,
-				markUploadSuccess,
-				markUploadFail,
-             }}
-         >
-			{children}
-         </UploadingContext.Provider>
-     );
- };
-
+     return (
+         <UploadingContext.Provider
+             value={{
+                 uploadFile,
+                 uploadChunks: uploadChunkWithRetry,
+                 handleMerge,
+                 progresses,
+                 uploading,
+                 error,
+                 fileProgresses,
+                 getFileProgress,
+                 totalFilesProgress,
+                 fetchRecentFiles,
+  
+ 
+                 // uploads files.
+                 RecentUploads,
+ 
+                 // Attempts API for consumers
+                 createUploadAttempt,
+                 reportUploadProgress,
+                 markUploadSuccess,
+					markUploadFail,
+					// expose id utilities
+					attemptId,
+					getAttemptId: () => attemptIdRef.current,
+              }}
+          >
+             {children}
+          </UploadingContext.Provider>
+      );
+  };
 export const useUploading = () => useContext(UploadingContext);

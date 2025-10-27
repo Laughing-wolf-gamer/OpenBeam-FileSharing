@@ -87,7 +87,6 @@ export const authenticateGithub = async (req, res) => {
 export const logInUser = async(req,res)=>{
 	const {email,password} = req.body
 	// Enforce auth settings
-	console.log("Login attempt for:", email);
 	const settings = await Settings.findOne();
 	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
 		return res.status(403).json({ success:false, message:'Email/password login disabled' });

@@ -151,8 +151,10 @@ export const UploadPage = () => {
 					...options
 				})).unwrap();
 			}
+			await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
 		} catch (err) {
 			logger.error('Zip upload failed', err);
+			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
 			toast('error', err.message || 'Upload failed');
 		}finally{
 			setMergeingFileIds([]);
@@ -170,6 +172,7 @@ export const UploadPage = () => {
 		toast,
 		user,
 		setMergeingFileIds,
+		markUploadSuccess,
 	])
     const handleSubmit = useCallback(async (guestEmail) => {
         if (!files.length) return;
@@ -192,7 +195,7 @@ export const UploadPage = () => {
         }
 		setIsFullLoading(true);
         try {
-			const attempt = await createUploadAttempt({
+			await createUploadAttempt({
 				userId: user?._id,
 				guestEmail,
 				recipientEmails: sendingEmails,
@@ -303,7 +306,7 @@ export const UploadPage = () => {
         } catch (err) {
             logger.error('Sequential upload failed', err);
             toast('error', err.message || 'Upload failed');
-			await markUploadFail({ errorMessage: err?.message || 'Upload failed' });
+			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
         }
     }, [
         files,
@@ -329,8 +332,6 @@ export const UploadPage = () => {
 		uploadAndMergeToZip,
 		isFullLoading,
 		setIsFullLoading,
-		markUploadSuccess,
-		markUploadFail
     ]);
 	
     useEffect(()=>{

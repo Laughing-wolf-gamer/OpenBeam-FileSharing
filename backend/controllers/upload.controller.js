@@ -820,7 +820,6 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 	const{
 		uniqueId
 	} = req.query;
-	console.log("uniqueId",uniqueId);
 	if(!uniqueId) return res.status(400).json({ message: 'uniqueId is required' });
     const {
         fileIds,

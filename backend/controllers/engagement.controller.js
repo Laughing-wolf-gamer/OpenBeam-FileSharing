@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Engagement from '../models/engagement.model.js';
+import logger from '../lib/winston.utils.js';
 
 export const trackEngagement = async (req, res) => {
     // Prefer server-derived IP if not provided
@@ -127,7 +128,7 @@ export const trackEngagement = async (req, res) => {
             engagement
         });
     } catch (error) {
-        console.error('Error tracking engagement:', error);
+        logger.error('Error tracking engagement:', error);
         return res.status(500).json({ success: false, message: 'Server error', error: error?.message });
     }
 };

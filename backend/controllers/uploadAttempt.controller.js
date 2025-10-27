@@ -25,13 +25,13 @@ const toFiles = (arr) =>
 export const startAttempt = async (req, res) => {
 	try {
 		const {
-		userId,
-		guestEmail,
-		recipientEmails,
-		files,
-		note,
-		zipMerged,
-		userAgent,
+			userId,
+			guestEmail,
+			recipientEmails,
+			files,
+			note,
+			zipMerged,
+			userAgent,
 		} = req.body || {};
 
 		const normFiles = toFiles(files);

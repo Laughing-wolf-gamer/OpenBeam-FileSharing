@@ -3,6 +3,7 @@ import File from "../../models/File.model.js";
 import User from "../../models/user.model.js";
 import Engagement from "../../models/engagement.model.js";
 import { sendEmail } from "../../lib/email.controller.js";
+import logger from "../../lib/winston.utils.js";
 
 
 
@@ -593,7 +594,7 @@ export const getVisitorEngament = async (req, res) => {
             data: result
         });
     } catch (err) {
-        console.error("getVisitorEngament error:", err);
+        logger.error("getVisitorEngament error:", err);
         return res.status(500).json({ success: false, message: "Server error", error: err?.message });
     }
 };

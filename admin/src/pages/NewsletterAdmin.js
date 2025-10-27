@@ -15,8 +15,6 @@ import {
 
 export default function NewsletterAdmin() {
 	const dispatch = useDispatch();
-
-	// Support either reducer key: newsletter or newsLetter
 	const {
 		items,
 		page = 1,
