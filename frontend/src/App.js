@@ -72,7 +72,6 @@ function RouteChangeTracker(){
 		trackPageView(meta);
 		prevRef.current.path = location.pathname + location.search + location.hash;
 	}, [location.pathname, location.search, location.hash]);
-	// initial mount fire (if not already fired above)
 	useEffect(()=>{ if(!prevRef.current.path){ prevRef.current.path = location.pathname + location.search + location.hash; trackPageView({ initial:true }); } }, []);
 	return null;
 }
@@ -104,28 +103,12 @@ function App() {
         },
         [UploadEvents.Success]: ({ attempt }) => {
             toast('success', 'Upload completed successfully.');
-			/* setAttemptForFeedback(attempt || null);
-			setShowFeedback(true); */
         },
         [UploadEvents.Fail]: ({ attempt }) => {
             toast('error', attempt?.errorMessage || 'Upload failed.');
         },
     });
 
-	
-
-	/* // Open popup after successful upload
-	useUploadEvents({
-		[UploadEvents.Success]: ({ attempt }) => {
-			setAttemptForFeedback(attempt || null);
-			setShowFeedback(true);
-		},
-	}); */
-
-	/* const closeFeedback = () => {
-		setShowFeedback(false);
-		setAttemptForFeedback(null);
-	}; */
 
 	return (
 		<Layout>

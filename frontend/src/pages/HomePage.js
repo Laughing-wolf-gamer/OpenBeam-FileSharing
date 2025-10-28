@@ -1,13 +1,12 @@
 import { useEffect, useState, Suspense, lazy } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Upload, ArrowRight, Bookmark, File, Cloud, FolderOpen, Share2 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { useData } from '../contexts/DataContext';
 import { useSettings } from '../contexts/SettingContext';
 import { useDispatch } from 'react-redux';
-import { incrementMetric, updateBookMark } from '../store-slice/blog-slice';
-import { trackClick } from '../utils/analytics';
+import { updateBookMark } from '../store-slice/blog-slice';
 import DemoVideoSection from '../components/home/DemoVideoSection';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
@@ -71,7 +70,6 @@ export const HomePage = () => {
 			<section
 				className="relative min-h-[95vh] pt-12 flex flex-col justify-center items-center overflow-hidden bg-gradient-to-br from-primary-50 via-white to-primary-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900"
 			>
-				{/* Gradient Orbs (lazy after hydration) */}
 				{mounted && (
 					<>
 						<div className="absolute -top-40 -left-40 w-96 h-96 bg-gradient-to-r from-pink-400 to-purple-500 rounded-full blur-3xl opacity-30 animate-pulse"></div>
@@ -80,7 +78,6 @@ export const HomePage = () => {
 					</>
 				)}
 
-				{/* Floating Icons (lazy after hydration) */}
 				{mounted && (
 					<>
 						<Upload className="floating-icon left-[10%] top-[20%] text-primary-500 opacity-30 absolute" size={52} />
@@ -89,9 +86,7 @@ export const HomePage = () => {
 					</>
 				)}
 
-				{/* Hero Content */}
 				<div className="relative z-10 w-full max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-					{/* Left Column — Text Content */}
 					<div className="text-center lg:text-left flex flex-col items-center lg:items-start">
 						<h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-gray-900 dark:text-white leading-tight mb-6">
 							<span className="block mb-2">
@@ -318,7 +313,7 @@ export const HomePage = () => {
                     <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
                         <div className="text-center">
                             <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
-                                Trusted by thousands
+                                Trusted by Manny
                             </h2>
                             <p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
                                 See what our users have to say about OpenBeam.
