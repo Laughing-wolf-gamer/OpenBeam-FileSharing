@@ -104,10 +104,42 @@ export const updateBlog = async (req,res)=>{
 		blog
 	});
 };
-
+export const listBlogsAllBlogs = async(req,res)=>{
+	const {page=1, limit=12 } = req.query;
+  	const filter = {};
+    if (req.query.status) filter.status = req.query.status;
+    if (req.query.tag) filter.tags = req.query.tag;
+    if (req.query.cat) filter.category = req.query.cat;
+    if (req.query.featured !== undefined) filter.isFeatured = req.query.featured === 'true';
+    if (req.query.keyword){
+		filter.$or = [
+			{ title: { $regex:req.query.keyword, $options:'i' } },
+			{ tags: { $regex:req.query.keyword, $options:'i' } },
+			{ 'author.name': { $regex:req.query.keyword, $options:'i' } }
+		];
+    }
+    const skip = (parseInt(page)-1) * parseInt(limit);
+    const [ items, total ] = await Promise.all([
+		Blog.find(filter)
+			.sort({ publishedAt:-1, createdAt:-1 })
+			.skip(skip)
+			.limit(parseInt(limit)),
+		Blog.countDocuments(filter)
+    ]);
+    res.status(200).json({
+		message:"Fetched Successfully",
+		blogs: items,
+		pagination:{
+			total,
+			page: parseInt(page),
+			limit:parseInt(limit),
+			totalPages: Math.ceil(total/limit)
+		}
+	});
+}
 export const listBlogs = async (req,res)=>{
   	const {page=1, limit=12 } = req.query;
-  	const filter = {};
+  	const filter = {status:'published'};
     if (req.query.status) filter.status = req.query.status;
     if (req.query.tag) filter.tags = req.query.tag;
     if (req.query.cat) filter.category = req.query.cat;

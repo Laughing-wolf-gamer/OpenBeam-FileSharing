@@ -331,7 +331,7 @@ export const HomePage = () => {
             )}
 
             {/* Blog Section */}
-            <section className="py-12 sm:py-16 bg-gray-50 dark:bg-gray-900">
+            <section className={`py-12 sm:py-16 bg-gray-50 dark:bg-gray-900 ${featuredBlogs?.length === 0 ? 'hidden' : ''}`}>
                 <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
                     <div className="text-center mb-8">
                         <h2 className="text-2xl sm:3xl font-extrabold text-gray-900 dark:text-white">

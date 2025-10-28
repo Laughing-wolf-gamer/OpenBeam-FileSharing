@@ -5,7 +5,7 @@ export const fetchAdminBlogs = createAsyncThunk('blogs/fetchAdmin', async ({page
 	try{
 		let url = window.location.href
 		let link = url.includes('?') ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`
-		const { data } = await axiosInstance.get(`/blogs${link}`);
+		const { data } = await axiosInstance.get(`/blogs/admin-fetch${link}`);
 		return data;
 	}catch(e){ return rejectWithValue(e.response?.data || e.message); }
 });

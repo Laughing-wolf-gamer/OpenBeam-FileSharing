@@ -2,7 +2,8 @@ import express from 'express';
 import {
   createBlog, updateBlog, listBlogs, getBlogBySlug, incrementMetric, deleteBlog,
   toggleBookMark,
-  fetchBlogById
+  fetchBlogById,
+  listBlogsAllBlogs
   
 } from '../controllers/blog.controller.js';
 import { protectAdminRoute } from '../middleware/authentication.Middleware.js';
@@ -25,6 +26,7 @@ router.post('/comments/:id/like', likeComment);
 router.delete('/comments/:id', deleteComment);
 // admin / author protected
 router.use(protectAdminRoute)
+router.get('/admin-fetch',listBlogsAllBlogs)
 router.post('/', createBlog);
 router.put('/:id', updateBlog);
 router.delete('/:id', deleteBlog);
