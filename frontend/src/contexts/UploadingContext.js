@@ -88,7 +88,6 @@ export const UploadingProvider = ({ children }) => {
     const [uploadProgress, setUploadProgress] = useState(0); // legacy global progress
     const [fileProgresses, setFileProgresses] = useState({}); // { fileId: percent }
 
-    // === Utility: Generate AES-GCM Key ===
     const generateKey = async () => {
         return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
     };
@@ -311,6 +310,7 @@ export const UploadingProvider = ({ children }) => {
 			files: (files || []).map((f) => ({ id: f.id, name: f.name, size: f.size, type: f.type })),
 			note,
 			zipMerged: !!zipMerged,
+			scope: 'file',
 			userAgent: navigator.userAgent,
 		};
 		const { attempt } = await postJSON(`${BASE_URL}/upload-attempts`, payload);
@@ -358,35 +358,35 @@ export const UploadingProvider = ({ children }) => {
     }, [emitUploadFail]);
  
      return (
-         <UploadingContext.Provider
-             value={{
-                 uploadFile,
-                 uploadChunks: uploadChunkWithRetry,
-                 handleMerge,
-                 progresses,
-                 uploading,
-                 error,
-                 fileProgresses,
-                 getFileProgress,
-                 totalFilesProgress,
-                 fetchRecentFiles,
-  
- 
-                 // uploads files.
-                 RecentUploads,
- 
-                 // Attempts API for consumers
-                 createUploadAttempt,
-                 reportUploadProgress,
-                 markUploadSuccess,
-					markUploadFail,
-					// expose id utilities
-					attemptId,
-					getAttemptId: () => attemptIdRef.current,
-              }}
-          >
-             {children}
-          </UploadingContext.Provider>
+		<UploadingContext.Provider
+			value={{
+				uploadFile,
+				uploadChunks: uploadChunkWithRetry,
+				handleMerge,
+				progresses,
+				uploading,
+				error,
+				fileProgresses,
+				getFileProgress,
+				totalFilesProgress,
+				fetchRecentFiles,
+
+
+				// uploads files.
+				RecentUploads,
+
+				// Attempts API for consumers
+				createUploadAttempt,
+				reportUploadProgress,
+				markUploadSuccess,
+				markUploadFail,
+				// expose id utilities
+				attemptId,
+				getAttemptId: () => attemptIdRef.current,
+			}}
+		>
+			{children}
+		</UploadingContext.Provider>
       );
   };
 export const useUploading = () => useContext(UploadingContext);

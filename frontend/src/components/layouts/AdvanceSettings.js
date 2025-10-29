@@ -6,6 +6,7 @@ import { ChevronUp, Lock, Clock, Shield, Upload, Info } from 'lucide-react';
 import { Input } from '../ui/Input';
 import { AnimatePresence, motion } from 'framer-motion';
 import UploadButtonWithProgress from './UploadButtonWithProgress';
+import FolderUploadButtonWithProgress from './FolderUploadButtonWithProgress';
 
 const AdvanceSettings = ({
     uploadType = 'file',
@@ -90,10 +91,10 @@ const AdvanceSettings = ({
                     <div className="relative z-10 flex flex-col lg:flex-col items-center justify-between gap-4 bg-white/80 dark:bg-gray-900/80 rounded-xl p-6 backdrop-blur-lg shadow">
                         <div className="text-center md:text-left">
                             <h2 className="text-base md:text-lg font-semibold text-gray-900 dark:text-white">
-                                Unlock More Features 🚀
+                                Unlock More Features 
                             </h2>
                             <p className="text-gray-700 dark:text-gray-300 text-sm mt-1">
-                                Register to get up to{" "}
+                                Login/Register to get up to{" "}
                                 <span className="font-semibold text-primary-600">100GB</span> upload
                                 space, encryption, link expiry controls, and more.
                             </p>
@@ -356,24 +357,31 @@ const AdvanceSettings = ({
                 <UploadButtonWithProgress
                     handleSubmit={handleUpload}
                     uploading={uploading}
-                    files={files}
+                    files={uploadingFolder}
                     progresses={progresses}
-					totalProgress = {totalProgress}
+					totalProgress={totalProgress}
                 />
             ) : uploadType === 'folder' ? (
-                <Button
-                    onClick={handleUpload}
-                    fullWidth
-                    size="lg"
-                    isLoading={uploading}
-                    disabled={uploadingFolder.length === 0 || uploading || (!user && !isValidEmail)}
-                    leftIcon={<Upload className="h-5 w-5" />}
-                >
-                    Upload & Generate Link {folderUploadProgress > 0 && `(${folderUploadProgress}%)`}
-                </Button>
+				<FolderUploadButtonWithProgress
+					handleSubmit={handleUpload}
+                    uploading={uploading}
+                    files={uploadingFolder}
+                    progresses={folderUploadProgress}
+					totalProgress={folderUploadProgress}
+				/>
             ) : null}
         </div>
     )
 }
+{/* <Button
+	onClick={handleUpload}
+	fullWidth
+	size="lg"
+	isLoading={uploading}
+	disabled={uploadingFolder.length === 0 || uploading || (!user && !isValidEmail)}
+	leftIcon={<Upload className="h-5 w-5" />}
+>
+	Upload & Generate Link {folderUploadProgress > 0 && `(${folderUploadProgress}%)`}
+</Button> */}
 
 export default AdvanceSettings;

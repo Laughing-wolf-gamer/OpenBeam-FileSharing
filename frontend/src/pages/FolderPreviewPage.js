@@ -152,49 +152,50 @@ export const FolderPreviewPage = () => {
 	};
 	
 	const handleDownloadAll = async () => {
-    const getFileIds = (nodes) => {
-        let ids = [];
-        for (const node of nodes) {
-            if (node.type === 'file') {
-                ids.push(node.id);
-            } else if (node.children) {
-                ids = [...ids, ...getFileIds(node.children)];
-            }
-        }
-        return ids;
-    };
+		const getFileIds = (nodes) => {
+			let ids = [];
+			for (const node of nodes) {
+				if (node.type === 'file') {
+					ids.push(node.id);
+				} else if (node.children) {
+					ids = [...ids, ...getFileIds(node.children)];
+				}
+			}
+			return ids;
+		};
 
-    const fileIds = getFileIds(selectedFolderTree.tree);
-    if (fileIds.length === 0) return;
+		const fileIds = getFileIds(selectedFolderTree.tree);
+		if (fileIds.length === 0) return;
 
-    const chunkSize = 50; // Number of files per chunk
-    const totalChunks = Math.ceil(fileIds.length / chunkSize);
+		const chunkSize = 50; // Number of files per chunk
+		const totalChunks = Math.ceil(fileIds.length / chunkSize);
 
-    for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
-        const chunkFileIds = fileIds.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
-        try {
-            const res = await fetch(`${BASE_URL}/downloads/folders/download-all`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ fileIds: chunkFileIds, chunkIndex, chunkSize }),
-            });
-            if (!res.ok) throw new Error('Network response was not ok');
-            const blob = await res.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `files_chunk_${chunkIndex + 1}.zip`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => window.URL.revokeObjectURL(url), 5000);
-        } catch (err) {
-            logger.error(`Download failed for chunk ${chunkIndex + 1}`, err);
-        }
-    }
-};
+		for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+			const chunkFileIds = fileIds.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
+			try {
+				const res = await fetch(`${BASE_URL}/downloads/folders/download-all`, {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+					},
+					body: JSON.stringify({ fileIds: chunkFileIds, chunkIndex, chunkSize }),
+				});
+				if (!res.ok) throw new Error('Network response was not ok');
+				const blob = await res.blob();
+				const url = window.URL.createObjectURL(blob);
+				const a = document.createElement('a');
+				a.href = url;
+				a.download = `files_chunk_${chunkIndex + 1}.zip`;
+				document.body.appendChild(a);
+				a.click();
+				a.remove();
+				setTimeout(() => window.URL.revokeObjectURL(url), 5000);
+			} catch (err) {
+				logger.error(`Download failed for chunk ${chunkIndex + 1}`, err);
+				toast("error", `Download failed for chunk ${chunkIndex + 1}`);
+			}
+		}
+	};
 	const handleDownFileByFolderId = async (fileId) => {
 		try {
 			const res = await axios.get(

@@ -92,11 +92,10 @@ export const HomePage = () => {
 							<span className="block mb-2">
 								{HeroContent?.title}
 							</span>
-							<span className="block text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold bg-gradient-to-r from-purple-500 via-pink-500 to-red-500 text-transparent bg-clip-text animate-gradient-x">
+							<span className="block text-lg sm:text-xl md:text-2xl lg:text-3xl font-extrabold bg-gradient-to-r from-emerald-400 via-teal-500 to-blue-600 text-transparent bg-clip-text animate-gradient-x">
 								{HeroContent?.subtitle}
 							</span>
 						</h1>
-
 
 						<motion.p
 							initial={{ opacity: 0, y: 10 }}
@@ -118,7 +117,7 @@ export const HomePage = () => {
 								<Button
 									size="lg"
 									className="group relative w-full sm:w-auto px-8 py-4 text-lg font-semibold rounded-2xl 
-									bg-gradient-to-r from-primary-600 via-pink-500 to-red-500 text-white shadow-xl 
+									bg-gradient-to-r from-blue-900 via-blue-600 to-cyan-400 text-white shadow-xl 
 									transition-all duration-300 hover:shadow-2xl hover:scale-105 overflow-hidden"
 									leftIcon={<Upload size={22} className="transition-transform group-hover:-translate-y-2" />}
 								>
@@ -155,7 +154,7 @@ export const HomePage = () => {
 
 							{/* Info Line */}
 							<p className="mt-2 text-sm text-gray-500 dark:text-gray-400 text-center lg:text-left">
-								🚀 No registration needed — share up to{" "}
+								Share up to{" "}
 								<span className="font-semibold text-primary-600 dark:text-primary-400">
 									{Setting?.maximumUploadSizeOffline}GB
 								</span>{" "}

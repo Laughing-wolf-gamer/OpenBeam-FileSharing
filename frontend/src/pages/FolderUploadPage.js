@@ -3,7 +3,11 @@ import {
 	FolderOpen,
 	File as FileIcon,
 	Folder,
-	Clock} from 'lucide-react';
+	Clock,
+	ChevronRight,
+	ChevronDown,
+	Trash2,
+} from 'lucide-react';
 import { CardContent } from '../components/ui/Card';
 import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
@@ -25,12 +29,42 @@ export const FolderUploadPage = () => {
 		seoSettings
 	} = useData();
 	const navigate = useNavigate();
-	const location = useLocation();
-	const{folderTree,fetchRecentFolders,uploadFolder,uploads,clearUpload} = useFolderUpload();
+	const{
+		folderTree,
+		fetchRecentFolders,
+		uploadFolder,
+		uploads,
+		clearUpload,
+		createUploadAttempt,
+		reportUploadProgress,
+		markUploadSuccess,
+		markUploadFail,
+	} = useFolderUpload();
 	const { Setting } = useSettings();
 	const { user } = useAuth();
 	const { toast } = useToast();
 	const [progress,setProgress] = useState(0);
+	// Tree UI state
+	const [expanded, setExpanded] = useState(() => new Set());   // tracks expanded folder paths
+	const [showAll, setShowAll] = useState(() => new Set());     // tracks "show all" per folder path
+	const VISIBLE_LIMIT = 5;
+
+	const isExpanded = (path) => expanded.has(path);
+	const toggleExpand = (path) => {
+		setExpanded(prev => {
+			const s = new Set(prev);
+			if (s.has(path)) s.delete(path); else s.add(path);
+			return s;
+		});
+	};
+	const isShowAll = (path) => showAll.has(path);
+	const toggleShowAll = (path) => {
+		setShowAll(prev => {
+			const s = new Set(prev);
+			if (s.has(path)) s.delete(path); else s.add(path);
+			return s;
+		});
+	};
 
 	const [folders, setFolders] = useState([]);
 	const [maxUploadingSize,setMaxUploadingSize] = useState(Setting?.maximumUploadSizeOffline * 1024 * 1024 * 1024); // 1GB default
@@ -252,7 +286,7 @@ export const FolderUploadPage = () => {
 		});
 	}, [ password]);
 
-	const handleStartUpload = useCallback((guestEmail)=>{
+	const handleStartUpload = useCallback(async (guestEmail)=>{
 		// Validate unlock time
 		if (isLocked && unlockTime) {
 			const unlockDate = new Date(unlockTime);
@@ -296,6 +330,8 @@ export const FolderUploadPage = () => {
 			});
 		} catch (error) {
 			logger.error("Folder upload failed", error);
+			toast('error', 'Folder upload failed. Please try again.');
+			
 		}
 	}, [
 		uploadingFolder,
@@ -319,7 +355,7 @@ export const FolderUploadPage = () => {
 	
 	useEffect(()=>{
 		if(uploads){
-			window.open(`/folder-preview/${uploads?.folderId}`, "_blank", "noopener,noreferrer");
+			navigate(`/folder-preview/${uploads?.folderId}`);
 			clearUpload();
 		}
 	},[uploads])
@@ -333,30 +369,175 @@ export const FolderUploadPage = () => {
 	useEffect(()=>{
 		fetchRecentFolders?.()
 	},[])
-	const FileTree = ({ nodes }) => {
-		return (
-			<ul className="ml-4 border-l border-gray-300">
-				{nodes.map((node,index) => (
-					<li key={index} className="py-1 pl-2 relative">
-						{node.type === 'folder' ? (
-							<>
-								<div className="flex items-center gap-1 font-semibold text-blue-700">
-									<Folder className="w-4 h-4" />
-									{node.name}
-								</div>
-								{node.children && <FileTree nodes={node.children} />}
-							</>
-						) : (
-							<div className="flex items-center gap-1 text-sm text-gray-700">
-								<FileIcon className="w-4 h-4 text-gray-600" />
-								{node.name} • {formatBytes(node.size)}
-							</div>
-						)}
-					</li>
-				))}
-			</ul>
-		);
+	// Remove expanded/showAll state for a path and its descendants
+	const clearTreeStateForPath = useCallback((basePath) => {
+		setExpanded(prev => {
+			const s = new Set([...prev].filter(p => !(p === basePath || p.startsWith(basePath + '/'))));
+			return s;
+		});
+		setShowAll(prev => {
+			const s = new Set([...prev].filter(p => !(p === basePath || p.startsWith(basePath + '/'))));
+			return s;
+		});
+	}, []);
+
+	// Recursively remove a node by path from a tree, return new tree
+	const pruneTreeByPath = (nodes, targetPath) => {
+		const walk = (list) => {
+			const out = [];
+			for (const n of list) {
+				if (n.path === targetPath) continue; // drop node
+				if (n.type === 'folder' && Array.isArray(n.children) && n.children.length) {
+					out.push({ ...n, children: walk(n.children) });
+				} else {
+					out.push(n);
+				}
+			}
+			return out;
+		};
+		return walk(nodes);
 	};
+
+	// Remove files from uploading list matching a file or a folder subtree
+	const filterUploadingFiles = (list, removePath, isFolder) => {
+		const norm = (f) => f.fullPath || f.webkitRelativePath || '';
+		if (isFolder) {
+			const prefix = removePath.endsWith('/') ? removePath : `${removePath}/`;
+			return list.filter(f => {
+				const p = norm(f);
+				return !(p === removePath || p.startsWith(prefix));
+			});
+		}
+		return list.filter(f => (norm(f) !== removePath));
+	};
+
+	// Handle removing a node (file or folder) from a specific root folder
+	const handleRemoveNode = useCallback((rootIndex, node) => {
+		setFolders(prev => {
+			const copy = [...prev];
+			const entry = copy[rootIndex];
+			if (!entry) return prev;
+
+			// prune the node
+			const isFolder = node.type === 'folder';
+			const newTree = pruneTreeByPath(entry.tree, node.path);
+
+			// clear UI state
+			clearTreeStateForPath(node.path);
+
+			// update the uploading list
+			setUploadFolder(list => filterUploadingFiles(list, node.path, isFolder));
+
+			// if tree emptied, drop the folder entry entirely
+			if (!newTree || newTree.length === 0) {
+				return copy.filter((_, i) => i !== rootIndex);
+			}
+
+			// recalculate stats
+			const { totalFiles, totalSize } = calculateFolderStats(newTree);
+			copy[rootIndex] = { ...entry, tree: newTree, totalFiles, totalSize };
+			return copy;
+		});
+	}, [calculateFolderStats, clearTreeStateForPath]);
+
+	// Remove an entire selected root folder entry
+	const handleRemoveRootFolder = useCallback((rootIndex) => {
+		setFolders(prev => {
+			const copy = [...prev];
+			const entry = copy[rootIndex];
+			if (!entry) return prev;
+			// determine root folder name from first-level folder node
+			const rootNode = entry.tree?.[0];
+			const rootPath = rootNode?.path || entry.name;
+			// filter uploading list
+			setUploadFolder(list => filterUploadingFiles(list, rootPath, true));
+			// clear UI state for all under root
+			if (rootPath) clearTreeStateForPath(rootPath);
+			// remove entry
+			return copy.filter((_, i) => i !== rootIndex);
+		});
+	}, [clearTreeStateForPath]);
+
+	const FileTree = ({ nodes, rootIndex }) => {
+         return (
+             <ul className="ml-4 border-l border-gray-300">
+                 {nodes.map((node, index) => {
+                     const key = node.path || `${node.name}-${index}`;
+                     if (node.type === 'folder') {
+                         const expandedNow = isExpanded(node.path);
+                         const children = node.children || [];
+                         const showAllNow = isShowAll(node.path);
+                         const visible = expandedNow
+                             ? (showAllNow ? children : children.slice(0, VISIBLE_LIMIT))
+                             : [];
+                         const hasOverflow = children.length > VISIBLE_LIMIT;
+                         return (
+                             <li key={key} className="py-1 pl-2 relative">
+                                 <button
+                                     type="button"
+                                     onClick={() => toggleExpand(node.path)}
+                                     className="flex items-center gap-2 font-semibold text-blue-700 hover:text-blue-800"
+                                 >
+                                     {expandedNow ? (
+                                         <ChevronDown className="w-4 h-4" />
+                                     ) : (
+                                         <ChevronRight className="w-4 h-4" />
+                                     )}
+                                     <Folder className="w-4 h-4" />
+                                     <span>{node.name}</span>
+                                     <span className="text-xs text-gray-500 ml-1">
+                                         {children.length} item{children.length !== 1 ? 's' : ''}
+                                     </span>
+                                 </button>
+								<button
+									type="button"
+									title="Remove folder"
+									onClick={() => handleRemoveNode(rootIndex, node)}
+									className="ml-2 inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
+								>
+									<Trash2 className="w-3 h-3" /> Del
+								</button>
+                                 {expandedNow && (
+                                     <div className="mt-1">
+										<FileTree nodes={visible} rootIndex={rootIndex} />
+                                         {hasOverflow && (
+                                             <button
+                                                 type="button"
+                                                 onClick={() => toggleShowAll(node.path)}
+                                                 className="mt-1 ml-6 text-xs text-gray-600 hover:text-gray-800 underline"
+                                             >
+                                                 {showAllNow
+                                                     ? 'Show less'
+                                                     : `Show more (${children.length - VISIBLE_LIMIT} more)`}
+                                             </button>
+                                         )}
+                                     </div>
+                                 )}
+                             </li>
+                         );
+                     }
+                     // file
+                     return (
+                         <li key={key} className="py-1 pl-2 relative">
+                             <div className="flex items-center gap-1 text-sm text-gray-700">
+                                 <FileIcon className="w-4 h-4 text-gray-600" />
+                                 <span className="truncate">{node.name}</span>
+                                 <span className="text-xs text-gray-500 ml-1">• {formatBytes(node.size)}</span>
+								<button
+									type="button"
+									title="Remove file"
+									onClick={() => handleRemoveNode(rootIndex, node)}
+									className="ml-2 inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
+								>
+									<Trash2 className="w-3 h-3" /> Del
+								</button>
+                             </div>
+                         </li>
+                     );
+                 })}
+             </ul>
+         );
+     };
 	
 
 	return (
@@ -424,19 +605,30 @@ export const FolderUploadPage = () => {
 
 
 						{folders.map((folder,index) => (
-							<CardContent key={index}>
-								<div className="mb-2 text-sm text-gray-600">
-									{folder.uploadedFiles} of {folder.totalFiles} uploaded
+                             <CardContent key={index}>
+								<div className="flex items-center justify-between mb-1">
+									<div className="font-semibold">{folder.name}</div>
+									<button
+										type="button"
+										title="Remove entire folder selection"
+										onClick={() => handleRemoveRootFolder(index)}
+										className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
+									>
+										<Trash2 className="w-3 h-3" /> Remove folder
+									</button>
 								</div>
-								<div className="w-full bg-gray-200 rounded-full h-2 mb-3">
-									<div
-										className="bg-blue-500 h-2 rounded-full"
-										style={{ width: `${(folder.uploadedFiles / folder.totalFiles) * 100}%` }}
-									/>
-								</div>
-								<FileTree nodes={folder.tree} />
-							</CardContent>
-						))}
+                                 <div className="mb-2 text-sm text-gray-600">
+                                     {folder.uploadedFiles} of {folder.totalFiles} uploaded
+                                 </div>
+                                 <div className="w-full bg-gray-200 rounded-full h-2 mb-3">
+                                     <div
+                                         className="bg-blue-500 h-2 rounded-full"
+                                         style={{ width: `${(folder.uploadedFiles / folder.totalFiles) * 100}%` }}
+                                     />
+                                 </div>
+								<FileTree nodes={folder.tree} rootIndex={index} />
+                             </CardContent>
+                         ))}
 						<div className="mt-6 space-y-4">
 							<div>
 								<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

@@ -408,7 +408,7 @@ export const UploadPage = () => {
 									className="group flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 hover:border-primary-500 hover:shadow-md transition"
 									aria-label="Go to Live Share"
 								>
-									<span className="flex h-10 w-10 items-center justify-center rounded-lg bg-pink-100 text-pink-600 group-hover:bg-pink-600 group-hover:text-white transition">
+									<span className="flex h-10 w-10 items-center justify-center rounded-lg bg-pink-100 text-blue-600 group-hover:bg-green-600 group-hover:text-white transition">
 										<Share2 className="h-5 w-5" />
 									</span>
 									<div className="text-left">

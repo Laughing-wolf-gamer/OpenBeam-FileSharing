@@ -94,12 +94,12 @@ function App() {
 
     useUploadEvents({
         [UploadEvents.Attempt]: ({ attempt }) => {
-            toast('info', `Upload started: ${attempt?.totalFiles || 0} file(s)`);
+            // toast('info', `Upload started: ${attempt?.totalFiles || 0} file(s)`);
         },
         [UploadEvents.Progress]: ({ attemptId, progress }) => {
             // Optional: update a global progress bar/state here if you have one
             // console.debug('Upload progress', attemptId, progress);
-			toast('info', `Upload progress: ${progress}%`);
+			// toast('info', `Upload progress: ${progress}%`);
         },
         [UploadEvents.Success]: ({ attempt }) => {
             toast('success', 'Upload completed successfully.');

@@ -9,8 +9,13 @@ import logger from '../lib/winston.utils.js';
 import fs from 'fs';
 const { remove } = fsExtra;
 import { createDecipheriv } from 'crypto';
+import archiver from 'archiver';
+import path from 'path';
+import { UPLOAD_DIR } from '../lib/multer.utils.js';
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must be 32 bytes
-const IV_LENGTH = 16;
+
+
+
 export const requestAccess = async(req,res)=>{
 	const { id } = req.params;
 	if(!id) return res.status(404).json({ message: 'Missing id' });
@@ -324,59 +329,67 @@ export const downloadChunkFiles = async (req, res) => {
 
 
 export const downloadMultipleFiles = async (req, res) => {
-	try {
-		const { fileIds, chunkIndex = 0, chunkSize = 50 } = req.body;
+    try {
+        const { fileIds, chunkIndex = 0, chunkSize = 50 } = req.body;
 
-		if (!fileIds || !Array.isArray(fileIds)) {
-			return res.status(400).json({ message: 'fileIds array required' });
-		}
+        if (!fileIds || !Array.isArray(fileIds)) {
+            return res.status(400).json({ message: 'fileIds array required' });
+        }
 
-		// Calculate chunk boundaries
-		const start = chunkIndex * chunkSize;
-		const end = start + chunkSize;
-		const chunkFileIds = fileIds.slice(start, end);
+        // Calculate chunk boundaries
+        const start = chunkIndex * chunkSize;
+        const end = start + chunkSize;
+        const chunkFileIds = fileIds.slice(start, end);
 
-		const files = await File.find({ _id: { $in: chunkFileIds } });
+        const files = await File.find({ _id: { $in: chunkFileIds } });
 
-		if (!files || files.length === 0) {
-			return res.status(404).json({ message: 'No files found' });
-		}
-		
+        if (!files || files.length === 0) {
+            return res.status(404).json({ message: 'No files found' });
+        }
 
-		// Set response headers before piping archive
-		res.setHeader('Content-Type', 'application/zip');
-		res.setHeader('Content-Disposition', `attachment; filename=files_chunk_${chunkIndex + 1}.zip`);
+        // Set response headers before piping archive
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', `attachment; filename=files_chunk_${chunkIndex + 1}.zip`);
 
-		const archive = archiver('zip', { zlib: { level: 9 } });
+        const archive = archiver('zip', { zlib: { level: 9 } });
 
-		// Attach error handler to avoid silent failures
-		archive.on('error', (err) => {
-			logger.error(`Archiving error: ${err.message}`);
-			res.status(500).end();
-		});
+        // Attach error handler to avoid silent failures
+        archive.on('error', (err) => {
+            logger.error(`Archiving error: ${err.message}`);
+            if (!res.headersSent) res.status(500).end();
+        });
 
-		// Pipe archive to response
-		archive.pipe(res);
+        // Pipe archive to response
+        archive.pipe(res);
 
-		for (const file of files) {
-			// Construct absolute path to the uploaded file
-			const filePath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
-			logger.info(`Downloading file: ${filePath}`);
-			if (fs.existsSync(filePath)) {
-				archive.file(filePath, { name: file.filename });
-			} else {
-				logger.warn(`File not found on disk: ${filePath}`);
-			}
-		}
+		// Ensure zip entry names are relative and use forward slashes
+		const toZipPath = (p) => {
+			const s = String(p || '').replace(/\\/g, '/');
+			// prevent absolute paths or leading slashes inside archive
+			return s.replace(/^(\.\.\/|\/)+/g, '').replace(/^\/+/, '');
+		};
 
-		// Finalize the archive and ensure it's sent
-		await archive.finalize();
-	} catch (err) {
-		logger.error(`ZIP download failed: ${err.message}`);
-		if (!res.headersSent) {
-			res.status(500).json({ message: 'Download failed' });
-		}
-	}
+        for (const file of files) {
+			// Build absolute path to file on disk and keep original folder structure in the zip
+			// Assumption: file.folderPath includes nested folders + filename, rooted under UPLOAD_DIR/<fileId>/
+			const absPath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
+			const entryName = toZipPath(file.folderPath || file.filename); // preserve tree; fallback to filename
+			logger.info(`Adding to zip: disk="${absPath}" -> entry="${entryName}"`);
+			if (fs.existsSync(absPath)) {
+				archive.file(absPath, { name: entryName });
+             } else {
+				logger.warn(`File not found on disk: ${absPath}`);
+             }
+        }
+
+        // Finalize the archive and ensure it's sent
+        await archive.finalize();
+    } catch (err) {
+        logger.error(`ZIP Full Folder download failed: ${err.message}`);
+        if (!res.headersSent) {
+            res.status(500).json({ message: 'Download failed' });
+        }
+    }
 };
 
 
