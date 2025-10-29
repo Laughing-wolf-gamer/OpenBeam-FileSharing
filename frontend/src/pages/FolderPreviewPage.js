@@ -476,12 +476,6 @@ export const FolderPreviewPage = () => {
 								>
 									Share Folder
 								</Button>
-								<Button
-									variant="ghost"
-									leftIcon={<ExternalLink className="h-5 w-5" />}
-								>
-									Open Original
-								</Button>
 							</div>
 						</div>
 					</div>
