@@ -220,9 +220,17 @@ export const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunk size
 export const MAX_RETRIES = 3;
 
 export function getOrCreateVisitorId() {
+	const generateId = () => {
+        const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let id = '';
+        for (let i = 0; i < 16; i++) {
+            id += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return id;
+    };
     let visitorId = localStorage.getItem('visitorId');
     if (!visitorId) {
-        visitorId = crypto.randomUUID();
+        visitorId = generateId();
         localStorage.setItem('visitorId', visitorId);
     }
     return visitorId;

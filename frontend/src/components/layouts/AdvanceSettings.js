@@ -357,7 +357,7 @@ const AdvanceSettings = ({
                 <UploadButtonWithProgress
                     handleSubmit={handleUpload}
                     uploading={uploading}
-                    files={uploadingFolder}
+                    files={files}
                     progresses={progresses}
 					totalProgress={totalProgress}
                 />
