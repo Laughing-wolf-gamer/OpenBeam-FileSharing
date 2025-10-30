@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Search, UserPlus, MoreVertical, Edit, Trash2, Ban } from 'lucide-react';
+import { Search, UserPlus, MoreVertical, Edit, Trash2, Ban, RefreshCw, Loader2 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { banUserById, clearSingleUser, deleteUserById, getDashboardUser, getSingleUser, trySendMail } from '../store-slice/dashboard-slice';
 import { getInitials, getTimeAgo, paginationOptions } from '../config';
@@ -8,7 +8,7 @@ import logger from '../utils/logger.utils';
 
 export const Users = () => {
 	const [searchTerm, setSearchTerm] = useState('');
-	const{AllUser,pagination,singleUser} = useSelector(state => state.dashboard);
+	const{isLoading,AllUser,pagination,singleUser} = useSelector(state => state.dashboard);
 	const dispatch = useDispatch();
 	const [page,setPage] = useState(pagination?.page || 1);
 	const [limit,setLimit] = useState(10);
@@ -124,6 +124,7 @@ export const Users = () => {
 						Add New User
 					</button>
 					<button onClick={()=>dispatch(getDashboardUser({page,limit}))} className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+						{isLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
 						Refresh
 					</button>
 				</div>

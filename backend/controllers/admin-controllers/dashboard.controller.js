@@ -462,141 +462,136 @@ export const getUserGrowthRate = async (req, res) => {
 };
 
 export const getVisitorEngament = async (req, res) => {
-    try {
-        const days = parseInt(req.query.days, 10) || 7;
-        const now = new Date();
-        const startDate = new Date();
-        startDate.setDate(now.getDate() - days + 1);
-        startDate.setHours(0, 0, 0, 0);
+	const days = parseInt(req.query.days, 10) || 7;
+	const now = new Date();
+	const startDate = new Date();
+	startDate.setDate(now.getDate() - days + 2);
+	startDate.setHours(0, 0, 0, 0);
 
-        // Aggregate by session day using Engagement.sessions
-        const agg = await Engagement.aggregate([
-            // Only documents that have sessions in the range (or firstVisit in range for first-time calc)
-            {
-                $match: {
-                    $or: [
-                        { "sessions.startedAt": { $gte: startDate, $lt: now } },
-                        { firstVisit: { $gte: startDate, $lt: now } }
-                    ]
-                }
-            },
-            { $unwind: "$sessions" },
-            { $match: { "sessions.startedAt": { $gte: startDate, $lt: now } } },
-            {
-                $project: {
-                    visitorId: 1,
-                    day: { $dateToString: { format: "%Y-%m-%d", date: "$sessions.startedAt" } },
-                    firstVisitDay: { $dateToString: { format: "%Y-%m-%d", date: "$firstVisit" } },
-                    duration: { $ifNull: ["$sessions.duration", 0] },
-                    pagesCount: {
-                        $cond: [{ $isArray: "$sessions.pages" }, { $size: "$sessions.pages" }, 0]
-                    },
-                    device: "$sessions.device"
-                }
-            },
-            // Group unique visitors per day, and sum metrics
-            {
-                $group: {
-                    _id: "$day",
-                    visitors: {
-                        $addToSet: { visitorId: "$visitorId", firstVisitDay: "$firstVisitDay" }
-                    },
-                    totalSessions: { $sum: 1 },
-                    totalDuration: { $sum: "$duration" },
-                    totalPages: { $sum: "$pagesCount" },
-                    desktop: { $sum: { $cond: [{ $eq: ["$device", "desktop"] }, 1, 0] } },
-                    mobile: { $sum: { $cond: [{ $eq: ["$device", "mobile"] }, 1, 0] } },
-                    tablet: { $sum: { $cond: [{ $eq: ["$device", "tablet"] }, 1, 0] } },
-                    other: { $sum: { $cond: [{ $eq: ["$device", "other"] }, 1, 0] } }
-                }
-            },
-            // Compute firstTime vs repeat from visitors set
-            {
-                $project: {
-                    _id: 0,
-                    day: "$_id",
-                    uniqueVisitors: { $size: "$visitors" },
-                    firstTime: {
-                        $size: {
-                            $filter: {
-                                input: "$visitors",
-                                as: "v",
-                                cond: { $eq: ["$$v.firstVisitDay", "$_id"] }
-                            }
-                        }
-                    },
-                    repeat: {
-                        $subtract: [
-                            { $size: "$visitors" },
-                            {
-                                $size: {
-                                    $filter: {
-                                        input: "$visitors",
-                                        as: "v",
-                                        cond: { $eq: ["$$v.firstVisitDay", "$_id"] }
-                                    }
-                                }
-                            }
-                        ]
-                    },
-                    totalSessions: 1,
-                    totalDuration: 1,
-                    totalPages: 1,
-                    deviceBreakdown: {
-                        desktop: "$desktop",
-                        mobile: "$mobile",
-                        tablet: "$tablet",
-                        other: "$other"
-                    }
-                }
-            },
-            { $sort: { day: 1 } }
-        ]);
+	// Aggregate by session day using Engagement.sessions
+	const agg = await Engagement.aggregate([
+		// Only documents that have sessions in the range (or firstVisit in range for first-time calc)
+		{
+			$match: {
+				$or: [
+					{ "sessions.startedAt": { $gte: startDate, $lt: now } },
+					{ firstVisit: { $gte: startDate, $lt: now } }
+				]
+			}
+		},
+		{ $unwind: "$sessions" },
+		{ $match: { "sessions.startedAt": { $gte: startDate, $lt: now } } },
+		{
+			$project: {
+				visitorId: 1,
+				day: { $dateToString: { format: "%Y-%m-%d", date: "$sessions.startedAt" } },
+				firstVisitDay: { $dateToString: { format: "%Y-%m-%d", date: "$firstVisit" } },
+				duration: { $ifNull: ["$sessions.duration", 0] },
+				pagesCount: {
+					$cond: [{ $isArray: "$sessions.pages" }, { $size: "$sessions.pages" }, 0]
+				},
+				device: "$sessions.device"
+			}
+		},
+		// Group unique visitors per day, and sum metrics
+		{
+			$group: {
+				_id: "$day",
+				visitors: {
+					$addToSet: { visitorId: "$visitorId", firstVisitDay: "$firstVisitDay" }
+				},
+				totalSessions: { $sum: 1 },
+				totalDuration: { $sum: "$duration" },
+				totalPages: { $sum: "$pagesCount" },
+				desktop: { $sum: { $cond: [{ $eq: ["$device", "desktop"] }, 1, 0] } },
+				mobile: { $sum: { $cond: [{ $eq: ["$device", "mobile"] }, 1, 0] } },
+				tablet: { $sum: { $cond: [{ $eq: ["$device", "tablet"] }, 1, 0] } },
+				other: { $sum: { $cond: [{ $eq: ["$device", "other"] }, 1, 0] } }
+			}
+		},
+		// Compute firstTime vs repeat from visitors set
+		{
+			$project: {
+				_id: 0,
+				day: "$_id",
+				uniqueVisitors: { $size: "$visitors" },
+				firstTime: {
+					$size: {
+						$filter: {
+							input: "$visitors",
+							as: "v",
+							cond: { $eq: ["$$v.firstVisitDay", "$_id"] }
+						}
+					}
+				},
+				repeat: {
+					$subtract: [
+						{ $size: "$visitors" },
+						{
+							$size: {
+								$filter: {
+									input: "$visitors",
+									as: "v",
+									cond: { $eq: ["$$v.firstVisitDay", "$_id"] }
+								}
+							}
+						}
+					]
+				},
+				totalSessions: 1,
+				totalDuration: 1,
+				totalPages: 1,
+				deviceBreakdown: {
+					desktop: "$desktop",
+					mobile: "$mobile",
+					tablet: "$tablet",
+					other: "$other"
+				}
+			}
+		},
+		{ $sort: { day: 1 } }
+	]);
 
-        // Build full range with zero-fill
-        const byDay = new Map(agg.map(d => [d.day, d]));
-        const result = [];
-        for (let i = 0; i < days; i++) {
-            const d = new Date(startDate);
-            d.setDate(startDate.getDate() + i);
-            const label = d.toISOString().slice(0, 10);
-            const row = byDay.get(label);
-            if (row) {
-                result.push({
-                    date: label,
-                    uniqueVisitors: row.uniqueVisitors,
-                    firstTime: row.firstTime,
-                    repeat: row.repeat,
-                    sessions: row.totalSessions,
-                    totalDurationSec: row.totalDuration,
-                    avgSessionDurationSec: row.totalSessions > 0 ? Math.round(row.totalDuration / row.totalSessions) : 0,
-                    totalPages: row.totalPages,
-                    devices: row.deviceBreakdown
-                });
-            } else {
-                result.push({
-                    date: label,
-                    uniqueVisitors: 0,
-                    firstTime: 0,
-                    repeat: 0,
-                    sessions: 0,
-                    totalDurationSec: 0,
-                    avgSessionDurationSec: 0,
-                    totalPages: 0,
-                    devices: { desktop: 0, mobile: 0, tablet: 0, other: 0 }
-                });
-            }
-        }
+	// Build full range with zero-fill
+	const byDay = new Map(agg.map(d => [d.day, d]));
+	const result = [];
+	for (let i = 0; i < days; i++) {
+		const d = new Date(startDate);
+		d.setDate(startDate.getDate() + i);
+		const label = d.toISOString().slice(0, 10);
+		const row = byDay.get(label);
+		if (row) {
+			result.push({
+				date: label,
+				uniqueVisitors: row.uniqueVisitors,
+				firstTime: row.firstTime,
+				repeat: row.repeat,
+				sessions: row.totalSessions,
+				totalDurationSec: row.totalDuration,
+				avgSessionDurationSec: row.totalSessions > 0 ? Math.round(row.totalDuration / row.totalSessions) : 0,
+				totalPages: row.totalPages,
+				devices: row.deviceBreakdown
+			});
+		} else {
+			result.push({
+				date: label,
+				uniqueVisitors: 0,
+				firstTime: 0,
+				repeat: 0,
+				sessions: 0,
+				totalDurationSec: 0,
+				avgSessionDurationSec: 0,
+				totalPages: 0,
+				devices: { desktop: 0, mobile: 0, tablet: 0, other: 0 }
+			});
+		}
+	}
 
-        return res.status(200).json({
-            success: true,
-            message: "Visitor engagement data fetched successfully",
-            data: result
-        });
-    } catch (err) {
-        logger.error("getVisitorEngament error:", err);
-        return res.status(500).json({ success: false, message: "Server error", error: err?.message });
-    }
+	res.status(200).json({
+		success: true,
+		message: "Visitor engagement data fetched successfully",
+		data: result
+	});
 };
 
 export const getMostActiveFileSharers = async (req, res) => {

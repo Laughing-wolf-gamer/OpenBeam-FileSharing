@@ -49,15 +49,15 @@ export default function UploadAttemptsPage() {
 			</div>
 
 			<div className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-4">
-				<div className="md:col-span-2 flex items-center border rounded-md px-2">
-				<Search className="h-4 w-4 text-gray-500" />
-				<input
-					value={q} onChange={e=>setQ(e.target.value)}
-					onKeyDown={(e)=> e.key==='Enter' && reload()}
-					placeholder="Search file name or note..."
-					className="w-full p-2 outline-none bg-transparent"
-				/>
-				</div>
+				<form className="md:col-span-2 flex items-center border rounded-md px-2">
+					<Search className="h-4 w-4 text-gray-500" />
+					<input
+						value={q} onChange={e=>setQ(e.target.value)}
+						onKeyDown={(e)=> e.key==='Enter' && reload()}
+						placeholder="Search file name or note..."
+						className="w-full p-2 outline-none bg-transparent"
+					/>
+				</form>
 				<input value={email} onChange={(e)=>setEmail(e.target.value)} placeholder="Email filter"
 					className="border rounded-md px-3 py-2" />
 				<select value={status} onChange={(e)=>setStatus(e.target.value)} className="border rounded-md px-3 py-2">

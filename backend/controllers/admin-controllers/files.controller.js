@@ -181,8 +181,9 @@ export const getAllFoldersByTree = async(req,res)=>{
 			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
 			createdAt: sample.uploadedAt || sample.createdAt,
 			uploadedBy: sample.uploadedBy || (sample.userId ? sample.userId.email : 'Unknown'),
+			expiresAt: sample.expiresAt || null,
 			tree,
-			totalFolderSize: totalSize // ✅ New field added
+			totalFolderSize: totalSize,
 		});
 	}
 

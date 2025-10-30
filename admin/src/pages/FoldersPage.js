@@ -4,13 +4,35 @@ import {
     Search,
     Filter,
     Trash2,
-    Clock
+    Clock,
+	RefreshCw,
+	Loader2
 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearError, clearMessage, deleteFolder, fetchAllFoldersByQuery } from '../store-slice/files-slice';
 import { getTimeAgo, paginationOptions } from '../config';
 import { useToast } from '../context/ToastContext';
 import logger from '../utils/logger.utils';
+
+// Helper: format time left until a future date or how long since it expired
+const formatTimeLeft = (when) => {
+    if (!when) return 'Never';
+    const d = new Date(when);
+    if (isNaN(d.getTime())) return 'Invalid date';
+    const diffMs = d.getTime() - Date.now();
+    const abs = Math.abs(diffMs);
+    const mins = Math.floor(abs / 60000);
+    const hours = Math.floor(mins / 60);
+    const days = Math.floor(hours / 24);
+    const remHours = hours % 24;
+    const remMins = mins % 60;
+    const parts = [];
+    if (days) parts.push(`${days}d`);
+    if (remHours) parts.push(`${remHours}h`);
+    if (!days && !remHours) parts.push(`${remMins}m`);
+    const human = parts.slice(0, 2).join(' ');
+    return diffMs >= 0 ? `in ${human}` : `expired ${human} ago`;
+};
 
 export const FoldersPage = () => {
     const { toast } = useToast();
@@ -108,8 +130,8 @@ export const FoldersPage = () => {
                         Create New Folder
                     </button>
                     <button onClick={refershAllFolders} className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                        <Clock className="h-4 w-4 mr-2" />
-                        Refresh
+                        {isLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+						Refresh
                     </button>
                 </div>
             </div>
@@ -150,60 +172,70 @@ export const FoldersPage = () => {
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Files Count</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created At</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expires</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
-                            {filteredFolders && filteredFolders.length > 0 && filteredFolders.map((folder) => (
-                                <tr
-                                    key={folder._id}
-                                    className={`hover:bg-gray-50 ${selectedFolder === folder._id ? 'bg-indigo-50' : ''}`}
-                                    onClick={() => setSelectedFolder(folder._id === selectedFolder ? null : folder._id)}
-                                >
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="flex items-center">
-                                            <div className="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
-                                                <FolderOpen className="h-5 w-5" />
+                            {filteredFolders && filteredFolders.length > 0 && filteredFolders.map((folder) => {
+                                const exp = folder?.expiresAt;
+                                return (
+                                    <tr
+                                        key={folder._id}
+                                        className={`hover:bg-gray-50 ${selectedFolder === folder._id ? 'bg-indigo-50' : ''}`}
+                                        onClick={() => setSelectedFolder(folder._id === selectedFolder ? null : folder._id)}
+                                    >
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <div className="flex items-center">
+                                                <div className="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
+                                                    <FolderOpen className="h-5 w-5" />
+                                                </div>
+                                                <div className="ml-4">
+                                                    <div className="text-sm font-medium text-gray-900">{folder?.name}</div>
+                                                </div>
                                             </div>
-                                            <div className="ml-4">
-                                                <div className="text-sm font-medium text-gray-900">{folder?.name}</div>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {folder?.userId?.email}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {folder?.uploadedBy}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {folder?.filesCount}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                                folder.status === 'Active'
+                                                    ? 'bg-green-100 text-green-800'
+                                                    : 'bg-red-100 text-red-800'
+                                                }`}>
+                                                {folder?.status}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {folder?.createdAt && new Date(folder.createdAt).toLocaleString()}
+                                            <span className="ml-2 text-xs text-gray-400">({getTimeAgo(folder.createdAt)})</span>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {exp ? new Date(exp).toLocaleString() : 'Never'}
+                                            <span className="ml-2 text-xs text-gray-400">
+                                                ({formatTimeLeft(exp)})
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <div className="flex space-x-2">
+                                                <button
+                                                    onClick={() => handleDeleteFolder(folder.folderId)}
+                                                    className="text-red-600 hover:text-red-900"
+                                                >
+                                                    <Trash2 className="h-5 w-5" />
+                                                </button>
                                             </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        {folder?.userId?.email}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        {folder?.uploadedBy}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        {folder?.filesCount}
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap">
-                                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                                            folder.status === 'Active'
-                                                ? 'bg-green-100 text-green-800'
-                                                : 'bg-red-100 text-red-800'
-                                            }`}>
-                                            {folder?.status}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        {folder?.createdAt && new Date(folder.createdAt).toLocaleString()}
-                                        <span className="ml-2 text-xs text-gray-400">({getTimeAgo(folder.createdAt)})</span>
-                                    </td>
-                                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                        <div className="flex space-x-2">
-                                            <button
-                                                onClick={() => handleDeleteFolder(folder.folderId)}
-                                                className="text-red-600 hover:text-red-900"
-                                            >
-                                                <Trash2 className="h-5 w-5" />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
