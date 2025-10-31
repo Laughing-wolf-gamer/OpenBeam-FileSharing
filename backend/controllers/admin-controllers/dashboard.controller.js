@@ -470,7 +470,6 @@ export const getVisitorEngament = async (req, res) => {
 
 	// Aggregate by session day using Engagement.sessions
 	const agg = await Engagement.aggregate([
-		// Only documents that have sessions in the range (or firstVisit in range for first-time calc)
 		{
 			$match: {
 				$or: [
@@ -493,7 +492,6 @@ export const getVisitorEngament = async (req, res) => {
 				device: "$sessions.device"
 			}
 		},
-		// Group unique visitors per day, and sum metrics
 		{
 			$group: {
 				_id: "$day",
@@ -509,7 +507,6 @@ export const getVisitorEngament = async (req, res) => {
 				other: { $sum: { $cond: [{ $eq: ["$device", "other"] }, 1, 0] } }
 			}
 		},
-		// Compute firstTime vs repeat from visitors set
 		{
 			$project: {
 				_id: 0,
@@ -552,7 +549,6 @@ export const getVisitorEngament = async (req, res) => {
 		{ $sort: { day: 1 } }
 	]);
 
-	// Build full range with zero-fill
 	const byDay = new Map(agg.map(d => [d.day, d]));
 	const result = [];
 	for (let i = 0; i < days; i++) {
@@ -597,11 +593,10 @@ export const getVisitorEngament = async (req, res) => {
 export const getMostActiveFileSharers = async (req, res) => {
     const limit = parseInt(req.query.limit) || 10;
 
-    // Aggregate files by uploadedBy (email), count uploads
     const data = await File.aggregate([
         {
             $group: {
-                _id: "$uploadedBy", // email field
+                _id: "$uploadedBy",
                 count: { $sum: 1 }
             }
         },
@@ -609,7 +604,6 @@ export const getMostActiveFileSharers = async (req, res) => {
         { $limit: limit }
     ]);
 
-    // Format result
     const result = data.map(item => ({
         email: item._id,
         uploads: item.count
@@ -629,13 +623,11 @@ export const getFolderUploadFrequency = async (req, res) => {
     startDate.setDate(now.getDate() - days + 1);
     startDate.setHours(0, 0, 0, 0);
 
-    // Find all files of type 'folder' uploaded in the last N days
     const folderFiles = await File.find({
         fileType: 'folder',
         createdAt: { $gte: startDate, $lt: now }
     });
 
-    // Group by folderId and count files in each folder
     const frequency = {};
 
     folderFiles.forEach(file => {
@@ -644,7 +636,6 @@ export const getFolderUploadFrequency = async (req, res) => {
         frequency[folderId]++;
     });
 
-    // Format result as array of { folderId, count }
     const result = Object.entries(frequency).map(([folderId, count]) => ({
         folderId,
         count
