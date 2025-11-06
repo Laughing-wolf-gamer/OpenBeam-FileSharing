@@ -27,7 +27,12 @@ const SimpleFileUploader = () => {
 		totalFilesProgress,
 		createUploadAttempt,
 		markUploadSuccess,
-		markUploadFail
+		markUploadFail,
+
+
+		GUploadStart,
+		GUploadFail,
+		GUploadSuccess,
 	} = useUploading();
     
     
@@ -168,7 +173,7 @@ const SimpleFileUploader = () => {
         toast('info', files.length > 1 ? 'Uploading files sequentially...' : 'Uploading file...');
 		setIsFullLoading(true);
         try {
-			const attempt = await createUploadAttempt({
+			createUploadAttempt({
 				userId: user?._id,
 				guestEmail,
 				recipientEmails: sendingEmails,
@@ -176,6 +181,7 @@ const SimpleFileUploader = () => {
 				note: '',
 				zipMerged: (mergingFileIds?.length || 0) > 1,
 			});
+			GUploadStart({files,email:guestEmail});
             if (files.length === 1) {
                 const tempId = files[0].id;
                 const id = files[0].id;
@@ -207,7 +213,8 @@ const SimpleFileUploader = () => {
                 if (fileUrl) {
                     setShareIds(prev => ({ ...prev, [tempId]: id }));
 					setIsFullLoading(false);
-					await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+					markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+					GUploadSuccess({files,email:guestEmail});
                     navigate(`/share/${id}`);
                 }
                 return;
@@ -271,14 +278,16 @@ const SimpleFileUploader = () => {
 						})
 					}else{
 						setIsFullLoading(false);
-						await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+						markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+						GUploadSuccess({files,email:guestEmail});
 						navigate(`/recent-file`);
 					}
 				}
 		} catch (err) {
 			logger.error('Sequential upload failed', err);
 			toast('error', err.message || 'Upload failed');
-			await markUploadFail({ errorMessage: err?.message || 'Upload failed' });
+			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
+			GUploadFail({files,email:guestEmail, error: err?.message || 'Upload failed' });
 		}
 	}, [
 		files,
@@ -303,7 +312,12 @@ const SimpleFileUploader = () => {
 		isFullLoading,
 		setIsFullLoading,
 		markUploadSuccess,
-		markUploadFail
+		markUploadFail,
+
+		
+		GUploadFail,
+		GUploadStart,
+		GUploadSuccess,
 	]);
 	// single percentage representing overall progress for current files (0-100)
     const totalProgress = (() => {

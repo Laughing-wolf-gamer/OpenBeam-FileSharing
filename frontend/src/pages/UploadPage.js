@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, lazy, Suspense } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import { useDispatch } from 'react-redux';
 
@@ -41,7 +41,12 @@ export const UploadPage = () => {
 		fetchRecentFiles,
 		createUploadAttempt,
 		markUploadSuccess,
-		markUploadFail
+		markUploadFail,
+
+
+		GUploadStart,
+		GUploadFail,
+		GUploadSuccess,
 	} = useUploading();
 
     const { Setting } = useSettings();
@@ -53,8 +58,8 @@ export const UploadPage = () => {
     // Local state
 	const[isFullLoading,setIsFullLoading] = useState(false);
     const [files, setFiles] = useState([]);
-    const [disabledFiles, setDisabledFiles] = useState([]); // Track disabled files during upload
-    const [shareIds, setShareIds] = useState({}); // map original temp file id -> generated share id
+    const [disabledFiles, setDisabledFiles] = useState([]);
+    const [shareIds, setShareIds] = useState({});
     const [note, setNote] = useState('');
 	const [mergeingFileIds, setMergeingFileIds] = useState([]);
     const [sendingEmails, setSendingEmails] = useState([]);
@@ -75,38 +80,32 @@ export const UploadPage = () => {
     const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
 
-    // Dropzone
     const onDrop = useCallback((acceptedFiles) => {
         const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
         setFiles(prev => [...prev, ...newFiles]);
     }, []);
     const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop, maxSize: maxUploadingSize * 1024 * 1024 * 1024 });
 
-    // Adjust max upload size when settings or user change
     useEffect(() => {
         setMaxUploadingSize(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1));
     }, [Setting, user]);
 
-    // Disable files that are currently uploading
     const isFileUploading = useCallback((id) => {
         return uploading && progresses && progresses[id] && progresses[id].status === 'uploading';
     }, [uploading, progresses]);
 
-    // Remove file handler (with upload disable check)
     const removeFile = useCallback((id) => {
-        // If file is uploading, disable removal
         if (isFileUploading(id)) {
             setDisabledFiles(prev => [...prev, id]);
             return;
         }
         setFiles(f => f.filter(x => x.id !== id));
-    }, [isFileUploading]);
+    }, [isFileUploading,setDisabledFiles]);
 
-    // Cross button handler for removing file (always allow)
     const handleCrossRemove = useCallback((id) => {
         setFiles(f => f.filter(x => x.id !== id));
         setDisabledFiles(prev => prev.filter(fid => fid !== id));
-    }, []);
+    }, [setFiles, setDisabledFiles]);
 
     const toggleEncryption = useCallback(() => {
         if(!user){
@@ -117,14 +116,14 @@ export const UploadPage = () => {
             return !prev;
         });
     }, [user, password]);
+
 	const uploadAndMergeToZip = useCallback(async (options) => {
 		toast('info', 'Merging files to zip and uploading. Please wait...');
 		if (mergeingFileIds.length < 2) {
-			toast('info', 'Please select at least 2 files to merge.');
+			toast('warning', 'Please select at least 2 files to merge.');
 			return;
 		}
 		if (!files.length) return;
-		// Validate unlock time
 		if (isLocked && unlockTime) {
 			const unlockDate = new Date(unlockTime);
 			const expiresAt = getExpiresTime(expiration);
@@ -174,6 +173,7 @@ export const UploadPage = () => {
 		setMergeingFileIds,
 		markUploadSuccess,
 	])
+
     const handleSubmit = useCallback(async (guestEmail) => {
         if (!files.length) return;
 		
@@ -203,6 +203,7 @@ export const UploadPage = () => {
 				note,
 				zipMerged: (mergeingFileIds?.length || 0) > 1,
 			});
+			GUploadStart({files,email:guestEmail});
             if (files.length === 1) {
                 const tempId = files[0].id;
                 const id = files[0].id; // generateId();
@@ -235,7 +236,8 @@ export const UploadPage = () => {
                 if (fileUrl) {
                     setShareIds(prev => ({ ...prev, [tempId]: id }));
 					setIsFullLoading(false);
-					await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+					markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+					GUploadSuccess({files,email:guestEmail});
                     navigate(`/share/${id}`);
                 }
                 return;
@@ -244,7 +246,7 @@ export const UploadPage = () => {
             for (let i = 0; i < files.length; i++) {
 				const f = files[i];
 				const tempId = f.id;
-				const id = files[i].id; // generateId();
+				const id = files[i].id;
 				setShareIds(prev => ({ ...prev, [tempId]: id }));
 				const shareDetails = {
 					id,
@@ -299,14 +301,17 @@ export const UploadPage = () => {
 				})
 			}else{
 				setIsFullLoading(false);
-				await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+				markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+				GUploadSuccess({files,email:guestEmail});
 				navigate(`/recent-file`);
+				
 			}
 			
         } catch (err) {
             logger.error('Sequential upload failed', err);
             toast('error', err.message || 'Upload failed');
 			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
+			GUploadFail({files,email:guestEmail, error: err?.message || 'Upload failed' });
         }
     }, [
         files,
@@ -332,24 +337,28 @@ export const UploadPage = () => {
 		uploadAndMergeToZip,
 		isFullLoading,
 		setIsFullLoading,
+
+		GUploadStart,
+		GUploadFail,
+		GUploadSuccess,
     ]);
 	
-    useEffect(()=>{
+    /* useEffect(()=>{
         if(user){
             fetchRecentFiles?.();
         }
-    },[user])
+    },[user]) */
 	const totalProgress = useMemo(() => {
-	  if (!files || files.length === 0) return 0;
-	  const ids = files.map(f => f.id);
-	  if (typeof getFileProgress === 'function') {
-		const values = ids
-		  .map(id => Number(getFileProgress(id) || 0))
-		  .filter(v => Number.isFinite(v));
-		if (values.length === 0) return 0;
-		return Math.round(values.reduce((s, v) => s + v, 0) / values.length);
-	  }
-	  return 0;
+		if (!files || files.length === 0) return 0;
+		const ids = files.map(f => f.id);
+		if (typeof getFileProgress === 'function') {
+			const values = ids
+			.map(id => Number(getFileProgress(id) || 0))
+			.filter(v => Number.isFinite(v));
+			if (values.length === 0) return 0;
+			return Math.round(values.reduce((s, v) => s + v, 0) / values.length);
+		}
+		return 0;
 	}, [files, getFileProgress, progresses]);
 	
 
@@ -431,41 +440,41 @@ export const UploadPage = () => {
                             </CardHeader>
                             <CardContent>
                                 <Suspense fallback={<div className="h-40 w-full rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 animate-pulse" />}>
-								  <FileDropZone
-									getRootProps={getRootProps}
-									getInputProps={getInputProps}
-									isDragActive={isDragActive}
-									user={user}
-									Setting={Setting}
-								  />
+									<FileDropZone
+										getRootProps={getRootProps}
+										getInputProps={getInputProps}
+										isDragActive={isDragActive}
+										user={user}
+										Setting={Setting}
+									/>
 								</Suspense>
 
 								{files.length > 0 && (
-								  <Suspense
-									fallback={
-									  <div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-										<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-3" />
-										<div className="space-y-2">
-										  {[...Array(3)].map((_, i) => (
-											<div key={i} className="h-10 bg-gray-100 dark:bg-gray-800 rounded" />
-										  ))}
-										</div>
-									  </div>
-									}
-								  >
-									<SelectedFilesList
-									  files={files}
-									  isExpanded={isExpanded}
-									  toggleExpand={() => setIsExpanded(!isExpanded)}
-									  removeFile={removeFile}
-									  clearAllFiles={() => setFiles([])}
-									  shareIds={shareIds}
-									  disabledFiles={disabledFiles}
-									  onCrossRemove={handleCrossRemove}
-									  mergeTozipFileIds={mergeingFileIds}
-									  setMergeToZip={setMergeingFileIds}
-									/>
-								  </Suspense>
+									<Suspense
+										fallback={
+											<div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+												<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-3" />
+												<div className="space-y-2">
+													{[...Array(3)].map((_, i) => (
+														<div key={i} className="h-10 bg-gray-100 dark:bg-gray-800 rounded" />
+													))}
+												</div>
+											</div>
+										}
+									>
+										<SelectedFilesList
+											files={files}
+											isExpanded={isExpanded}
+											toggleExpand={() => setIsExpanded(!isExpanded)}
+											removeFile={removeFile}
+											clearAllFiles={() => setFiles([])}
+											shareIds={shareIds}
+											disabledFiles={disabledFiles}
+											onCrossRemove={handleCrossRemove}
+											mergeTozipFileIds={mergeingFileIds}
+											setMergeToZip={setMergeingFileIds}
+										/>
+									</Suspense>
 								)}
 
 								{/* Forms */}
@@ -477,7 +486,7 @@ export const UploadPage = () => {
 											Add a Message (Optional)
 										</label>
 										<Suspense fallback={<div className="h-24 rounded-md bg-gray-100 dark:bg-gray-800 animate-pulse" />}>
-										  <NotesForm onChangeNotes={(value) => setNote(value)} />
+										  	<NotesForm onChangeNotes={(value) => setNote(value)} />
 										</Suspense>
 									</div>
 
@@ -487,12 +496,12 @@ export const UploadPage = () => {
 											Add Recipient Email (Optional)
 										</label>
 										<Suspense fallback={<div className="h-10 rounded-md bg-gray-100 dark:bg-gray-800 animate-pulse" />}>
-										  <TagInputForm
-											isEditing
-											placeholder="Add the recipient email..."
-											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
-											onChange={(value) => setSendingEmails(value)}
-										  />
+											<TagInputForm
+												isEditing
+												placeholder="Add the recipient email..."
+												className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
+												onChange={(value) => setSendingEmails(value)}
+											/>
 										</Suspense>
 									</div>
 
@@ -515,7 +524,7 @@ export const UploadPage = () => {
 														key={index}
 														value={expire.value}
 													>
-														{expire.label} {locked && "🔒(Locked for Guest)"}
+														{expire.label} {locked && "(Locked for Guest)"}
 													</option>
 												);
 											})}
@@ -524,74 +533,74 @@ export const UploadPage = () => {
 
 									{/* Advanced Settings */}
 									<Suspense
-									  fallback={
-										<div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-										  <div className="h-5 w-48 bg-gray-200 dark:bg-gray-800 rounded mb-3" />
-										  <div className="space-y-2">
-											{[...Array(5)].map((_, i) => (
-											  <div key={i} className="h-9 bg-gray-100 dark:bg-gray-800 rounded" />
-											))}
-										  </div>
-										</div>
-									  }
+										fallback={
+											<div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+											<div className="h-5 w-48 bg-gray-200 dark:bg-gray-800 rounded mb-3" />
+												<div className="space-y-2">
+													{[...Array(5)].map((_, i) => (
+														<div key={i} className="h-9 bg-gray-100 dark:bg-gray-800 rounded" />
+													))}
+												</div>
+											</div>
+										}
 									>
-									  <AdvanceSettings
-										 unlockTime={unlockTime}
-										 setUnlockTime={setUnlockTime}
-										 isLocked={isLocked}
-										 setIsLocked={setIsLocked}
-										 isEncrypted={isEncrypted}
-										 toggleEncryption={toggleEncryption}
-										 password={password}
-										 setPassword={setPassword}
-										 deleteAfterDownload={deleteAfterDownload}
-										 setDeleteAfterDownload={setDeleteAfterDownload}
-										 deleteAfterFirstView={deleteAfterFirstView}
-										 setDeleteAfterFirstView={setDeleteAfterFirstView}
-										 maxAccesses={maxAccesses}
-										 setMaxAccesses={setMaxAccesses}
-										 autoExtend={autoExtend}
-										 setAutoExtend={setAutoExtend}
-										 autoExtendThreshold={autoExtendThreshold}
-										 setAutoExtendThreshold={setAutoExtendThreshold}
-										 autoExtendBy={autoExtendBy}
-										 setAutoExtendBy={setAutoExtendBy}
-										 inactivityDays={inactivityDays}
-										 setInactivityDays={setInactivityDays}
-										 requiredAccess={requiredAccess}
-										 setRequiredAccess={setRequiredAccess}
-										 handleSubmit={handleSubmit}
-										 uploading={uploading || isFullLoading}
-										 files={files}
-										 progresses={progresses}
-										 totalProgress={totalProgress}
-									  />
+										<AdvanceSettings
+											unlockTime={unlockTime}
+											setUnlockTime={setUnlockTime}
+											isLocked={isLocked}
+											setIsLocked={setIsLocked}
+											isEncrypted={isEncrypted}
+											toggleEncryption={toggleEncryption}
+											password={password}
+											setPassword={setPassword}
+											deleteAfterDownload={deleteAfterDownload}
+											setDeleteAfterDownload={setDeleteAfterDownload}
+											deleteAfterFirstView={deleteAfterFirstView}
+											setDeleteAfterFirstView={setDeleteAfterFirstView}
+											maxAccesses={maxAccesses}
+											setMaxAccesses={setMaxAccesses}
+											autoExtend={autoExtend}
+											setAutoExtend={setAutoExtend}
+											autoExtendThreshold={autoExtendThreshold}
+											setAutoExtendThreshold={setAutoExtendThreshold}
+											autoExtendBy={autoExtendBy}
+											setAutoExtendBy={setAutoExtendBy}
+											inactivityDays={inactivityDays}
+											setInactivityDays={setInactivityDays}
+											requiredAccess={requiredAccess}
+											setRequiredAccess={setRequiredAccess}
+											handleSubmit={handleSubmit}
+											uploading={uploading || isFullLoading}
+											files={files}
+											progresses={progresses}
+											totalProgress={totalProgress}
+										/>
 									</Suspense>
 								</div>
 							</CardContent>
 						</Card>
 					</div>
 
-				{/* Recent Uploads */}
-				<div className="lg:col-span-1">
-				  <Suspense
-					fallback={
-					  <div className="rounded-2xl border border-gray-200 dark:border-gray-700 shadow-md p-4">
-						<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-4" />
-						<div className="space-y-3">
-						  {[...Array(6)].map((_, i) => (
-							<div key={i} className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse" />
-						  ))}
-						</div>
-					  </div>
-					}
-				  >
-					<RecentFilesUploadsCardView RecentUploads={RecentUploads} />
-				  </Suspense>
+					{/* Recent Uploads */}
+					<div className="lg:col-span-1">
+						<Suspense
+							fallback={
+								<div className="rounded-2xl border border-gray-200 dark:border-gray-700 shadow-md p-4">
+									<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-4" />
+									<div className="space-y-3">
+										{[...Array(6)].map((_, i) => (
+											<div key={i} className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse" />
+										))}
+									</div>
+								</div>
+							}
+						>
+							<RecentFilesUploadsCardView RecentUploads={RecentUploads} />
+						</Suspense>
+					</div>
 				</div>
 			</div>
 		</div>
-	</div>
 	);
 };
 

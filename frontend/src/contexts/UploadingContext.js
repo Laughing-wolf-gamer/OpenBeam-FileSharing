@@ -7,6 +7,7 @@ import logger from "../utils/logger.utils";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchRecentUploads, fetchRecentUploadsByUniqueId } from "../store-slice/upload-slice";
 import { emitUploadAttempt, emitUploadFail, emitUploadProgress, emitUploadSuccess } from '../utils/uploadEvents';
+import { event } from "../utils/analytics";
 
 const postJSON = async (url, body, token) => {
 	const res = await fetch(url, {
@@ -319,32 +320,31 @@ export const UploadingProvider = ({ children }) => {
 		attemptIdRef.current = id;
 		emitUploadAttempt({ attempt });
         return attempt; // let callers use id immediately
-    }, [emitUploadAttempt]);
+    }, [emitUploadAttempt,attemptIdRef,attemptId,setAttemptId]);
  
     const reportUploadProgress = useCallback(async (progress, overrideAttemptId) => {
 		if(!inProduction) return;
         const id = overrideAttemptId || attemptIdRef.current;
 		if (!id) return;
 		emitUploadProgress({ attemptId: id, progress });
-		// Optional: throttle server updates; for simplicity, send directly
 		try {
 			await patchJSON(`${BASE_URL}/upload-attempts/${id}/progress`, { progress });
 		} catch {
 			logger.error('Failed to report upload progress');
 		}
-    }, []);
+    }, [emitUploadProgress,patchJSON,attemptIdRef,attemptId,setAttemptId]);
  
     const markUploadSuccess = useCallback(async ({ shareIds = [], attemptId: overrideAttemptId } = {}) => {
 		if(!inProduction) return;
+		
 		const id = overrideAttemptId || attemptIdRef.current;
-		logger.log('Marking upload success for attemptId:', id);
 		if (!id) return;
 		const { attempt } = await patchJSON(`${BASE_URL}/upload-attempts/${id}/success`, { shareIds });
 		emitUploadSuccess({ attempt });
 		setAttemptId(null);
         attemptIdRef.current = null;
 		return attempt;
-    }, [emitUploadSuccess]);
+    }, [emitUploadSuccess,attemptIdRef,attemptId,setAttemptId]);
  
     const markUploadFail = useCallback(async ({ errorMessage, attemptId: overrideAttemptId }) => {
 		if(!inProduction) return;
@@ -355,9 +355,56 @@ export const UploadingProvider = ({ children }) => {
 		setAttemptId(null);
 		attemptIdRef.current = null;
 		return attempt;
-    }, [emitUploadFail]);
- 
-     return (
+    }, [emitUploadFail,attemptIdRef,attemptId,setAttemptId]);
+
+
+	const GUploadFail = useCallback(({files,email, error})=>{
+		try {
+			event({
+				action: "upload_fail",
+				params: {
+					guestEmail: user ? user.email : email,
+					file_count: files.length,
+					total_file_size_mb: ((files.reduce((acc, file) => acc + file.size, 0)) / (1024 * 1024)).toFixed(2),
+					all_file_types: Array.from(new Set(files.map(f => f.type.split('/')[0]))).join(', '),
+					error_message: error?.message || String(error),
+				},
+			});
+		} catch (err) {
+			logger.error('Failed to mark upload fail:', err);
+		}
+	},[event,logger]);
+	const GUploadStart = useCallback(({files,email})=>{
+		try {
+			event({
+				action: "upload_start",
+				params: {
+					guestEmail: user ? user.email : email,
+					file_count: files.length,
+					total_file_size_mb: ((files.reduce((acc, file) => acc + file.size, 0)) / (1024 * 1024)).toFixed(2),
+					all_file_types: Array.from(new Set(files.map(f => f.type.split('/')[0]))).join(', '),
+				},
+			});
+		} catch (error) {
+			logger.error('Failed to mark upload start:', error);
+		}
+	},[event,logger]);
+	const GUploadSuccess = useCallback(({files,email})=>{
+		try {
+			event({
+				action: "upload_success",
+				params: {
+					guestEmail: user ? user.email : email,
+					file_count: files.length,
+					total_file_size_mb: ((files.reduce((acc, file) => acc + file.size, 0)) / (1024 * 1024)).toFixed(2),
+					all_file_types: Array.from(new Set(files.map(f => f.type.split('/')[0]))).join(', '),
+				},
+			});
+		} catch (error) {
+			logger.error('Failed to mark upload success:', error);
+		}
+	},[event,logger])
+	return (
 		<UploadingContext.Provider
 			value={{
 				uploadFile,
@@ -383,6 +430,12 @@ export const UploadingProvider = ({ children }) => {
 				// expose id utilities
 				attemptId,
 				getAttemptId: () => attemptIdRef.current,
+
+
+
+				GUploadFail,
+				GUploadStart,
+				GUploadSuccess,
 			}}
 		>
 			{children}

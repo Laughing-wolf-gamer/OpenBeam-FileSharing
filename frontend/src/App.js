@@ -12,6 +12,7 @@ import { useVisitorEngagement } from './hooks/useVisitorEngagement';
 import { useUploadEvents } from './hooks/useUploadEvents';
 import { UploadEvents } from './utils/uploadEvents';
 import { useToast } from './contexts/ToastingContext';
+import { GA_MEASUREMENT_ID } from './config';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));
@@ -77,6 +78,17 @@ function RouteChangeTracker(){
 }
 
 function App() {
+	useEffect(() => {
+		const script = document.createElement("script");
+		script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+		script.async = true;
+		document.head.appendChild(script);
+
+		window.dataLayer = window.dataLayer || [];
+		function gtag() { window.dataLayer.push(arguments); }
+		gtag('js', new Date());
+		gtag('config', GA_MEASUREMENT_ID);
+	}, []);
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');

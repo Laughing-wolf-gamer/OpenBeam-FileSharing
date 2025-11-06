@@ -3,7 +3,7 @@ export const BASE_URL = `${process.env.REACT_APP_BASE_API}/api`;
 export const CLIENT_URL = process.env.REACT_APP_CLIENT_URL || window.location.origin;
 
 export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
-
+export const GA_MEASUREMENT_ID = process.env.REACT_APP_G_TAG
 
 export const maxFileUploadSize = 20 * 1024 * 1024 * 1024;
 

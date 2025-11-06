@@ -114,6 +114,9 @@ export function initGlobalClickTracking(){
 	document.addEventListener('click', handler, true); // capture to catch early
 	clickTrackingInitialized = true;
 }
+export const event = ({ action, params }) => {
+  	window.gtag("event", action, params);
+};
 
 // Expose manual flush (e.g., before unload)
 export function flushNow(){ flush(); }
