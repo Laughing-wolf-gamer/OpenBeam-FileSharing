@@ -61,7 +61,7 @@ const UploadAttemptSchema = new Schema(
 UploadAttemptSchema.index({ createdAt: -1 });
 UploadAttemptSchema.index({ status: 1, createdAt: -1 });
 UploadAttemptSchema.index({ scope: 1, createdAt: -1 });
-UploadAttemptSchema.index({ folderId: 1 });
+// UploadAttemptSchema.index({ folderId: 1 });
 
 const UploadAttempt = mongoose.models.UploadAttempt || model('UploadAttempt', UploadAttemptSchema);
 export default UploadAttempt;

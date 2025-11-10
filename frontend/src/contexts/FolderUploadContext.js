@@ -235,18 +235,18 @@ export const FolderUploadProvider = ({ children }) => {
         });
         if (!response.ok) {
             const errorData = await response.json();
-            try { await markUploadFail({ errorMessage: errorData.message || "Merge failed", attemptId: attemptIdLocal }); } catch(error) {logger.error('Failed to mark upload failure');}
             throw new Error(errorData.message || "Merge failed");
         }
         const data = await response.json();
         setUploads(data);
         const shareIds = Array.isArray(data?.fileIds) ? data.fileIds : (data?.folderId ? [data.folderId] : []);
         try {
-            await reportUploadProgress(100, attemptIdLocal);
-            await markUploadSuccess({ shareIds, attemptId: attemptIdLocal });
-        } catch {
-			logger.error('Failed to mark upload success');
+            reportUploadProgress(100, attemptIdLocal);
+            markUploadSuccess({ shareIds, attemptId: attemptIdLocal });
+        } catch(errorData) {
+			logger.error('Failed to mark upload success' + errorData.message);
 			toast("error", "Failed to finalize upload attempt");
+            try { markUploadFail({ errorMessage: errorData.message || "Finalization failed", attemptId: attemptIdLocal }); } catch(error) {logger.error('Failed to mark upload failure');}
 		}
     }, [user,createUploadAttempt,attemptId,reportUploadProgress,markUploadSuccess,markUploadFail]);
     const clearUpload = useCallback(() => {

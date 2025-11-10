@@ -21,7 +21,7 @@ export const Footer = () => {
 		setEmail('');
 	}
 	return (
-		<footer className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 min-h-[400px]">
+		<footer className="bg-white z-10 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 min-h-[400px]">
 			<div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8">
 				<div className="xl:grid xl:grid-cols-3 xl:gap-8">
 					<div className="space-y-8 xl:col-span-1">

@@ -114,7 +114,7 @@ export default function SelectedFilesList({
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.25 }}
-                        className="overflow-x-auto w-full divide-y divide-gray-200 dark:divide-gray-700"
+                        className="overflow-x-auto w-full divide-y divide-gray-200 dark:divide-gray-700 overflow-y-auto max-h-[300px]"
                     >
                         {files.map((file) => {
                             const effectiveId = (shareIds && shareIds[file.id]) || file.id;

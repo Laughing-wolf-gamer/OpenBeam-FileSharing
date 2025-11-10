@@ -43,6 +43,7 @@ const AdvanceSettings = ({
     progresses,
 	totalProgress,
     handleSubmit,
+	uploadButtonClassName = '',
 }) => {
     const [showAdvanced, setShowAdvanced] = useState(false);
 
@@ -360,6 +361,7 @@ const AdvanceSettings = ({
                     files={files}
                     progresses={progresses}
 					totalProgress={totalProgress}
+					className={uploadButtonClassName}
                 />
             ) : uploadType === 'folder' ? (
 				<FolderUploadButtonWithProgress

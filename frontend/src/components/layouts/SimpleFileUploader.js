@@ -79,21 +79,13 @@ const SimpleFileUploader = () => {
     }, [Setting, user]);
 
     const removeFile = useCallback((id) => setFiles(f => f.filter(x => x.id !== id)), []);
-    const handleLockedFeature = useCallback(() => {
-        if (!user) {
-            // setShowRegisterOverlay(true);
-            return false;
-        }
-        return true;
-    }, [user]);
 
     const toggleEncryption = useCallback(() => {
-        if (!handleLockedFeature()) return;
         setIsEncrypted(prev => {
             if (!prev && !password) setPassword(generateRandomPassword());
             return !prev;
         });
-    }, [handleLockedFeature, password]);
+    }, [generateRandomPassword,password]);
 
     const uploadAndMergeToZip = useCallback(async (options) => {
         toast('info', 'Merging files to zip and uploading. Please wait...');
@@ -343,7 +335,7 @@ const SimpleFileUploader = () => {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             transition={{ duration: 0.25 }}
-                            className="h-full flex"
+                            className="h-full w-full md:w-auto flex"
                         >
                             <FileDropZone
                                 className='rounded-2xl flex-1'
@@ -375,7 +367,7 @@ const SimpleFileUploader = () => {
                                 </Button>
                             </div>
 
-                            <div className="flex-1 overflow-auto pr-1">
+                            <div className="flex-1 overflow-auto pr-1 max-h-[60vh] overflow-y-auto">
                                 <SelectedFilesList
                                     files={files}
                                     isExpanded={isExpanded}
@@ -450,6 +442,7 @@ const SimpleFileUploader = () => {
                                         progresses={progresses}
 										totalProgress={totalProgress}
                                      	handleSubmit={handleSubmit}
+										uploadButtonClassName='sticky bottom-4 z-30'
                                  	/>
                                 </div>
                             </div>

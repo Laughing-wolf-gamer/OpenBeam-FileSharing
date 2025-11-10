@@ -129,6 +129,7 @@ export const UploadingProvider = ({ children }) => {
                     const message = err?.response?.data?.message || err.message;
                     toast("error", message);
                     setError(message);
+					markUploadFail({ errorMessage: message });
                     throw err;
                 }
                 logger.warn(`Retrying chunk ${chunkNumber} (attempt ${attempts})`);
@@ -229,6 +230,7 @@ export const UploadingProvider = ({ children }) => {
             const message = err?.message || "Upload failed";
             toast("error", message);
             setError(message);
+			markUploadFail({ errorMessage: message });
             return null;
         } finally {
             setUploading(false);
