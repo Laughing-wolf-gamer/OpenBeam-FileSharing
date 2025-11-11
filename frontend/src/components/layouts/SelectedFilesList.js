@@ -140,13 +140,14 @@ export default function SelectedFilesList({
                                             <p className="text-sm font-medium text-gray-900 dark:text-white truncate flex items-center gap-2">
                                                 <span className="truncate max-w-[180px] sm:max-w-[260px]">{file.name}</span>
                                                 {isDone && shareIds[file.id] && (
-                                                    <button
-                                                        title="Open Share Link"
-                                                        onClick={() => navigate(`/share/${shareIds[file.id]}`)}
+                                                    <a
+                                                        title="Open beam Share Link"
+                                                        href={`/share/${shareIds[file.id]}`}
+														target='_blank'
                                                         className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
                                                     >
                                                         <LinkIcon className="h-4 w-4" />
-                                                    </button>
+                                                    </a>
                                                 )}
                                             </p>
                                             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{formatBytes(file.size)}</p>
