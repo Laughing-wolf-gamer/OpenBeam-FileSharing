@@ -31,7 +31,7 @@ export const HomePage = () => {
 	const dispatch = useDispatch();
 	const navigate = useNavigate();
 	const { isLoading, HomePageContent, featuredBlogs } = useData();
-	const { Setting, subscribeToNewsletter } = useSettings();
+	const { subscribeToNewsletter } = useSettings();
 
 	const [HeroContent, setHeroContent] = useState({});
 	const [Testimonials, setTestimonials] = useState([]);
@@ -60,7 +60,6 @@ export const HomePage = () => {
 			setHowDemoVideos(HomePageContent?.DemoVideos?.enable ? HomePageContent?.DemoVideos : null);
 		}
 	}, [HomePageContent]);
-	logger.log('HomePageContent:', HomePageContent);
 	if (isLoading || !HomePageContent) {
 		return <LoadingSpinner />;
 	}
@@ -100,7 +99,7 @@ export const HomePage = () => {
                     initial={{ opacity: 0, x: 30 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ duration: 1 }}
-                    className="w-full max-w-sm sm:max-w-md md:max-w-lg backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700"
+                    className="w-full max-w-sm sm:max-w-md md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700"
                 >
                     <Suspense fallback={<div className="min-h-[300px] sm:min-h-[420px] flex items-center justify-center w-full">Loading uploader...</div>}>
                         <SimpleFileUploader />
@@ -111,10 +110,8 @@ export const HomePage = () => {
             <div className="absolute bottom-0 left-0 w-full h-32 bg-gradient-to-b from-transparent via-white/40 to-white dark:via-gray-800/30 dark:to-gray-900 pointer-events-none" />
         </section>
 
-        {/* Spacer to allow initial full hero exposure before overlaying sections */}
         <div className="h-screen w-full" aria-hidden="true" />
 
-        {/* Scrolling content overlays the fixed hero (higher stacking) */}
         <div className="relative z-10">
 			{whyChooseUs.length > 0 && (
 					<section className="relative z-10 py-12 sm:py-16 bg-white dark:bg-gray-800">
