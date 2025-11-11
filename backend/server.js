@@ -46,7 +46,7 @@ import { connectToDb, fixIndexes } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import { allowedOrigins } from './lib/other.utils.js';
-import { checkCorsOrigin, logFrontendErrors, startKeepAlive } from './lib/utils/keepAlive.utils.js';
+import { checkCorsOrigin, startKeepAlive } from './lib/utils/keepAlive.utils.js';
 
 import './lib/cleanupExpiredFiles.js';
 import logger from './lib/winston.utils.js';
@@ -69,10 +69,8 @@ app.use(session({
 		secure: process.env.NODE_ENV === 'production',
 	},
 }));
-// app.set('trust proxy', true);
 app.set('trust proxy', 1);
 
-// Or trust specific IP addresses of known proxies
 app.set('trust proxy', (ip) => {
 	const trustedProxies = ['127.0.0.1', '::1', process.env.SERVER_IP];
 	return trustedProxies.includes(ip);
@@ -133,7 +131,6 @@ app.use("/api/engagement",engagmentTrackingRoute)
 app.use('/api/blogs', blogRoutes)
 
 app.use('/api/v1/verify-email',emailVerifyRoute);
-app.post('/api/v1/log-client-error',logFrontendErrors)
 
 app.use('/api/admin/email', adminEmailRoute);
 app.use('/api/admin/auth', adminAuthRoute);
@@ -146,6 +143,13 @@ app.use('/api/admin/uploads-attempts', adminUploadAttemptRoutes);
 app.use("/api/admin/newsletter", newsletterRoutes);
 
 app.use(compression());
+
+app.post('/api/v1/log-client-error',(req,res)=>{
+	const { message, time } = req.body;
+	logger.error(`[FRONT-END-CLIENT-ERROR] ${time}: ${message}`);
+	res.sendStatus(200);
+})
+
 app.use('/api/files', express.static(UPLOAD_DIR, {
 	maxAge: '30d',
 	etag: true,
@@ -176,15 +180,15 @@ const startServer = async () => {
 		// await fixIndexes();
 		initSocketServer(server, allowedOrigins);
 		server.listen(PORT, () => {
-			logger.info(`🚀 Server & Socket.IO is running on ${process.env.API_URL}`);
+			logger.info(`Server & Socket.IO is running on ${process.env.API_URL}`);
 		});
 		try {
         	startKeepAlive(`${process.env.API_URL}/api/health-check`)
 		} catch (error) {
-			logger.error("🔥 Failed to start keep-alive:", error.message);
+			logger.error("Failed to start keep-alive:", error.message);
 		}
 	} catch (err) {
-		logger.error("🔥 Failed to start server:" + err.message);
+		logger.error("Failed to start server:" + err.message);
 		process.exit(1);
 	}
 };

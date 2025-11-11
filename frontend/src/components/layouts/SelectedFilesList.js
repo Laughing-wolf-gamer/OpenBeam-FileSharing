@@ -68,7 +68,7 @@ export default function SelectedFilesList({
                         onClick={toggleAllZip}
                         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500
                             ${allSelected ? 'bg-primary-600'
-                                : partiallySelected ? 'bg-amber-400'
+                                : partiallySelected ? 'bg-green-400'
                                 : 'bg-gray-300 dark:bg-gray-700'}`}
                         title={allSelected ? 'Remove all from ZIP' : 'Add all to ZIP'}
                     >

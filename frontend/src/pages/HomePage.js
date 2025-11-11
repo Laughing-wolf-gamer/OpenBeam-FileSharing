@@ -15,6 +15,7 @@ import NewsletterSignup from '../components/common/NewsletterSignup';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
+import logger from '../utils/logger.utils';
 
 const FeatureCard = lazy(() => import("../components/home/FeatureCard"));
 const StatisticCard = lazy(() => import("../components/home/StatisticCard"));
@@ -59,7 +60,7 @@ export const HomePage = () => {
 			setHowDemoVideos(HomePageContent?.DemoVideos?.enable ? HomePageContent?.DemoVideos : null);
 		}
 	}, [HomePageContent]);
-
+	logger.log('HomePageContent:', HomePageContent);
 	if (isLoading || !HomePageContent) {
 		return <LoadingSpinner />;
 	}
@@ -67,11 +68,9 @@ export const HomePage = () => {
       <main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
         <SEOManager canonical={`${CLIENT_URL}/`} />
 
-        {/* Fixed Hero (background + uploader) sits behind; content scrolls above */}
         <section
             className="fixed inset-0 z-0 overflow-hidden flex flex-col justify-center items-center"
         >
-            {/* Background gradient (blue/green light; neutral dark) */}
             <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-white to-green-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900" />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/60 via-white/50 to-gray-100/40 dark:from-gray-900/85 dark:via-gray-800/70 dark:to-gray-900/75" />
 

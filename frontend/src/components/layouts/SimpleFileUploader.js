@@ -24,7 +24,6 @@ const SimpleFileUploader = () => {
 		uploading,
 		progresses,
 		getFileProgress,
-		totalFilesProgress,
 		createUploadAttempt,
 		markUploadSuccess,
 		markUploadFail,
@@ -64,7 +63,6 @@ const SimpleFileUploader = () => {
     const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
     const [requiredAccess, setRequiredAccess] = useState(false);
-    const [showRegisterOverlay, setShowRegisterOverlay] = useState(false);
     const dispatch = useDispatch();
     // Dropzone
     const onDrop = useCallback((acceptedFiles) => {
@@ -73,7 +71,6 @@ const SimpleFileUploader = () => {
     }, []);
     const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop, maxSize: maxUploadingSize * 1024 * 1024 * 1024 });
 
-    // Adjust max upload size when settings or user change
     useEffect(() => {
         setMaxUploadingSize(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1));
     }, [Setting, user]);
@@ -100,6 +97,7 @@ const SimpleFileUploader = () => {
             const expiresAt = getExpiresTime(expiration);
             if (expiresAt.getTime() <= unlockDate.getTime()) {
                 toast('error', 'Expiration time must be later than the unlock time.');
+				logger.error('Expiration time must be later than the unlock time for merging zip upload');
                 return;
             }
         }
@@ -107,23 +105,25 @@ const SimpleFileUploader = () => {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!sendingEmails.every(e => emailRegex.test(e))) {
             toast('error', 'Invalid email addresses');
+			logger.error('Invalid email addresses for merging zip upload', sendingEmails);
             return;
         }
         try {
+			const mergingData = {
+				fileIds: mergingFileIds,
+				...options,
+			}
             if(user){
-                await dispatch(mergeFileToZip({
-                    fileIds: mergingFileIds,
-                    ...options,
-                })).unwrap();
+				logger.error('Zip upload and merge successful');
+                await dispatch(mergeFileToZip(mergingData)).unwrap();
             }else{
-                await dispatch(mergeFileToZipUniqueId({
-                    fileIds: mergingFileIds,
-                    ...options
-                })).unwrap();
+                await dispatch(mergeFileToZipUniqueId(mergingData)).unwrap();
             }
+			markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
         } catch (err) {
             logger.error('Zip upload failed', err);
             toast('error', err.message || 'Upload failed');
+			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
         }finally{
             setMergingFileIds([]);
             navigate(`/recent-file`);
@@ -142,10 +142,8 @@ const SimpleFileUploader = () => {
         setMergingFileIds,
     ])
     const handleSubmit = useCallback(async (guestEmail) => {
-        // e.preventDefault();
         if (!files.length) return;
 
-        // Validate unlock time
         if (isLocked && unlockTime) {
             const unlockDate = new Date(unlockTime);
             const expiresAt = getExpiresTime(expiration);
@@ -155,7 +153,6 @@ const SimpleFileUploader = () => {
             }
         }
 
-        // Emails
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!sendingEmails.every(e => emailRegex.test(e))) {
             toast('error', 'Invalid email addresses');
@@ -216,7 +213,6 @@ const SimpleFileUploader = () => {
                 const f = files[i];
                 const tempId = f.id;
                 const id = f.id;
-                // map early for progress tracking
                 setShareIds(prev => ({ ...prev, [tempId]: id }));
                 const shareDetails = {
                     id,
@@ -311,7 +307,7 @@ const SimpleFileUploader = () => {
 		GUploadStart,
 		GUploadSuccess,
 	]);
-	// single percentage representing overall progress for current files (0-100)
+	
     const totalProgress = (() => {
         if (!files || files.length === 0) return 0;
         const ids = files.map(f => f.id);

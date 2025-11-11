@@ -241,7 +241,7 @@ export const UploadingProvider = ({ children }) => {
     };
 
     // === Zip and Merge Handler ===
-    const handleMerge = async (selectedFiles) => {
+    /* const handleMerge = async (selectedFiles) => {
         setUploading(true);
         setMergeProgress(1);
         try {
@@ -257,7 +257,7 @@ export const UploadingProvider = ({ children }) => {
 		}finally{
 			setMergeProgress(0);
 		}
-    };
+    }; */
 
 
     const clearProgresses = ()=>{
@@ -303,6 +303,7 @@ export const UploadingProvider = ({ children }) => {
 	useEffect(()=>{
 		fetchRecentFiles?.();
 	},[user])
+
     // Create an attempt at the start of a user-triggered upload
     const createUploadAttempt = useCallback(async ({ userId, guestEmail, recipientEmails, files, note, zipMerged }) => {
 		if(!inProduction) return;
@@ -411,7 +412,7 @@ export const UploadingProvider = ({ children }) => {
 			value={{
 				uploadFile,
 				uploadChunks: uploadChunkWithRetry,
-				handleMerge,
+				// handleMerge,
 				progresses,
 				uploading,
 				error,
@@ -419,6 +420,9 @@ export const UploadingProvider = ({ children }) => {
 				getFileProgress,
 				totalFilesProgress,
 				fetchRecentFiles,
+
+
+				// Zipping Files..
 
 
 				// uploads files.

@@ -51,7 +51,7 @@ cron.schedule(cronTimeOut, () => {
 	worker.on('exit', (code) => {
 		clearTimeout(timeout);
 		if (code !== 0) {
-			logger.error(`[CRON] Worker exited with code ${code}`);
+			logger.info(`[CRON] Worker exited with code ${code}`);
 		}
 	});
 });

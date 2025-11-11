@@ -121,22 +121,19 @@ const AdvanceSettings = ({
                     </div>
 
 					{/* Guest Email Input */}
-                    <div className="mb-6 relative rounded-2xl p-[1px] bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 shadow-md">
-						{/* Inner container with background contrast */}
+                    <div className="mb-6 relative rounded-2xl p-[1px] bg-gradient-to-r from-blue-500 via-green-400 to-white shadow-md">
 						<div className="bg-white dark:bg-gray-900 rounded-2xl p-5 space-y-5">
-							{/* Title */}
 							<h1 className="text-base font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-								Guest Email
+								Your Email
 							</h1>
 
-							{/* Disclaimer box */}
-							<div className="flex items-start gap-3 rounded-xl border border-blue-200/40 dark:border-blue-900/40 bg-gradient-to-r from-blue-50/70 to-indigo-50/70 dark:from-blue-900/30 dark:to-indigo-900/30 p-4 shadow-sm backdrop-blur-sm">
-								<div className="p-1.5 rounded-full bg-blue-500/10">
-									<Info className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5" />
+							<div className="flex items-start gap-3 rounded-xl border border-green-200/40 dark:border-green-900/40 bg-gradient-to-r from-blue-50/70 via-green-50/70 to-white/70 dark:from-blue-900/30 dark:via-green-900/30 dark:to-gray-900/30 p-4 shadow-sm backdrop-blur-sm">
+								<div className="p-1.5 rounded-full bg-green-500/10">
+									<Info className="w-4 h-4 text-green-600 dark:text-green-400 mt-0.5" />
 								</div>
 								<p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
 									Enter a valid email where you’d like to receive your file link.{" "}
-									<span className="block text-blue-600 dark:text-blue-400 font-medium mt-1">
+									<span className="block text-green-600 dark:text-green-400 font-medium mt-1">
 										We’ll keep your address private and secure.
 									</span>
 								</p>
@@ -149,8 +146,7 @@ const AdvanceSettings = ({
 								</label>
 
 								<div className="relative group">
-									{/* Gradient border wrapper */}
-									<div className="absolute -inset-[2px] rounded-xl bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 opacity-0 group-focus-within:opacity-100 transition-opacity duration-300 blur-[2px]" />
+									<div className="absolute -inset-[2px] rounded-xl bg-gradient-to-r from-blue-500 via-green-400 to-white opacity-0 group-focus-within:opacity-100 transition-opacity duration-300 blur-[2px]" />
 									<Input
 										type="email"
 										value={guestEmail}
@@ -169,6 +165,7 @@ const AdvanceSettings = ({
 							</div>
 						</div>
 					</div>
+
                 </>
             )}
 
@@ -375,15 +372,5 @@ const AdvanceSettings = ({
         </div>
     )
 }
-{/* <Button
-	onClick={handleUpload}
-	fullWidth
-	size="lg"
-	isLoading={uploading}
-	disabled={uploadingFolder.length === 0 || uploading || (!user && !isValidEmail)}
-	leftIcon={<Upload className="h-5 w-5" />}
->
-	Upload & Generate Link {folderUploadProgress > 0 && `(${folderUploadProgress}%)`}
-</Button> */}
 
 export default AdvanceSettings;

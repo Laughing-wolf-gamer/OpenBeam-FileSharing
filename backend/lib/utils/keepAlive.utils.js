@@ -3,13 +3,6 @@ import { allowedOrigins } from '../other.utils.js';
 import logger from '../winston.utils.js';
 dotenv.config()
 
-
-
-export const logFrontendErrors = (req,res)=>{
-	const { message, time } = req.body;
-  	logger.error(`[CLIENT-ERROR] ${time}: ${message}`);
-	res.sendStatus(200);
-}
 export const generateOTP = (length = 6, options = { numericOnly: true }) => {
 	const digits = '0123456789';
 	const alphanum = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';

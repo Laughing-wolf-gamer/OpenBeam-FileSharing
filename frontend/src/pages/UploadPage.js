@@ -150,11 +150,11 @@ export const UploadPage = () => {
 					...options
 				})).unwrap();
 			}
-			await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+			markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
 		} catch (err) {
 			logger.error('Zip upload failed', err);
-			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
 			toast('error', err.message || 'Upload failed');
+			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
 		}finally{
 			setMergeingFileIds([]);
 			navigate(`/recent-file`);
@@ -272,7 +272,6 @@ export const UploadPage = () => {
 					requiredAccess: user ? requiredAccess : false
 				};
 				
-				logger.info(`Uploaded ${files[i].id}`,mergeingFileIds);
 				const { fileUrl } = await uploadFile(shareDetails) || {};
 				if (fileUrl) {
 					uploadedIds.push(id);
