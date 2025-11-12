@@ -519,10 +519,11 @@ export const AdminBlogEditorOverlay = ({blogId,isLoading,singleBlog, onClose, on
 								value={metaDescription}
 								onChange={e=>setMetaDescription(e.target.value)}
 								placeholder="Meta Description"
-								rows={2}
+								rows={5}
 								className="w-full border rounded px-2 py-1 text-sm bg-white"
 							/>
-							<input
+							<textarea
+								rows={10}
 								value={keywords}
 								onChange={e=>setKeywords(e.target.value)}
 								placeholder="keyword1, keyword2"
