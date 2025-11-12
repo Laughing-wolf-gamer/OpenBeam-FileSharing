@@ -49,6 +49,19 @@ export const openSocial = (platform, link) => {
     window.open(url, '_blank', 'noopener,noreferrer');
 };
 
+
+export const FEATURE_TRAIN_ITEMS = [
+	'Branding Customization',
+	'Folders Uploading',
+	'RealTime Files share with End-to-End Encryption',
+	'Logo & Colors',
+	'Expiring Links',
+	'Access Controls',
+	'Secure Passwords',
+	'Auto Extend',
+	'Folder Uploads',
+	'ZIP Merge',
+];
 export const getTimeAgo = (date) => {
 	const now = new Date();
 	const created = new Date(date);
@@ -98,9 +111,9 @@ export function getInitials(name) {
   if (!name) return 'N/A';
 
   return name
-    .split(' ')                      // Split by spaces
-    .filter(word => word.length > 0) // Remove empty strings
-    .map(word => word[0].toUpperCase()) // Take first letter and capitalize
+    .split(' ')
+    .filter(word => word.length > 0)
+    .map(word => word[0].toUpperCase())
     .join('');
 }
 
@@ -128,7 +141,7 @@ export const fileExpires = [
 	{ label: "30 min", value: "30m", locked: false },
 	{ label: "1 Hour", value: "60m", locked: false },
 	{ label: "1 Day", value: "1", locked: false },
-	{ label: "3 Days", value: "3", locked: true },   // locked for guest
+	{ label: "3 Days", value: "3", locked: true },
 	{ label: "7 Days", value: "7", locked: true },
 	{ label: "14 Days", value: "14", locked: true },
 	{ label: "30 Days", value: "30", locked: true },
@@ -159,7 +172,6 @@ export const getExpiresTime = (expiration) => {
 
 	const now = new Date();
 
-	// Match pattern like "10s", "5m", "3d", etc.
 	const match = /^(\d+)([smhd])$/.exec(expiration);
 	if (match) {
 		const value = parseInt(match[1], 10);
@@ -209,13 +221,13 @@ export const fontType = [
 
 
 export const generateId = () => {
-  return Math.random().toString(36).substring(2, 15) + 
-         Math.random().toString(36).substring(2, 15);
+  	return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
 };
 
 
 export const generateRoomRandId = () => Math.random().toString(36).substring(2, 8).toUpperCase();
 export const generateRandomRoomId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+
 export const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunk size
 export const MAX_RETRIES = 3;
 

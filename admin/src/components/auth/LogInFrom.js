@@ -20,7 +20,7 @@ const LogInFrom = () => {
 					<div className="mx-auto h-12 w-12 flex items-center justify-center rounded-full bg-indigo-100">
 						<FileText className="h-8 w-8 text-indigo-600" />
 					</div>
-					<h2 className="mt-6 text-3xl font-extrabold text-gray-900">bean share Admin</h2>
+					<h2 className="mt-6 text-3xl font-extrabold text-gray-900">OpenBeam Admin</h2>
 					<p className="mt-2 text-sm text-gray-600">
 						Sign in to access your admin dashboard
 					</p>
@@ -73,26 +73,6 @@ const LogInFrom = () => {
 						</div>
 					</div>
 
-					<div className="flex items-center justify-between">
-						<div className="flex items-center">
-							<input
-								id="remember-me"
-								name="remember-me"
-								type="checkbox"
-								className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
-							/>
-							<label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900">
-								Remember me
-							</label>
-						</div>
-
-						<div className="text-sm">
-							<a href="#" className="font-medium text-indigo-600 hover:text-indigo-500">
-								Forgot your password?
-							</a>
-						</div>
-					</div>
-
 					<div>
 						<button
 							type="submit"
@@ -110,9 +90,6 @@ const LogInFrom = () => {
 						>
 							Need an account? Register here
 						</button>
-					</div>
-					<div className="text-center text-sm text-gray-600">
-						<p>For demo purposes, any email and password will work</p>
 					</div>
 				</form>
 			</div>

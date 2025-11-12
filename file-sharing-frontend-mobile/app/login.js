@@ -50,7 +50,7 @@ export default function LoginScreen() {
         <Animated.View entering={FadeInUp.delay(400)} style={styles.heroSection}>
             <Text style={styles.title}>Welcome Back</Text>
             <Text style={styles.subtitle}>
-            Sign in to access your files and transfer history
+            	Sign in to access your files and transfer history
             </Text>
         </Animated.View>
 

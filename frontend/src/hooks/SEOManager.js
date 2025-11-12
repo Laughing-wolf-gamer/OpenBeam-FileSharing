@@ -56,7 +56,7 @@ export default function SEOManager({
 
 
 		// -------- Favicon / Logo --------
-		if (logo || favicon) {
+		/* if (logo || favicon) {
 			const href = logo || favicon;
 			let link = document.querySelector("link[rel='icon']");
 			if (!link) {
@@ -66,7 +66,7 @@ export default function SEOManager({
 				document.head.appendChild(link);
 			}
 			link.href = `${href}?v=${Date.now()}`;
-		}
+		} */
 
 		// -------- Structured Data --------
 		if (structuredData) {
