@@ -60,6 +60,18 @@ const mediaSlice = createSlice({
 				state.message = action.payload?.message || {type:"info",text:'Media fetched successfully'};
 				setMediaData(state, action.payload);
 			})
+			.addCase(removeBulkMedia.pending, setPending)
+			.addCase(removeBulkMedia.rejected, setRejected)
+			.addCase(removeBulkMedia.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.message = action.payload?.message || {type:"info",text:'Media deleted successfully'};
+			})
+			.addCase(removeSingleMedia.pending, setPending)
+			.addCase(removeSingleMedia.rejected, setRejected)
+			.addCase(removeSingleMedia.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.message = action.payload?.message || {type:"info",text:'Media deleted successfully'};
+			})
 	},
 });
 

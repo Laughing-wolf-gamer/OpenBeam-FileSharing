@@ -33,47 +33,55 @@ const TagInputForm = ({
             e.preventDefault();
             addTag();
         } else if (e.key === 'Backspace' && input === '' && tags.length > 0) {
-            // Optional UX: Remove last tag if input is empty and user presses backspace
             removeTag(tags[tags.length - 1]);
         }
     };
 
     return (
-        <div id={id} className={`flex flex-col gap-3 ${className}`}>
+        <div id={id} className={`flex flex-col gap-3 sm:gap-4 ${className}`}>
             {/* Input + Button */}
-            <div className="flex flex-wrap gap-2 items-center">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-stretch sm:items-center w-full">
+                <label htmlFor={`${id}-input`} className="sr-only">Add tag</label>
                 <input
+                    id={`${id}-input`}
                     type="text"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    className="border px-4 py-2 flex-1 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-400 text-zinc-700 dark:bg-gray-800 dark:text-white"
+                    disabled={!isEditing}
+                    className="border px-3 sm:px-4 py-2 sm:py-2.5 w-full rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400
+                               text-sm sm:text-base text-zinc-700 dark:bg-gray-800 dark:text-white"
                     placeholder={placeholder}
                 />
                 <button
                     onClick={addTag}
                     type="button"
-                    className="px-4 py-2 border border-gray-700 dark:border-gray-50 rounded-md bg-gray-50 dark:bg-zinc-800 text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+                    disabled={!isEditing}
+                    className="w-full sm:w-auto px-3 sm:px-4 py-2 sm:py-2.5 border border-gray-300 dark:border-gray-600 rounded-md
+                               bg-gray-50 dark:bg-zinc-800 text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700
+                               disabled:opacity-60 disabled:cursor-not-allowed transition text-sm sm:text-base"
                 >
                     Add
                 </button>
             </div>
 
             {/* Tags Display */}
-            <div className="flex flex-wrap gap-2 mt-2">
+            <div className="flex flex-wrap gap-2 sm:gap-3 mt-1 max-h-40 sm:max-h-48 overflow-y-auto">
                 {tags.map((tag, index) => (
                     <div
                         key={index}
-                        className="bg-gray-200 dark:bg-gray-700 text-sm text-gray-800 dark:text-white px-3 py-1 rounded-full flex items-center space-x-2"
+                        className="bg-gray-200 dark:bg-gray-700 text-xs sm:text-sm text-gray-800 dark:text-white
+                                   px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full flex items-center gap-1.5 sm:gap-2
+                                   max-w-full"
                     >
-                        <span>{tag}</span>
+                        <span className="truncate max-w-[10rem] sm:max-w-[16rem] md:max-w-[22rem]">{tag}</span>
                         {isEditing && (
                             <button
                                 onClick={() => removeTag(tag)}
                                 className="hover:text-red-500 transition"
                                 aria-label={`Remove tag ${tag}`}
                             >
-                                <X size={16} />
+                                <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                             </button>
                         )}
                     </div>

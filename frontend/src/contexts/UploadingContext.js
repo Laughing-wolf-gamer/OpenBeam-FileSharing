@@ -1,13 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
-import { streamZipLargeFiles } from "../utils/fileUtils";
-import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, inProduction, MAX_RETRIES } from "../config";
 import logger from "../utils/logger.utils";
+import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, inProduction, MAX_RETRIES } from "../config";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchRecentUploads, fetchRecentUploadsByUniqueId } from "../store-slice/upload-slice";
 import { emitUploadAttempt, emitUploadFail, emitUploadProgress, emitUploadSuccess } from '../utils/uploadEvents';
-import { event } from "../utils/analytics";
 
 const postJSON = async (url, body, token) => {
 	const res = await fetch(url, {
@@ -137,7 +135,6 @@ export const UploadingProvider = ({ children }) => {
         }
     };
 
-    // === Main File Upload Handler ===
     const uploadFile = async (shareDetails) => {
         setUploading(true);
         setError(null);
@@ -239,27 +236,6 @@ export const UploadingProvider = ({ children }) => {
 			fetchRecentFiles();
         }
     };
-
-    // === Zip and Merge Handler ===
-    /* const handleMerge = async (selectedFiles) => {
-        setUploading(true);
-        setMergeProgress(1);
-        try {
-            const mergedFile = await streamZipLargeFiles(selectedFiles, setMergeProgress);
-            return mergedFile;
-        } catch (err) {
-            const message = err?.message || "Failed to merge files";
-            toast("error", message);
-            setError(message);
-            setUploading(false);
-            setMergeProgress(0);
-            return null;
-		}finally{
-			setMergeProgress(0);
-		}
-    }; */
-
-
     const clearProgresses = ()=>{
         setUploadProgress(0);
         setMergeProgress(0);
@@ -304,7 +280,6 @@ export const UploadingProvider = ({ children }) => {
 		fetchRecentFiles?.();
 	},[user])
 
-    // Create an attempt at the start of a user-triggered upload
     const createUploadAttempt = useCallback(async ({ userId, guestEmail, recipientEmails, files, note, zipMerged }) => {
 		if(!inProduction) return;
 		const payload = {
@@ -360,53 +335,6 @@ export const UploadingProvider = ({ children }) => {
 		return attempt;
     }, [emitUploadFail,attemptIdRef,attemptId,setAttemptId]);
 
-
-	const GUploadFail = useCallback(({files,email, error})=>{
-		try {
-			event({
-				action: "upload_fail",
-				params: {
-					guestEmail: user ? user.email : email,
-					file_count: files.length,
-					total_file_size_mb: ((files.reduce((acc, file) => acc + file.size, 0)) / (1024 * 1024)).toFixed(2),
-					all_file_types: Array.from(new Set(files.map(f => f.type.split('/')[0]))).join(', '),
-					error_message: error?.message || String(error),
-				},
-			});
-		} catch (err) {
-			logger.error('Failed to mark upload fail:', err);
-		}
-	},[event,logger]);
-	const GUploadStart = useCallback(({files,email})=>{
-		try {
-			event({
-				action: "upload_start",
-				params: {
-					guestEmail: user ? user.email : email,
-					file_count: files.length,
-					total_file_size_mb: ((files.reduce((acc, file) => acc + file.size, 0)) / (1024 * 1024)).toFixed(2),
-					all_file_types: Array.from(new Set(files.map(f => f.type.split('/')[0]))).join(', '),
-				},
-			});
-		} catch (error) {
-			logger.error('Failed to mark upload start:', error);
-		}
-	},[event,logger]);
-	const GUploadSuccess = useCallback(({files,email})=>{
-		try {
-			event({
-				action: "upload_success",
-				params: {
-					guestEmail: user ? user.email : email,
-					file_count: files.length,
-					total_file_size_mb: ((files.reduce((acc, file) => acc + file.size, 0)) / (1024 * 1024)).toFixed(2),
-					all_file_types: Array.from(new Set(files.map(f => f.type.split('/')[0]))).join(', '),
-				},
-			});
-		} catch (error) {
-			logger.error('Failed to mark upload success:', error);
-		}
-	},[event,logger])
 	return (
 		<UploadingContext.Provider
 			value={{
@@ -436,12 +364,6 @@ export const UploadingProvider = ({ children }) => {
 				// expose id utilities
 				attemptId,
 				getAttemptId: () => attemptIdRef.current,
-
-
-
-				GUploadFail,
-				GUploadStart,
-				GUploadSuccess,
 			}}
 		>
 			{children}

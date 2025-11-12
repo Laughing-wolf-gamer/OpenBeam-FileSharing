@@ -38,15 +38,9 @@ export const UploadPage = () => {
 		progresses,
 		getFileProgress, 
 		RecentUploads, 
-		fetchRecentFiles,
 		createUploadAttempt,
 		markUploadSuccess,
 		markUploadFail,
-
-
-		GUploadStart,
-		GUploadFail,
-		GUploadSuccess,
 	} = useUploading();
 
     const { Setting } = useSettings();
@@ -100,7 +94,7 @@ export const UploadPage = () => {
             return;
         }
         setFiles(f => f.filter(x => x.id !== id));
-    }, [isFileUploading,setDisabledFiles]);
+    }, [isFileUploading,setDisabledFiles,setFiles]);
 
     const handleCrossRemove = useCallback((id) => {
         setFiles(f => f.filter(x => x.id !== id));
@@ -203,7 +197,6 @@ export const UploadPage = () => {
 				note,
 				zipMerged: (mergeingFileIds?.length || 0) > 1,
 			});
-			GUploadStart({files,email:guestEmail});
             if (files.length === 1) {
                 const tempId = files[0].id;
                 const id = files[0].id; // generateId();
@@ -237,7 +230,6 @@ export const UploadPage = () => {
                     setShareIds(prev => ({ ...prev, [tempId]: id }));
 					setIsFullLoading(false);
 					markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
-					GUploadSuccess({files,email:guestEmail});
                     navigate(`/share/${id}`);
                 }
                 return;
@@ -301,7 +293,6 @@ export const UploadPage = () => {
 			}else{
 				setIsFullLoading(false);
 				markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
-				GUploadSuccess({files,email:guestEmail});
 				navigate(`/recent-file`);
 				
 			}
@@ -310,7 +301,6 @@ export const UploadPage = () => {
             logger.error('Sequential upload failed', err);
             toast('error', err.message || 'Upload failed');
 			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
-			GUploadFail({files,email:guestEmail, error: err?.message || 'Upload failed' });
         }
     }, [
         files,
@@ -336,10 +326,6 @@ export const UploadPage = () => {
 		uploadAndMergeToZip,
 		isFullLoading,
 		setIsFullLoading,
-
-		GUploadStart,
-		GUploadFail,
-		GUploadSuccess,
     ]);
 	
     /* useEffect(()=>{

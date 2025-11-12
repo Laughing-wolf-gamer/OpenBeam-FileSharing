@@ -13,6 +13,7 @@ import { useUploadEvents } from './hooks/useUploadEvents';
 import { UploadEvents } from './utils/uploadEvents';
 import { useToast } from './contexts/ToastingContext';
 import { GA_MEASUREMENT_ID } from './config';
+import logger from './utils/logger.utils';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));
@@ -78,17 +79,6 @@ function RouteChangeTracker(){
 }
 
 function App() {
-	useEffect(() => {
-		const script = document.createElement("script");
-		script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-		script.async = true;
-		document.head.appendChild(script);
-
-		window.dataLayer = window.dataLayer || [];
-		function gtag() { window.dataLayer.push(arguments); }
-		gtag('js', new Date());
-		gtag('config', GA_MEASUREMENT_ID);
-	}, []);
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');
@@ -108,16 +98,12 @@ function App() {
         [UploadEvents.Attempt]: ({ attempt }) => {
             // toast('info', `Upload started: ${attempt?.totalFiles || 0} file(s)`);
         },
-        [UploadEvents.Progress]: ({ attemptId, progress }) => {
-            // Optional: update a global progress bar/state here if you have one
-            // console.debug('Upload progress', attemptId, progress);
-			// toast('info', `Upload progress: ${progress}%`);
-        },
         [UploadEvents.Success]: ({ attempt }) => {
             toast('success', 'Upload completed successfully.');
         },
         [UploadEvents.Fail]: ({ attempt }) => {
-            toast('error', attempt?.errorMessage || 'Upload failed.');
+            // toast('error', attempt?.errorMessage || 'Upload failed.');
+			logger.error('Upload failed:', attempt?.errorMessage || 'Unknown error');
         },
     });
 
