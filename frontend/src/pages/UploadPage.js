@@ -327,12 +327,6 @@ export const UploadPage = () => {
 		isFullLoading,
 		setIsFullLoading,
     ]);
-	
-    /* useEffect(()=>{
-        if(user){
-            fetchRecentFiles?.();
-        }
-    },[user]) */
 	const totalProgress = useMemo(() => {
 		if (!files || files.length === 0) return 0;
 		const ids = files.map(f => f.id);

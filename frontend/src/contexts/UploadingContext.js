@@ -40,42 +40,6 @@ const UploadingContext = createContext();
 export const UploadingProvider = ({ children }) => {
 	const { RecentUploads } = useSelector((state) => state.uploads);
 	const dispatch = useDispatch();
-	// 1. Add this at the top
-	let wakeLock = null;
-
-	const requestWakeLock = async () => {
-		try {
-			if ('wakeLock' in navigator) {
-				wakeLock = await navigator.wakeLock.request('screen');
-				logger.log("Screen Wake Lock acquired");
-
-				// Re-acquire on visibility change (e.g., tab switch)
-				document.addEventListener('visibilitychange', async () => {
-					if (document.visibilityState === 'visible' && wakeLock?.released) {
-						wakeLock = await navigator.wakeLock.request('screen');
-					}
-				});
-			}
-		} catch (err) {
-			logger.error("Failed to acquire wake lock:", err);
-		}
-	};
-
-	const releaseWakeLock = async () => {
-		try {
-			if (wakeLock) {
-				await wakeLock.release();
-				wakeLock = null;
-				logger.log("Screen Wake Lock released");
-			}
-		} catch (err) {
-			logger.error("Failed to release wake lock:", err);
-		}
-	};
-
-
-
-
     const { toast } = useToast();
     const { user } = useAuth();
     const [error, setError] = useState(null);
@@ -117,6 +81,7 @@ export const UploadingProvider = ({ children }) => {
                         "file-id": fileId,
                         "chunk-number": chunkNumber.toString(),
                         "total-chunks": totalChunks.toString(),
+                        "x-chunk-size": chunk.size.toString(),
                     },
                     body: formData,
                 });
@@ -127,7 +92,7 @@ export const UploadingProvider = ({ children }) => {
                     const message = err?.response?.data?.message || err.message;
                     toast("error", message);
                     setError(message);
-					markUploadFail({ errorMessage: message });
+                    markUploadFail({ errorMessage: message });
                     throw err;
                 }
                 logger.warn(`Retrying chunk ${chunkNumber} (attempt ${attempts})`);
@@ -139,7 +104,6 @@ export const UploadingProvider = ({ children }) => {
         setUploading(true);
         setError(null);
         setUploadProgress(0);
-		await requestWakeLock(); // ⬅️ acquire lock
         const {
             id,
 			uploadedBy,
@@ -201,16 +165,17 @@ export const UploadingProvider = ({ children }) => {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     fileId: id,
-					uploadedBy: user ? user.email : uploadedBy,
+                    uploadedBy: user ? user.email : uploadedBy,
                     size: targetFile.size,
+                    originalSize: file.size, // keep original unencrypted size for reference
                     filename: file.name,
                     fileType: file.type || "application/octet-stream",
                     note,
                     userId: user?._id ?? "",
-					uniqueId:getOrCreateVisitorId(),
+                    uniqueId: getOrCreateVisitorId(),
                     sendingEmail: sendingEmail || [],
-					requiredAccess:user ? requiredAccess || false : false,
-					...shareDetails,
+                    requiredAccess: user ? requiredAccess || false : false,
+                    ...shareDetails,
                 }),
             });
 
@@ -232,7 +197,6 @@ export const UploadingProvider = ({ children }) => {
         } finally {
             setUploading(false);
             clearProgresses();
-			await releaseWakeLock();
 			fetchRecentFiles();
         }
     };

@@ -9,16 +9,71 @@ import User from '../models/user.model.js';
 import logger from './winston.utils.js';
 import 'dotenv/config';
 
-
 const { remove, pathExists } = fsExtra;
+const STALE_UPLOAD_TIMEOUT_SEC = 1800; // 30 min (adjust as needed)
+const LOCK_FILENAME = process.env.LOCK_FILENAME || '.upload.lock';
+
 
 const MONGO_URI = process.env.MONGO_URI;
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.resolve('uploads');
 const LAST_RUN_FILE = path.resolve('last_cleanup_run.txt');
+const ACTIVE_UPLOAD_MARKER = path.join(UPLOAD_DIR, '.uploads-active');
+const CLEAN_ABANDONED_FILES = process.env.CLEAN_ABANDONED_FILES === 'true'; // default false
+const ACTIVE_GRACE_MS = Number(process.env.ACTIVE_GRACE_MS || (5 * 60 * 1000)); // 5 min
+const RUN_INTERVAL_MS = Number(process.env.CLEANUP_INTERVAL_MS || 24 * 60 * 60 * 1000); // default 24h
+
+
+
+const canRunNow = async () => {
+	try {
+		const raw = await fs.readFile(LAST_RUN_FILE, 'utf8');
+		const last = Number(raw.trim());
+		if (Number.isFinite(last)) {
+			return (Date.now() - last) >= RUN_INTERVAL_MS;
+		}
+	} catch(err) {
+		logger.error('[WORKER] No previous run record found; proceeding with cleanup.' + err.message);
+	}
+	return true;
+};
+
+const markRunNow = async () => {
+  	try { await fs.writeFile(LAST_RUN_FILE, String(Date.now()), 'utf8'); } catch {}
+};
+
+const uploadsActive = async () => {
+	try {
+		if (!(await pathExists(ACTIVE_UPLOAD_MARKER))) return false;
+		const st = await fs.lstat(ACTIVE_UPLOAD_MARKER);
+		const fresh = (Date.now() - st.mtimeMs) < ACTIVE_GRACE_MS;
+		if (!fresh) return false;
+		// If any lock exists, treat as active
+		const entries = await fs.readdir(UPLOAD_DIR, { withFileTypes: true });
+		for (const e of entries) {
+			if (e.isDirectory()) {
+				const lockPath = path.join(UPLOAD_DIR, e.name, '.upload.lock');
+				if (await pathExists(lockPath)) return true;
+			}
+		}
+		return fresh;
+	} catch (err) {
+		logger.error('[WORKER] Error checking active uploads: ' + err.message);
+		return false;
+	}
+};
 
 const cleanupExpiredFiles = async () => {
-	logger.info('[WORKER] Connecting to MongoDB...');
+	// Run gate: only once per RUN_INTERVAL_MS
+	const allowed = await canRunNow();
+	if (!allowed) {
+		logger.info(`[WORKER] Skipping cleanup; last run was within ${Math.round(RUN_INTERVAL_MS/3600000)}h.`);
+		parentPort.postMessage('skipped');
+		return;
+	}
+	// Mark immediately to avoid double-runs when triggered close together
+	await markRunNow();
 
+	logger.info('[WORKER] Connecting to MongoDB...');
 	try {
 		await mongoose.connect(MONGO_URI);
 		logger.info('[WORKER] Connected to MongoDB');
@@ -70,15 +125,21 @@ const cleanupExpiredFiles = async () => {
 			}
 		}
 
-		// Remove abandoned files (files present in directory but not in DB)
-		const allFilesInDir = await fs.readdir(UPLOAD_DIR);
-		for (const fileName of allFilesInDir) {
-			const fullPath = path.join(UPLOAD_DIR, fileName);
-			const stat = await fs.lstat(fullPath);
-			if (stat.isFile()) {
-				const dbFile = await File.findOne({ filePath: fullPath });
+		// Abandoned file cleanup gated
+		if (!CLEAN_ABANDONED_FILES) {
+			logger.info('[WORKER] Skipping abandoned file removal (env disabled).');
+		} else if (await uploadsActive()) {
+			logger.info('[WORKER] Skipping abandoned file removal (active uploads).');
+		} else {
+			const allFilesInDir = await fs.readdir(UPLOAD_DIR);
+			for (const fileName of allFilesInDir) {
+					const fullPath = path.join(UPLOAD_DIR, fileName);
+					let stat;
+					try { stat = await fs.lstat(fullPath); } catch { continue; }
+					if (!stat.isFile()) continue;
+					const dbFile = await File.findOne({ filePath: fullPath });
 				if (!dbFile) {
-					await remove(fullPath);
+					await remove(fullPath).catch(()=>{});
 					logger.info(`[WORKER][ABANDONED FILE DELETED] File: ${fullPath}`);
 				}
 			}
@@ -108,39 +169,52 @@ const removeOrphanedFolders = async () => {
 		}
 	}
 };
-const STALE_UPLOAD_TIMEOUT_SEC = 30; // still delete folders older than 30s
+
+
 const removeStaleUploadFolders = async () => {
-	logger.info("[WORKER] Running removeStaleUploadFolders...");
+    logger.info("[WORKER] Running removeStaleUploadFolders...");
+    try {
+        const pathExisted = await pathExists(UPLOAD_DIR);
+        if (!pathExisted) return;
 
-	try {
-		const pathExisted = await pathExists(UPLOAD_DIR);
-		logger.info(`Upload Dir: ${UPLOAD_DIR}, exists: ${pathExisted}`);
-		if (!pathExisted) return;
+        const dirs = await fs.readdir(UPLOAD_DIR);
+        const now = Date.now();
 
-		const dirs = await fs.readdir(UPLOAD_DIR);
-		const now = Date.now();
+        for (const dir of dirs) {
+            const fullPath = path.join(UPLOAD_DIR, dir);
+            let stat;
+            try { stat = await fs.lstat(fullPath); } catch { continue; }
 
-		for (const dir of dirs) {
-			const fullPath = path.join(UPLOAD_DIR, dir);
-			const stat = await fs.lstat(fullPath);
-			logger.info(`Checking Dir: ${fullPath}`);
+            if (!stat.isDirectory()) continue;
 
-			if (stat.isDirectory()) {
-				const fileExists = await File.exists({ fileId: dir });
+            // Skip if a file record exists (already merged / persisted)
+            const fileExists = await File.exists({ fileId: dir });
+            if (fileExists) continue;
 
-				if (!fileExists) {
-					const ageInSeconds = (now - stat.mtimeMs) / 1000;
+            const lockPath = path.join(fullPath, LOCK_FILENAME);
+            const hasLock = await pathExists(lockPath);
+            if (hasLock) {
+                let lockStat;
+                try { lockStat = await fs.lstat(lockPath); } catch { lockStat = null; }
+                if (lockStat) {
+                    const ageSec = (now - lockStat.mtimeMs) / 1000;
+                    if (ageSec < STALE_UPLOAD_TIMEOUT_SEC) {
+                        logger.info(`[WORKER] Skipping active upload folder (lock fresh): ${fullPath}`);
+                        continue;
+                    }
+                }
+            }
 
-					if (ageInSeconds > STALE_UPLOAD_TIMEOUT_SEC) {
-						await remove(fullPath);
-						logger.info(`[WORKER][INCOMPLETE UPLOAD DELETED] Folder: ${fullPath}`);
-					}
-				}
-			}
-		}
-	} catch (err) {
-		logger.error(`[WORKER][ERROR] in removeStaleUploadFolders: ${err.message}`);
-	}
+            // Folder without DB entry and stale (no recent lock)
+            const folderAgeSec = (now - stat.mtimeMs) / 1000;
+            if (folderAgeSec > STALE_UPLOAD_TIMEOUT_SEC) {
+                await remove(fullPath);
+                logger.info(`[WORKER][INCOMPLETE UPLOAD DELETED] Folder: ${fullPath}`);
+            }
+        }
+    } catch (err) {
+        logger.error(`[WORKER][ERROR] in removeStaleUploadFolders: ${err.message}`);
+    }
 };
 
 

@@ -50,12 +50,47 @@ import { checkCorsOrigin, startKeepAlive } from './lib/utils/keepAlive.utils.js'
 
 import './lib/cleanupExpiredFiles.js';
 import logger from './lib/winston.utils.js';
-
+import { Worker } from 'worker_threads';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 const app = express();
 const server = http.createServer(app);
 const PORT = process.env.PORT || 5000;
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Schedule cleanup once every 24h (configurable)
+const CLEANUP_INTERVAL_MS = Number(process.env.CLEANUP_INTERVAL_MS || 24 * 60 * 60 * 1000);
+const CLEANUP_RUN_ON_START = process.env.CLEANUP_RUN_ON_START !== 'false';
+
+let cleanupWorker;
+function startCleanupScheduler() {
+    try {
+        const workerPath = path.join(__dirname, 'lib', 'fileCleanupWorker.js');
+        cleanupWorker = new Worker(workerPath);
+        cleanupWorker.on('message', (m) => {
+            if (m === 'done') logger.info('[CLEANUP] Completed.');
+            else if (m === 'skipped') logger.info('[CLEANUP] Skipped (within 24h gate).');
+            else logger.debug(`[CLEANUP] ${m}`);
+        });
+        cleanupWorker.on('error', (e) => logger.error('[CLEANUP] Worker error: ' + e.message));
+        cleanupWorker.on('exit', (code) => {
+            logger.warn('[CLEANUP] Worker exited with code ' + code);
+            // if (code !== 0) setTimeout(startCleanupScheduler, 5000);
+        });
+
+        const run = () => cleanupWorker.postMessage('runCleanup');
+        if (CLEANUP_RUN_ON_START) run();
+        setInterval(run, CLEANUP_INTERVAL_MS);
+        logger.info(`[CLEANUP] Scheduled every ${Math.round(CLEANUP_INTERVAL_MS/3600000)}h.`);
+    } catch (e) {
+        logger.error('[CLEANUP] Failed to start scheduler: ' + e.message);
+    }
+}
+
+startCleanupScheduler();
 
 // Middleware
 app.use(session({
@@ -100,14 +135,17 @@ app.use(cors({
 		'folder-id',
 		'file-path',
 		'x-cancel',
-		'x-anon-id'
+		'x-anon-id',
+		'x-chunk-size'
 	],
 	// Expose custom headers so browser JS can read them (chunk metadata)
 	exposedHeaders: [
 		'Content-Range',
 		'X-Total-Chunks',
 		'X-Chunk-Index',
-		'X-Chunk-Size'
+		'X-Chunk-Size',
+		'X-Encrypted',
+		'X-Original-Size'
 	],
 	credentials: true,
 }));

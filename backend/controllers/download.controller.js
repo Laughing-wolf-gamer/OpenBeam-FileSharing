@@ -323,7 +323,7 @@ export const downloadChunkFiles = async (req, res) => {
 
 	stream.pipe(res);
 	stream.on('end', () => {
-		logger.debug(`Chunk served id=${id} index=${index} bytes=${end-start+1}/${totalSize}`);
+		// logger.debug(`Chunk served id=${id} index=${index} bytes=${end-start+1}/${totalSize}`);
 	});
 };
 
