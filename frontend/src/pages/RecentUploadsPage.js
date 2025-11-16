@@ -3,29 +3,27 @@ import { useDispatch } from "react-redux";
 import { motion } from "framer-motion";
 import { Button } from "../components/ui/Button";
 import {
-  Trash,
-  Download,
-  Share2,
-  File as FileIcon,
-  FileArchive,
-  FileImage,
-  FileText,
+	Trash,
+	Download,
+	Share2,
+	File as FileIcon,
+	FileArchive,
+	FileImage,
+	FileText,
 } from "lucide-react";
 import {
-  deleteBulk,
-  deleteUploads,
-  deleteUploadUnique,
-  deleteUploadUniqueBulk,
-  removeFileById,
-  setShareFile,
+	deleteBulk,
+	deleteUploads,
+	deleteUploadUnique,
+	deleteUploadUniqueBulk,
+	removeFileById,
+	setShareFile,
 } from "../store-slice/upload-slice";
 import { useAuth } from "../contexts/AuthContext";
-import { useToast } from "../contexts/ToastingContext";
 import { CLIENT_URL } from "../config";
 import { useUploading } from "../contexts/UploadingContext";
 import { formatBytes } from "../utils/fileUtils";
-import logger from "../utils/logger.utils";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import SEOManager from "../hooks/SEOManager";
 import { useData } from "../contexts/DataContext";
 import { useExpirationCountdown } from "../hooks/useExpirationCountdown";
@@ -33,15 +31,15 @@ import { useExpirationCountdown } from "../hooks/useExpirationCountdown";
 // ✅ Import SeoManager
 
 const getFileIcon = (filename) => {
-  if (!filename) return <FileIcon className="h-8 w-8 text-gray-400" />;
-  const ext = filename.split(".").pop().toLowerCase();
-  if (["png", "jpg", "jpeg", "gif"].includes(ext))
-    return <FileImage className="h-8 w-8 text-blue-400" />;
-  if (["zip", "rar", "7z"].includes(ext))
-    return <FileArchive className="h-8 w-8 text-yellow-500" />;
-  if (["txt", "md", "pdf", "docx"].includes(ext))
-    return <FileText className="h-8 w-8 text-green-500" />;
-  return <FileIcon className="h-8 w-8 text-gray-400" />;
+	if (!filename) return <FileIcon className="h-8 w-8 text-gray-400" />;
+	const ext = filename.split(".").pop().toLowerCase();
+	if (["png", "jpg", "jpeg", "gif"].includes(ext))
+		return <FileImage className="h-8 w-8 text-blue-400" />;
+	if (["zip", "rar", "7z"].includes(ext))
+		return <FileArchive className="h-8 w-8 text-yellow-500" />;
+	if (["txt", "md", "pdf", "docx"].includes(ext))
+		return <FileText className="h-8 w-8 text-green-500" />;
+	return <FileIcon className="h-8 w-8 text-gray-400" />;
 };
 
 export const RecentUploadsPage = () => {

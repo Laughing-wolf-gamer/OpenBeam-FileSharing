@@ -3,7 +3,6 @@ import { ChevronDown, ChevronRight, FileIcon, X, Trash2, Link as LinkIcon } from
 import { formatBytes } from '../../utils/fileUtils';
 import { ProgressBar } from '../ui/ProgressBar';
 import { useUploading } from '../../contexts/UploadingContext';
-import logger from '../../utils/logger.utils';
 import { useCallback } from 'react';
 
 export default function SelectedFilesList({
@@ -26,18 +25,11 @@ export default function SelectedFilesList({
         }
     }, [setMergeToZip]);
 
-    // --- Global toggle logic ---
     const allSelected = files.length > 0 && mergeTozipFileIds.length === files.length && files.every(f => mergeTozipFileIds.includes(f.id));
 
     const partiallySelected = !allSelected && mergeTozipFileIds.length > 0;
 
     const toggleAllZip = useCallback(() => {
-        /* if (allSelected) {
-            setMergeToZip([]);
-        } else {
-            const allIds = files.map(f => f.id);
-            setMergeToZip(allIds);
-        } */
         if (allSelected) {
             setMergeToZip([]);
         } else {
@@ -59,8 +51,6 @@ export default function SelectedFilesList({
                         <Trash2 className="w-4 h-4 mr-1" />
                         Clear All
                     </button>
-
-                    {/* Global Add All to ZIP switch */}
                     <button
                         type="button"
                         role="switch"

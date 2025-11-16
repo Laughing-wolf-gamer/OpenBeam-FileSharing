@@ -18,6 +18,8 @@ import logger from '../utils/logger.utils';
 import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
 import { useAuth } from '../contexts/AuthContext';
 import {shareFilesSequentially} from '../utils/share.utils';
+import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
+import DropZoneFilesList from '../components/dropzone/DropZoneFilesList';
 export const DropZonePage = () => {
 	const { ownerId: ownerIdParam } = useParams();
 	const navigate = useNavigate();
@@ -44,18 +46,16 @@ export const DropZonePage = () => {
 	const [shareIds, setShareIds] = useState({});
 	const [mergingFileIds, setMergingFileIds] = useState([]);
 	const [isFullLoading, setIsFullLoading] = useState(false);
-	// const [maxUploadingSize, setMaxUploadingSize] = useState(7);
-
-
-	// Adjust max upload size when settings or user change
-   /*  useEffect(() => {
-        setMaxUploadingSize(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1));
-    }, [Setting, user]); */
-
+	const [now, setNow] = useState(Date.now());
 
 	useEffect(() => {
 		if (ownerIdParam) setOwnerId(ownerIdParam);
 	}, [ownerIdParam]);
+
+	useEffect(() => {
+		const id = setInterval(() => setNow(Date.now()), 30_000); // refresh every 30s
+		return () => clearInterval(id);
+	}, []);
 
 	const totalBytes = useMemo(() => files.reduce((s, f) => s + (f.size || 0), 0), [files]);
 
@@ -101,8 +101,6 @@ export const DropZonePage = () => {
 		if (uploading || isFullLoading) return; // prevent double-fire
 		setIsFullLoading(true);
 		try {
-			// Dynamic import breaks circular deps that cause Maximum call stack size exceeded
-
 			const uploadedIds = await shareFilesSequentially({
 				files,
 				user,
@@ -169,10 +167,17 @@ export const DropZonePage = () => {
 						Back
 					</Button>
 				</div>
+				<div
+					className={`max-w-3xl mx-auto text-center mb-8 ${ownerIdParam ? "hidden":""}`}
+				
+				>
+					<h1 className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white mb-1">Drop Zone</h1>
+					<p className="text-sm text-gray-600 dark:text-gray-300">Send files directly to the specified owner. Limit: 50GB total.</p>
+				</div>
 
-				<div className="rounded-xl relative border p-4 mx-auto bg-white dark:bg-gray-800 overflow-hidden">
+				<div className={`rounded-xl relative border p-4 mx-auto bg-white dark:bg-gray-800 overflow-hidden ${ownerIdParam ? "":"hidden"}`}>
 					<h1 className="text-xl font-semibold text-gray-900 dark:text-white mb-1">Drop Zone</h1>
-					<p className="text-sm text-gray-600 dark:text-gray-300 mb-4">Send files directly to the specified owner. Limit: 50GB total per upload.</p>
+					<p className="text-sm text-gray-600 dark:text-gray-300 mb-4">Send files directly to the specified owner. Limit: 50GB total.</p>
 
 					<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 						<div className="lg:col-span-2">
@@ -308,85 +313,12 @@ export const DropZonePage = () => {
 				</div>
 
 				{/* DropZone received files section */}
-				<div className="mt-8 rounded-xl border p-4 bg-white dark:bg-gray-800">
-					<div className="flex items-center justify-between mb-3">
-						<h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-							Files received in your DropZone
-						</h2>
-						<button
-							type="button"
-							onClick={getDropZoneFiles}
-							className="inline-flex items-center gap-2 text-sm px-3 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-white"
-						>
-							<RefreshCw className="h-4 w-4" />
-							Refresh
-						</button>
-					</div>
-
-					{Array.isArray(dropZoneFiles) && dropZoneFiles.length > 0 ? (
-						<ul className="divide-y divide-gray-200 dark:divide-gray-700">
-							{dropZoneFiles.map((item, idx) => {
-								const id = item.fileId || item.id || item._id || idx;
-								const name = item.filename || item.name || 'Unnamed';
-								const size = typeof item.size === 'number' ? item.size : item.totalSize;
-								const when = item.uploadedAt || item.createdAt || item.updatedAt;
-								const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/d/${item.fileId}` : null);
-								return (
-									<li key={id} className="py-3 flex items-center justify-between gap-3">
-										<div className="min-w-0">
-											<div className="font-medium text-gray-900 dark:text-white truncate">
-												{name}
-											</div>
-											<div className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">
-												{typeof size === 'number' ? formatBytes(size) : '—'} {when ? `• ${new Date(when).toLocaleString()}` : ''}
-											</div>
-										</div>
-										<div className="flex items-center gap-2 shrink-0">
-											{link && (
-												<a
-													href={link}
-													target="_blank"
-													rel="noreferrer"
-													className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700"
-													title="Open link"
-												>
-													<LinkIcon className="h-4 w-4" />
-													Open
-												</a>
-											)}
-											{link && (
-												<button
-													type="button"
-													onClick={() => navigator.clipboard.writeText(link)}
-													className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700"
-													title="Copy link"
-												>
-													<Copy className="h-4 w-4" />
-													Copy
-												</button>
-											)}
-											{item.fileUrl && (
-												<a
-													href={link}
-													target="_blank"
-													rel="noreferrer"
-													className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700"
-													title="Direct download"
-												>
-													<Download className="h-4 w-4" />
-													Download
-												</a>
-											)}
-										</div>
-									</li>
-								);
-							})}
-						</ul>
-					) : (
-						<div className="text-sm text-gray-600 dark:text-gray-300">
-							No files found yet. Ask others to scan your DropZone QR and send files here.
-						</div>
-					)}
+				<div className={`mt-8 rounded-xl border p-4 bg-white dark:bg-gray-800 ${ownerIdParam ? "hidden":""}`}>
+					<DropZoneFilesList
+						files={dropZoneFiles}
+						onRefresh={getDropZoneFiles}
+						refreshDisabled={uploading || isFullLoading}
+					/>
 				</div>
 			</div>
 		</div>

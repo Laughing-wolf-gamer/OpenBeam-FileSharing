@@ -57,17 +57,8 @@ export const generateDropZoneId = async(req,res)=>{
 		})
 	}
 	// Generate secure Drop Zone ID
-    // const dropZoneId = crypto.randomBytes(16).toString("hex");
-
-    // Data encoded inside QR
-    const qrPayload = {
-		userId: user._id,
-		apiUrl: process.env.API_URL
-    };
-
     // Convert to QR image (Base64 PNG)
-    const qrCodeImage = await QRCode.toDataURL(JSON.stringify(qrPayload));
-
+    const qrCodeImage = await QRCode.toDataURL(`${process.env.CLIENT_URL}/drop-zone/${user._id}`);
     // Save to user
     user.qrCode = qrCodeImage;
 

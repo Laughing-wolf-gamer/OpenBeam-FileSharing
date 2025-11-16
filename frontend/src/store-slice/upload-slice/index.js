@@ -406,6 +406,7 @@ const uploadsSlice = createSlice({
             .addCase(deleteUploads.fulfilled, (state, action) => {
                 state.RecentUploads = state.RecentUploads?.filter((f) => f.fileId !== action.payload?.fileId);
                 state.uploadedFiles = state.uploadedFiles?.filter((f) => f.fileId !== action.payload?.fileId);
+				state.dropZoneFiles = state.dropZoneFiles?.filter((f) => f.fileId !== action.payload?.fileId);
             })
             .addCase(deleteUploadUnique.fulfilled, (state, action) => {
                 state.RecentUploads = state.RecentUploads?.filter((f) => f.fileId !== action.payload?.fileId);
