@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { Upload, Search, Filter, Image, Video, FileText, Trash2, Download, Eye, Grid, List, RefreshCw } from 'lucide-react';
-import { formatBytes, paginationOptions } from '../config';
 import { useSearchParams } from 'react-router-dom';
+import { useEffect, useState, useRef } from 'react';
+import { formatBytes, paginationOptions } from '../config';
+import { Upload, Search, Image, Video, FileText, Trash2, Download, Eye, Grid, List, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 
@@ -134,7 +134,6 @@ export function Media() {
 			: [...prev, file]
 		);
 	};
-	// Pagination controls
     const nextPage = () => {
 		if (mediaPagination && page >= mediaPagination.totalPages) return;
         setPage(p => p + 1);

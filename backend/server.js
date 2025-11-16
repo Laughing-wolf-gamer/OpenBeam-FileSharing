@@ -150,7 +150,6 @@ app.use(cors({
 	credentials: true,
 }));
 
-// Routes
 app.use('/api/auth', authRoute);
 app.use('/api/upload', uploadRoute);
 app.use('/api/subscription', subscribeRoute);
@@ -164,7 +163,6 @@ app.use('/api/captcha', captchRoute);
 app.use('/api/branding',brandingRoute)
 app.use('/api/upload-attempts', uploadAttemptRoutes);
 
-/* Utils Route */
 app.use("/api/engagement",engagmentTrackingRoute)
 app.use('/api/blogs', blogRoutes)
 
@@ -205,17 +203,14 @@ app.get('/api/health-check',(req,res)=>{
 
 
 
-// Error Handler (should be last)
 app.use((err, req, res, next) => {
 	logger.error("❗Server Error:" + err.message);
 	res.status(500).json({ success: false, message: err.message || 'Internal Server Error' });
 });
 
-// DB + Server Init
 const startServer = async () => {
 	try {
 		await connectToDb();
-		// await fixIndexes();
 		initSocketServer(server, allowedOrigins);
 		server.listen(PORT, () => {
 			logger.info(`Server & Socket.IO is running on ${process.env.API_URL}`);

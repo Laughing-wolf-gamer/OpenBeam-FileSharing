@@ -51,6 +51,7 @@ import {
 	requestPasswordReset,
 	verifyPasswordResetOtp,
 	finalizePasswordReset,
+	generateDropZoneId,
 } from '../controllers/auth.controller.js';
 
 import { requireAuth, verifyLoginToken } from '../middleware/authentication.Middleware.js';
@@ -105,5 +106,6 @@ router.use(verifyLoginToken);
 router.get('/get-user', getUser);
 router.put('/update-user', updateUser);
 router.put('/update-password', updatePassword);
+router.post('/generate-dropzone', generateDropZoneId);
 
 export default router;

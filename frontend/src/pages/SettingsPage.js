@@ -11,6 +11,10 @@ import {
 	User,
 	Mail,
 	Key,
+	QrCode,
+	RefreshCw,
+	Link as LinkIcon,
+	Copy
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -19,13 +23,13 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastingContext';
 import { CLIENT_URL, fileExpires } from '../config';
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import SEOManager from '../hooks/SEOManager';
 
 export const SettingsPage = () => {
-	const { user,isLoading, UpdateUser,UpdatePassword,error,message } = useAuth();
+	const { user, isLoading, UpdateUser, UpdatePassword, GenerateDropZoneId, error, message } = useAuth();
 	const { isDarkMode, toggleTheme } = useTheme();
 	const {toast} = useToast();
+	const [copied,setCopied] = useState(false);
 
 	const [displayName, setDisplayName] = useState(user?.name || '');
 	const [email, setEmail] = useState(user?.email || '');
@@ -48,6 +52,8 @@ export const SettingsPage = () => {
 		compression: true,
 	});
 
+	const dropZoneUrl = user?._id ? `${CLIENT_URL}/drop-zone/${user._id}` : '';
+
 	const handleSaveProfile = async () => {
 		// Handle profile update
 		UpdateUser({name:displayName,email:email})
@@ -57,6 +63,18 @@ export const SettingsPage = () => {
 		// Handle password change
 		UpdatePassword({currentPassword,newPassword})
 	};
+	const handleGenerateQr = () => {
+		if (!isLoading) GenerateDropZoneId();
+	};
+
+	const handleCopyLink = () => {
+		if (!dropZoneUrl) return;
+		navigator.clipboard.writeText(dropZoneUrl).then(()=>{
+			setCopied(true);
+			setTimeout(()=>setCopied(false),1500);
+		});
+	};
+
 	useEffect(()=>{
 		if(error){
 			toast('error',error)
@@ -216,6 +234,73 @@ export const SettingsPage = () => {
 												</button>
 											</div>
 										))}
+									</div>
+								</CardContent>
+							</Card>
+						</motion.div>
+						<motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.35 }}>
+							<Card>
+								<CardHeader>
+									<CardTitle className="flex items-center">
+										<QrCode className="h-5 w-5 mr-2" />
+										DropZone QR
+									</CardTitle>
+								</CardHeader>
+								<CardContent>
+									<div className="space-y-4">
+										<p className="text-sm text-gray-600 dark:text-gray-400">
+											Share this QR so others can send files directly to your DropZone.
+										</p>
+										{user?.qrCode ? (
+											<div className="flex flex-col items-center gap-4">
+												<div className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+													<img
+														src={user.qrCode.startsWith('data:') ? user.qrCode : `data:image/png;base64,${user.qrCode}`}
+														alt="DropZone QR Code"
+														className="h-48 w-48 object-contain"
+													/>
+												</div>
+												<div className="flex flex-wrap gap-3">
+													<Button
+														variant="outline"
+														onClick={handleGenerateQr}
+														leftIcon={<RefreshCw className="h-4 w-4" />}
+														disabled={isLoading}
+													>
+														{isLoading ? 'Refreshing...' : 'Regenerate'}
+													</Button>
+													<Button
+														variant="outline"
+														onClick={handleCopyLink}
+														leftIcon={copied ? <Copy className="h-4 w-4 text-green-600" /> : <LinkIcon className="h-4 w-4" />}
+													>
+														{copied ? 'Copied' : 'Copy Link'}
+													</Button>
+												</div>
+												{dropZoneUrl && (
+													<p className="text-xs break-all text-gray-500 dark:text-gray-400 mt-2">
+														{dropZoneUrl}
+													</p>
+												)}
+											</div>
+										) : (
+											<div className="flex flex-col items-center gap-4">
+												<div className="h-48 w-48 flex items-center justify-center rounded-lg border border-dashed border-gray-300 dark:border-gray-600">
+													{isLoading ? (
+														<span className="text-xs text-gray-500 dark:text-gray-400">Generating...</span>
+													) : (
+														<QrCode className="h-16 w-16 text-gray-300 dark:text-gray-600" />
+													)}
+												</div>
+												<Button
+													onClick={handleGenerateQr}
+													leftIcon={<QrCode className="h-4 w-4" />}
+													disabled={isLoading}
+												>
+													{isLoading ? 'Generating...' : 'Generate DropZone QR'}
+												</Button>
+											</div>
+										)}
 									</div>
 								</CardContent>
 							</Card>

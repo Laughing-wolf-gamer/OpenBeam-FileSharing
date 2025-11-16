@@ -51,7 +51,8 @@ const userSchema = new mongoose.Schema({
 	authType:{type:String,enum:["email","google","github"]},
 	provider:{type:String,enum:['github','google','email'],default:'email'},
     subscription: {type: mongoose.Schema.Types.ObjectId, ref:"Subscription"},
-	isBanned:{type:Boolean,default:false}
+	isBanned:{type:Boolean,default:false},
+	qrCode:{type:String},
 }, { timestamps: true });
 
 const User = mongoose.model('User', userSchema);

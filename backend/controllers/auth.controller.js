@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs"
 import crypto from 'crypto'
 import { sendVerificationEmail } from "../lib/email.controller.js";
 import Settings from "../models/site.settings.model.js";
+import QRCode from "qrcode";
 
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
@@ -33,7 +34,7 @@ export const registerUser = async(req,res)=>{
 		lastLogIn:Date.now(),
 	})
 	const token = generateToken(user);
-	return res.status(200).json({
+	res.status(200).json({
 		success:true,
 		message:"User created successfully",
 		user:{
@@ -45,6 +46,38 @@ export const registerUser = async(req,res)=>{
 		},
 		token
 	})
+}
+
+export const generateDropZoneId = async(req,res)=>{
+	const user = await User.findById(req.user.id);
+	if(!user){
+		return res.status(400).json({
+			success:false,
+			message:"User not found"
+		})
+	}
+	// Generate secure Drop Zone ID
+    // const dropZoneId = crypto.randomBytes(16).toString("hex");
+
+    // Data encoded inside QR
+    const qrPayload = {
+		userId: user._id,
+		apiUrl: process.env.API_URL
+    };
+
+    // Convert to QR image (Base64 PNG)
+    const qrCodeImage = await QRCode.toDataURL(JSON.stringify(qrPayload));
+
+    // Save to user
+    user.qrCode = qrCodeImage;
+
+    await user.save();
+	console.log("Generated Drop Zone QR for user:", qrPayload," qr Image: ",qrCodeImage);
+	return res.status(200).json({
+		success:true,
+		message:"DropZone ID generated successfully",
+		qrCodeImage: qrCodeImage,
+	});
 }
 
 export const authenticateGithub = async (req, res) => {
@@ -155,7 +188,8 @@ export const getUser = async(req,res)=>{
 			role:user.role,
 			publicKey:user.publicKey,
 			currentUploadedSize:user.currentUploadedSize,
-			maxUploadSize:user.maxUploadSize
+			maxUploadSize:user.maxUploadSize,
+			qrCode:user.qrCode
 		}
 	})
 }
@@ -279,7 +313,7 @@ export const finalizePasswordReset = async (req,res)=>{
 	if(!ok) return res.status(400).json({ success:false, message:'Invalid reset token' });
 	const salt = bcrypt.genSaltSync(10);
 	user.password = bcrypt.hashSync(newPassword, salt);
-	// cleanup
+
 	user.resetOtpHash = undefined;
 	user.resetOtpExpires = undefined;
 	await user.save();

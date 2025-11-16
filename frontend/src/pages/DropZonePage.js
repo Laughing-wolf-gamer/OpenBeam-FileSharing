@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import { Clock, ChevronLeft } from 'lucide-react';
+import { Link as LinkIcon, Copy, RefreshCw, Download } from 'lucide-react';
+import { formatBytes } from '../utils/fileUtils';
 
 import { useUploading } from '../contexts/UploadingContext';
 import { useSettings } from '../contexts/SettingContext';
@@ -15,8 +17,7 @@ import { generateId } from '../config';
 import logger from '../utils/logger.utils';
 import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
 import { useAuth } from '../contexts/AuthContext';
-
-
+import {shareFilesSequentially} from '../utils/share.utils';
 export const DropZonePage = () => {
 	const { ownerId: ownerIdParam } = useParams();
 	const navigate = useNavigate();
@@ -25,12 +26,14 @@ export const DropZonePage = () => {
 	const { user } = useAuth();
 	
 	const {
+		dropZoneFiles,
 		uploadFile,
 		uploading,
 		getFileProgress,
 		createUploadAttempt,
 		markUploadSuccess,
-		markUploadFail
+		markUploadFail,
+		getDropZoneFiles,
 	} = useUploading();
 
 	const [ownerId, setOwnerId] = useState(ownerIdParam || '');
@@ -41,13 +44,13 @@ export const DropZonePage = () => {
 	const [shareIds, setShareIds] = useState({});
 	const [mergingFileIds, setMergingFileIds] = useState([]);
 	const [isFullLoading, setIsFullLoading] = useState(false);
-	const [maxUploadingSize, setMaxUploadingSize] = useState(7);
+	// const [maxUploadingSize, setMaxUploadingSize] = useState(7);
 
 
 	// Adjust max upload size when settings or user change
-    useEffect(() => {
+   /*  useEffect(() => {
         setMaxUploadingSize(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1));
-    }, [Setting, user]);
+    }, [Setting, user]); */
 
 
 	useEffect(() => {
@@ -82,82 +85,60 @@ export const DropZonePage = () => {
 			return false;
 		}
 		if (ownerId && !/^[a-f\d]{24}$/i.test(ownerId)) {
-			// still allow, but warn (Mongo ObjectId format)
 			toast('info', 'Owner userId is not a 24-char ObjectId. Proceeding anyway.');
 		}
-		if (!files.length) {
-			toast('error', 'Please add files to upload.');
-			return false;
-		}
-		const MAX_TOTAL_BYTES = user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1) * 1024 * 1024 * 1024; // 50GB
+		const maxGb = user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1);
+		const MAX_TOTAL_BYTES = maxGb * 1024 * 1024 * 1024;
 		if (totalBytes > MAX_TOTAL_BYTES) {
-			toast('error', 'Selected files exceed 50GB total limit.');
+			toast('error', `Selected files exceed ${maxGb}GB total limit.`);
 			return false;
 		}
-			const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-			if (!sendingEmails.every(e => emailRegex.test(e))) {
-				toast('error', 'Invalid recipient email(s).');
-				return false;
-			}
 		return true;
 	};
 
 	const handleSubmit = useCallback(async () => {
 		if (!validate()) return;
+		if (uploading || isFullLoading) return; // prevent double-fire
 		setIsFullLoading(true);
 		try {
-			await createUploadAttempt({
-				userId: ownerId,            // record attempt for target owner
-				guestEmail: null,
-				recipientEmails: sendingEmails,
+			// Dynamic import breaks circular deps that cause Maximum call stack size exceeded
+
+			const uploadedIds = await shareFilesSequentially({
 				files,
+				user,
+				guestEmail: null,
+				sendingEmails,
+				expiration,
+				isEncrypted: false,
+				password: '',
+				isLocked: false,
+				unlockTime: null,
+				deleteAfterDownload: false,
+				deleteAfterFirstView: false,
+				maxAccesses: '',
+				inactivityDays: '',
+				autoExtend: false,
+				autoExtendThreshold: 5,
+				autoExtendBy: '1d',
+				requiredAccess: false,
 				note: 'DropZone upload',
-				zipMerged: false
+				uploadedBy: `DropZone:${ownerId}`,   // was uploadedByLabel
+				userIdForUpload: ownerId,            // receiver’s userId
+				uploadFile,
+				createUploadAttempt,
+				markUploadSuccess,
+				markUploadFail,
+				toast,
+				dropzoneFile: true,
+				onBeforeFileUpload: (tempId, id) => setShareIds(prev => ({ ...prev, [tempId]: id })),
+				onFileUploaded: (id) => setShareIds(prev => ({ ...prev, [id]: id })),
 			});
-
-			const uploadedIds = [];
-			for (let i = 0; i < files.length; i++) {
-				const f = files[i];
-				const id = f.id;
-				// map early to track progress UI
-				setShareIds(prev => ({ ...prev, [id]: id }));
-
-				const shareDetails = {
-					id,
-					file: f,
-					uploadedBy: `DropZone:${ownerId}`, // notification label
-					sendingEmail: sendingEmails.length ? sendingEmails : [],
-					note: 'DropZone upload',
-					type: f.type,
-					createdAt: Date.now(),
-					expiresAt: expiration,
-					encrypted: false,
-					password: '',
-					isLocked: false,
-					unlockTime: null,
-
-					// Important: make the OWNER the passed userId
-					userId: ownerId
-				};
-
-				const { fileUrl } = await uploadFile(shareDetails) || {};
-				if (fileUrl) {
-					uploadedIds.push(id);
-					setShareIds(prev => ({ ...prev, [id]: id }));
-				} else {
-					break;
-				}
-			}
-
 			if (uploadedIds.length) {
-				await markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
 				setFiles([]);
 				toast('success', 'Files sent to receiver successfully.');
 			}
 		} catch (err) {
 			logger.error('DropZone upload failed', err);
-			toast('error', err?.message || 'Upload failed');
-			await markUploadFail({ errorMessage: err?.message || 'Upload failed' });
 		} finally {
 			setIsFullLoading(false);
 		}
@@ -172,9 +153,13 @@ export const DropZonePage = () => {
 		markUploadSuccess,
 		markUploadFail,
 		shareIds,
-		markUploadSuccess,
+		user,
+		uploading,
+		isFullLoading,
 	]);
-
+	useEffect(()=>{
+		getDropZoneFiles?.();
+	},[user])
 	return (
 		<div className="bg-gray-50 dark:bg-gray-900 py-10">
 			<div className="max-w-5xl mx-auto px-4 sm:px-6">
@@ -190,7 +175,6 @@ export const DropZonePage = () => {
 					<p className="text-sm text-gray-600 dark:text-gray-300 mb-4">Send files directly to the specified owner. Limit: 50GB total per upload.</p>
 
 					<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-						{/* Left: Uploader */}
 						<div className="lg:col-span-2">
 							<div className="min-h-[420px] w-full">
 								{files.length <= 0 ? (
@@ -261,7 +245,7 @@ export const DropZonePage = () => {
 												>
 													{Setting?.fileExpiresTime?.map((expire, index) => (
 														<option key={index} value={expire.value}>
-														{expire.label}
+															{expire.label}
 														</option>
 													))}
 												</select>
@@ -284,7 +268,6 @@ export const DropZonePage = () => {
 							</div>
 						</div>
 
-						{/* Right: Info */}
 						<div className="lg:col-span-1">
 							<div className="rounded-lg border p-4 bg-white/50 dark:bg-gray-900/30">
 								<h3 className="font-medium text-gray-900 dark:text-white mb-2">How it works</h3>
@@ -320,6 +303,88 @@ export const DropZonePage = () => {
 									</div>
 								)}
 							</div>
+						</div>
+					)}
+				</div>
+
+				{/* DropZone received files section */}
+				<div className="mt-8 rounded-xl border p-4 bg-white dark:bg-gray-800">
+					<div className="flex items-center justify-between mb-3">
+						<h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+							Files received in your DropZone
+						</h2>
+						<button
+							type="button"
+							onClick={getDropZoneFiles}
+							className="inline-flex items-center gap-2 text-sm px-3 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-white"
+						>
+							<RefreshCw className="h-4 w-4" />
+							Refresh
+						</button>
+					</div>
+
+					{Array.isArray(dropZoneFiles) && dropZoneFiles.length > 0 ? (
+						<ul className="divide-y divide-gray-200 dark:divide-gray-700">
+							{dropZoneFiles.map((item, idx) => {
+								const id = item.fileId || item.id || item._id || idx;
+								const name = item.filename || item.name || 'Unnamed';
+								const size = typeof item.size === 'number' ? item.size : item.totalSize;
+								const when = item.uploadedAt || item.createdAt || item.updatedAt;
+								const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/d/${item.fileId}` : null);
+								return (
+									<li key={id} className="py-3 flex items-center justify-between gap-3">
+										<div className="min-w-0">
+											<div className="font-medium text-gray-900 dark:text-white truncate">
+												{name}
+											</div>
+											<div className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">
+												{typeof size === 'number' ? formatBytes(size) : '—'} {when ? `• ${new Date(when).toLocaleString()}` : ''}
+											</div>
+										</div>
+										<div className="flex items-center gap-2 shrink-0">
+											{link && (
+												<a
+													href={link}
+													target="_blank"
+													rel="noreferrer"
+													className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700"
+													title="Open link"
+												>
+													<LinkIcon className="h-4 w-4" />
+													Open
+												</a>
+											)}
+											{link && (
+												<button
+													type="button"
+													onClick={() => navigator.clipboard.writeText(link)}
+													className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700"
+													title="Copy link"
+												>
+													<Copy className="h-4 w-4" />
+													Copy
+												</button>
+											)}
+											{item.fileUrl && (
+												<a
+													href={link}
+													target="_blank"
+													rel="noreferrer"
+													className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700"
+													title="Direct download"
+												>
+													<Download className="h-4 w-4" />
+													Download
+												</a>
+											)}
+										</div>
+									</li>
+								);
+							})}
+						</ul>
+					) : (
+						<div className="text-sm text-gray-600 dark:text-gray-300">
+							No files found yet. Ask others to scan your DropZone QR and send files here.
 						</div>
 					)}
 				</div>

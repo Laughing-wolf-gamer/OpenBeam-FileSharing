@@ -1,5 +1,32 @@
 import express from 'express'
-import { cancelUpload, deleteFile, getAllFolders, getRecentUploads, getShareFile, getUsersShareFiles, mergeChunks, mergeFilesIntoZip, mergeFolderChunks, setShareFiles, tryDecryptFile, uploadChunk, uploadFolderChunk, updateFileLifecycle, deleteBulk, deleteFolderById, deleteFolderBullk, getRecentUploadsByUniqueId, getRecentFoldersByUniqueId, deleteFileByUniqueId, deleteFolderByUniqueId, deleteBulkByUniqueId, deleteFolderBullkUnique, mergeFilesIntoZipUniqueId } from '../controllers/upload.controller.js';
+import { 
+	cancelUpload, 
+	deleteFile, 
+	getAllFolders, 
+	getRecentUploads, 
+	getShareFile, 
+	getUsersShareFiles, 
+	mergeChunks, 
+	mergeFilesIntoZip, 
+	mergeFolderChunks, 
+	setShareFiles, 
+	tryDecryptFile, 
+	uploadChunk, 
+	uploadFolderChunk, 
+	updateFileLifecycle, 
+	deleteBulk, 
+	deleteFolderById, 
+	deleteFolderBullk, 
+	getRecentUploadsByUniqueId, 
+	getRecentFoldersByUniqueId, 
+	deleteFileByUniqueId, 
+	deleteFolderByUniqueId, 
+	deleteBulkByUniqueId, 
+	deleteFolderBullkUnique, 
+	mergeFilesIntoZipUniqueId, 
+	getDropZoneUserFiles 
+} from '../controllers/upload.controller.js';
+
 import { upload } from '../lib/multer.utils.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
@@ -15,12 +42,9 @@ router.post('/folder-merge', mergeFolderChunks);
 router.post('/cancel', cancelUpload);
 router.get('/share-data/:id', getShareFile);
 router.put('/share-file/:id', setShareFiles);
-// Public upload/download routes
 router.get('/decrypt/:id', tryDecryptFile);
-// Update lifecycle / smart expiry settings
 router.patch('/lifecycle/:id', updateFileLifecycle)
 
-// Authenticated routes
 router.get('/get-uploads-unique-id', getRecentUploadsByUniqueId)
 router.get('/folders/get-folders-unique-id', getRecentFoldersByUniqueId)
 router.delete('/delete-unique/:id', deleteFileByUniqueId);
@@ -39,5 +63,6 @@ router.get('/get-uploads-user', getUsersShareFiles)
 router.get('/get-recent-uploads', getRecentUploads)
 router.delete('/delete/:id', deleteFile)
 router.delete('/delete-bulk', deleteBulk)
+router.get('/drop-zone-files', getDropZoneUserFiles);
 
 export default router;

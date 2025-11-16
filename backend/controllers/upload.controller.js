@@ -1,23 +1,20 @@
 import path from 'path';
-import File from '../models/File.model.js';
+import fs from 'fs';
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 import fsExtra from 'fs-extra';
+import archiver from 'archiver';
+import { promises as prm } from 'fs';
+import File from '../models/File.model.js';
 import { UPLOAD_DIR } from '../lib/multer.utils.js';
 import User from '../models/user.model.js';
-import archiver from 'archiver';
 import { sendEmail } from '../lib/email.controller.js';
-import bcrypt from 'bcryptjs';
-import fs, { createReadStream } from 'fs';
-import { promises as prm } from 'fs';
-import { createDecipheriv } from 'crypto';
 import { hashFileStream } from '../lib/crypto.utils.js';
-import { fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizePath } from '../lib/other.utils.js';
 import logger from '../lib/winston.utils.js';
-import crypto from 'crypto';
+import { fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizePath } from '../lib/other.utils.js';
 
 
 const { ensureDir, writeFile, readdir, createWriteStream, remove } = fsExtra;
-const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must be 32 bytes
-const IV_LENGTH = 16;
 const ACTIVE_UPLOAD_MARKER = path.join(UPLOAD_DIR, '.uploads-active');
 
 const cleanupChunks = async (fileId) => {
@@ -39,7 +36,6 @@ const touchLockFile = async (rootId) => {
 		const lockDir = path.join(UPLOAD_DIR, rootId);
 		await fsExtra.ensureDir(lockDir);
 		const lockPath = path.join(lockDir, '.upload.lock');
-		// Append empty buffer to update mtime
 		await fs.promises.writeFile(lockPath, '', { flag: 'a' });
 	} catch (e) {
 		logger.warn(`Failed to touch lock for ${rootId}: ${e.message}`);
@@ -47,31 +43,31 @@ const touchLockFile = async (rootId) => {
 };
 
 const touchActiveMarker = async () => {
-  try {
-    await fsExtra.writeFile(ACTIVE_UPLOAD_MARKER, Date.now().toString(), { flag: 'w' });
-  } catch (e) {
-    logger.warn('Failed touching ACTIVE_UPLOAD_MARKER: ' + e.message);
-  }
+	try {
+		await fsExtra.writeFile(ACTIVE_UPLOAD_MARKER, Date.now().toString(), { flag: 'w' });
+	} catch (e) {
+		logger.warn('Failed touching ACTIVE_UPLOAD_MARKER: ' + e.message);
+	}
 };
 
 const clearActiveMarkerIfNoLocks = async () => {
-  try {
-    const entries = await fs.promises.readdir(UPLOAD_DIR, { withFileTypes: true });
-    for (const e of entries) {
-      if (e.isDirectory()) {
-        const lockPath = path.join(UPLOAD_DIR, e.name, '.upload.lock');
-        if (await fsExtra.pathExists(lockPath)) {
-          return; // still active
-        }
-      }
-    }
-    if (await fsExtra.pathExists(ACTIVE_UPLOAD_MARKER)) {
-      await fsExtra.remove(ACTIVE_UPLOAD_MARKER);
-      logger.info('ACTIVE_UPLOAD_MARKER cleared (no active locks)');
-    }
-  } catch (e) {
-    logger.warn('Failed clearing ACTIVE_UPLOAD_MARKER: ' + e.message);
-  }
+	try {
+		const entries = await fs.promises.readdir(UPLOAD_DIR, { withFileTypes: true });
+		for (const e of entries) {
+			if (e.isDirectory()) {
+				const lockPath = path.join(UPLOAD_DIR, e.name, '.upload.lock');
+				if (await fsExtra.pathExists(lockPath)) {
+					return;
+				}
+			}
+		}
+		if (await fsExtra.pathExists(ACTIVE_UPLOAD_MARKER)) {
+			await fsExtra.remove(ACTIVE_UPLOAD_MARKER);
+			logger.info('ACTIVE_UPLOAD_MARKER cleared (no active locks)');
+		}
+	} catch (e) {
+		logger.warn('Failed clearing ACTIVE_UPLOAD_MARKER: ' + e.message);
+	}
 };
 
 // === uploadChunk ===
@@ -124,7 +120,20 @@ export const uploadChunk = async (req, res) => {
 
 // === mergeChunks ===
 export const mergeChunks = async (req, res) => {
-	const { fileId, filename, size, userId, uniqueId, encrypted, requiredAccess, sendingEmail, canceled } = req.body;
+	const { 
+		fileId, 
+		filename, 
+		size, 
+		userId, 
+		uniqueId, 
+		encrypted, 
+		requiredAccess, 
+		sendingEmail, 
+		canceled,
+		dropzoneFile,
+		dropZoneProxyUserId,
+		userIdForUpload,
+	} = req.body;
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
 	const lockPath = path.join(UPLOAD_DIR, fileId, '.upload.lock');
 	if (global.__activeMerges == null) global.__activeMerges = new Set();
@@ -255,8 +264,9 @@ export const mergeChunks = async (req, res) => {
 		deleteAfterFirstView,
 		maxAccesses: maxAccesses ?? null,
 		requiredAccess: userId ? requiredAccess || false : false,
+		dropZoneProxyUserId: dropZoneProxyUserId || null,
+		dropzoneFile: dropzoneFile || false,
 	};
-
 	const fileRecord = await File.create(fileRecordPayload);
 
 	if (userId) {
@@ -293,18 +303,18 @@ export const mergeChunks = async (req, res) => {
 		const { branding, emailTemplate } = await getSettingsFull();
 		const { downloadNotificationEmail } = emailTemplate;
 		const sendingEmailPromise = sendingEmail.map(async (email) => {
-		try {
-			const data = {
-			filename: `${fileRecord.filename}`,
-			link: `${process.env.CLIENT_URL}/d/${fileId}`,
-			note: `${fileRecord.note}`,
-			copyright: `${branding.copyright}`,
-			};
-			const template = fillTemplate(downloadNotificationEmail, data);
-			sendEmail(email, `${req.body.uploadedBy} has Shared a file with You`, '', template);
-		} catch (err) {
-			logger.error('Error sending email:' + err.message);
-		}
+			try {
+				const data = {
+					filename: `${fileRecord.filename}`,
+					link: `${process.env.CLIENT_URL}/d/${fileId}`,
+					note: `${fileRecord.note}`,
+					copyright: `${branding.copyright}`,
+				};
+				const template = fillTemplate(downloadNotificationEmail, data);
+				sendEmail(email, `${req.body.uploadedBy} has Shared a file with You`, '', template);
+			} catch (err) {
+				logger.error('Error sending email:' + err.message);
+			}
 		});
 		Promise.all(sendingEmailPromise);
 	}
@@ -334,7 +344,6 @@ const cleanupFolderChunks = async (folderId) => {
 					await fsExtra.remove(fullPath);
 					logger.info(`🧹 Removed chunk folder: ${fullPath}`);
 				} else {
-					// Recurse into subdirectories
 					await removeChunkDirsRecursively(fullPath);
 				}
 			}
@@ -399,7 +408,6 @@ export const uploadFolderChunk = async (req, res) => {
 	}
 };
 
-// === mergeFolderChunks ===
 export const mergeFolderChunks = async (req, res) => {
 	const { folderId, files, userId,uploadedBy,uniqueId, encrypted,requiredAccess, sendingEmail } = req.body;
 	if (!folderId || !Array.isArray(files) || files.length === 0) {
@@ -719,6 +727,8 @@ export const getAllFolders = async (req, res) => {
 		return res.status(500).json({ message: 'Failed to fetch folders' });
 	}
 };
+
+
 export const getRecentFoldersByUniqueId = async (req, res) => {
 	const {uniqueId} = req.query;
 	
@@ -846,7 +856,7 @@ export const deleteFolderBullkUnique = async (req, res) => {
 export const deleteFolderBullk = async (req, res) => {
 	const userId = req.user.id;
 	const { folderIds } = req.body;
-	if (!Array.isArray(folderIds) || folderIds.length === 0) {
+	if (!Array.isArray(folderIds) || folderIds.length <= 0) {
 		return res.status(400).json({ message: 'Invalid folderIds' });
 	}
 
@@ -1102,6 +1112,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		file: newFile
 	});
 };
+
 export const mergeFilesIntoZip = async (req, res) => {
 	const userId = req.user.id;
 	if(!userId) return res.status(400).json({ message: 'userId is required' });
@@ -1257,7 +1268,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 		maxAccesses: maxAccesses ?? null
 	});
 
-	// Email notifications
 	if (sendingEmails?.length > 0) {
 		try {
 			const { branding, emailTemplate } = await getSettingsFull();
@@ -1298,10 +1308,10 @@ export const cancelUpload = async (req, res) => {
 	// Use fs.stat to check existence instead of fs.access with a callback
 	await prm.stat(chunkDir); // ✅ Checks if directory exists
 
-	// Remove the chunk directory and its contents
 	await prm.rm(chunkDir, { recursive: true, force: true });
 	await File.findOneAndDelete({fileId:fileId});
-	try { await fsExtra.remove(path.join(UPLOAD_DIR, fileId, '.upload.lock')); } catch {}
+	
+	try { await fsExtra.remove(path.join(UPLOAD_DIR, fileId, '.upload.lock')); } catch(error) {logger.error('Error removing lock file: ' + error.message);}
 	await clearActiveMarkerIfNoLocks();
 	return res.status(200).json({ message: 'Upload canceled and chunks deleted' });
 };
@@ -1344,6 +1354,8 @@ export const deleteFile = async (req, res) => {
 	}
 	res.status(200).json({ message: 'File deleted successfully',fileId });
 }
+
+
 export const deleteBulkByUniqueId = async(req,res)=>{
 	const { uniqueId } = req.query;
 	const { ids } = req.body;
@@ -1371,6 +1383,8 @@ export const deleteBulkByUniqueId = async(req,res)=>{
 	await File.deleteMany({ fileId: { $in: ids }, uniqueId: { $in: [uniqueId] } });
 	res.status(200).json({ message: 'Files deleted successfully',ids });
 }
+
+
 export const deleteBulk = async (req, res) => {
 	const userId = req.user.id;
 	const { ids } = req.body;
@@ -1398,24 +1412,23 @@ export const deleteBulk = async (req, res) => {
 	res.status(200).json({ message: 'Files deleted successfully',ids });
 };
 
-// Stream raw bytes to client; do NOT decrypt on server
 export const downloadFile = async (req, res) => {
-  const { id:fileId } = req.params;
-  const fileRecord = await File.findOne({ fileId });
-  if (!fileRecord) return res.status(404).json({ message: 'File not found' });
+	const { id:fileId } = req.params;
+	const fileRecord = await File.findOne({ fileId });
+	if (!fileRecord) return res.status(404).json({ message: 'File not found' });
 
-  // expiry/smart-expiry checks...
-  // ...existing checks...
+	// expiry/smart-expiry checks...
+	// ...existing checks...
 
-  const filePath = fileRecord.filePath;
-  res.setHeader('Content-Disposition', `attachment; filename="${fileRecord.filename}"`);
-  res.setHeader('Content-Type', 'application/octet-stream');
- if (fileRecord.encrypted) {
-   // signal client to decrypt with its key (end-to-end)
-   res.setHeader('X-Encrypted', '1');
-   if (fileRecord.originalSize) res.setHeader('X-Original-Size', String(fileRecord.originalSize));
- }
-  return fs.createReadStream(filePath).pipe(res);
+	const filePath = fileRecord.filePath;
+	res.setHeader('Content-Disposition', `attachment; filename="${fileRecord.filename}"`);
+	res.setHeader('Content-Type', 'application/octet-stream');
+	if (fileRecord.encrypted) {
+		// signal client to decrypt with its key (end-to-end)
+		res.setHeader('X-Encrypted', '1');
+		if (fileRecord.originalSize) res.setHeader('X-Original-Size', String(fileRecord.originalSize));
+	}
+	return fs.createReadStream(filePath).pipe(res);
 };
 
 
@@ -1439,8 +1452,6 @@ export const tryDecryptFile = async(req,res)=>{
 			return res.status(401).json({ message: 'Incorrect password' });
 		}
 	}
-	// file.encrypted = false;
-	// file.password = null;
 	await file.save();
 	res.status(200).json({success:true,message:"File decrypted successfully",data:{
 		unlocked:true,
@@ -1455,7 +1466,6 @@ export const getShareFile = async (req, res) => {
         return res.status(404).json({ message: 'File not found' });
     }
 
-    // ✅ Check if file is expired
     if (share.expiresAt && new Date() > new Date(share.expiresAt)) {
         await fsExtra.remove(share.filePath)
         await File.deleteOne({ _id: share._id });
@@ -1515,7 +1525,6 @@ export const setShareFiles = async(req,res)=>{
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
-    // ✅ Check if file is expired
     if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
         await fsExtra.remove(file.filePath)
         await File.deleteOne({ _id: file._id });
@@ -1531,6 +1540,12 @@ export const setShareFiles = async(req,res)=>{
 	res.status(200).json({success:true,message:"File shared successfully",file:updatedFile});
 }
 
+export const getDropZoneUserFiles = async(req,res)=>{
+	const userId = req.user.id;
+	if(!userId) return res.status(404).json({success:true, message: 'User ID is required' });
+	const files = await File.find({userId, dropzoneFile: true}).sort({createdAt:-1});
+	return res.status(200).json({success:true,message:"Files fetched successfully!", files});
+}
 
 export const getUsersShareFiles = async(req,res)=>{
 	const {
@@ -1609,12 +1624,14 @@ export const getUsersShareFiles = async(req,res)=>{
 		},
 	});
 }
+
 export const getRecentUploadsByUniqueId = async(req,res)=>{
 	const {uniqueId} = req.query;
 	if(!uniqueId) return res.status(404).json({success:true, message: 'Unique ID is required' });
 	const files = await File.find({uniqueId}).sort({createdAt:-1}).limit(20);
     res.status(200).json({success:true, files});
 }
+
 export const getRecentUploads = async(req,res)=>{
 	const userId = req.user.id;
 	if(!userId) return res.status(404).json({success:true, message: 'User ID is required' });
@@ -1622,7 +1639,6 @@ export const getRecentUploads = async(req,res)=>{
     res.status(200).json({success:true,message:"", files});
 }
 
-// Update lifecycle / smart expiry settings for an existing file
 export const updateFileLifecycle = async (req, res) => {
 	const userId = req.user.id;
 	const { id } = req.params; // fileId

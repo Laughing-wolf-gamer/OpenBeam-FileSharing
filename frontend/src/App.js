@@ -12,8 +12,8 @@ import { useVisitorEngagement } from './hooks/useVisitorEngagement';
 import { useUploadEvents } from './hooks/useUploadEvents';
 import { UploadEvents } from './utils/uploadEvents';
 import { useToast } from './contexts/ToastingContext';
-import { GA_MEASUREMENT_ID } from './config';
 import logger from './utils/logger.utils';
+import useEngagementTracker from './hooks/useEngagementTracker';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));
@@ -49,7 +49,6 @@ const RecentUploadsPage = lazy(()=> import('./pages/RecentUploadsPage').then(m=>
 
 
 
-// Protected route component
 const ProtectedRoute = ({ children }) => {
 	const { user, isLoading } = useAuth();
 	
@@ -79,6 +78,7 @@ function RouteChangeTracker(){
 }
 
 function App() {
+    const { toast } = useToast();
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');
@@ -90,9 +90,9 @@ function App() {
 		document.addEventListener('click', handler);
 		return ()=> document.removeEventListener('click', handler);
 	},[]);
+	useEngagementTracker();
 	useVisitorEngagement();
 
-    const { toast } = useToast();
 
     useUploadEvents({
         [UploadEvents.Attempt]: ({ attempt }) => {
@@ -177,9 +177,7 @@ function App() {
 						</ProtectedRoute>
 					} />
 					<Route path="/drop-zone/:ownerId" element={
-						<ProtectedRoute>
-							<DropZonePage />
-						</ProtectedRoute>
+						<DropZonePage />
 					} />
 					<Route path="/about" element={<AboutPage />} />
 					<Route path="/faq" element={<FAQPage />} />

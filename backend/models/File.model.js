@@ -5,24 +5,20 @@ const { Schema } = mongoose;
 
 const fileSchema = new Schema(
 	{
-		// 🔹 Basic Info
 		fileId: { type: String, required: true, index: true },
 		filename: { type: String, required: true },
 		fileType: { type: String, enum: ["file", "folder"], default: "file" },
 		size: { type: Number },
 		note: { type: String },
 
-		// 🔹 User & Ownership
 		uploadedBy: { type: String },
 		userId: { type: Schema.Types.ObjectId, ref: "User" },
 		dropZoneProxyUserId: { type: Schema.Types.ObjectId, ref: "User" },
 
-		// 🔹 Paths & URLs
 		filePath: { type: String, required: true },
 		fileUrl: { type: String, required: true },
 		folderPath: { type: String, default: "" },
 
-		// 🔹 Sharing & Access
 		sendingEmail: [{ type: String }],
 		sharedWith: { type: Number, default: 0 },
 		shareUrl: { type: String },
@@ -30,25 +26,21 @@ const fileSchema = new Schema(
 		shareCount: { type: Number, default: 0 },
 		downloadCount: { type: Number, default: 0 },
 
-		// 🔹 Expiry & Access Control
 		uploadedAt: { type: Date, default: Date.now },
 		expiresAt: { type: Date },
 		requiredAccess: { type: Boolean, default: false },
 		accessOtp: { type: String, default: null },
 
-		// 🔹 Encryption & Security
 		encrypted: { type: Boolean, default: false },
 		password: { type: String },
 		encryptedKey: { type: String },
 		encryptionIv: { type: String },
 		iv: { type: String },
-		contentHash: { type: String }, // SHA256 (after encryption if applicable)
+		contentHash: { type: String },
 
-		// 🔹 Locking
 		isLocked: { type: Boolean, default: false },
 		unlockTime: { type: Date, default: null },
 
-		// 🔹 Smart Expiry & Activity
 		deleteAfterDownload: { type: Boolean, default: false },
 		inactivityDays: { type: Number, default: null },
 		lastAccessAt: { type: Date, default: Date.now },
@@ -57,12 +49,13 @@ const fileSchema = new Schema(
 		autoExtendBy: { type: String, default: "1d" },
 		autoExtendedCount: { type: Number, default: 0 },
 
-		// 🔹 Ephemeral Sharing
 		deleteAfterFirstView: { type: Boolean, default: false },
 		maxAccesses: { type: Number, default: null },
 
-		// 🔹 Branding
 		brandingPreset: { type: String, ref: "BrandingPreset", default: null },
+
+		dropzoneFile: { type: Boolean, default: false },
+		dropZoneProxyUserId: { type: Schema.Types.ObjectId, ref: "User" },
 	},
 	{
 		timestamps: true,
@@ -71,14 +64,12 @@ const fileSchema = new Schema(
 	}
 );
 
-// 🧩 Indexes for faster queries
 fileSchema.index({ uploadedAt: -1 });
 fileSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0, partialFilterExpression: { expiresAt: { $exists: true } } });
 fileSchema.index({ fileId: 1, userId: 1 });
 fileSchema.index({ shareUrl: 1 });
 fileSchema.index({ contentHash: 1 });
 
-// 🔹 Optional helper methods (future scalability)
 fileSchema.methods.isExpired = function () {
   	return this.expiresAt && this.expiresAt < new Date();
 };

@@ -4,7 +4,7 @@ import { useAuth } from "./AuthContext";
 import logger from "../utils/logger.utils";
 import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, inProduction, MAX_RETRIES } from "../config";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchRecentUploads, fetchRecentUploadsByUniqueId } from "../store-slice/upload-slice";
+import { fetchDropZoneFiles, fetchRecentUploads, fetchRecentUploadsByUniqueId } from "../store-slice/upload-slice";
 import { emitUploadAttempt, emitUploadFail, emitUploadProgress, emitUploadSuccess } from '../utils/uploadEvents';
 
 const postJSON = async (url, body, token) => {
@@ -38,7 +38,7 @@ const patchJSON = async (url, body, token) => {
 const UploadingContext = createContext();
 
 export const UploadingProvider = ({ children }) => {
-	const { RecentUploads } = useSelector((state) => state.uploads);
+	const { RecentUploads,dropZoneFiles } = useSelector((state) => state.uploads);
 	const dispatch = useDispatch();
     const { toast } = useToast();
     const { user } = useAuth();
@@ -95,7 +95,7 @@ export const UploadingProvider = ({ children }) => {
                     markUploadFail({ errorMessage: message });
                     throw err;
                 }
-                logger.warn(`Retrying chunk ${chunkNumber} (attempt ${attempts})`);
+                logger.error(`Retrying chunk ${chunkNumber} (attempt ${attempts})`);
             }
         }
     };
@@ -106,7 +106,7 @@ export const UploadingProvider = ({ children }) => {
         setUploadProgress(0);
         const {
             id,
-			uploadedBy,
+            // uploadedBy,  // derive correctly below
             file,
             note,
             sendingEmail,
@@ -117,14 +117,14 @@ export const UploadingProvider = ({ children }) => {
             password,
             isLocked,
             unlockTime,
-			deleteAfterDownload,
-			deleteAfterFirstView,
-			maxAccesses,
-			inactivityDays,
-			autoExtend,
-			autoExtendThreshold,
-			autoExtendBy,
-			requiredAccess,
+            deleteAfterDownload,
+            deleteAfterFirstView,
+            maxAccesses,
+            inactivityDays,
+            autoExtend,
+            autoExtendThreshold,
+            autoExtendBy,
+            requiredAccess,
         } = shareDetails;
 
         try {
@@ -138,12 +138,6 @@ export const UploadingProvider = ({ children }) => {
                 const base64Key = btoa(String.fromCharCode(...new Uint8Array(exportedKey)));
                 const base64IV = btoa(String.fromCharCode(...iv));
 
-                const encryptionMeta = {
-                    key: base64Key,
-                    iv: base64IV,
-                };
-
-                // You may want to send encryptionMeta with merge request if used later
                 targetFile = encryptedBlob;
             }
 
@@ -159,23 +153,27 @@ export const UploadingProvider = ({ children }) => {
                 setFileProgresses(prev => ({ ...prev, [id]: pct }));
             }
 
-            // === Merge after successful chunked upload ===
+            const receiverUserId = shareDetails.userIdForUpload || (user?._id ?? null); // receiver (ownerId for DropZone)
+            const senderUserId = user?._id ?? null; // logged-in sender (if any)
+            const uploadedByStr = user ? (user.email || user.username || '') : (shareDetails.uploadedBy || '');
+			logger.log("senderUserId:",senderUserId,user);
             const response = await fetch(`${BASE_URL}/upload/merge`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
+                    ...shareDetails,
                     fileId: id,
-                    uploadedBy: user ? user.email : uploadedBy,
+                    uploadedBy: uploadedByStr,
                     size: targetFile.size,
-                    originalSize: file.size, // keep original unencrypted size for reference
+                    originalSize: file.size,
                     filename: file.name,
                     fileType: file.type || "application/octet-stream",
                     note,
-                    userId: user?._id ?? "",
+                    userId: receiverUserId,
+                    dropZoneProxyUserId: senderUserId,
                     uniqueId: getOrCreateVisitorId(),
                     sendingEmail: sendingEmail || [],
-                    requiredAccess: user ? requiredAccess || false : false,
-                    ...shareDetails,
+                    requiredAccess: user ? (requiredAccess || false) : false,
                 }),
             });
 
@@ -243,7 +241,11 @@ export const UploadingProvider = ({ children }) => {
 	useEffect(()=>{
 		fetchRecentFiles?.();
 	},[user])
-
+	const getDropZoneFiles = useCallback(async()=>{
+		if(user){
+			dispatch(fetchDropZoneFiles());
+		}
+	},[dispatch,fetchDropZoneFiles, user]);
     const createUploadAttempt = useCallback(async ({ userId, guestEmail, recipientEmails, files, note, zipMerged }) => {
 		if(!inProduction) return;
 		const payload = {
@@ -328,6 +330,10 @@ export const UploadingProvider = ({ children }) => {
 				// expose id utilities
 				attemptId,
 				getAttemptId: () => attemptIdRef.current,
+
+				dropZoneFiles,
+				getDropZoneFiles,
+
 			}}
 		>
 			{children}

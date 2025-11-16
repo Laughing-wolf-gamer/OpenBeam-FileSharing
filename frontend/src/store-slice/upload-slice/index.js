@@ -56,7 +56,15 @@ export const fetchRecentUploads = createAsyncThunk("/uploads/get-recent", async 
         return rejectWithValue({ message: errMsg });
     }
 });
-
+export const fetchDropZoneFiles = createAsyncThunk("/uploads/get-dropzone-files", async (_, { rejectWithValue }) => {
+	try {
+		const response = await axiosInstance.get(`${BASE_URL}/upload/drop-zone-files`);
+        return response.data;
+    } catch (error) {
+        const errMsg = error.response?.data?.message || error.message || "An error occurred";
+        return rejectWithValue({ message: errMsg });
+    }
+});
 export const fetchRecentUploadsByUniqueId = createAsyncThunk(
     "/uploads/get-recent-uploads-unique-id",
     async (_, { rejectWithValue }) => {
@@ -282,6 +290,7 @@ const initialState = {
     message: null,
 
     files: [],
+	dropZoneFiles:[],
     Pagination: null,
     RecentUploads: [],
     folderTree: [],
@@ -407,7 +416,10 @@ const uploadsSlice = createSlice({
             })
             .addCase(mergeFileToZipUniqueId.fulfilled, (state, action) => {
                 state.message = action.payload?.message;
-            });
+            }).
+			addCase(fetchDropZoneFiles.fulfilled, (state, action) => {
+				state.dropZoneFiles = action.payload?.files;
+			});
 
         // Generic handlers to reduce boilerplate
         builder.addMatcher(isUploadsPending, (state) => {

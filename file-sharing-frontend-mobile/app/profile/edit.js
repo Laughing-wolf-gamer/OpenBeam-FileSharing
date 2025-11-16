@@ -31,12 +31,12 @@ export default function EditProfileScreen() {
     const handleSave = async () => {
         setSaving(true);
         try {
-        await UpdateUser(profile);
-        setHasChanges(false);
+			await UpdateUser(profile);
+			setHasChanges(false);
         } catch (e) {
-        Alert.alert('Error', 'Failed to update profile.');
+        	Alert.alert('Error', 'Failed to update profile.');
         } finally {
-        setSaving(false);
+        	setSaving(false);
         }
     };
 

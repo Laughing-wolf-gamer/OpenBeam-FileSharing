@@ -103,6 +103,16 @@ const authSlice = createSlice({
 			state.isAuthenticated = true;
 			state.user = action.payload?.user
 		})
+		.addCase(generateDropZoneId.pending, setPending)
+		.addCase(generateDropZoneId.rejected, setRejected)
+		.addCase(generateDropZoneId.fulfilled, (state, action) => {
+			state.isLoading = false;
+			state.error = null;
+			state.message = action.payload?.message;
+			if(state.user){
+				state.user.qrCode = action.payload?.qrCodeImage || state.user.qrCode;
+			}
+		})
 	},
 });
 
@@ -169,6 +179,14 @@ export const updatePassword = createAsyncThunk('/authentication/update-password'
 		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 	}
 })
+export const generateDropZoneId = createAsyncThunk('/authentication/generate-dropzone', async (_, { rejectWithValue }) => {
+	try {
+		const response = await axiosInstance.post(`/auth/generate-dropzone`);
+		return response.data;
+	} catch (error) {
+		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+	}
+});
 export const logOutbackend = createAsyncThunk('/authentication/logout', async (_,{rejectWithValue}) => {
 	try {
 		const response = await axiosInstance.get(`/auth/logout`,{

@@ -29,6 +29,7 @@ export const Header = () => {
 			? [
 				{ path: '/live-share', label: 'Real-Time' },
 				{ path: '/files', label: 'Files' },
+				{ path: '/drop-zone', label: 'Drop Zone' },
 			]
 		: [])
 	];

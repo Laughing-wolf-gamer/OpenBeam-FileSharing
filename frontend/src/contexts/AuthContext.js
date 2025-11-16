@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
     clearError, clearMessage, getUser, logInWithTokenGithub,
-    loginUser, logOutUser, registerUser, updatePassword, updateUser
+    loginUser, logOutUser, registerUser, updatePassword, updateUser,
+	generateDropZoneId
 } from '../store-slice/auth-slice';
 import { useToast } from './ToastingContext';
 import { BASE_URL } from '../config';
@@ -37,6 +38,9 @@ export const AuthProvider = ({ children }) => {
     const UpdatePassword = useCallback((data) => {
         dispatch(updatePassword(data));
     }, [dispatch]);
+	const GenerateDropZoneId = useCallback(() => {
+		dispatch(generateDropZoneId());
+	}, [dispatch]);
 
     const UpdateUser = useCallback((data) => {
         dispatch(updateUser(data));
@@ -71,7 +75,7 @@ export const AuthProvider = ({ children }) => {
     return (
         <AuthContext.Provider value={{
             user, isLoading, error, loginWithToken, message,
-            login, register, authUsingGithub, logout, UpdatePassword, UpdateUser
+            login, register, authUsingGithub, logout, UpdatePassword, UpdateUser, GenerateDropZoneId
         }}>
             {children}
         </AuthContext.Provider>
