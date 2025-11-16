@@ -137,6 +137,7 @@ export async function shareFilesSequentially(opts) {
 				userId: userIdForUpload ?? user?._id ?? '',
 				requiredAccess: user ? requiredAccess : false,
 				dropzoneFile: true,
+				userIdForUpload: userIdForUpload ?? user?._id ?? '',
 			};
 
 			const { fileUrl } = (await uploadFile(shareDetails)) || {};

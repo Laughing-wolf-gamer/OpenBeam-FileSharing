@@ -125,6 +125,7 @@ export const UploadingProvider = ({ children }) => {
             autoExtendThreshold,
             autoExtendBy,
             requiredAccess,
+			userIdForUpload,
         } = shareDetails;
 
         try {
@@ -153,7 +154,8 @@ export const UploadingProvider = ({ children }) => {
                 setFileProgresses(prev => ({ ...prev, [id]: pct }));
             }
 
-            const receiverUserId = shareDetails.userIdForUpload || (user?._id ?? null); // receiver (ownerId for DropZone)
+            const receiverUserId = userIdForUpload || (user?._id ?? null); // receiver (ownerId for DropZone)
+			logger.log("receiverUserId:",receiverUserId,userIdForUpload);
             const senderUserId = user?._id ?? null; // logged-in sender (if any)
             const uploadedByStr = user ? (user.email || user.username || '') : (shareDetails.uploadedBy || '');
 			logger.log("senderUserId:",senderUserId,user);

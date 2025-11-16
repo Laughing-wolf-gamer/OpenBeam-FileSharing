@@ -72,7 +72,6 @@ export const generateDropZoneId = async(req,res)=>{
     user.qrCode = qrCodeImage;
 
     await user.save();
-	console.log("Generated Drop Zone QR for user:", qrPayload," qr Image: ",qrCodeImage);
 	return res.status(200).json({
 		success:true,
 		message:"DropZone ID generated successfully",
