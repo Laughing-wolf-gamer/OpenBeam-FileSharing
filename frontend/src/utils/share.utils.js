@@ -61,14 +61,14 @@ export async function shareFilesSequentially(opts) {
 	}
 
 	try {
-		createUploadAttempt?.({
+		/* createUploadAttempt?.({
 			userId: userIdForUpload ?? user?._id,
 			guestEmail: user ? null : guestEmail,
 			recipientEmails: sendingEmails,
 			files,
 			note,
 			zipMerged: false,
-		});
+		}); */
 
 		const uploadedIds = [];
 		if (files.length === 1) {
@@ -151,16 +151,16 @@ export async function shareFilesSequentially(opts) {
 		}
 
 		if (uploadedIds.length) {
-			markUploadSuccess?.({ shareIds: uploadedIds });
+			// markUploadSuccess?.({ shareIds: uploadedIds });
 			toast?.('success', files.length > 1 ? 'Files uploaded successfully.' : 'File uploaded successfully.');
 		} else {
-			markUploadFail?.({ errorMessage: 'Upload failed' });
+			// markUploadFail?.({ errorMessage: 'Upload failed' });
 			toast?.('error', 'Upload failed');
 		}
 
 		return uploadedIds;
 	} catch (err) {
-		markUploadFail?.({ errorMessage: err?.message || 'Upload failed' });
+		// markUploadFail?.({ errorMessage: err?.message || 'Upload failed' });
 		toast?.('error', err?.message || 'Upload failed');
 		return [];
 	}

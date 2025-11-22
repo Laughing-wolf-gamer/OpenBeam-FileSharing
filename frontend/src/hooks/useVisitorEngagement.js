@@ -62,6 +62,6 @@ const sendAnalytics = async (payload) => {
             body: JSON.stringify(payload),
         });
     } catch (err) {
-        console.error("Analytics send failed:", err);
+        logger.error("Analytics send failed:", err);
     }
 };

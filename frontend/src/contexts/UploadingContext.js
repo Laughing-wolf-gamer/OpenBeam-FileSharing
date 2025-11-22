@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
-import logger from "../utils/logger.utils";
-import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, inProduction, MAX_RETRIES } from "../config";
 import { useDispatch, useSelector } from "react-redux";
+import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, inProduction, MAX_RETRIES } from "../config";
 import { fetchDropZoneFiles, fetchRecentUploads, fetchRecentUploadsByUniqueId } from "../store-slice/upload-slice";
 import { emitUploadAttempt, emitUploadFail, emitUploadProgress, emitUploadSuccess } from '../utils/uploadEvents';
+import logger from "../utils/logger.utils";
 
 const postJSON = async (url, body, token) => {
 	const res = await fetch(url, {
@@ -240,6 +240,8 @@ export const UploadingProvider = ({ children }) => {
 			dispatch(fetchRecentUploadsByUniqueId())
 		}
 	}, [dispatch, user]);
+
+
 	useEffect(()=>{
 		fetchRecentFiles?.();
 	},[user])
@@ -248,6 +250,7 @@ export const UploadingProvider = ({ children }) => {
 			dispatch(fetchDropZoneFiles());
 		}
 	},[dispatch,fetchDropZoneFiles, user]);
+	// === Upload Multiple Files ===
     const createUploadAttempt = useCallback(async ({ userId, guestEmail, recipientEmails, files, note, zipMerged }) => {
 		if(!inProduction) return;
 		const payload = {
@@ -317,10 +320,6 @@ export const UploadingProvider = ({ children }) => {
 				totalFilesProgress,
 				fetchRecentFiles,
 
-
-				// Zipping Files..
-
-
 				// uploads files.
 				RecentUploads,
 
@@ -340,6 +339,6 @@ export const UploadingProvider = ({ children }) => {
 		>
 			{children}
 		</UploadingContext.Provider>
-      );
-  };
+	);
+};
 export const useUploading = () => useContext(UploadingContext);
