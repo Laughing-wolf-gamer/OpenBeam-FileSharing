@@ -42,118 +42,111 @@ const markRunNow = async () => {
 };
 
 const uploadsActive = async () => {
-	try {
-		if (!(await pathExists(ACTIVE_UPLOAD_MARKER))) return false;
-		const st = await fs.lstat(ACTIVE_UPLOAD_MARKER);
-		const fresh = (Date.now() - st.mtimeMs) < ACTIVE_GRACE_MS;
-		if (!fresh) return false;
-		// If any lock exists, treat as active
-		const entries = await fs.readdir(UPLOAD_DIR, { withFileTypes: true });
-		for (const e of entries) {
-			if (e.isDirectory()) {
-				const lockPath = path.join(UPLOAD_DIR, e.name, '.upload.lock');
-				if (await pathExists(lockPath)) return true;
-			}
-		}
-		return fresh;
-	} catch (err) {
-		logger.error('[WORKER] Error checking active uploads: ' + err.message);
-		return false;
-	}
+    try {
+        if (!(await pathExists(ACTIVE_UPLOAD_MARKER))) return false;
+        const st = await fs.lstat(ACTIVE_UPLOAD_MARKER);
+        const fresh = (Date.now() - st.mtimeMs) < ACTIVE_GRACE_MS;
+        if (!fresh) return false;
+        const entries = await fs.readdir(UPLOAD_DIR, { withFileTypes: true });
+        for (const e of entries) {
+            if (e.isDirectory()) {
+                const lockPath = path.join(UPLOAD_DIR, e.name, LOCK_FILENAME);
+                if (await pathExists(lockPath)) return true;
+            }
+        }
+        return fresh;
+    } catch (err) {
+        logger.error('[WORKER] Error checking active uploads: ' + err.message);
+        return false;
+    }
 };
 
 const cleanupExpiredFiles = async () => {
-	// Run gate: only once per RUN_INTERVAL_MS
-	const allowed = await canRunNow();
-	if (!allowed) {
-		logger.info(`[WORKER] Skipping cleanup; last run was within ${Math.round(RUN_INTERVAL_MS/3600000)}h.`);
-		parentPort.postMessage('skipped');
-		return;
-	}
-	// Mark immediately to avoid double-runs when triggered close together
-	await markRunNow();
+    const allowed = await canRunNow();
+    if (!allowed) {
+        logger.info(`[WORKER] Skipping cleanup; last run was within ${Math.round(RUN_INTERVAL_MS/3600000)}h.`);
+        parentPort.postMessage('skipped');
+        return;
+    }
+    await markRunNow();
 
-	logger.info('[WORKER] Connecting to MongoDB...');
-	try {
-		await mongoose.connect(MONGO_URI);
-		logger.info('[WORKER] Connected to MongoDB');
-		const now = new Date();
-		const expiredFiles = await File.find({ expiresAt: { $lte: now } });
-		logger.info(`[WORKER] Found ${expiredFiles.length} expired files to delete.`);
+    logger.info('[WORKER] Connecting to MongoDB...');
+    try {
+        await mongoose.connect(MONGO_URI);
+        logger.info('[WORKER] Connected to MongoDB');
+        const now = new Date();
+        const expiredFiles = await File.find({ expiresAt: { $lte: now } });
+        logger.info(`[WORKER] Found ${expiredFiles.length} expired files to delete.`);
 
-		const deletedFileIds = new Set();
-		const touchedFolderIds = new Set();
+        const deletedFileIds = new Set();
+        const touchedFolderIds = new Set();
 
-		for (const file of expiredFiles) {
-			try {
-				if (file.filePath && (await pathExists(file.filePath))) {
-					await remove(file.filePath);
-					logger.info(`[WORKER][DELETED] File: ${file.filename || file.filePath}`);
-				}
+        // Batch file deletions
+        await Promise.all(expiredFiles.map(async (file) => {
+            try {
+                if (file.filePath && (await pathExists(file.filePath))) {
+                    await remove(file.filePath);
+                    logger.info(`[WORKER][DELETED] File: ${file.filename || file.filePath}`);
+                }
+                if (file.userId) {
+                    const user = await User.findById(file.userId);
+                    if (user) {
+                        user.currentUploadedSize = Math.max(0, (user.currentUploadedSize || 0) - file.size);
+                        await user.save();
+                        logger.info(`[WORKER] Updated user ${user._id} uploaded size.`);
+                    }
+                }
+                if(file.fileType === 'folder') touchedFolderIds.add(file.fileId);
+                deletedFileIds.add(String(file._id));
+                await File.deleteOne({ _id: file._id });
+                logger.info(`[WORKER][DELETED] DB entry for file: ${file.filename || file._id}`);
+            } catch (err) {
+                logger.error(`[WORKER][ERROR] Failed to delete file ${file.filename || file._id}: ${err.message}`);
+            }
+        }));
 
-				if (file.userId) {
-					const user = await User.findById(file.userId);
-					if (user) {
-						user.currentUploadedSize = Math.max(0, (user.currentUploadedSize || 0) - file.size);
-						await user.save();
-						logger.info(`[WORKER] Updated user ${user._id} uploaded size.`);
-					}
-				}
-				if(file.fileType === 'folder') touchedFolderIds.add(file.fileId);
-				// touchedFolderIds.add(file.fileId);
-				deletedFileIds.add(String(file._id));
-				await File.deleteOne({ _id: file._id });
-				logger.info(`[WORKER][DELETED] DB entry for file: ${file.filename || file._id}`);
-			} catch (err) {
-				logger.error(`[WORKER][ERROR] Failed to delete file ${file.filename || file._id}: ${err.message}`);
-			}
-		}
+        // Batch folder deletions
+        await Promise.all(Array.from(touchedFolderIds).map(async (folderId) => {
+            const folderPath = path.join(UPLOAD_DIR, folderId);
+            try {
+                if (await pathExists(folderPath)) {
+                    await remove(folderPath);
+                    logger.info(`[WORKER][FOLDER DELETED] Entire folder removed: ${folderPath}`);
+                }
+            } catch (err) {
+                logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
+            }
+        }));
 
-		// Unconditionally delete full folder by fileId
-		for (const folderId of touchedFolderIds) {
-			const folderPath = path.join(UPLOAD_DIR, folderId);
+        // Abandoned file cleanup gated
+        if (!CLEAN_ABANDONED_FILES) {
+            logger.info('[WORKER] Skipping abandoned file removal (env disabled).');
+        } else if (await uploadsActive()) {
+            logger.info('[WORKER] Skipping abandoned file removal (active uploads).');
+        } else {
+            const allFilesInDir = await fs.readdir(UPLOAD_DIR);
+            await Promise.all(allFilesInDir.map(async (fileName) => {
+                const fullPath = path.join(UPLOAD_DIR, fileName);
+                let stat;
+                try { stat = await fs.lstat(fullPath); } catch { return; }
+                if (!stat.isFile()) return;
+                const dbFile = await File.findOne({ filePath: fullPath });
+                if (!dbFile) {
+                    await remove(fullPath).catch(()=>{});
+                    logger.info(`[WORKER][ABANDONED FILE DELETED] File: ${fullPath}`);
+                }
+            }));
+        }
 
-			try {
-				if (await pathExists(folderPath)) {
-					await remove(folderPath); // This removes the entire folder recursively
-					logger.info(`[WORKER][FOLDER DELETED] Entire folder removed: ${folderPath}`);
-				} else {
-					logger.warn(`[WORKER][SKIP] Folder already missing: ${folderPath}`);
-				}
-			} catch (err) {
-				logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
-			}
-		}
-
-		// Abandoned file cleanup gated
-		if (!CLEAN_ABANDONED_FILES) {
-			logger.info('[WORKER] Skipping abandoned file removal (env disabled).');
-		} else if (await uploadsActive()) {
-			logger.info('[WORKER] Skipping abandoned file removal (active uploads).');
-		} else {
-			const allFilesInDir = await fs.readdir(UPLOAD_DIR);
-			for (const fileName of allFilesInDir) {
-					const fullPath = path.join(UPLOAD_DIR, fileName);
-					let stat;
-					try { stat = await fs.lstat(fullPath); } catch { continue; }
-					if (!stat.isFile()) continue;
-					const dbFile = await File.findOne({ filePath: fullPath });
-				if (!dbFile) {
-					await remove(fullPath).catch(()=>{});
-					logger.info(`[WORKER][ABANDONED FILE DELETED] File: ${fullPath}`);
-				}
-			}
-		}
-
-		await removeOrphanedFolders();
-		await removeStaleUploadFolders();
-		await mongoose.disconnect();
-		logger.info('[WORKER] Disconnected from MongoDB');
-		parentPort.postMessage('done');
-	} catch (err) {
-		logger.error(`[WORKER][DB ERROR] ${err.message}`);
-		parentPort.postMessage({ error: err.message });
-	}
+        await removeOrphanedFolders();
+        await removeStaleUploadFolders();
+        await mongoose.disconnect();
+        logger.info('[WORKER] Disconnected from MongoDB');
+        parentPort.postMessage('done');
+    } catch (err) {
+        logger.error(`[WORKER][DB ERROR] ${err.message}`);
+        parentPort.postMessage({ error: err.message });
+    }
 };
 const removeOrphanedFolders = async () => {
 	const dirs = await fs.readdir(UPLOAD_DIR);

@@ -498,40 +498,40 @@ const SimpleFolderUploader = () => {
 	}) {
 		const pct = useMemo(() => {
 		if (!folder.totalFiles) return 0;
-		return Math.min(100, Math.round((folder.uploadedFiles / folder.totalFiles) * 100));
+			return Math.min(100, Math.round((folder.uploadedFiles / folder.totalFiles) * 100));
 		}, [folder.totalFiles, folder.uploadedFiles]);
 
 		return (
-		<CardContent>
-			<div className="flex items-center justify-between mb-1">
-			<div className="font-semibold">{folder.name}</div>
-			<button
-				type="button"
-				title="Remove entire folder selection"
-				onClick={() => handleRemoveRootFolder(index)}
-				className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
-			>
-				<Trash2 className="w-3 h-3" /> Remove folder
-			</button>
-			</div>
-			<div className="mb-2 text-sm text-gray-600">
-			{folder.uploadedFiles} of {folder.totalFiles} uploaded • {formatBytes(folder.totalSize)}
-			</div>
-			<div className="w-full bg-gray-200 rounded-full h-2 mb-3">
-			<div className="bg-blue-500 h-2 rounded-full" style={{ width: `${pct}%` }} />
-			</div>
-			<FileTree
-			nodes={folder.tree}
-			rootIndex={index}
-			isExpanded={isExpanded}
-			isShowAll={isShowAll}
-			toggleExpand={toggleExpand}
-			toggleShowAll={toggleShowAll}
-			handleRemoveNode={handleRemoveNode}
-			formatBytes={formatBytes}
-			VISIBLE_LIMIT={VISIBLE_LIMIT}
-			/>
-		</CardContent>
+			<CardContent>
+				<div className="flex items-center justify-between mb-1">
+				<div className="font-semibold">{folder.name}</div>
+					<button
+						type="button"
+						title="Remove entire folder selection"
+						onClick={() => handleRemoveRootFolder(index)}
+						className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
+					>
+						<Trash2 className="w-3 h-3" /> Remove folder
+					</button>
+				</div>
+				<div className="mb-2 text-sm text-gray-600">
+					{folder.uploadedFiles} of {folder.totalFiles} uploaded • {formatBytes(folder.totalSize)}
+				</div>
+				<div className="w-full bg-gray-200 rounded-full h-2 mb-3">
+					<div className="bg-blue-500 h-2 rounded-full" style={{ width: `${pct}%` }} />
+				</div>
+				<FileTree
+					nodes={folder.tree}
+					rootIndex={index}
+					isExpanded={isExpanded}
+					isShowAll={isShowAll}
+					toggleExpand={toggleExpand}
+					toggleShowAll={toggleShowAll}
+					handleRemoveNode={handleRemoveNode}
+					formatBytes={formatBytes}
+					VISIBLE_LIMIT={VISIBLE_LIMIT}
+				/>
+			</CardContent>
 		);
 	});
 
@@ -539,7 +539,7 @@ const SimpleFolderUploader = () => {
 		<div className="rounded-xl relative border p-4 max-w-5xl mx-auto bg-white dark:bg-gray-800 overflow-hidden max-h-[60vh] overflow-y-auto">
 			{/* Drop area */}
 			<div
-				className="cursor-pointer border-2 border-dashed p-6 sm:p-8 text-center block rounded-lg relative"
+				className={`cursor-pointer border-2 border-dashed p-6 sm:p-8 text-center block rounded-lg relative ${folders.length === 0 ? '' : 'hidden'}`}
 				onDrop={async (e) => {
 					e.preventDefault();
 					e.stopPropagation();
@@ -571,106 +571,109 @@ const SimpleFolderUploader = () => {
 				</label>
 			</div>
 
-			{/* Selected folders list */}
-			{folders.map((folder, index) => (
-				<FolderPanel
-					key={folder.id || index}
-					folder={folder}
-					index={index}
-					handleRemoveRootFolder={handleRemoveRootFolder}
-					handleRemoveNode={handleRemoveNode}
-					isExpanded={isExpanded}
-					isShowAll={isShowAll}
-					toggleExpand={toggleExpand}
-					toggleShowAll={toggleShowAll}
-					VISIBLE_LIMIT={VISIBLE_LIMIT}
-				/>
-			))}
+			<div className={`${folders.length > 0 ? '' : 'hidden'}`}>
+				{/* Selected folders list */}
+				{folders.map((folder, index) => (
+					<FolderPanel
+						key={folder.id || index}
+						folder={folder}
+						index={index}
+						handleRemoveRootFolder={handleRemoveRootFolder}
+						handleRemoveNode={handleRemoveNode}
+						isExpanded={isExpanded}
+						isShowAll={isShowAll}
+						toggleExpand={toggleExpand}
+						toggleShowAll={toggleShowAll}
+						VISIBLE_LIMIT={VISIBLE_LIMIT}
+					/>
+				))}
 
-			{/* Notes */}
-			<div className="mt-6 space-y-4">
-				<div>
-					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-						Add a Message (Optional)
-					</label>
-					<Suspense fallback={<div className="h-24 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
-						<NotesForm onChangeNotes={setNote} />
-					</Suspense>
-				</div>
-
-				{/* Recipients */}
-				<div>
-					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-						Add Recipient Email (Optional)
-					</label>
-					<Suspense fallback={<div className="h-12 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
-						<TagInputForm
-							isEditing
-							placeholder="Add the recipient email..."
-							className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
-							onChange={setSendingEmails}
-						/>
-					</Suspense>
-				</div>
-
-				{/* Expiration + Advanced */}
-				<div className="space-y-4">
+				{/* Notes */}
+				<div className="mt-6 space-y-4">
 					<div>
-						<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-							<Clock className="h-4 w-4 mr-1" />
-							Set Expiration
+						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+							Add a Message (Optional)
 						</label>
-						<select
-							value={expiration}
-							onChange={(e) => setExpiration(e.target.value)}
-							className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-						>
-							{Setting?.fileExpiresTime?.map((expire, index) => {
-								const locked = expire?.requiredLogin && !user;
-								return (
-									<option disabled={locked} key={index} value={expire.value}>
-										{expire.label} {locked && '(Locked for Guest)'}
-									</option>
-								);
-							})}
-						</select>
+						<Suspense fallback={<div className="h-24 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
+							<NotesForm onChangeNotes={setNote} />
+						</Suspense>
 					</div>
 
-					<Suspense fallback={<div className="h-40 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
-						<AdvanceSettings
-							unlockTime={unlockTime}
-							setUnlockTime={setUnlockTime}
-							isLocked={isLocked}
-							setIsLocked={setIsLocked}
-							isEncrypted={isEncrypted}
-							toggleEncryption={toggleEncryption}
-							password={password}
-							setPassword={setPassword}
-							deleteAfterDownload={deleteAfterDownload}
-							setDeleteAfterDownload={setDeleteAfterDownload}
-							deleteAfterFirstView={deleteAfterFirstView}
-							setDeleteAfterFirstView={setDeleteAfterFirstView}
-							maxAccesses={maxAccesses}
-							setMaxAccesses={setMaxAccesses}
-							autoExtend={autoExtend}
-							setAutoExtend={setAutoExtend}
-							autoExtendThreshold={autoExtendThreshold}
-							setAutoExtendThreshold={setAutoExtendThreshold}
-							autoExtendBy={autoExtendBy}
-							setAutoExtendBy={setAutoExtendBy}
-							inactivityDays={inactivityDays}
-							setInactivityDays={setInactivityDays}
-							handleSubmit={handleStartUpload}
-							requiredAccess={requiredAccess}
-							setRequiredAccess={setRequiredAccess}
-							uploadType="folder"
-							uploadingFolder={uploadingFolder}
-							uploading={false}
-							folderUploadProgress={progress}
-						/>
-					</Suspense>
+					{/* Recipients */}
+					<div>
+						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+							Add Recipient Email (Optional)
+						</label>
+						<Suspense fallback={<div className="h-12 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
+							<TagInputForm
+								isEditing
+								placeholder="Add the recipient email..."
+								className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
+								onChange={setSendingEmails}
+							/>
+						</Suspense>
+					</div>
+
+					{/* Expiration + Advanced */}
+					<div className="space-y-4">
+						<div>
+							<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+								<Clock className="h-4 w-4 mr-1" />
+								Set Expiration
+							</label>
+							<select
+								value={expiration}
+								onChange={(e) => setExpiration(e.target.value)}
+								className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+							>
+								{Setting?.fileExpiresTime?.map((expire, index) => {
+									const locked = expire?.requiredLogin && !user;
+									return (
+										<option disabled={locked} key={index} value={expire.value}>
+											{expire.label} {locked && '(Locked for Guest)'}
+										</option>
+									);
+								})}
+							</select>
+						</div>
+
+						<Suspense fallback={<div className="h-40 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
+							<AdvanceSettings
+								unlockTime={unlockTime}
+								setUnlockTime={setUnlockTime}
+								isLocked={isLocked}
+								setIsLocked={setIsLocked}
+								isEncrypted={isEncrypted}
+								toggleEncryption={toggleEncryption}
+								password={password}
+								setPassword={setPassword}
+								deleteAfterDownload={deleteAfterDownload}
+								setDeleteAfterDownload={setDeleteAfterDownload}
+								deleteAfterFirstView={deleteAfterFirstView}
+								setDeleteAfterFirstView={setDeleteAfterFirstView}
+								maxAccesses={maxAccesses}
+								setMaxAccesses={setMaxAccesses}
+								autoExtend={autoExtend}
+								setAutoExtend={setAutoExtend}
+								autoExtendThreshold={autoExtendThreshold}
+								setAutoExtendThreshold={setAutoExtendThreshold}
+								autoExtendBy={autoExtendBy}
+								setAutoExtendBy={setAutoExtendBy}
+								inactivityDays={inactivityDays}
+								setInactivityDays={setInactivityDays}
+								handleSubmit={handleStartUpload}
+								requiredAccess={requiredAccess}
+								setRequiredAccess={setRequiredAccess}
+								uploadType="folder"
+								uploadingFolder={uploadingFolder}
+								uploading={false}
+								folderUploadProgress={progress}
+							/>
+						</Suspense>
+					</div>
 				</div>
 			</div>
+
 		</div>
 	);
 };

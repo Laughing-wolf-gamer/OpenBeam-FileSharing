@@ -1,5 +1,4 @@
 import { parentPort } from 'worker_threads';
-import { inMemoryDB } from './inMemoryDB.js';
 import logger from './winston.utils.js';
 
 parentPort.on('message', (msg) => {
