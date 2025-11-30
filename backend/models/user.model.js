@@ -7,13 +7,13 @@ const notificationSchema = new mongoose.Schema({
 }, {timestamps: true, _id: false });
 
 const privacySchema = new mongoose.Schema({
-	isPublic: { type: Boolean, default: true },
-	isShared: { type: Boolean, default: true },
+	publicProfile: { type: Boolean, default: true },
+	allowIndexing: { type: Boolean, default: true },
 	showActivity: { type: Boolean, default: false },
 }, { _id: false });
 
 const fileSettingsSchema = new mongoose.Schema({
-	defaultExpiresTime: { type: String, default: "60m" },
+	defaultExpiry: { type: String, default: "60" },
 	autoEncrypt: { type: Boolean, default: false },
 	enableCompression: { type: Boolean, default: false },
 }, { _id: false });

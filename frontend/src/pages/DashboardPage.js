@@ -14,20 +14,20 @@ import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { useUploading } from '../contexts/UploadingContext';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
+import logger from '../utils/logger.utils';
 
-const motionFeatures = domAnimation; // ✅ reuse instead of inline
+const motionFeatures = domAnimation;
 
 export const DashboardPage = () => {
 	const [selectedFiles, setSelectedFiles] = useState([]);
 	const { RecentUploads = [], fetchRecentFiles } = useUploading();
 	const navigate = useNavigate();
+	const dispatch = useDispatch();
 	const location = useLocation();
 	const { user } = useAuth();
 	const { files, isLoading, folderTree } = useSelector((state) => state.uploads);
-	const dispatch = useDispatch();
 	const { toast } = useToast();
 
-	/** ⚡ Optimize stats calculation using useMemo */
 	const stats = useMemo(() => {
 		const totalUploads = user?.totalUploads ?? files?.length ?? 0;
 		const totalDownloads = files?.reduce((sum, f) => sum + (f.downloadCount || 0), 0) || 0;
@@ -36,8 +36,8 @@ export const DashboardPage = () => {
 		const encryptedFilePct = files?.length ? Math.round((encryptedFileCount / files.length) * 100) : 0;
 		const expiringFilesSoon = files?.filter((f) => {
 		if (!f.expiresAt) return false;
-		const diff = new Date(f.expiresAt).getTime() - Date.now();
-		return diff > 0 && diff < 1000 * 60 * 60 * 48;
+			const diff = new Date(f.expiresAt).getTime() - Date.now();
+			return diff > 0 && diff < 1000 * 60 * 60 * 48;
 		})?.length || 0;
 
 		const totalFolders = folderTree?.length || 0;
@@ -46,59 +46,61 @@ export const DashboardPage = () => {
 		const encryptedFolders = folderTree?.filter((f) => f.encrypted)?.length || 0;
 		const encryptedFolderPct = totalFolders ? Math.round((encryptedFolders / totalFolders) * 100) : 0;
 		const expiringFoldersSoon = folderTree?.filter((f) => {
-		if (!f.expiresAt) return false;
-		const diff = new Date(f.expiresAt).getTime() - Date.now();
-		return diff > 0 && diff < 1000 * 60 * 60 * 48;
+			if (!f.expiresAt) return false;
+			const diff = new Date(f.expiresAt).getTime() - Date.now();
+			return diff > 0 && diff < 1000 * 60 * 60 * 48;
 		})?.length || 0;
 
 		return [
-		{ label: 'Uploads', value: totalUploads, icon: FileUp },
-		{ label: 'Downloads', value: totalDownloads, icon: Download },
-		{ label: 'Encrypted Files', value: `${encryptedFileCount} (${encryptedFilePct}%)`, icon: Lock },
-		{ label: 'Files Expiring <48h', value: expiringFilesSoon, icon: Clock },
-		{ label: 'Folders', value: totalFolders, icon: FolderOpen },
-		{ label: 'Folder Storage', value: formatBytes(totalFolderSize), icon: FolderOpen },
-		{ label: 'Encrypted Folders', value: `${encryptedFolders} (${encryptedFolderPct}%)`, icon: Lock },
-		{ label: 'Folders Expiring <48h', value: expiringFoldersSoon, icon: Clock },
+			{ label: 'Uploads', value: totalUploads, icon: FileUp },
+			{ label: 'Downloads', value: totalDownloads, icon: Download },
+			{ label: 'Encrypted Files', value: `${encryptedFileCount} (${encryptedFilePct}%)`, icon: Lock },
+			{ label: 'Files Expiring <48h', value: expiringFilesSoon, icon: Clock },
+			{ label: 'Folders', value: totalFolders, icon: FolderOpen },
+			{ label: 'Folder Storage', value: formatBytes(totalFolderSize), icon: FolderOpen },
+			{ label: 'Encrypted Folders', value: `${encryptedFolders} (${encryptedFolderPct}%)`, icon: Lock },
+			{ label: 'Folders Expiring <48h', value: expiringFoldersSoon, icon: Clock },
 		];
 	}, [files, folderTree, user]);
 
-	/** ✅ Quick actions */
 	const quickActions = useMemo(
 		() => [
-		{ label: 'Upload Files', path: '/upload', icon: FileUp },
-		{ label: 'My Files', path: '/files', icon: Files },
-		{ label: 'My Inbox', path: '/inbox', icon: Inbox },
-		{ label: 'My Folders', path: '/folder-history', icon: FolderOpen },
-		{ label: 'Settings', path: '/settings', icon: Settings },
+			{ label: 'Upload Files', path: '/upload', icon: FileUp },
+			{ label: 'My Files', path: '/files', icon: Files },
+			// { label: 'My Inbox', path: '/inbox', icon: Inbox },
+			{ label: 'My Folders', path: '/folder-history', icon: FolderOpen },
+			{ label: 'Settings', path: '/settings', icon: Settings },
 		],
 		[]
 	);
 
-	/** ✅ Stable handlers */
 	const handleSelect = useCallback(
 		(id) => {
-		setSelectedFiles((prev) =>
-			prev.includes(id) ? prev.filter((fileId) => fileId !== id) : [...prev, id]
-		);
+			setSelectedFiles((prev) =>
+				prev.includes(id) ? prev.filter((fileId) => fileId !== id) : [...prev, id]
+			);
 		},
 		[]
 	);
 
 	const HandleDeletFiles = useCallback(async () => {
 		if (!selectedFiles.length) return;
+		try {
+			if (selectedFiles.length > 1) {
+				await dispatch(deleteBulk(selectedFiles)).unwrap();
+			} else {
+				await dispatch(deleteUploads(selectedFiles[0])).unwrap();
+			}
 
-		if (selectedFiles.length > 1) {
-		await dispatch(deleteBulk(selectedFiles));
-		} else {
-		await dispatch(deleteUploads(selectedFiles[0]));
+			await Promise.all([
+				dispatch(fetchAllUploads({ page: 1, limit: 10 })).unwrap(),
+				dispatch(fetchAllFolders({ page: 1, limit: 10 })).unwrap(),
+			]);
+		} catch (error) {
+			logger.error('Error deleting files:', error);
+			toast('error', 'Failed to delete files. Please try again.');
+			return;
 		}
-
-		// ✅ Batch refresh instead of sequential
-		await Promise.all([
-		dispatch(fetchAllUploads({ page: 1, limit: 10 })),
-		dispatch(fetchAllFolders({ page: 1, limit: 10 })),
-		]);
 
 		setSelectedFiles([]);
 	}, [dispatch, selectedFiles]);
@@ -117,7 +119,6 @@ export const DashboardPage = () => {
 		[dispatch, toast]
 	);
 
-	/** ✅ Fetch data on mount */
 	useEffect(() => {
 		if (!user) {
 			navigate('/login', { state: { from: location } });
@@ -156,7 +157,6 @@ export const DashboardPage = () => {
 					</div>
 				</div>
 
-				{/* Stats Section */}
 				<div className="grid grid-cols-1 gap-6 mb-8 sm:grid-cols-2 lg:grid-cols-4">
 					<LazyMotion features={motionFeatures}>
 						{stats.map((stat, index) => {

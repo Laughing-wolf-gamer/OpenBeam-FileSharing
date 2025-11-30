@@ -42,7 +42,7 @@ import newsletterRoutes from './routes/newsletter.routes.js';
 
 import emailVerifyRoute from './routes/emailVerify.route.js';
 
-import { connectToDb, fixIndexes } from './lib/connectDB.js';
+import { connectToDb } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './lib/multer.utils.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import { allowedOrigins } from './lib/other.utils.js';
@@ -104,6 +104,14 @@ app.use(session({
 		secure: process.env.NODE_ENV === 'production',
 	},
 }));
+app.use('/api/files', express.static(UPLOAD_DIR, {
+	maxAge: '30d',
+	etag: true,
+	lastModified: true,
+	setHeaders: (res) => {
+		res.setHeader('Cache-Control', 'public, max-age=2592000');
+	},
+}));
 app.set('trust proxy', 1);
 
 app.set('trust proxy', (ip) => {
@@ -138,7 +146,6 @@ app.use(cors({
 		'x-anon-id',
 		'x-chunk-size'
 	],
-	// Expose custom headers so browser JS can read them (chunk metadata)
 	exposedHeaders: [
 		'Content-Range',
 		'X-Total-Chunks',
@@ -186,14 +193,7 @@ app.post('/api/v1/log-client-error',(req,res)=>{
 	res.sendStatus(200);
 })
 
-app.use('/api/files', express.static(UPLOAD_DIR, {
-	maxAge: '30d',
-	etag: true,
-	lastModified: true,
-	setHeaders: (res) => {
-		res.setHeader('Cache-Control', 'public, max-age=2592000');
-	},
-}));
+
 
 app.get('/api/health-check',(req,res)=>{
     res.status(200).json({

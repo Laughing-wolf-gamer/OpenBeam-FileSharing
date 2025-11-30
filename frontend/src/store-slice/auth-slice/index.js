@@ -197,6 +197,17 @@ export const logOutbackend = createAsyncThunk('/authentication/logout', async (_
 		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 	}
 })
+export const updateUserSettings = createAsyncThunk(
+	'/authentication/update-user-settings', // Action type
+	async (data, { rejectWithValue }) => {
+		try {
+			const response = await axiosInstance.put(`/auth/update-user-settings`, data);
+			return response.data; // On success, return the response data
+		} catch (error) {
+			// If an error occurs, reject the action with error response data
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	});
 
 
 export const {clearError,clearMessage,logOutUser} = authSlice.actions

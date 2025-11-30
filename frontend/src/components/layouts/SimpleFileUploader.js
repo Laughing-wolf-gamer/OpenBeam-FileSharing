@@ -17,6 +17,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import { mergeFileToZip, mergeFileToZipUniqueId } from '../../store-slice/upload-slice';
 import TagInputForm from './TagInputForm';
+import UploadLoadingOverlay from './UploadLoadingOverlay';
 
 const SimpleFileUploader = () => {
     const {
@@ -43,7 +44,7 @@ const SimpleFileUploader = () => {
     const [mergingFileIds, setMergingFileIds] = useState([]);
     const [sendingEmails, setSendingEmails] = useState([]);
     const [isExpanded, setIsExpanded] = useState(true);
-    const [expiration, setExpiration] = useState('60m');
+    const [expiration, setExpiration] = useState(user?.fileSettings?.defaultExpiry || '60m');
     const [maxUploadingSize, setMaxUploadingSize] = useState(7);
     const [isLocked, setIsLocked] = useState(false);
     const [unlockTime, setUnlockTime] = useState('');
@@ -434,6 +435,11 @@ const SimpleFileUploader = () => {
                     )}
                 </AnimatePresence>
             </div>
+			<UploadLoadingOverlay
+				uploading={uploading}
+				isFullLoading={isFullLoading}
+				totalProgress={totalProgress}
+			/>
         </div>
     )
 };

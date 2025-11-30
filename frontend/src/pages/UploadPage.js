@@ -17,6 +17,7 @@ import { mergeFileToZip, mergeFileToZipUniqueId } from '../store-slice/upload-sl
 import { useData } from '../contexts/DataContext';
 import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
+import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
 
 
 const FileDropZone = lazy(() => import('../components/layouts/FileDropZone'));
@@ -58,7 +59,7 @@ export const UploadPage = () => {
 	const [mergeingFileIds, setMergeingFileIds] = useState([]);
     const [sendingEmails, setSendingEmails] = useState([]);
     const [isExpanded, setIsExpanded] = useState(true);
-    const [expiration, setExpiration] = useState('60m');
+    const [expiration, setExpiration] = useState(user?.fileSettings?.defaultExpiry || '60m');
     const [maxUploadingSize, setMaxUploadingSize] = useState(7);
     const [isLocked, setIsLocked] = useState(false);
     const [unlockTime, setUnlockTime] = useState('');
@@ -579,6 +580,11 @@ export const UploadPage = () => {
 					</div>
 				</div>
 			</div>
+			<UploadLoadingOverlay
+				uploading={uploading}
+				isFullLoading={isFullLoading}
+				totalProgress={totalProgress}
+			/>
 		</div>
 	);
 };

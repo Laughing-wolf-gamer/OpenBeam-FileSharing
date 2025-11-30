@@ -148,11 +148,11 @@ function App() {
 						</ProtectedRoute>
 					} />
 					
-					<Route path="/inbox" element={
+					{/* <Route path="/inbox" element={
 						<ProtectedRoute>
 							<MyInboxPage />
 						</ProtectedRoute>
-					} />
+					} /> */}
 
 					<Route path="/settings" element={
 						<ProtectedRoute>

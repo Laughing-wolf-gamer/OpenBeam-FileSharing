@@ -13,7 +13,7 @@ import FileDropZone from '../components/layouts/FileDropZone';
 import SelectedFilesList from '../components/layouts/SelectedFilesList';
 import TagInputForm from '../components/layouts/TagInputForm';
 import { Button } from '../components/ui/Button';
-import { generateId } from '../config';
+import { CLIENT_URL, generateId } from '../config';
 import logger from '../utils/logger.utils';
 import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
 import { useAuth } from '../contexts/AuthContext';
@@ -25,7 +25,7 @@ export const DropZonePage = () => {
 	const navigate = useNavigate();
 	const { Setting } = useSettings();
 	const { toast } = useToast();
-	const { user } = useAuth();
+	const { user,isLoading:authLoading,UpdateUser, UpdatePassword, GenerateDropZoneId, } = useAuth();
 	
 	const {
 		dropZoneFiles,
@@ -47,7 +47,7 @@ export const DropZonePage = () => {
 	const [mergingFileIds, setMergingFileIds] = useState([]);
 	const [isFullLoading, setIsFullLoading] = useState(false);
 	const [now, setNow] = useState(Date.now());
-
+	const [copied,setCopied] = useState(false);
 	useEffect(() => {
 		if (ownerIdParam) setOwnerId(ownerIdParam);
 	}, [ownerIdParam]);
@@ -155,6 +155,19 @@ export const DropZonePage = () => {
 		uploading,
 		isFullLoading,
 	]);
+	const dropZoneUrl = user?._id ? `${CLIENT_URL}/drop-zone/${user._id}` : '';
+	
+	const handleGenerateQr = () => {
+		if (!authLoading) GenerateDropZoneId();
+	};
+
+	const handleCopyLink = () => {
+		if (!dropZoneUrl) return;
+		navigator.clipboard.writeText(dropZoneUrl).then(()=>{
+			setCopied(true);
+			setTimeout(()=>setCopied(false),1500);
+		});
+	};
 	useEffect(()=>{
 		getDropZoneFiles?.();
 	},[user])
@@ -167,10 +180,7 @@ export const DropZonePage = () => {
 						Back
 					</Button>
 				</div>
-				<div
-					className={`max-w-3xl mx-auto text-center mb-8 ${ownerIdParam ? "hidden":""}`}
-				
-				>
+				<div className={`mb-8 ${ownerIdParam ? "hidden":""}`}>
 					<h1 className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white mb-1">Drop Zone</h1>
 					<p className="text-sm text-gray-600 dark:text-gray-300">Send files directly to the specified owner. Limit: 50GB total.</p>
 				</div>
@@ -311,6 +321,52 @@ export const DropZonePage = () => {
 						</div>
 					)}
 				</div>
+				{/* Share DropZone section */}
+				{!ownerIdParam && (
+					<div className="max-w-3xl mx-auto mb-8">
+						<div className="flex flex-col items-center gap-4 py-8">
+							<h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Share your DropZone</h2>
+							<p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
+								Others can send files directly to you by scanning your QR code or using your DropZone link.
+							</p>
+							{user?.qrCode ? (
+								<div className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+									<img
+										src={user.qrCode.startsWith('data:') ? user.qrCode : `data:image/png;base64,${user.qrCode}`}
+										alt="DropZone QR Code"
+										className="h-48 w-48 object-contain"
+									/>
+								</div>
+							) : (
+								<div className="h-48 w-48 flex items-center justify-center rounded-lg border border-dashed border-gray-300 dark:border-gray-600">
+									<span className="text-xs text-gray-500 dark:text-gray-400">No QR code yet</span>
+								</div>
+							)}
+							<div className="flex flex-wrap gap-3">
+								<Button
+									variant="outline"
+									onClick={handleGenerateQr}
+									leftIcon={<RefreshCw className="h-4 w-4" />}
+									disabled={authLoading}
+								>
+									{authLoading ? 'Generating...' : 'Generate QR'}
+								</Button>
+								<Button
+									variant="outline"
+									onClick={handleCopyLink}
+									leftIcon={copied ? <Copy className="h-4 w-4 text-green-600" /> : <LinkIcon className="h-4 w-4" />}
+								>
+									{copied ? 'Copied' : 'Copy Link'}
+								</Button>
+							</div>
+							{user?._id && (
+								<p className="text-xs break-all text-gray-500 dark:text-gray-400 mt-2">
+									{`${window.location.origin}/dropzone/${user._id}`}
+								</p>
+							)}
+						</div>
+					</div>
+				)}
 
 				{/* DropZone received files section */}
 				<div className={`mt-8 rounded-xl border p-4 bg-white dark:bg-gray-800 ${ownerIdParam ? "hidden":""}`}>
@@ -320,6 +376,7 @@ export const DropZonePage = () => {
 						refreshDisabled={uploading || isFullLoading}
 					/>
 				</div>
+
 			</div>
 		</div>
 	);

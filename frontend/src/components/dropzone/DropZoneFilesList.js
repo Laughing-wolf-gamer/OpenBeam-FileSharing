@@ -19,49 +19,57 @@ const buildDocsViewerUrl = (url) => `https://docs.google.com/viewer?embedded=1&u
 
 const openPrintView = (fileUrl, { filename }) => {
     try {
-        const w = window.open('', '_blank', 'noopener,noreferrer');
-        if (!w) {
-            window.open(fileUrl, '_blank', 'noopener,noreferrer');
-            return;
-        }
-
         const ext = getExt(filename);
         const isImg = isImageExt(ext);
         const isPdf = isPdfExt(ext);
         const src = isImg ? fileUrl : (isPdf ? buildPdfUrl(fileUrl) : buildDocsViewerUrl(fileUrl));
 
+        const w = window.open('', '_blank', 'noopener,noreferrer');
+        if (!w) {
+            // Popup blocked: fallback to opening the file directly
+            window.open(fileUrl, '_blank', 'noopener,noreferrer');
+            return;
+        }
+
         const content = `
-			<!doctype html>
-			<html>
-				<head>
-				<meta charset="utf-8" />
-				<title>${(filename || 'Document').replace(/</g, '&lt;')}</title>
-				<style>
-					html, body { height: 100%; margin: 0; background: #fff; }
-					.fit { position: fixed; inset: 0; border: 0; width: 100%; height: 100%; }
-					.img { object-fit: contain; background: #fff; }
-					@media print {
-					.fit { position: static; width: 100%; height: 100vh; }
-					body { margin: 0; }
-					}
-				</style>
-				</head>
-				<body>
-				${isImg
-					? `<img src="${src}" alt="Preview" class="fit img" onload="setTimeout(function(){ window.print(); }, 300)" />`
-					: `<iframe src="${src}" class="fit" onload="setTimeout(function(){ window.print(); }, 600)"></iframe>`
-				}
-				</body>
-			</html>
+            <!doctype html>
+            <html>
+                <head>
+                    <meta charset="utf-8" />
+                    <title>${(filename || 'Document').replace(/</g, '&lt;')}</title>
+                    <style>
+                        html, body { height: 100%; margin: 0; background: #fff; }
+                        .fit { position: fixed; inset: 0; border: 0; width: 100%; height: 100%; }
+                        .img { object-fit: contain; background: #fff; }
+                        .print-btn { position: absolute; top: 16px; right: 16px; z-index: 10; padding: 8px 16px; background: #6366f1; color: #fff; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; }
+                        @media print {
+                            .print-btn { display: none; }
+                            .fit { position: static; width: 100%; height: 100vh; }
+                            body { margin: 0; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <button class="print-btn" onclick="window.print()">Print</button>
+                    ${isImg
+                        ? `<img src="${src}" alt="Preview" class="fit img" />`
+                        : `<iframe src="${src}" class="fit"></iframe>`
+                    }
+                    <script>
+                        // Try to auto-print, but always show the button for manual printing
+                        setTimeout(function(){ try { window.print(); } catch(e){} }, 400);
+                    </script>
+                </body>
+            </html>
         `;
 
         w.document.open();
         w.document.write(content);
         w.document.close();
-    } catch {
+    } catch (err) {
         // Fallback
         window.open(fileUrl, '_blank', 'noopener,noreferrer');
-		logger.error('Error opening print view');
+        logger.error('Error opening print view', err);
     }
 };
 
@@ -69,7 +77,8 @@ const getAuthHeaders = () => {
 	try {
 		const token = localStorage.getItem('token') || sessionStorage.getItem('token');
 		return token ? { Authorization: `Bearer ${token}` } : {};
-	} catch {
+	} catch(e) {
+		logger.error('Error getting auth headers:', e);
 		return {};
 	}
 };
@@ -195,6 +204,34 @@ const DropZoneFilesList = ({
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="absolute top-2 right-2 flex items-center gap-2 z-10 dark:text-white">
+                            {preview.kind === 'image' && (
+                                <button
+                                    type="button"
+                                    onClick={async () => {
+                                        try {
+                                            const response = await fetch(preview.src);
+                                            const blob = await response.blob();
+                                            // Use the actual MIME type (e.g. image/png, image/jpeg)
+                                            const mimeType = blob.type.startsWith('image/') ? blob.type : 'image/png';
+                                            if (!navigator.clipboard || !window.ClipboardItem) {
+                                                alert('Clipboard image copy is not supported in this browser.');
+                                                return;
+                                            }
+                                            await navigator.clipboard.write([
+                                                new window.ClipboardItem({ [mimeType]: blob })
+                                            ]);
+                                            alert('Image copied to clipboard!');
+                                        } catch (err) {
+                                            alert('Copy failed: ' + (err.message || err));
+                                        }
+                                    }}
+                                    className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
+                                    title="Copy Image"
+                                >
+                                    <Copy className="h-4 w-4" />
+                                    Copy Image
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={() => openPrintView(preview.src, { filename: preview.name })}

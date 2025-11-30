@@ -6,6 +6,7 @@ import crypto from 'crypto'
 import { sendVerificationEmail } from "../lib/email.controller.js";
 import Settings from "../models/site.settings.model.js";
 import QRCode from "qrcode";
+import logger from "../lib/winston.utils.js"
 
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
@@ -32,6 +33,12 @@ export const registerUser = async(req,res)=>{
 		publicKey,
 		privateKey,
 		lastLogIn:Date.now(),
+		currentUploadedSize:user.currentUploadedSize,
+		maxUploadSize:user.maxUploadSize,
+		qrCode:user.qrCode,
+		fileSettings:user?.fileSettings,
+		privacy:user?.privacy,
+		notifications:user?.notifications,
 	})
 	const token = generateToken(user);
 	res.status(200).json({
@@ -43,6 +50,12 @@ export const registerUser = async(req,res)=>{
 			email:user.email,
 			role:user.role,
 			publicKey:user.publicKey,
+			currentUploadedSize:user.currentUploadedSize,
+			maxUploadSize:user.maxUploadSize,
+			qrCode:user.qrCode,
+			fileSettings:user?.fileSettings,
+			privacy:user?.privacy,
+			notifications:user?.notifications,
 		},
 		token
 	})
@@ -96,6 +109,13 @@ export const authenticateGithub = async (req, res) => {
 			authType:req.user.provider || "github",
             description: req.user._json.bio || "",
             lastLogIn: Date.now(),
+			publicKey:user.publicKey,
+			currentUploadedSize:user.currentUploadedSize,
+			maxUploadSize:user.maxUploadSize,
+			qrCode:user.qrCode,
+			fileSettings:user?.fileSettings,
+			privacy:user?.privacy,
+			notifications:user?.notifications,
         });
     } else {
         user.lastLogIn = Date.now();
@@ -139,6 +159,13 @@ export const logInUser = async(req,res)=>{
 			email:user.email,
 			role:user.role,
 			lastLogIn:Date.now(),
+			publicKey:user.publicKey,
+			currentUploadedSize:user.currentUploadedSize,
+			maxUploadSize:user.maxUploadSize,
+			qrCode:user.qrCode,
+			fileSettings:user?.fileSettings,
+			privacy:user?.privacy,
+			notifications:user?.notifications,
 		},
 		token
 	})
@@ -157,6 +184,13 @@ export const verifyGithubLogin = async(req,res)=>{
 			email: user.email,
 			role: user.role,
 			lastLogIn: user.lastLogIn,
+			publicKey:user.publicKey,
+			currentUploadedSize:user.currentUploadedSize,
+			maxUploadSize:user.maxUploadSize,
+			qrCode:user.qrCode,
+			fileSettings:user?.fileSettings,
+			privacy:user?.privacy,
+			notifications:user?.notifications,
 		},
 	});
 }
@@ -179,7 +213,10 @@ export const getUser = async(req,res)=>{
 			publicKey:user.publicKey,
 			currentUploadedSize:user.currentUploadedSize,
 			maxUploadSize:user.maxUploadSize,
-			qrCode:user.qrCode
+			qrCode:user.qrCode,
+			fileSettings:user?.fileSettings,
+			privacy:user?.privacy,
+			notifications:user?.notifications,
 		}
 	})
 }
@@ -189,7 +226,64 @@ export const getGithubUser = async (req, res) => {
 	const foundUser = await User.findOne({email:user._json.email, provider:"github"}).select("-password -__v -privateKey");
 	res.json({success:true, message: 'You are logged in', user: foundUser });
 }
+export const  updateUserSettings = async(req,res)=>{
+	const user = await User.findById(req.user.id);
+	if (!user) {
+		return res.status(404).json({ success: false, message: "User not found" });
+	}
+	const { fileSettings, notifications, privacy } = req.body;
 
+    // Update fileSettings fields if present in req.body
+    if (fileSettings) {
+        // Map frontend keys to model keys
+		const userFileSetting ={
+			defaultExpiry: fileSettings?.defaultExpiry ?? user.fileSettings.defaultExpiry,
+			autoEncrypt: fileSettings?.autoEncrypt ?? user.fileSettings.autoEncrypt,
+			enableCompression: fileSettings?.compression ?? user.fileSettings.enableCompression,
+		}
+        // if (fileSettings.defaultExpiry !== undefined) user.fileSettings.defaultExpiry = fileSettings.defaultExpiry;
+        // if (fileSettings.autoEncrypt !== undefined) user.fileSettings.autoEncrypt = fileSettings.autoEncrypt;
+        // if (fileSettings.compression !== undefined) user.fileSettings.enableCompression = fileSettings.compression;
+
+    }
+
+    // Update notifications (replace or merge as needed)
+    if (notifications) {
+        // If your model is an array, you may want to push or replace
+        // Here, we replace all notifications with new ones as objects
+        user.notifications = [
+            ...(Object.entries(notifications).map(([type, value]) => ({
+                message: `${type} notifications`,
+                type,
+                seen: !value ? true : false,
+            })))
+        ];
+    }
+
+    // Update privacy fields if present
+    if (privacy) {
+        // Map frontend keys to model keys
+		const userPrivacy = {
+			publicProfile: privacy.publicProfile ?? user.privacy.publicProfile,
+			showActivity: privacy.showActivity ?? user.privacy.showActivity,
+			allowIndexing: privacy.allowIndexing ?? user.privacy.allowIndexing,
+		}
+        // if (privacy.publicProfile !== undefined) user.privacy.publicProfile = privacy.publicProfile;
+        // if (privacy.showActivity !== undefined) user.privacy.showActivity = privacy.showActivity;
+        // if (privacy.allowIndexing !== undefined) user.privacy.allowIndexing = privacy.allowIndexing;
+		user.privacy = userPrivacy;
+    }
+
+    await user.save();
+
+    return res.status(200).json({
+        success: true,
+        message: "Settings updated successfully",
+        fileSettings: user.fileSettings,
+        notifications: user.notifications,
+        privacy: user.privacy,
+    });
+};
 export const updateUser = async(req,res)=>{
     const user = await User.findById(req.user.id).select("-password -__v -privateKey");
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
 	Settings,
@@ -24,9 +24,12 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastingContext';
 import { CLIENT_URL, fileExpires } from '../config';
 import SEOManager from '../hooks/SEOManager';
+import logger from '../utils/logger.utils';
+import { useSettings } from '../contexts/SettingContext';
 
 export const SettingsPage = () => {
-	const { user, isLoading, UpdateUser, UpdatePassword, GenerateDropZoneId, error, message } = useAuth();
+	const { Setting } = useSettings();
+	const { user, isLoading, UpdateUser, UpdatePassword, GenerateDropZoneId, error, message,UpdateUserSetting } = useAuth();
 	const { isDarkMode, toggleTheme } = useTheme();
 	const {toast} = useToast();
 	const [copied,setCopied] = useState(false);
@@ -51,6 +54,16 @@ export const SettingsPage = () => {
 		autoEncrypt: true,
 		compression: true,
 	});
+	const initialFileSettings = useRef(fileSettings);
+
+	// Set initialFileSettings when user loads
+	useEffect(() => {
+		logger.info("User file settings:", user?.fileSettings);
+		if (user?.fileSettings) {
+			setFileSettings(user.fileSettings);
+			initialFileSettings.current = user.fileSettings;
+		}
+	}, [user?.fileSettings]);
 
 	const dropZoneUrl = user?._id ? `${CLIENT_URL}/drop-zone/${user._id}` : '';
 
@@ -58,6 +71,9 @@ export const SettingsPage = () => {
 		// Handle profile update
 		UpdateUser({name:displayName,email:email})
 	};
+	const updateUserSetting = ()=>{
+		UpdateUserSetting({fileSettings, notifications, privacy})
+	}
 
 	const handleChangePassword = async () => {
 		// Handle password change
@@ -80,6 +96,12 @@ export const SettingsPage = () => {
 			toast('error',error)
 		}
 	},[error,message])
+
+	const fileSettingsChanged =
+		fileSettings.defaultExpiry !== initialFileSettings.current?.defaultExpiry ||
+		fileSettings.autoEncrypt !== initialFileSettings.current?.autoEncrypt ||
+		fileSettings.compression !== initialFileSettings.current?.compression;
+
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<SEOManager
@@ -353,11 +375,21 @@ export const SettingsPage = () => {
 												}
 												className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
 											>
-												{
+												{/* {
 													fileExpires.map((expire, index) => (
 														<option key={index} value={expire.value}>{expire.label}</option>
 													))
-												}
+												} */}
+												{Setting?.fileExpiresTime?.map((expire, index) => {
+													return (
+														<option
+															key={index}
+															value={expire.value}
+														>
+															{expire.label}
+														</option>
+													);
+												})}
 											</select>
 										</div>
 
@@ -400,6 +432,19 @@ export const SettingsPage = () => {
 												/>
 											</button>
 										</div>
+										{fileSettingsChanged && (
+											<div className="pt-2">
+												<Button
+													variant="primary"
+													onClick={() => {
+														updateUserSetting();
+														initialFileSettings.current = fileSettings;
+													}}
+												>
+													Save File Settings
+												</Button>
+											</div>
+										)}
 									</div>
 								</CardContent>
 							</Card>
