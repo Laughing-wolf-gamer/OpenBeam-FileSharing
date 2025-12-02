@@ -82,16 +82,15 @@ export const generateDropZoneId = async(req,res)=>{
 }
 export const logInUsingGoogle = async(req,res)=>{
 	const {token} = req.query;
-	/* const settings = await Settings.findOne();
+	const settings = await Settings.findOne();
 	// Enforce auth settings
 	if(settings && settings.authSettings && settings.authSettings.allowedGoogleLogin === false){
 		return res.status(403).json({ success:false, message:'Google login disabled' });
-	} */
+	}
 	if(!token){
 		return res.status(400).json({ success:false, message:'Token required' });
 	}
 	const ticket = await oAuthGoogleClient.getTokenInfo(token);
-	console.log("Ticket", ticket);
 	oAuthGoogleClient.setCredentials({ access_token: token });
 	const userInfo = await oauth2.userinfo.get({
 		auth: oAuthGoogleClient,
@@ -99,7 +98,6 @@ export const logInUsingGoogle = async(req,res)=>{
 	if(!userInfo){
 		return res.status(400).json({ success:false, message:'Failed to fetch user info' });
 	}
-	console.log('Granted Scopes:', userInfo?.data);
 	const {email,picture,name} = userInfo.data;
 	let user = await User.findOne({ email: email,authType:'google'});
 	if(user){
@@ -122,7 +120,6 @@ export const logInUsingGoogle = async(req,res)=>{
 		});
 	}
 	const updatedUser = await user.save();
-	console.log("Google user logged in:", updatedUser);
 	return res.status(200).json({ success:false, message:'Google login successful',
 		token: generateToken(updatedUser),
 		user:{
