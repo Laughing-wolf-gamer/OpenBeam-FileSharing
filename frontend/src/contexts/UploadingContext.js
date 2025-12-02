@@ -6,6 +6,7 @@ import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, inProduction, MAX_RETRIES }
 import { fetchDropZoneFiles, fetchRecentUploads, fetchRecentUploadsByUniqueId } from "../store-slice/upload-slice";
 import { emitUploadAttempt, emitUploadFail, emitUploadProgress, emitUploadSuccess } from '../utils/uploadEvents';
 import logger from "../utils/logger.utils";
+import { useSettings } from "./SettingContext";
 
 const postJSON = async (url, body, token) => {
 	const res = await fetch(url, {
@@ -38,6 +39,7 @@ const patchJSON = async (url, body, token) => {
 const UploadingContext = createContext();
 
 export const UploadingProvider = ({ children }) => {
+	const {Setting} = useSettings();
 	const { RecentUploads,dropZoneFiles } = useSelector((state) => state.uploads);
 	const dispatch = useDispatch();
     const { toast } = useToast();
@@ -101,6 +103,10 @@ export const UploadingProvider = ({ children }) => {
     };
 
     const uploadFile = async (shareDetails) => {
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			setError("Uploads are disabled during maintenance.");
+			return null;
+		}
         setUploading(true);
         setError(null);
         setUploadProgress(0);
@@ -253,6 +259,10 @@ export const UploadingProvider = ({ children }) => {
 	// === Upload Multiple Files ===
     const createUploadAttempt = useCallback(async ({ userId, guestEmail, recipientEmails, files, note, zipMerged }) => {
 		if(!inProduction) return;
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			setError("Uploads are disabled during maintenance.");
+			return null;
+		}
 		const payload = {
 			userId,
 			guestEmail,
@@ -269,10 +279,14 @@ export const UploadingProvider = ({ children }) => {
 		attemptIdRef.current = id;
 		emitUploadAttempt({ attempt });
         return attempt; // let callers use id immediately
-    }, [emitUploadAttempt,attemptIdRef,attemptId,setAttemptId]);
+    }, [emitUploadAttempt,attemptIdRef,attemptId,setAttemptId,Setting]);
  
     const reportUploadProgress = useCallback(async (progress, overrideAttemptId) => {
 		if(!inProduction) return;
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			setError("Uploads are disabled during maintenance.");
+			return null;
+		}
         const id = overrideAttemptId || attemptIdRef.current;
 		if (!id) return;
 		emitUploadProgress({ attemptId: id, progress });
@@ -281,11 +295,14 @@ export const UploadingProvider = ({ children }) => {
 		} catch {
 			logger.error('Failed to report upload progress');
 		}
-    }, [emitUploadProgress,patchJSON,attemptIdRef,attemptId,setAttemptId]);
+    }, [emitUploadProgress,patchJSON,attemptIdRef,attemptId,setAttemptId,Setting]);
  
     const markUploadSuccess = useCallback(async ({ shareIds = [], attemptId: overrideAttemptId } = {}) => {
 		if(!inProduction) return;
-		
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			setError("Uploads are disabled during maintenance.");
+			return null;
+		}
 		const id = overrideAttemptId || attemptIdRef.current;
 		if (!id) return;
 		const { attempt } = await patchJSON(`${BASE_URL}/upload-attempts/${id}/success`, { shareIds });
@@ -293,7 +310,7 @@ export const UploadingProvider = ({ children }) => {
 		setAttemptId(null);
         attemptIdRef.current = null;
 		return attempt;
-    }, [emitUploadSuccess,attemptIdRef,attemptId,setAttemptId]);
+    }, [emitUploadSuccess,attemptIdRef,attemptId,setAttemptId,Setting]);
  
     const markUploadFail = useCallback(async ({ errorMessage, attemptId: overrideAttemptId }) => {
 		if(!inProduction) return;

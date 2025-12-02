@@ -8,7 +8,8 @@ import {
 	updateBrandingSettings,
 	updateSeoSettings,
 	updateAuthSettings,
-	subscribeUserToNewsletter
+	subscribeUserToNewsletter,
+	updateMaintenanceMode
 } from '../controllers/settings.controller.js';
 
 const router = express.Router();
@@ -26,4 +27,5 @@ router.put('/update-email-settings',updateEmailSettings);
 router.put('/update-branding',updateBrandingSettings);
 router.put('/update-seo',updateSeoSettings);
 router.put('/update-auth',updateAuthSettings);
+router.put('/update-maintenance', updateMaintenanceMode);
 export default router

@@ -243,6 +243,7 @@ export const verifyGithubLogin = async(req,res)=>{
 		},
 	});
 }
+
 export const getUser = async(req,res)=>{
 	const user = await User.findById(req.user.id).select("-password -__v -privateKey");
 	if(!user){

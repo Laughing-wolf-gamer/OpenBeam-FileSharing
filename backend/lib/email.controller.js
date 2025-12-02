@@ -21,17 +21,16 @@ const createTransporterFromConfig = (cfg) => {
         const { smtpService, smtpHost, smtpPort, smtpUser, smtpSecure, smtpPass } = cfg;
         const base = {};
         if (smtpService && smtpService !== 'custom' && !smtpHost) {
-            base.service = smtpService; // e.g. 'gmail'
+            base.service = smtpService;
         } else if (smtpHost) {
-            // base.host = smtpHost;
+            base.host = smtpHost;
             if (smtpPort) base.port = smtpPort;
             if (typeof smtpSecure === 'boolean') base.secure = smtpSecure; // secure true => 8000
         }
         base.auth = {
             user: smtpUser || process.env.ADMIN_EMAIL,
-            	pass: smtpPass || process.env.ADMIN_PASSWORD
+			pass: smtpPass || process.env.ADMIN_PASSWORD
         };
-        // Sensible fallbacks
         if (base.port === undefined) {
             base.port = base.secure ? 8000 : 587;
         }
@@ -49,14 +48,39 @@ const createTransporterFromConfig = (cfg) => {
 };
 
 const getActiveEmailConfig = async () => {
-    const settings = await Settings.findOne({}).lean();
+    /* const settings = await Settings.findOne({}).lean();
     const emailSettings = settings?.emailSettings || {};
     return {
         smtpService: emailSettings.smtpService || 'gmail',
+		smtpHost: emailSettings.smtpHost || '',
         smtpPort: emailSettings.smtpPort || 8000,
         smtpUser: emailSettings.smtpUser || process.env.ADMIN_EMAIL,
         smtpSecure: typeof emailSettings.smtpSecure === 'boolean' ? emailSettings.smtpSecure : true,
         smtpPass: emailSettings.smtpPass || process.env.ADMIN_PASSWORD,
+        fromEmail: emailSettings.fromEmail || process.env.ADMIN_EMAIL,
+        fromName: emailSettings.fromName || process.env.FROM_NAME || 'FileShare'
+    }; */
+	const settings = await Settings.findOne({}).lean();
+    const emailSettings = settings?.emailSettings || {};
+    let smtpPass = emailSettings.smtpPass || process.env.ADMIN_PASSWORD;
+
+    // Decrypt smtpPass if present and not default
+    if (smtpPass && smtpPass !== process.env.ADMIN_PASSWORD) {
+        try {
+            const bytes = CryptoJS.AES.decrypt(smtpPass, process.env.EMAIL_PASSWORD_KEY);
+            smtpPass = bytes.toString(CryptoJS.enc.Utf8);
+        } catch (e) {
+            smtpPass = process.env.ADMIN_PASSWORD;
+        }
+    }
+
+    return {
+        smtpService: emailSettings.smtpService || 'gmail',
+        smtpHost: emailSettings.smtpHost || '',
+        smtpPort: emailSettings.smtpPort || 8000,
+        smtpUser: emailSettings.smtpUser || process.env.ADMIN_EMAIL,
+        smtpSecure: typeof emailSettings.smtpSecure === 'boolean' ? emailSettings.smtpSecure : true,
+        smtpPass: smtpPass,
         fromEmail: emailSettings.fromEmail || process.env.ADMIN_EMAIL,
         fromName: emailSettings.fromName || process.env.FROM_NAME || 'FileShare'
     };

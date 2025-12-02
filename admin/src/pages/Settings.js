@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fileExpires } from '../config';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-import { fetchFullSettings, updateEmailTemplates, updateStaticValues, updateEmailSettings, updateBrandingSettings, updateSeoSettings, updateAuthSettings } from '../store-slice/settings-slice';
+import { fetchFullSettings, updateEmailTemplates, updateStaticValues, updateEmailSettings, updateBrandingSettings, updateSeoSettings, updateAuthSettings, updateMaintenanceSettings } from '../store-slice/settings-slice';
 import Spinner from '../components/helpers/Spinner';
 import { useData } from '../context/DataContext';
+import Editor from "@monaco-editor/react";
 export const Settings = () => {
 	const {
 		isLoading,
@@ -15,12 +16,7 @@ export const Settings = () => {
 		medias,
 	} = useData();
 	const dispatch = useDispatch();
-	const [newExpireOption, setNewExpireOption] = useState({
-		label: '',
-		value: '',
-		requiredLogin: false,
-		requiredPremium: false
-	});
+	const [newExpireOption, setNewExpireOption] = useState({});
 	const [settings, setSettings] = useState({
 		defaultExpiration: '7',
 		maximumUploadSizeRegistered: 7,
@@ -30,62 +26,15 @@ export const Settings = () => {
 		notifyOnDownload: false,
 		fileExpiresTime:[]
 	});
-	const [emailTemplates, setEmailTemplates] = useState({
-		downloadNotificationEmail: `<div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: auto;">
-			<h2 style="color: #4f46e5;">File Uploaded Successfully</h2>
-			<p>Your file <strong>{filename}</strong> is ready.</p>
-			<a href="{link}" 
-				style="background: #4f46e5; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none;">
-				Download File
-			</a>
-			<p style="font-size: 12px; color: #888;">If you didn’t request this, just ignore this email.</p>
-		</div>`,
+	const [emailTemplates, setEmailTemplates] = useState({});
 
-		shareDownloadLinkEmail: `<div style="font-family: Verdana, Geneva, Tahoma, sans-serif; background: #f0f4ff; padding: 20px; max-width: 600px; margin: auto; border-radius: 10px;">
-			<h1 style="color: #1a3e72;">You've Received a File!</h1>
-			<p>Hello,</p>
-			<p><strong>{senderName}</strong> has shared a file with you:</p>
-			<p style="font-weight: bold; font-size: 18px;">{filename}</p>
-			<a href="{link}" 
-				style="display: inline-block; background: #1a3e72; color: white; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: bold;">
-				Click here to download
-			</a>
-			<p style="margin-top: 20px; font-size: 12px; color: #555;">{additionalInfo}</p>
-		</div>`,
+	const [emailSettings,setEmailSettings] = useState({});
 
-		someoneDownloadingNotificationEmail: `<div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: auto; padding: 20px; background: #fff8e1; border-radius: 8px; color: #5d4037;">
-			<h2 style="color: #ffa726;">File Download Alert</h2>
-			<p>Your file <strong>{filename}</strong> was just downloaded.</p>
-			<p>Downloaded by: <strong>{downloaderName}</strong> ({downloaderEmail})</p>
-			<p>At: <strong>{downloadTime}</strong></p>
-			<p style="font-size: 12px; color: #8d6e63;">If this wasn't you, please check your account security.</p>
-		</div>`
-	});
+	const [branding,setBranding] = useState({});
+	const [seo,setSeo] = useState({});
+	const [auth,setAuth] = useState({});
+	const [maintenance, setMaintenance] = useState({});
 
-	const [emailSettings,setEmailSettings] = useState({
-		smtpService:'gmail',
-		smtpHost:'',
-		smtpPort:'',
-		smtpUser:'',
-		smtpSecure:true,
-		smtpPass:'',
-		fromEmail:'',
-		fromName:'',
-	});
-
-	const [branding,setBranding] = useState({
-		headerTitle:'OpenBeam',
-		logo:'',favicon:'',lang:'en',timezone:'UTC',copyright:'',primaryColor:'#4f46e5',secondaryColor:'#f0f4ff',darkPrimaryColor:'#1f2937',darkSecondaryColor:'#4b5563'
-	});
-	const [seo,setSeo] = useState({
-		siteTitle:'',siteDescription:'',siteKeywords:'',facebook:'',twitter:'',instagram:'',linkedin:'',github:'',reddit:''
-	});
-	const [auth,setAuth] = useState({
-		allowEmailPassword:false,
-		allowPhoneNumber:false,
-		allowGitLogin:false,
-		allowedGoogleLogin:false,
-	});
 	const handleNewExpireOptionChange = (field, val) => {
 		
 		setNewExpireOption(prev => ({
@@ -94,7 +43,7 @@ export const Settings = () => {
 		}));
 	};
 
-	const handleAddExpireOption = () => {
+	const handleAddExpireOption = useCallback(() => {
 		if (!newExpireOption.label || !newExpireOption.value) return;
 		setSettings(prev => ({
 			...prev,
@@ -106,36 +55,36 @@ export const Settings = () => {
 			}]
 		}));
 		setNewExpireOption({ label: '', value: '', requiredLogin: false });
-	};
+	}, [newExpireOption, setSettings]);
 
-	const handleRemoveExpireOption = (index) => {
+	const handleRemoveExpireOption = useCallback((index) => {
 		setSettings(prev => ({
 			...prev,
 			fileExpiresTime: prev.fileExpiresTime.filter((_, i) => i !== index)
 		}));
-	};
+	}, [setSettings]);
 
 
-	const handleSettingChange = (setting, value) => {
+	const handleSettingChange = useCallback((setting, value) => {
 		setSettings({
 			...settings,
 			[setting]: value
 		});
-	};
+	}, [setSettings]);
 
-	const handleTemplateChange = (template, value) => {
+	const handleTemplateChange = useCallback((template, value) => {
 		setEmailTemplates({
 			...emailTemplates,
 			[template]: value
 		});
-	};
+	}, [setEmailTemplates]);
 
-	const handleSaveStaitcData = ()=>{
+	const handleSaveStaitcData = useCallback(()=>{
 		dispatch(updateStaticValues(settings));
-	}
-	const handleSaveEmailTemplates = async()=>{
+	}, [dispatch, settings]);
+	const handleSaveEmailTemplates = useCallback(()=>{
 		dispatch(updateEmailTemplates(emailTemplates));
-	}
+	}, [dispatch, emailTemplates]);
 	useEffect(()=>{
 		dispatch(fetchFullSettings());
 	},[])
@@ -163,31 +112,50 @@ export const Settings = () => {
 				setSeo(prev=>({...prev,...Setting.seo, siteKeywords:kw}))
 			}
 			if(Setting.authSettings){ setAuth(prev=>({...prev,...Setting.authSettings})) }
+			if (Setting.maintainanceMode) {
+				setMaintenance({
+					isInMaintainance: Setting.maintainanceMode.isInMaintainance || false,
+					maintainceTime: new Date(Setting.maintainanceMode.maintainceTime) || new Date()
+				});
+			}
 
 		}
 	},[Setting])
 
-	const handleEmailSettingsChange = (field,value)=>{
+	const handleEmailSettingsChange = useCallback((field,value)=>{
 		setEmailSettings(prev=>({...prev,[field]:value}))
-	}
+	}, [setEmailSettings]);
 
-	const handleSaveEmailSettings = ()=>{
+	const handleSaveEmailSettings = useCallback(()=>{
 		const payload = {...emailSettings};
 		if(payload.smtpPort) payload.smtpPort = parseInt(payload.smtpPort);
 		dispatch(updateEmailSettings(payload));
-	}
+	}, [dispatch, emailSettings]);
 
-	const handleBrandingChange = (field,value)=>{ setBranding(prev=>({...prev,[field]:value})) }
-	const handleSeoChange = (field,value)=>{ setSeo(prev=>({...prev,[field]:value})) }
+	const handleBrandingChange = useCallback((field,value)=>{ setBranding(prev=>({...prev,[field]:value})) }, [setBranding]);
+	const handleSeoChange = useCallback((field,value)=>{ setSeo(prev=>({...prev,[field]:value})) }, [setSeo]);
 
-	const handleSaveBranding = ()=>{ dispatch(updateBrandingSettings(branding)); }
-	const handleSaveSeo = ()=>{
+	const handleSaveBranding = useCallback(()=>{ dispatch(updateBrandingSettings(branding)); }, [dispatch, branding]);
+	const handleSaveSeo = useCallback(()=>{
 		const payload = {...seo};
 		if(payload.siteKeywords){ payload.siteKeywords = payload.siteKeywords.split(',').map(k=>k.trim()).filter(Boolean); }
 		dispatch(updateSeoSettings(payload));
-	}
-	const handleAuthChange = (field,val)=>{ setAuth(prev=>({...prev,[field]:val})) }
-	const handleSaveAuth = ()=>{ dispatch(updateAuthSettings(auth)); }
+	}, [dispatch, seo]);
+	const handleAuthChange = useCallback((field,val)=>{ setAuth(prev=>({...prev,[field]:val})) }, [setAuth]);
+	const handleSaveAuth = useCallback(()=>{ dispatch(updateAuthSettings(auth)); }, [dispatch, auth]);
+	const handleMaintenanceChange = useCallback((field, value) => {
+		setMaintenance(prev => ({
+			...prev,
+			[field]: value
+		}));
+	}, [setMaintenance]);
+
+	const handleSaveMaintenance = useCallback(() => {
+		dispatch(updateMaintenanceSettings({
+			isInMaintainance: maintenance.isInMaintainance,
+			maintainceTime: maintenance.maintainceTime || null // Save as local string
+		}));
+	}, [dispatch, maintenance]);
 	return (
 		<div className="space-y-6">
 			<div className="flex items-center justify-between">
@@ -515,138 +483,138 @@ export const Settings = () => {
 			<div>
 				<label htmlFor="downloadNotificationEmail" className="block text-sm font-medium text-gray-700">
 					Download Notification Email
-		{/* Branding Settings */}
-		<div className="bg-white shadow rounded-lg overflow-hidden">
-			<div className="px-4 py-5 sm:px-6 border-b border-gray-200">
-				<h3 className="text-lg leading-6 font-medium text-gray-900">Branding</h3>
-				<p className="mt-1 max-w-2xl text-sm text-gray-500">Set visual identity and localization.</p>
-			</div>
-			<div className="px-4 py-5 sm:p-6 space-y-6">
-				<div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">Logo URL</label>
-						<select
-							value={branding.logo || ''}
-							onChange={e => handleBrandingChange('logo', e.target.value)}
-							className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
-						>
-							<option value="">Select a logo</option>
-							{medias.map(media => (
-								<option key={media._id} value={media.url}>
-									{media.name}
-								</option>
-							))}
-						</select>
-						{
-							branding.logo && (<img src={branding.logo} alt="Logo Preview" className="mt-2 h-10 w-10" />)
-						}
+					{/* Branding Settings */}
+					<div className="bg-white shadow rounded-lg overflow-hidden">
+						<div className="px-4 py-5 sm:px-6 border-b border-gray-200">
+							<h3 className="text-lg leading-6 font-medium text-gray-900">Branding</h3>
+							<p className="mt-1 max-w-2xl text-sm text-gray-500">Set visual identity and localization.</p>
+						</div>
+						<div className="px-4 py-5 sm:p-6 space-y-6">
+							<div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">Logo URL</label>
+									<select
+										value={branding.logo || ''}
+										onChange={e => handleBrandingChange('logo', e.target.value)}
+										className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
+									>
+										<option value="">Select a logo</option>
+										{medias.map(media => (
+											<option key={media._id} value={media.url}>
+												{media.name}
+											</option>
+										))}
+									</select>
+									{
+										branding.logo && (<img src={branding.logo} alt="Logo Preview" className="mt-2 h-10 w-10" />)
+									}
+								</div>
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">Favicon URL</label>
+									<select
+										value={branding.favicon || ''}
+										onChange={e => handleBrandingChange('favicon', e.target.value)}
+										className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
+									>
+										<option value="">Select a favicon</option>
+										{medias.map(media => (
+											<option key={media._id} value={media.url}>
+												{media.name}
+											</option>
+										))}
+									</select>
+									{
+										branding.favicon && (<img src={branding.favicon} alt="Favicon Preview" className="mt-2 h-10 w-10" />)
+									}
+								</div>
+								<div className="sm:col-span-2">
+									<label className="block text-sm font-medium text-gray-700">Header Title</label>
+									<input value={branding.headerTitle ||''} onChange={e=>handleBrandingChange('headerTitle',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="OpenBeam" />
+								</div>
+								<div className="sm:col-span-2">
+									<label className="block text-sm font-medium text-gray-700">Language</label>
+									<input value={branding.lang||''} onChange={e=>handleBrandingChange('lang',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="en" />
+								</div>
+								<div className="sm:col-span-2">
+									<label className="block text-sm font-medium text-gray-700">Timezone</label>
+									<input value={branding.timezone||''} onChange={e=>handleBrandingChange('timezone',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="UTC" />
+								</div>
+								<div className="sm:col-span-2">
+									<label className="block text-sm font-medium text-gray-700">Copyright</label>
+									<input value={branding.copyright||''} onChange={e=>handleBrandingChange('copyright',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="© 2025 My Site" />
+								</div>
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">Primary Color</label>
+									<input type="color" value={branding.primaryColor||'#4f46e5'} onChange={e=>handleBrandingChange('primaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
+								</div>
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">Secondary Color</label>
+									<input type="color" value={branding.secondaryColor||'#f0f4ff'} onChange={e=>handleBrandingChange('secondaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
+								</div>
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">Dark Primary Color</label>
+									<input type="color" value={branding.darkPrimaryColor||'#4f46e5'} onChange={e=>handleBrandingChange('darkPrimaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
+								</div>
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">Dark Secondary Color</label>
+									<input type="color" value={branding.darkSecondaryColor||'#4b5563'} onChange={e=>handleBrandingChange('darkSecondaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
+								</div>
+							</div>
+							<div className="flex justify-end"><button onClick={handleSaveBranding} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">{isLoading && <Spinner className='h-4 w-4 mr-2'/>}<Save className='h-4 w-4 mr-2'/>Save Branding</button></div>
+						</div>
 					</div>
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">Favicon URL</label>
-						<select
-							value={branding.favicon || ''}
-							onChange={e => handleBrandingChange('favicon', e.target.value)}
-							className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
-						>
-							<option value="">Select a favicon</option>
-							{medias.map(media => (
-								<option key={media._id} value={media.url}>
-									{media.name}
-								</option>
-							))}
-						</select>
-						{
-							branding.favicon && (<img src={branding.favicon} alt="Favicon Preview" className="mt-2 h-10 w-10" />)
-						}
-					</div>
-					<div className="sm:col-span-2">
-						<label className="block text-sm font-medium text-gray-700">Header Title</label>
-						<input value={branding.headerTitle ||''} onChange={e=>handleBrandingChange('headerTitle',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="OpenBeam" />
-					</div>
-					<div className="sm:col-span-2">
-						<label className="block text-sm font-medium text-gray-700">Language</label>
-						<input value={branding.lang||''} onChange={e=>handleBrandingChange('lang',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="en" />
-					</div>
-					<div className="sm:col-span-2">
-						<label className="block text-sm font-medium text-gray-700">Timezone</label>
-						<input value={branding.timezone||''} onChange={e=>handleBrandingChange('timezone',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="UTC" />
-					</div>
-					<div className="sm:col-span-2">
-						<label className="block text-sm font-medium text-gray-700">Copyright</label>
-						<input value={branding.copyright||''} onChange={e=>handleBrandingChange('copyright',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="© 2025 My Site" />
-					</div>
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">Primary Color</label>
-						<input type="color" value={branding.primaryColor||'#4f46e5'} onChange={e=>handleBrandingChange('primaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
-					</div>
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">Secondary Color</label>
-						<input type="color" value={branding.secondaryColor||'#f0f4ff'} onChange={e=>handleBrandingChange('secondaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
-					</div>
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">Dark Primary Color</label>
-						<input type="color" value={branding.darkPrimaryColor||'#4f46e5'} onChange={e=>handleBrandingChange('darkPrimaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
-					</div>
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">Dark Secondary Color</label>
-						<input type="color" value={branding.darkSecondaryColor||'#4b5563'} onChange={e=>handleBrandingChange('darkSecondaryColor',e.target.value)} className="mt-1 h-10 w-full border-gray-300 rounded-md" />
-					</div>
-				</div>
-				<div className="flex justify-end"><button onClick={handleSaveBranding} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">{isLoading && <Spinner className='h-4 w-4 mr-2'/>}<Save className='h-4 w-4 mr-2'/>Save Branding</button></div>
-			</div>
-		</div>
 
-		{/* SEO Settings */}
-		<div className="bg-white shadow rounded-lg overflow-hidden">
-			<div className="px-4 py-5 sm:px-6 border-b border-gray-200">
-				<h3 className="text-lg leading-6 font-medium text-gray-900">SEO</h3>
-				<p className="mt-1 max-w-2xl text-sm text-gray-500">Search engine optimization metadata.</p>
-			</div>
-			<div className="px-4 py-5 sm:p-6 space-y-6">
-				<div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">Site Title</label>
-						<input value={seo.siteTitle||''} onChange={e=>handleSeoChange('siteTitle',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" />
+					{/* SEO Settings */}
+					<div className="bg-white shadow rounded-lg overflow-hidden">
+						<div className="px-4 py-5 sm:px-6 border-b border-gray-200">
+							<h3 className="text-lg leading-6 font-medium text-gray-900">SEO</h3>
+							<p className="mt-1 max-w-2xl text-sm text-gray-500">Search engine optimization metadata.</p>
+						</div>
+						<div className="px-4 py-5 sm:p-6 space-y-6">
+							<div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">Site Title</label>
+									<input value={seo.siteTitle||''} onChange={e=>handleSeoChange('siteTitle',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" />
+								</div>
+								<div className="sm:col-span-6">
+									<label className="block text-sm font-medium text-gray-700">Description</label>
+									<textarea rows={3} value={seo.siteDescription||''} onChange={e=>handleSeoChange('siteDescription',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" />
+								</div>
+								<div className="sm:col-span-6">
+									<label className="block text-sm font-medium text-gray-700">Keywords (comma separated)</label>
+									<input value={seo.siteKeywords||''} onChange={e=>handleSeoChange('siteKeywords',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="file sharing, uploads" />
+								</div>
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">Facebook URL</label>
+									<input value={seo.facebook||''} onChange={e=>handleSeoChange('facebook',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://facebook.com/..." />
+								</div>
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">Twitter URL</label>
+									<input value={seo.twitter||''} onChange={e=>handleSeoChange('twitter',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://x.com/..." />
+								</div>
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">Instagram URL</label>
+									<input value={seo.instagram||''} onChange={e=>handleSeoChange('instagram',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://instagram.com/..." />
+								</div>
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">LinkedIn URL</label>
+									<input value={seo.linkedin||''} onChange={e=>handleSeoChange('linkedin',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://linkedin.com/company/..." />
+								</div>
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">GitHub URL</label>
+									<input value={seo.github||''} onChange={e=>handleSeoChange('github',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://github.com/..." />
+								</div>
+								<div className="sm:col-span-3">
+									<label className="block text-sm font-medium text-gray-700">Reddit URL</label>
+									<input value={seo?.reddit||''} onChange={e=>handleSeoChange('reddit',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://reddit.com/..." />
+								</div>
+							</div>
+							<div className="flex justify-end"><button onClick={handleSaveSeo} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">{isLoading && <Spinner className='h-4 w-4 mr-2'/>}<Save className='h-4 w-4 mr-2'/>Save SEO</button></div>
+						</div>
 					</div>
-					<div className="sm:col-span-6">
-						<label className="block text-sm font-medium text-gray-700">Description</label>
-						<textarea rows={3} value={seo.siteDescription||''} onChange={e=>handleSeoChange('siteDescription',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" />
-					</div>
-					<div className="sm:col-span-6">
-						<label className="block text-sm font-medium text-gray-700">Keywords (comma separated)</label>
-						<input value={seo.siteKeywords||''} onChange={e=>handleSeoChange('siteKeywords',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="file sharing, uploads" />
-					</div>
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">Facebook URL</label>
-						<input value={seo.facebook||''} onChange={e=>handleSeoChange('facebook',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://facebook.com/..." />
-					</div>
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">Twitter URL</label>
-						<input value={seo.twitter||''} onChange={e=>handleSeoChange('twitter',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://x.com/..." />
-					</div>
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">Instagram URL</label>
-						<input value={seo.instagram||''} onChange={e=>handleSeoChange('instagram',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://instagram.com/..." />
-					</div>
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">LinkedIn URL</label>
-						<input value={seo.linkedin||''} onChange={e=>handleSeoChange('linkedin',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://linkedin.com/company/..." />
-					</div>
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">GitHub URL</label>
-						<input value={seo.github||''} onChange={e=>handleSeoChange('github',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://github.com/..." />
-					</div>
-					<div className="sm:col-span-3">
-						<label className="block text-sm font-medium text-gray-700">Reddit URL</label>
-						<input value={seo?.reddit||''} onChange={e=>handleSeoChange('reddit',e.target.value)} className="mt-1 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md" placeholder="https://reddit.com/..." />
-					</div>
-				</div>
-				<div className="flex justify-end"><button onClick={handleSaveSeo} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">{isLoading && <Spinner className='h-4 w-4 mr-2'/>}<Save className='h-4 w-4 mr-2'/>Save SEO</button></div>
-			</div>
-		</div>
 
-			</label>
-				<div className="mt-1">
+				</label>
+				{/* <div className="mt-1">
 					<textarea
 						id="downloadNotificationEmail"
 						name="downloadNotificationEmail"
@@ -658,7 +626,22 @@ export const Settings = () => {
 				</div>
 				<p className="mt-2 text-sm text-gray-500">
 					Available variables: {'{title}, {filename}, {link}, {body}'}
-				</p>
+				</p> */}
+				<Editor
+					height="260px"
+					defaultLanguage="html"
+					value={emailTemplates.downloadNotificationEmail}
+					onChange={(value) =>
+						handleTemplateChange("downloadNotificationEmail", value)
+					}
+					theme="vs-dark"
+					options={{
+						minimap: { enabled: false },
+						fontSize: 14,
+						lineNumbers: "on",
+						wordWrap: "on",
+					}}
+				/>
 			</div>
 
 			{/* Share Download Link Email */}
@@ -666,7 +649,7 @@ export const Settings = () => {
 				<label htmlFor="shareDownloadLinkEmail" className="block text-sm font-medium text-gray-700">
 					Share Download Link Email
 				</label>
-				<div className="mt-1">
+				{/* <div className="mt-1">
 					<textarea
 						id="shareDownloadLinkEmail"
 						name="shareDownloadLinkEmail"
@@ -678,7 +661,22 @@ export const Settings = () => {
 				</div>
 				<p className="mt-2 text-sm text-gray-500">
 					Available variables: {'{senderName}, {filename}, {link}'}
-				</p>
+				</p> */}
+				<Editor
+					height="260px"
+					defaultLanguage="html"
+					value={emailTemplates.shareDownloadLinkEmail}
+					onChange={(value) =>
+						handleTemplateChange("shareDownloadLinkEmail", value)
+					}
+					theme="vs-dark"
+					options={{
+						minimap: { enabled: false },
+						fontSize: 14,
+						lineNumbers: "on",
+						wordWrap: "on",
+					}}
+				/>
 			</div>
 
 			{/* Someone Downloading Notification Email */}
@@ -687,18 +685,22 @@ export const Settings = () => {
 					Someone Downloaded Your File Email
 				</label>
 				<div className="mt-1">
-					<textarea
-						id="someoneDownloadingNotificationEmail"
-						name="someoneDownloadingNotificationEmail"
-						rows={6}
+					<Editor
+						height="260px"
+						defaultLanguage="html"
 						value={emailTemplates.someoneDownloadingNotificationEmail}
-						onChange={(e) => handleTemplateChange('someoneDownloadingNotificationEmail', e.target.value)}
-						className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md font-mono"
+						onChange={(value) =>
+							handleTemplateChange("someoneDownloadingNotificationEmail", value)
+						}
+						theme="vs-dark"
+						options={{
+							minimap: { enabled: false },
+							fontSize: 14,
+							lineNumbers: "on",
+							wordWrap: "on",
+						}}
 					/>
 				</div>
-				<p className="mt-2 text-sm text-gray-500">
-					Available variables: {'{filename}, {downloaderName}, {downloaderEmail}, {downloadTime}'}
-				</p>
 			</div>
 			{/* Save Button */}
 			<div className="flex justify-end">
@@ -769,13 +771,48 @@ export const Settings = () => {
 					</div>
 				</div>
 			</div>
-			
+
+			{/* Maintenance Settings */}
+			<div className="bg-white shadow rounded-lg overflow-hidden">
+				<div className="px-4 py-5 sm:px-6 border-b border-gray-200">
+					<h3 className="text-lg leading-6 font-medium text-gray-900">Maintenance Mode</h3>
+					<p className="mt-1 max-w-2xl text-sm text-gray-500">Enable maintenance screen for all users.</p>
+				</div>
+				<div className="px-4 py-5 sm:p-6 space-y-4">
+					<div className="flex items-center gap-4">
+						<input
+							type="checkbox"
+							id="isInMaintainance"
+							checked={maintenance.isInMaintainance}
+							onChange={e => handleMaintenanceChange('isInMaintainance', e.target.checked)}
+							className="h-5 w-5 text-indigo-600 border-gray-300 rounded"
+						/>
+						<label htmlFor="isInMaintainance" className="text-sm font-medium text-gray-700">
+							Enable Maintenance Mode
+						</label>
+					</div>
+					<div>
+						<label className="block text-sm font-medium text-gray-700 mb-1">
+							Maintenance End Time (UTC)
+						</label>
+						<input
+							type="datetime-local"
+							value={maintenance.maintainceTime || ''}
+							onChange={e => handleMaintenanceChange('maintainceTime', e.target.value)}
+							className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
+						/>
+					</div>
+					<div className="flex justify-end">
+						<button
+							onClick={handleSaveMaintenance}
+							className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"
+						>
+							<Save className="h-4 w-4 mr-2" />
+							Save Maintenance Settings
+						</button>
+					</div>
+				</div>
+			</div>
 		</div>
 	);
 };
-
-// Email Settings Section insertion point below existing component render
-
-
-// Auth Settings Section (insert before end return blocks if reorganizing)
-// Added in-place above; UI below at end of component JSX after SEO section

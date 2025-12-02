@@ -76,43 +76,43 @@ const settingSlice = createSlice({
 		.addCase(updateAuthSettings.pending,(state)=>{ state.isLoading=true; state.error=null; })
 		.addCase(updateAuthSettings.rejected,(state,action)=>{ state.isLoading=false; state.error=action.payload?.message; })
 		.addCase(updateAuthSettings.fulfilled,(state,action)=>{ state.isLoading=false; state.error=null; state.message=action.payload?.message; state.Setting=action.payload?.settings; })
+		.addCase(updateMaintenanceSettings.pending,(state)=>{ state.isLoading=true; state.error=null; })
+		.addCase(updateMaintenanceSettings.rejected,(state,action)=>{ state.isLoading=false; state.error=action.payload?.message; })
+		.addCase(updateMaintenanceSettings.fulfilled,(state,action)=>{ state.isLoading=false; state.error=null; state.message=action.payload?.message; state.Setting=action.payload?.settings; });
 	},
 });
 
 export const updateStaticValues = createAsyncThunk(
-	'/setting/admin/static', // Action type
+	'/setting/admin/static',
 	async (data, { rejectWithValue }) => {
 		try {
 			const response = await axios.put(`${BASE_URL}/settings/update-static`, data,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 		}
 	}
 );
 
 export const updateEmailTemplates = createAsyncThunk(
-	'/setting/admin/email', // Action type
+	'/setting/admin/email',
 	async (data, { rejectWithValue }) => {
 		try {
 			const response = await axios.put(`${BASE_URL}/settings/update-email`, data,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 		}
 	}
 );
 
 export const fetchFullSettings = createAsyncThunk(
-	'/setting/admin/full', // Action type
+	'/setting/admin/full',
 	async (_, { rejectWithValue }) => {
 		try {
 			const response = await axios.get(`${BASE_URL}/settings`,headerConfig());
-			return response.data; // On success, return the response data (user details, token, etc.)
+			return response.data;
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 		}
 	}
@@ -166,7 +166,17 @@ export const updateAuthSettings = createAsyncThunk(
 	}
 )
 
-
+export const updateMaintenanceSettings = createAsyncThunk(
+	'/setting/admin/maintenance',
+	async (data, { rejectWithValue }) => {
+		try {
+			const response = await axios.put(`${BASE_URL}/settings/update-maintenance`, data, headerConfig());
+			return response.data;
+		} catch (error) {
+			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
+		}
+	}
+);
 
 export const {clearError,clearMessage} = settingSlice.actions
 export default settingSlice.reducer

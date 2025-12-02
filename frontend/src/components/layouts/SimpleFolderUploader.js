@@ -534,7 +534,16 @@ const SimpleFolderUploader = () => {
 		<div className="rounded-xl relative border p-4 max-w-5xl mx-auto bg-white dark:bg-gray-800 overflow-hidden max-h-[60vh] overflow-y-auto">
 			{/* Drop area */}
 			<div
-				className={`cursor-pointer border-2 border-dashed p-6 sm:p-8 text-center block rounded-lg relative ${folders.length === 0 ? '' : 'hidden'}`}
+				className={`
+					group cursor-pointer border-2 border-dashed p-10 sm:p-12 text-center rounded-2xl
+					transition-all duration-300 relative
+					bg-white/40 dark:bg-white/5 backdrop-blur-md
+					border-gray-300 dark:border-gray-600
+					hover:border-green-500 hover:bg-green-50/40 dark:hover:bg-green-500/10
+					hover:shadow-lg hover:shadow-green-500/20
+					${folders.length === 0 ? '' : 'hidden'}
+				`}
+				onClick={() => document.getElementById("simpleFolderUploadInput").click()}
 				onDrop={async (e) => {
 					e.preventDefault();
 					e.stopPropagation();
@@ -556,15 +565,23 @@ const SimpleFolderUploader = () => {
 					directory=""
 					multiple
 					onChange={handleFolderInput}
-					className="hidden cursor-pointer"
+					className="hidden"
 					id="simpleFolderUploadInput"
 				/>
-					<label htmlFor="simpleFolderUploadInput" className="cursor-pointer select-none">
-					<FolderOpen className="mx-auto h-12 w-12 text-yellow-500 mb-2" />
-					<p className="text-lg dark:text-white font-semibold">Click to Select Folder(s) to Upload</p>
-					<p className="text-sm text-gray-500">Folder structure preserved.</p>
-				</label>
+
+				<div className="flex flex-col items-center gap-3 pointer-events-none">
+					<FolderOpen className="h-14 w-14 text-green-500 group-hover:scale-110 transition-transform duration-300" />
+
+					<p className="text-xl font-semibold dark:text-white tracking-wide">
+						Click or Drag & Drop Folder(s)
+					</p>
+
+					<p className="text-sm text-gray-500 dark:text-gray-400">
+						Folder structure will be preserved
+					</p>
+				</div>
 			</div>
+
 
 			<div className={`${folders.length > 0 ? '' : 'hidden'}`}>
 				{folders.map((folder, index) => (

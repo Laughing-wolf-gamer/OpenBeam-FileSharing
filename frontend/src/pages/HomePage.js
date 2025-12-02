@@ -116,7 +116,7 @@ export const HomePage = () => {
 						initial={{ opacity: 0, x: 30 }}
 						animate={{ opacity: 1, x: 0 }}
 						transition={{ duration: 1 }}
-						className="w-full max-w-sm sm:max-w-md md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700"
+						className="w-full max-w-sm sm:max-w-md mt-20 md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700"
 					>
 						<div
 							role="tablist"

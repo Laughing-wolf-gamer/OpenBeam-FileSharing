@@ -1,5 +1,6 @@
 import NewsletterSubscriber from "../models/newsLetter.model.js";
 import Settings from "../models/site.settings.model.js";
+import CryptoJS from 'crypto-js';
 
 // Helper to get or create singleton settings
 async function getOrCreateSettings() {
@@ -58,8 +59,8 @@ export const getFullSettings = async(req,res)=>{
     res.status(200).json({success:true,message:"Settings fetched successfully",settings});
 }
 
-export const updateEmailSettings = async(req,res)=>{
-    const updates = (({
+export const updateEmailSettings = async (req, res) => {
+    const {
         smtpService,
         smtpHost,
         smtpPort,
@@ -68,22 +69,32 @@ export const updateEmailSettings = async(req,res)=>{
         smtpPass,
         fromEmail,
         fromName
-    }) => ({
-        smtpService,
-        smtpHost,
-        smtpPort,
-        smtpUser,
-        smtpSecure,
-        smtpPass,
-        fromEmail,
-        fromName
-    }))(req.body);
+    } = req.body;
 
     let settings = await getOrCreateSettings();
+    if (!settings) {
+        return res.status(500).json({ success: false, message: 'Failed to retrieve settings' });
+    }
+
     settings.emailSettings = settings.emailSettings || {};
-    Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.emailSettings[k] = v; });
+
+    // Encrypt smtpPass if provided
+    if (smtpPass) {
+        const encrypted = CryptoJS.AES.encrypt(smtpPass, process.env.EMAIL_PASSWORD_KEY).toString();
+        settings.emailSettings.smtpPass = encrypted;
+    }
+
+    // Update other fields
+    if (smtpService !== undefined) settings.emailSettings.smtpService = smtpService;
+    if (smtpHost !== undefined) settings.emailSettings.smtpHost = smtpHost;
+    if (smtpPort !== undefined) settings.emailSettings.smtpPort = smtpPort;
+    if (smtpUser !== undefined) settings.emailSettings.smtpUser = smtpUser;
+    if (smtpSecure !== undefined) settings.emailSettings.smtpSecure = smtpSecure;
+    if (fromEmail !== undefined) settings.emailSettings.fromEmail = fromEmail;
+    if (fromName !== undefined) settings.emailSettings.fromName = fromName;
+
     const updatedSettings = await settings.save();
-    res.status(200).json({ success:true, message:'Email settings updated successfully', settings: updatedSettings });
+    res.status(200).json({ success: true, message: 'Email settings updated successfully', settings: updatedSettings });
 }
 
 export const updateBrandingSettings = async (req,res)=>{
@@ -140,3 +151,13 @@ export const updateAuthSettings = async (req,res)=>{
     const updatedSettings = await settings.save();
     res.status(200).json({ success:true, message:'Auth settings updated successfully', settings: updatedSettings });
 }
+
+export const updateMaintenanceMode = async (req, res) => {
+    const { isInMaintainance, maintainceTime } = req.body;
+    let settings = await getOrCreateSettings();
+    settings.maintainanceMode = settings.maintainanceMode || {};
+    if (typeof isInMaintainance === 'boolean') settings.maintainanceMode.isInMaintainance = isInMaintainance;
+    settings.maintainanceMode.maintainceTime = maintainceTime || null; // Save as string
+    const updatedSettings = await settings.save();
+    res.status(200).json({ success: true, message: "Maintenance mode updated", settings: updatedSettings });
+};

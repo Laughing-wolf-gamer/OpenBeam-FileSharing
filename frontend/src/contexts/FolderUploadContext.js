@@ -7,6 +7,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { clearError, clearMessage, fetchAllFolders, fetchRecentFoldersByUniqueId } from '../store-slice/upload-slice';
 import { useToast } from './ToastingContext';
 import { emitUploadAttempt, emitUploadFail, emitUploadProgress, emitUploadSuccess } from '../utils/uploadEvents';
+import { useSettings } from './SettingContext';
 
 
 const postJSON = async (url, body, token) => {
@@ -46,6 +47,7 @@ const CHUNK_SIZE = 1 * 1024 * 1024; // 1MB
 
 export const FolderUploadProvider = ({ children }) => {
     const dispatch = useDispatch();
+	const { Setting } = useSettings();
     const { folderTree, error, message } = useSelector(state => state.uploads);
 
 	const [attemptId, setAttemptId] = useState(null);
@@ -109,6 +111,10 @@ export const FolderUploadProvider = ({ children }) => {
 	}, [emitUploadFail]);
     // Optimized folder upload
     const uploadFolder = useCallback(async (files, options = {}, onProgress) => {
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			toast("error", "Uploads are disabled during maintenance.");
+			return null;
+		}
         const folderId = uuidv4();
         // Create an upload attempt for folder uploads
         let attemptIdLocal = null;

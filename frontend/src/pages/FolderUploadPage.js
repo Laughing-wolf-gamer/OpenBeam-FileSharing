@@ -285,6 +285,10 @@ export const FolderUploadPage = () => {
 	}, [ password]);
 
 	const handleStartUpload = useCallback(async (guestEmail)=>{
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			toast("warning", "Uploads are disabled during maintenance. Sorry for the inconvenience.");
+			return;
+		}
 		// Validate unlock time
 		if (isLocked && unlockTime) {
 			const unlockDate = new Date(unlockTime);
@@ -349,6 +353,7 @@ export const FolderUploadPage = () => {
 		autoExtend,
 		autoExtendThreshold,
 		autoExtendBy,
+		Setting
 	]);
 	
 	useEffect(()=>{

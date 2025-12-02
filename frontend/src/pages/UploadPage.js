@@ -170,6 +170,10 @@ export const UploadPage = () => {
 	])
 
     const handleSubmit = useCallback(async (guestEmail) => {
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			toast("warning", "Uploads are disabled during maintenance. Sorry for the inconvenience.");
+			return;
+		}
         if (!files.length) return;
 		
         // Validate unlock time
@@ -190,7 +194,7 @@ export const UploadPage = () => {
         }
 		setIsFullLoading(true);
         try {
-			await createUploadAttempt({
+			createUploadAttempt({
 				userId: user?._id,
 				guestEmail,
 				recipientEmails: sendingEmails,
@@ -327,6 +331,7 @@ export const UploadPage = () => {
 		uploadAndMergeToZip,
 		isFullLoading,
 		setIsFullLoading,
+		Setting
     ]);
 	const totalProgress = useMemo(() => {
 		if (!files || files.length === 0) return 0;

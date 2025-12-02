@@ -119,6 +119,10 @@ const clearActiveMarkerIfNoLocks = async () => {
 }; */
 // === uploadChunk ===
 export const uploadChunk = async (req, res) => {
+	const { settings } = await getSettingsFull();
+    if (settings?.maintainanceMode?.isInMaintainance) {
+        return res.status(503).json({ message: 'Uploads are disabled during maintenance.' });
+    }
 	const fileId = req.headers['file-id'];
 	const chunkNumber = req.headers['chunk-number'];
 	const canceled = req.headers['x-cancel'] === 'true';
@@ -174,6 +178,10 @@ export const uploadChunk = async (req, res) => {
 
 // === mergeChunks ===
 export const mergeChunks = async (req, res) => {
+	const { settings } = await getSettingsFull();
+    if (settings?.maintainanceMode?.isInMaintainance) {
+        return res.status(503).json({ message: 'Uploads are disabled during maintenance.' });
+    }
 	const { 
 		fileId, 
 		filename, 
@@ -344,6 +352,7 @@ export const mergeChunks = async (req, res) => {
 				filename: `${fileRecord.filename}`,
 				link: `${process.env.CLIENT_URL}/d/${fileId}`,
 				note: `${fileRecord.note}`,
+				scheduledtime: fileRecordPayload.expiresAt ? `${new Date(fileRecordPayload.expiresAt).toLocaleString()}` : 'Scheduled Time',
 				copyright: `${branding.copyright}`,
 			};
 			const template = fillTemplate(downloadNotificationEmail, data);
@@ -362,6 +371,7 @@ export const mergeChunks = async (req, res) => {
 					filename: `${fileRecord.filename}`,
 					link: `${process.env.CLIENT_URL}/d/${fileId}`,
 					note: `${fileRecord.note}`,
+					scheduledtime: fileRecordPayload.expiresAt ? `${new Date(fileRecordPayload.expiresAt).toLocaleString()}` : 'Scheduled Time',
 					copyright: `${branding.copyright}`,
 				};
 				const template = fillTemplate(downloadNotificationEmail, data);
@@ -412,6 +422,10 @@ const cleanupFolderChunks = async (folderId) => {
 	}
 };
 export const uploadFolderChunk = async (req, res) => {
+	const { settings } = await getSettingsFull();
+    if (settings?.maintainanceMode?.isInMaintainance) {
+        return res.status(503).json({ message: 'Uploads are disabled during maintenance.' });
+    }
     const fileId = req.headers['file-id'];
     const chunkNumber = req.headers['chunk-number'];
     const filePathHeader = req.headers['file-path'];

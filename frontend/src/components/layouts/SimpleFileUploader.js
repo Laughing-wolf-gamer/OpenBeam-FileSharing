@@ -138,6 +138,10 @@ const SimpleFileUploader = () => {
         setMergingFileIds,
     ])
     const handleSubmit = useCallback(async (guestEmail) => {
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			toast("warning", "Uploads are disabled during maintenance. Sorry for the inconvenience.");
+			return;
+		}
         if (!files.length) return;
 
         if (isLocked && unlockTime) {
@@ -293,7 +297,7 @@ const SimpleFileUploader = () => {
 		setIsFullLoading,
 		markUploadSuccess,
 		markUploadFail,
-
+		Setting
 		
 	]);
 	
