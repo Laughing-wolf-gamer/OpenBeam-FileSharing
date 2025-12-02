@@ -6,9 +6,11 @@ import cors from 'cors';
 import compression from 'compression';
 import { requestLogger } from './logger.middleware.js';
 import { checkCorsOrigin } from '../lib/utils/keepAlive.utils.js';
-
+import 'dotenv/config.js';
 export function applyMiddlewares(app) {
-    app.use(requestLogger);
+	if(process.env.NODE_ENV !== 'production') {
+    	app.use(requestLogger);
+	}
 
     app.use(session({
         secret: process.env.SESSION_SECRET,
