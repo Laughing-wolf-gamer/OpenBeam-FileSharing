@@ -17,7 +17,7 @@ import { mergeFileToZip, mergeFileToZipUniqueId } from '../store-slice/upload-sl
 import { useData } from '../contexts/DataContext';
 import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
-import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
+// import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
 
 
 const FileDropZone = lazy(() => import('../components/layouts/FileDropZone'));
@@ -560,6 +560,7 @@ export const UploadPage = () => {
 							</CardContent>
 						</Card>
 					</div>
+					
 
 					{/* Recent Uploads */}
 					<div className="lg:col-span-1">
@@ -580,11 +581,7 @@ export const UploadPage = () => {
 					</div>
 				</div>
 			</div>
-			<UploadLoadingOverlay
-				uploading={uploading}
-				isFullLoading={isFullLoading}
-				totalProgress={totalProgress}
-			/>
+			
 		</div>
 	);
 };

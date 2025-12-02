@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { LogIn, UserPlus, Mail, Lock, User, ArrowRight, Github, AtSign } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, User, ArrowRight, AtSign } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-// ==================== NEW IMPLEMENTATION WITH AUTH SETTINGS GATING ====================
+import {useGoogleLogin} from '@react-oauth/google'
 import { useToast } from '../contexts/ToastingContext';
 import CaptchaInput from '../components/layouts/CaptchaInput';
 import { BASE_URL, CLIENT_URL } from '../config';
@@ -14,7 +14,23 @@ import { Input } from '../components/ui/Input';
 import logger from '../utils/logger.utils';
 import SEOManager from '../hooks/SEOManager';
 
-const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub }) => {
+const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle }) => {
+	const responseGoogle = useCallback((authResult) => {
+		try {
+			logger.log("Google login response:", authResult);
+			if(authResult && authResult.access_token){
+				const {access_token} = authResult;
+				onGoogle?.(access_token);
+			}
+		} catch (error) {
+			logger.error("Google login error:", error);
+		}
+	}, [onGoogle]);
+	const googleLogin = useGoogleLogin({
+		onSuccess:responseGoogle,
+		onError:responseGoogle,
+		flow:"implicit",
+	})
 	if (!allowGit && !allowGoogle) return null;
 	return (
 		<div className="mt-6 grid grid-cols-2 gap-3">
@@ -36,6 +52,7 @@ const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub }) => {
 				leftIcon={<AtSign className="h-5 w-5" />}
 				disabled={!allowGoogle}
 				title={!allowGoogle ? 'Google login disabled' : 'Coming soon'}
+				onClick={allowGoogle ? googleLogin : undefined}
 			>
 				Google
 			</Button>
@@ -55,11 +72,11 @@ export const LoginPage = () => {
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
 	const [captchaVerified, setCaptchaVerified] = useState(false);
-	const { login, user, isLoading, error } = useAuth();
+	const { login,loginWithGoogleToken, user, isLoading, error } = useAuth();
 	const { authFlags } = useSettings();
 	const allowEmailPassword = !!authFlags.allowEmailPassword;
 	const allowGit = !!authFlags.allowGitLogin;
-	const allowGoogle = !!authFlags.allowedGoogleLogin; // future
+	const allowGoogle = !!authFlags.allowedGoogleLogin;
 	const [rememberMe, setRememberMe] = useState(false);
 	const navigate = useNavigate();
 	const { toast } = useToast();
@@ -98,6 +115,7 @@ export const LoginPage = () => {
 			}
 		}
 	}, [user,from,navigate]);
+	
 
 	const allDisabled = !allowEmailPassword && !allowGit && !allowGoogle;
 
@@ -206,6 +224,7 @@ export const LoginPage = () => {
 									allowGit={allowGit}
 									allowGoogle={allowGoogle}
 									onGithub={() => allowGit && (window.location.href = `${BASE_URL}/auth/github`)}
+									onGoogle={(token)=> allowGoogle && loginWithGoogleToken?.(token)}
 								/>
 							</div>
 						</CardContent>
@@ -228,18 +247,18 @@ export const LoginPage = () => {
 };
 
 export const SignUpPage = () => {
+	const navigate = useNavigate();
+	const { toast } = useToast();
 	const [email, setEmail] = useState('');
 	const [captchaVerified, setCaptchaVerified] = useState(false);
 	const [password, setPassword] = useState('');
 	const [displayName, setDisplayName] = useState('');
 	const [rememberMe, setRememberMe] = useState(false);
-	const { register, user, isLoading, error } = useAuth();
+	const { register,loginWithGoogleToken, user, isLoading, error } = useAuth();
 	const { Setting, authFlags } = useSettings();
 	const allowEmailPassword = !!authFlags.allowEmailPassword;
 	const allowGit = !!authFlags.allowGitLogin;
 	const allowGoogle = !!authFlags.allowedGoogleLogin;
-	const navigate = useNavigate();
-	const { toast } = useToast();
 
 	const handleSubmit = useCallback((e) => {
 		e.preventDefault();
@@ -261,7 +280,6 @@ export const SignUpPage = () => {
 
 	const location = useLocation()
 	const from = location.state?.from?.pathname || '/';
-	logger.log("Navigating from:", from)
 	useEffect(() => {
 		if (user) {
 			if(from){
@@ -282,6 +300,7 @@ export const SignUpPage = () => {
 				keywords={"login, OpenBeam, file sharing"}
 				canonical={`${CLIENT_URL}/signup`}
 			/>
+			
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
@@ -367,13 +386,13 @@ export const SignUpPage = () => {
 										/>
 										<label htmlFor="terms" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
 											I agree to the{' '}
-											<Link to="/terms" className="text-primary-600 hover:text-primary-500 dark:text-primary-400">
+											<a href="/terms" target='_blank' rel="noopener noreferrer" className="text-primary-600 hover:text-primary-500 dark:text-primary-400">
 												Terms of Service
-											</Link>
+											</a>
 											{' '}and{' '}
-											<Link to="/privacy" className="text-primary-600 hover:text-primary-500 dark:text-primary-400">
+											<a href="/privacy" target='_blank' rel="noopener noreferrer" className="text-primary-600 hover:text-primary-500 dark:text-primary-400">
 												Privacy Policy
-											</Link>
+											</a>
 										</label>
 									</div>
 									<Button
@@ -402,6 +421,7 @@ export const SignUpPage = () => {
 									allowGit={allowGit}
 									allowGoogle={allowGoogle}
 									onGithub={() => allowGit && (window.location.href = `${BASE_URL}/auth/github`)}
+									onGoogle={(token)=> allowGoogle && loginWithGoogleToken?.(token)}
 								/>
 							</div>
 						</CardContent>
@@ -441,3 +461,5 @@ export const SignUpPage = () => {
 		</div>
 	);
 };
+
+

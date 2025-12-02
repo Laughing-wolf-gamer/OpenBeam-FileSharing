@@ -71,7 +71,7 @@ const clearActiveMarkerIfNoLocks = async () => {
 };
 
 // === uploadChunk ===
-export const uploadChunk = async (req, res) => {
+/* export const uploadChunk = async (req, res) => {
 	const fileId = req.headers['file-id'];
 	const chunkNumber = req.headers['chunk-number'];
 	const canceled = req.headers['x-cancel'] === 'true';
@@ -116,7 +116,61 @@ export const uploadChunk = async (req, res) => {
 		logger.error(`Failed to save chunk ${chunkNumber} for fileId ${fileId}: ${e.message}`);
 		return res.status(500).json({ message: 'Failed to save chunk', error: e.message });
 	}
+}; */
+// === uploadChunk ===
+export const uploadChunk = async (req, res) => {
+	const fileId = req.headers['file-id'];
+	const chunkNumber = req.headers['chunk-number'];
+	const canceled = req.headers['x-cancel'] === 'true';
+	const headerChunkSize = req.headers['x-chunk-size'] ? Number(req.headers['x-chunk-size']) : null;
+
+	if (!fileId || chunkNumber == null) {
+		return res.status(400).json({ message: 'Missing file-id or chunk-number' });
+	}
+
+	const chunkDir = path.join(UPLOAD_DIR, fileId);
+
+	if (canceled) {
+		await cleanupChunks(fileId);
+		return res.sendStatus(200);
+	}
+
+	await ensureDir(chunkDir);
+	await touchLockFile(fileId);
+	await touchActiveMarker();
+
+	const outPath = path.join(chunkDir, String(chunkNumber));
+
+	try {
+		// --- ✔ Busboy version: check req.files.chunk ---
+		const incoming = req.files?.chunk;
+
+		if (!incoming || !incoming.path) {
+			return res.status(400).json({ message: 'No chunk data received' });
+		}
+
+		// Move streamed temp file → final chunk location
+		await fsExtra.move(incoming.path, outPath, { overwrite: true });
+
+		// Optional chunk size validation
+		if (headerChunkSize !== null) {
+			const st = await fsExtra.stat(outPath);
+			if (st.size !== headerChunkSize) {
+				await fsExtra.remove(outPath).catch(() => {});
+				return res.status(400).json({
+				message: `Chunk size mismatch at ${chunkNumber}: got=${st.size}, expected=${headerChunkSize}`,
+				});
+			}
+		}
+
+		return res.sendStatus(200);
+
+	} catch (e) {
+		logger.error(`Failed to save chunk ${chunkNumber} for fileId ${fileId}: ${e.message}`);
+		return res.status(500).json({ message: 'Failed to save chunk', error: e.message });
+	}
 };
+
 
 // === mergeChunks ===
 export const mergeChunks = async (req, res) => {
@@ -238,8 +292,8 @@ export const mergeChunks = async (req, res) => {
 		uploadedBy: req.body.uploadedBy || '',
 		filename: finalFilename,
 		filePath: finalFilePath,
-		size: actualSize,            // stored bytes on disk
-		originalSize,               // optional: original unencrypted size (if provided)
+		size: actualSize,
+		originalSize,
 		shareUrl: `${process.env.CLIENT_URL}/d/${fileId}`,
 		fileUrl: `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`,
 		downloadCount: 0,
@@ -357,8 +411,59 @@ const cleanupFolderChunks = async (folderId) => {
 		throw new Error(`❌ Cleanup failed for folder: ${folderId}`);
 	}
 };
-
 export const uploadFolderChunk = async (req, res) => {
+    const fileId = req.headers['file-id'];
+    const chunkNumber = req.headers['chunk-number'];
+    const filePathHeader = req.headers['file-path'];
+    const canceled = req.headers['x-cancel'] === 'true';
+    const headerChunkSize = req.headers['x-chunk-size'] ? Number(req.headers['x-chunk-size']) : null;
+
+    await touchLockFile(fileId);
+    await touchActiveMarker();
+
+    if (!fileId || !chunkNumber || !filePathHeader) {
+        logger.warn(`❌ Missing required headers: ${JSON.stringify({ fileId, chunkNumber, filePathHeader })}`);
+        return res.status(400).json({ error: 'Missing required headers' });
+    }
+
+    const safePath = sanitizePath(filePathHeader);
+    const chunkDir = path.join(UPLOAD_DIR, fileId, safePath + '_chunks');
+    const outPath = path.join(chunkDir, String(chunkNumber));
+
+    if (canceled) {
+        await fsExtra.remove(path.join(UPLOAD_DIR, fileId));
+        logger.error(`🛑 Upload cancelled for folder: ${fileId}`);
+        return res.sendStatus(200);
+    }
+
+    try {
+        await fsExtra.ensureDir(chunkDir);
+
+        // Use Busboy's req.files.chunk
+        const incoming = req.files?.chunk;
+        if (!incoming || !incoming.path) {
+            return res.status(400).json({ error: 'Missing chunk data' });
+        }
+
+        await fsExtra.move(incoming.path, outPath, { overwrite: true });
+
+        if (headerChunkSize !== null) {
+            const st = await fsExtra.stat(outPath);
+            if (st.size !== headerChunkSize) {
+                await fsExtra.remove(outPath).catch(() => {});
+                return res.status(400).json({ error: `Chunk size mismatch at ${chunkNumber}: got=${st.size}, expected=${headerChunkSize}` });
+            }
+        }
+
+        logger.info(`✅ Chunk saved: ${outPath}`);
+        res.sendStatus(200);
+    } catch (err) {
+        logger.error(`❌ Failed to save chunk: ${outPath}`);
+        res.status(500).json({ error: 'Failed to save chunk' });
+    }
+};
+
+/* export const uploadFolderChunk = async (req, res) => {
 	const fileId = req.headers['file-id'];
 	const chunkNumber = req.headers['chunk-number'];
 	const filePathHeader = req.headers['file-path'];
@@ -407,6 +512,7 @@ export const uploadFolderChunk = async (req, res) => {
 		res.status(500).json({ error: 'Failed to save chunk' });
 	}
 };
+ */
 
 export const mergeFolderChunks = async (req, res) => {
 	const { folderId, files, userId,uploadedBy,uniqueId, encrypted,requiredAccess, sendingEmail } = req.body;
@@ -944,12 +1050,15 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		autoExtendThreshold,
 		autoExtendBy
     } = req.body;
+	console.log("fileIds:",fileIds);
     if (!fileIds || !Array.isArray(fileIds) || fileIds.length === 0) {
+		logger.warn('mergeFilesIntoZipUniqueId: fileIds array is missing or empty');
         return res.status(400).json({ message: 'fileIds array required' });
     }
 	// Find all files by IDs
 	const files = await File.find({ fileId: { $in: fileIds }});
 	if (!files || files.length <= 0) {
+		logger.warn('mergeFilesIntoZipUniqueId: No files found for provided Unique IDs');
 		return res.status(404).json({ message: 'No files found for provided for Unique IDs' });
 	}
 
@@ -984,6 +1093,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 	await Promise.allSettled(cleanupTasks);
 
 	if (validFiles.length === 0) {
+		logger.warn('mergeFilesIntoZipUniqueId: All selected files have expired');
 		return res.status(410).json({ message: 'All selected files have expired' });
 	}
 
@@ -1082,6 +1192,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		deleteAfterFirstView,
 		maxAccesses: maxAccesses ?? null
 	});
+	console.log("newFile:",newFile);
 
 	// Email notifications
 	if (sendingEmails?.length > 0) {

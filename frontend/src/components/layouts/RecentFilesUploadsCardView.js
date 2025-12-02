@@ -9,6 +9,7 @@ import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, 
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 import { Button } from "../ui/Button";
 import RecentUploadsWithActions from "./RecentUploadsWithActions";
+import logger from "../../utils/logger.utils";
 
 
 
@@ -17,22 +18,25 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 	const { user } = useAuth();
 	const { toast } = useToast();
 	const [selectedFiles, setSelectedFiles] = useState([]);
-	// Keep UI responsive for large lists
+
+
 	const deferredUploads = useDeferredValue(RecentUploads);
-
 	const handleDeleteFiles = useCallback(() => {
-		if (selectedFiles.length === 0) return;
-
+		if (selectedFiles.length <= 0) return;
 		const isBulk = selectedFiles.length > 1;
-
-		if (user) {
-			dispatch(isBulk ? deleteBulk(selectedFiles) : deleteUploads(selectedFiles[0]));
-		} else {
-			dispatch(isBulk ? deleteUploadUniqueBulk(selectedFiles) : deleteUploadUnique(selectedFiles[0]));
+		try {
+			if (user) {
+				dispatch(isBulk ? deleteBulk(selectedFiles) : deleteUploads(selectedFiles[0])).unwrap();
+			} else {
+				dispatch(isBulk ? deleteUploadUniqueBulk(selectedFiles) : deleteUploadUnique(selectedFiles[0])).unwrap();
+			}
+			toast('success', `${selectedFiles.length} file(s) deleted successfully.`);
+			setSelectedFiles([]);
+		} catch (error) {
+			logger.error("Error deleting files:", error);
+			toast('error', 'An error occurred while deleting files.');
+			return;
 		}
-
-		toast('success', `${selectedFiles.length} file(s) deleted successfully.`);
-		setSelectedFiles([]);
 	}, [dispatch, selectedFiles, user, toast]);
 
 	const handleSelectFile = useCallback(
@@ -43,8 +47,6 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 		},
 		[]
 	);
-
-	/** 🔹 Handle Copy (Open File in New Tab) */
 	const handleCopy = useCallback(
 		(fileId) => {
 			const shareUrl = `${CLIENT_URL}/share/${fileId}`;
@@ -58,7 +60,7 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 	const hasSelection = selectedFiles.length > 0;
 
 	return (
-		<Card className="shadow-md rounded-2xl border border-gray-200 dark:border-gray-700">
+		<Card className="shadow-md rounded-2xl border border-gray-200 dark:border-gray-700 min-w-full md:min-w-[400px]">
 			<CardHeader className="flex flex-row items-center justify-between pb-2">
 				<CardTitle className="text-base font-semibold">
 					Recent Uploads ({uploadCount})
@@ -80,8 +82,8 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 				</Button>
 			</CardHeader>
 
-			<CardContent className="overflow-y-auto max-h-[1150px]">
-			{uploadCount > 0 ? (
+			<CardContent className="overflow-y-auto max-h-[1150px] space-y-3">
+				{uploadCount > 0 ? (
 					<div className="space-y-4">
 					{deferredUploads.map((file, index) => (
 							<RecentUploadsWithActions

@@ -1,30 +1,29 @@
+import React from "react";
+
 export default function TotalProgressView({ value = 0, compact = false, showLabel = true, className = '' }) {
 	const pct = Math.max(0, Math.min(100, value));
 
 	return (
 		<div
-			className={`relative w-full overflow-hidden rounded-full shadow-inner ${
-				compact ? 'h-2' : 'h-4'
-			} bg-gray-200 dark:bg-gray-800 ${className}`}
+			className={`relative w-full overflow-hidden rounded-full ${
+				compact ? 'h-2' : 'h-5'
+			} bg-gradient-to-r from-gray-200 via-gray-100 to-gray-300 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800 shadow-lg ${className}`}
+			style={{ boxShadow: '0 2px 8px 0 rgba(0,0,0,0.07)' }}
 		>
-			{/* Animated striped background */}
+			{/* Progress Fill */}
 			<div
-				className="absolute inset-0 bg-[linear-gradient(45deg,rgba(255,255,255,0.2)_25%,transparent_25%,transparent_50%,rgba(255,255,255,0.2)_50%,rgba(255,255,255,0.2)_75%,transparent_75%,transparent)] bg-[length:1rem_1rem] animate-move-stripes"
+				className="absolute left-0 top-0 h-full transition-all duration-500 ease-in-out"
 				style={{
-					transform: `translateX(-${(100 - pct) / 2}%)`,
-					clipPath: `inset(0 ${100 - pct}% 0 0 round 9999px)`,
+					width: `${pct}%`,
+					background: 'linear-gradient(90deg, #06b6d4 0%, #22d3ee 50%, #2563eb 100%)',
+					boxShadow: pct > 0 ? '0 0 8px 0 #22d3ee88' : 'none',
+					borderRadius: '9999px',
 				}}
-			/>
-
-			{/* 🌿 Blue-Green Gradient Fill */}
-			<div
-				className="absolute inset-0 bg-gradient-to-r from-teal-500 via-emerald-500 to-blue-600 transition-all duration-300 ease-out"
-				style={{ clipPath: `inset(0 ${100 - pct}% 0 0 round 9999px)` }}
 			/>
 
 			{/* Optional percentage label */}
 			{!compact && showLabel && (
-				<span className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-white drop-shadow">
+				<span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-gray-800 dark:text-white drop-shadow-sm select-none pointer-events-none">
 					{pct}%
 				</span>
 			)}

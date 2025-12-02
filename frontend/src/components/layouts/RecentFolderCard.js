@@ -1,3 +1,4 @@
+import { Eye, FolderOpen, Trash } from "lucide-react";
 import { useState, useCallback, useMemo, memo } from "react";
 import { useDispatch } from "react-redux";
 import { useAuth } from "../../contexts/AuthContext";
@@ -10,13 +11,10 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { motion } from "framer-motion";
-import { Eye, FolderOpen, Trash } from "lucide-react";
 import { formatBytes } from "../../utils/fileUtils";
 import { useExpirationCountdown } from "../../hooks/useExpirationCountdown";
 import { useUnlockCountdown } from "../../hooks/useUnlockCountdown";
-import logger from "../../utils/logger.utils";
 
-// ✅ Memoized FolderCard to prevent unnecessary re-renders
 const FolderCard = memo(
 	({ folder, index, toggleFolderSelection, handlePreviewFolder, selectedFolders }) => {
 		const { isUnlocked, unlockCountdown } = useUnlockCountdown(folder?.unlockTime);
@@ -107,7 +105,6 @@ const RecentFolderCard = ({ folderTree = [] }) => {
 	const { user } = useAuth();
 	const [selectedFolders, setSelectedFolders] = useState([]);
 
-	/** 🔹 Toggle folder selection */
 	const toggleFolderSelection = useCallback((folderId) => {
 		setSelectedFolders((prev) =>
 		prev.includes(folderId)
@@ -116,12 +113,10 @@ const RecentFolderCard = ({ folderTree = [] }) => {
 		);
 	}, []);
 
-	/** 🔹 Preview Folder */
 	const handlePreviewFolder = useCallback((folderId) => {
 		window.open(`/folder-preview/${folderId}`, "_blank", "noopener,noreferrer");
 	}, []);
 
-	/** 🔹 Delete Selected Folders */
 	const handleDeleteFolders = useCallback(() => {
 		if (selectedFolders.length === 0) return;
 
@@ -135,18 +130,14 @@ const RecentFolderCard = ({ folderTree = [] }) => {
 
 		setSelectedFolders([]);
 	}, [dispatch, selectedFolders, user]);
-
-	/** 🔹 Derived Values */
 	const folderCount = useMemo(() => folderTree.length, [folderTree]);
 	const hasSelection = selectedFolders.length > 0;
-
-	logger.log("folderTree:", folderTree);
 
 	return (
 		<Card className="shadow-md rounded-2xl mt-12 border border-gray-200 dark:border-gray-700 min-w-full md:min-w-[400px]">
 			<CardHeader className="flex flex-row items-center justify-between pb-2">
 				<CardTitle className="text-base font-semibold">
-					Recent Uploads 📁 ({folderCount})
+					Recent Uploads ({folderCount})
 				</CardTitle>
 
 				<Button
@@ -167,16 +158,18 @@ const RecentFolderCard = ({ folderTree = [] }) => {
 
 			<CardContent className="overflow-y-auto max-h-[1150px] space-y-3">
 				{folderCount > 0 ? (
-					folderTree.map((folder, index) => (
-						<FolderCard
-							key={folder.folderId || index}
-							folder={folder}
-							index={index}
-							toggleFolderSelection={toggleFolderSelection}
-							handlePreviewFolder={handlePreviewFolder}
-							selectedFolders={selectedFolders}
-						/>
-					))
+					<div className="space-y-4">
+						{folderTree.map((folder, index) => (
+							<FolderCard
+								key={folder.folderId || index}
+								folder={folder}
+								index={index}
+								toggleFolderSelection={toggleFolderSelection}
+								handlePreviewFolder={handlePreviewFolder}
+								selectedFolders={selectedFolders}
+							/>
+						))}
+					</div>
 				) : (
 					<div className="py-10 text-center text-gray-500 dark:text-gray-400">
 						No recent uploads found.

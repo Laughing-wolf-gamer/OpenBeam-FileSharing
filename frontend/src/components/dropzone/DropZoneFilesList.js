@@ -152,15 +152,15 @@ const DropZoneFilesList = ({
 			window.open(direct, '_blank', 'noopener,noreferrer');
 			logger.error('Error fetching file for preview:', e);
 		}
-  };
+	};
 
-  const closePreview = () => {
-    setPreview({ open: false, src: '', name: '', kind: '' });
-    revokeObjectUrl();
-  };
+	const closePreview = () => {
+		setPreview({ open: false, src: '', name: '', kind: '' });
+		revokeObjectUrl();
+	};
 
     return (
-        <div className="mt-8 rounded-xl border p-4 bg-white dark:bg-gray-800">
+        <div className="rounded-xl p-2 bg-white dark:bg-gray-800">
             <div className="flex items-center justify-between mb-3">
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                     Files received in your DropZone
@@ -273,7 +273,7 @@ const DropZoneFilesList = ({
 };
 
 const DropZonefileSingle = ({ item, onPreview }) => {
-	const dispatch = useDispatch();
+    const dispatch = useDispatch();
     const expirationText = useExpirationCountdown(item?.expiresAt);
     const name = item.filename || item.name || 'Unnamed';
     const size = typeof item.size === 'number' ? item.size : item.totalSize;
@@ -291,38 +291,37 @@ const DropZonefileSingle = ({ item, onPreview }) => {
         if (!directPrintLink) return;
         openPrintView(directPrintLink, { filename: name });
     };
-	const isExpired = expirationText === "Expired";
-	
-	useEffect(() => {
-		if (isExpired) {
-			dispatch(deleteUploads(item.fileId));
-		}
-	}, [expirationText, dispatch, item.fileId, isExpired]);
+    const isExpired = expirationText === "Expired";
+    
+    useEffect(() => {
+        if (isExpired) {
+            dispatch(deleteUploads(item.fileId));
+        }
+    }, [expirationText, dispatch, item.fileId, isExpired]);
 
     return (
-        <li className="py-3 flex items-center justify-between gap-3">
-            <div className="min-w-0">
+        <li className="py-3 px-2 flex flex-row md:flex-col md:items-center md:justify-between gap-2 md:gap-4 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition">
+            <div className="min-w-0 flex-1">
                 <div className="font-medium text-gray-900 dark:text-white truncate">
                     {name}
                 </div>
-                <div className="text-xs text-gray-600 dark:text-gray-300 mt-0.5">
+                <div className="text-xs text-gray-600 dark:text-gray-300 mt-0.5 flex flex-wrap gap-x-2 gap-y-1 items-center">
                     {typeof size === 'number' ? formatBytes(size) : '—'}
-                    {when ? ` • ${new Date(when).toLocaleString()}` : ''}
+                    {when && <span>• {new Date(when).toLocaleString()}</span>}
                     <span title={expiresAt ? new Date(expiresAt).toLocaleString() : undefined}>
-                        {' '}• {expirationText}
+                        • {expirationText}
                     </span>
                 </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-                
+            <div className="flex flex-row justify-between items-center gap-2 shrink-0 text-gray-600 dark:text-gray-300">
                 {canPreview && (
                     <button
                         type="button"
                         onClick={onPreview}
-                        className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700"
+                        className="group inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-blue-50 dark:hover:bg-gray-700 transition"
                         title="Preview"
                     >
-                        <Eye className="h-4 w-4" />
+                        <Eye className="h-4 w-4 transition-transform duration-200 group-hover:scale-125 group-hover:text-indigo-500" />
                         Preview
                     </button>
                 )}
@@ -330,10 +329,10 @@ const DropZonefileSingle = ({ item, onPreview }) => {
                     <button
                         type="button"
                         onClick={() => navigator.clipboard.writeText(link)}
-                        className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700"
+                        className="group inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-green-50 dark:hover:bg-gray-700 transition"
                         title="Copy link"
                     >
-                        <Copy className="h-4 w-4" />
+                        <Copy className="h-4 w-4 transition-transform duration-200 group-hover:scale-125 group-hover:text-green-500" />
                         Copy
                     </button>
                 )}
@@ -341,32 +340,32 @@ const DropZonefileSingle = ({ item, onPreview }) => {
                     <button
                         type="button"
                         onClick={onPrint}
-                        className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700"
+                        className="group inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-pink-50 dark:hover:bg-gray-700 transition"
                         title="Print"
                     >
-                        <Printer className="h-4 w-4" />
+                        <Printer className="h-4 w-4 transition-transform duration-200 group-hover:scale-125 group-hover:text-pink-500" />
                         Print
                     </button>
                 )}
                 {item.fileUrl && (
                     <button
-						onClick={()=> dispatch(deleteUploads(item.fileId))}
-                        className="inline-flex items-center text-red-400 gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700"
+                        onClick={()=> dispatch(deleteUploads(item.fileId))}
+                        className="group inline-flex items-center text-red-400 gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-red-50 dark:hover:bg-gray-700 transition"
                         title="Delete"
                     >
-                        <Trash className="h-4 w-4" />
+                        <Trash className="h-4 w-4 transition-transform duration-200 group-hover:scale-125 group-hover:text-red-600" />
                         Delete
                     </button>
                 )}
-				{link && (
+                {link && (
                     <a
                         href={link}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700"
+                        className="group inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-blue-50 dark:hover:bg-gray-700 transition"
                         title="Open link"
                     >
-                        <LinkIcon className="h-4 w-4" />
+                        <LinkIcon className="h-4 w-4 transition-transform duration-200 group-hover:scale-125 group-hover:text-blue-500" />
                         Open
                     </a>
                 )}

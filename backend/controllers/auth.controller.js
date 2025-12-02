@@ -7,6 +7,7 @@ import { sendVerificationEmail } from "../lib/email.controller.js";
 import Settings from "../models/site.settings.model.js";
 import QRCode from "qrcode";
 import logger from "../lib/winston.utils.js"
+import { oauth2, oAuthGoogleClient } from "../lib/auth.config.js"
 
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
@@ -33,12 +34,9 @@ export const registerUser = async(req,res)=>{
 		publicKey,
 		privateKey,
 		lastLogIn:Date.now(),
-		currentUploadedSize:user.currentUploadedSize,
-		maxUploadSize:user.maxUploadSize,
-		qrCode:user.qrCode,
-		fileSettings:user?.fileSettings,
-		privacy:user?.privacy,
-		notifications:user?.notifications,
+		currentUploadedSize:0,
+		maxUploadSize:53687091200, //50 GB
+		authType:"email",
 	})
 	const token = generateToken(user);
 	res.status(200).json({
@@ -82,6 +80,66 @@ export const generateDropZoneId = async(req,res)=>{
 		qrCodeImage: qrCodeImage,
 	});
 }
+export const logInUsingGoogle = async(req,res)=>{
+	const {token} = req.query;
+	/* const settings = await Settings.findOne();
+	// Enforce auth settings
+	if(settings && settings.authSettings && settings.authSettings.allowedGoogleLogin === false){
+		return res.status(403).json({ success:false, message:'Google login disabled' });
+	} */
+	if(!token){
+		return res.status(400).json({ success:false, message:'Token required' });
+	}
+	const ticket = await oAuthGoogleClient.getTokenInfo(token);
+	console.log("Ticket", ticket);
+	oAuthGoogleClient.setCredentials({ access_token: token });
+	const userInfo = await oauth2.userinfo.get({
+		auth: oAuthGoogleClient,
+	})
+	if(!userInfo){
+		return res.status(400).json({ success:false, message:'Failed to fetch user info' });
+	}
+	console.log('Granted Scopes:', userInfo?.data);
+	const {email,picture,name} = userInfo.data;
+	let user = await User.findOne({ email: email,authType:'google'});
+	if(user){
+		user.lastLogIn = Date.now();
+		
+	}else{
+		const { publicKey, privateKey } = generateUserKeyPair();
+		user = new User({
+			name: name,
+			email: email,
+			profileImage:picture || '',
+			password: '',
+			role: "user",
+			provider: "google",
+			publicKey,
+			privateKey,
+			authType:"google",
+			description: "",
+			lastLogIn: Date.now(),
+		});
+	}
+	const updatedUser = await user.save();
+	console.log("Google user logged in:", updatedUser);
+	return res.status(200).json({ success:false, message:'Google login successful',
+		token: generateToken(updatedUser),
+		user:{
+			name:updatedUser.name,
+			email:updatedUser.email,
+			role:updatedUser.role,
+			lastLogIn:Date.now(),
+			publicKey:updatedUser.publicKey,
+			currentUploadedSize:updatedUser.currentUploadedSize,
+			maxUploadSize:updatedUser.maxUploadSize,
+			qrCode:updatedUser.qrCode,
+			fileSettings:updatedUser?.fileSettings,
+			privacy:updatedUser?.privacy,
+			notifications:updatedUser?.notifications,
+		}
+	});
+}
 
 export const authenticateGithub = async (req, res) => {
 	// Enforce auth settings for GitHub
@@ -109,13 +167,7 @@ export const authenticateGithub = async (req, res) => {
 			authType:req.user.provider || "github",
             description: req.user._json.bio || "",
             lastLogIn: Date.now(),
-			publicKey:user.publicKey,
-			currentUploadedSize:user.currentUploadedSize,
-			maxUploadSize:user.maxUploadSize,
-			qrCode:user.qrCode,
-			fileSettings:user?.fileSettings,
-			privacy:user?.privacy,
-			notifications:user?.notifications,
+			publicKey:publicKey,
         });
     } else {
         user.lastLogIn = Date.now();
@@ -241,16 +293,12 @@ export const  updateUserSettings = async(req,res)=>{
 			autoEncrypt: fileSettings?.autoEncrypt ?? user.fileSettings.autoEncrypt,
 			enableCompression: fileSettings?.compression ?? user.fileSettings.enableCompression,
 		}
-        // if (fileSettings.defaultExpiry !== undefined) user.fileSettings.defaultExpiry = fileSettings.defaultExpiry;
-        // if (fileSettings.autoEncrypt !== undefined) user.fileSettings.autoEncrypt = fileSettings.autoEncrypt;
-        // if (fileSettings.compression !== undefined) user.fileSettings.enableCompression = fileSettings.compression;
+		user.fileSettings = userFileSetting;
 
     }
 
     // Update notifications (replace or merge as needed)
     if (notifications) {
-        // If your model is an array, you may want to push or replace
-        // Here, we replace all notifications with new ones as objects
         user.notifications = [
             ...(Object.entries(notifications).map(([type, value]) => ({
                 message: `${type} notifications`,
@@ -268,9 +316,6 @@ export const  updateUserSettings = async(req,res)=>{
 			showActivity: privacy.showActivity ?? user.privacy.showActivity,
 			allowIndexing: privacy.allowIndexing ?? user.privacy.allowIndexing,
 		}
-        // if (privacy.publicProfile !== undefined) user.privacy.publicProfile = privacy.publicProfile;
-        // if (privacy.showActivity !== undefined) user.privacy.showActivity = privacy.showActivity;
-        // if (privacy.allowIndexing !== undefined) user.privacy.allowIndexing = privacy.allowIndexing;
 		user.privacy = userPrivacy;
     }
 

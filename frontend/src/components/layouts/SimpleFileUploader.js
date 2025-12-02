@@ -438,7 +438,8 @@ const SimpleFileUploader = () => {
 			<UploadLoadingOverlay
 				uploading={uploading}
 				isFullLoading={isFullLoading}
-				totalProgress={totalProgress}
+				// totalProgress={totalProgress}
+				totalProgress={null}
 			/>
         </div>
     )

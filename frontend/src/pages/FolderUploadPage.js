@@ -25,7 +25,7 @@ const NotesForm = lazy(() => import('../components/layouts/NotesForm'));
 const TagInputForm = lazy(() => import('../components/layouts/TagInputForm'));
 const AdvanceSettings = lazy(() => import('../components/layouts/AdvanceSettings'));
 const RecentFolderCard = lazy(() => import('../components/layouts/RecentFolderCard'));
-
+const VISIBLE_LIMIT = 5;
 export const FolderUploadPage = () => {
 	const{
 		seoSettings
@@ -42,10 +42,9 @@ export const FolderUploadPage = () => {
 	const { user } = useAuth();
 	const { toast } = useToast();
 	const [progress,setProgress] = useState(0);
-	// Tree UI state
-	const [expanded, setExpanded] = useState(() => new Set());   // tracks expanded folder paths
-	const [showAll, setShowAll] = useState(() => new Set());     // tracks "show all" per folder path
-	const VISIBLE_LIMIT = 5;
+	const [expanded, setExpanded] = useState(() => new Set());
+	const [showAll, setShowAll] = useState(() => new Set());
+	
 
 	// Memoized helpers for tree UI
 	const isExpanded = useCallback((path) => expanded.has(path), [expanded]);
@@ -657,13 +656,11 @@ export const FolderUploadPage = () => {
 								id="folderUploadInput"
 							/>
 							<label htmlFor="folderUploadInput" className="cursor-pointer">
-								<FolderOpen className="mx-auto h-12 w-12 text-gray-500 mb-2" />
+								<FolderOpen className="mx-auto h-12 w-12 text-yellow-500 mb-2" />
 								<p className="text-lg dark:text-white font-semibold">Click to Select Folder to Upload</p>
 								<p className="text-sm text-gray-500">Folder structure preserved.</p>
 							</label>
 						</div>
-
-
 						{folders.map((folder, index) => (
 							<FolderPanel
 								key={folder.id || index}
@@ -678,105 +675,105 @@ export const FolderUploadPage = () => {
 								VISIBLE_LIMIT={VISIBLE_LIMIT}
 							/>
 						))}
-                         <div className="mt-6 space-y-4">
-                             <div>
-								<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-									Add a Message (Optional)
+						<div className="mt-6 space-y-4">
+							<div>
+							<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+								Add a Message (Optional)
+							</label>
+							<Suspense fallback={<div className="h-24 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
+								<NotesForm onChangeNotes={setNote} />
+							</Suspense>
+							</div>
+							<div>
+							<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+								Add Recipient Email (Optional)
+							</label>
+							<Suspense fallback={<div className="h-12 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
+								<TagInputForm
+									isEditing
+									placeholder="Add the recipient email..."
+									className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
+									onChange={setSendingEmails}
+								/>
+							</Suspense>
+							</div>
+
+							<div className="mt-6 space-y-4">
+							<div>
+								<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+									<Clock className="h-4 w-4 mr-1" />
+									Set Expiration
 								</label>
-								<Suspense fallback={<div className="h-24 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
-									<NotesForm onChangeNotes={setNote} />
-								</Suspense>
-                             </div>
-                             <div>
-								<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-									Add Recipient Email (Optional)
-								</label>
-								<Suspense fallback={<div className="h-12 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
-									<TagInputForm
-										isEditing
-										placeholder="Add the recipient email..."
-										className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
-										onChange={setSendingEmails}
-									/>
-								</Suspense>
-                             </div>
- 
-                             <div className="mt-6 space-y-4">
-								<div>
-									<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-										<Clock className="h-4 w-4 mr-1" />
-										Set Expiration
-									</label>
-									<select
-										value={expiration}
-										onChange={(e) => setExpiration(e.target.value)}
-										className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-									>
-										{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
-											let locked = false;
-											if (expire?.requiredLogin) {
-												locked = !user;
-											}
-											return (
-												<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
-											);
-										})}
-									</select>
-								</div>
-								<Suspense
-									fallback={<div className="h-40 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}
+								<select
+									value={expiration}
+									onChange={(e) => setExpiration(e.target.value)}
+									className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
 								>
-									<AdvanceSettings
-										unlockTime={unlockTime}
-										setUnlockTime={setUnlockTime}
-										isLocked={isLocked}
-										setIsLocked={setIsLocked}
-										isEncrypted={isEncrypted}
-										toggleEncryption={toggleEncryption}
-										password={password}
-										setPassword={setPassword}
-										deleteAfterDownload={deleteAfterDownload}
-										setDeleteAfterDownload={setDeleteAfterDownload}
-										deleteAfterFirstView={deleteAfterFirstView}
-										setDeleteAfterFirstView={setDeleteAfterFirstView}
-										maxAccesses={maxAccesses}
-										setMaxAccesses={setMaxAccesses}
-										autoExtend={autoExtend}
-										setAutoExtend={setAutoExtend}
-										autoExtendThreshold={autoExtendThreshold}
-										setAutoExtendThreshold={setAutoExtendThreshold}
-										autoExtendBy={autoExtendBy}
-										setAutoExtendBy={setAutoExtendBy}
-										inactivityDays={inactivityDays}
-										setInactivityDays={setInactivityDays}
-										handleSubmit={handleStartUpload}
-										requiredAccess={requiredAccess}
-										setRequiredAccess={setRequiredAccess}
-										uploadType={'folder'}
-										uploadingFolder={uploadingFolder}
-										uploading={isUploading}
-										folderUploadProgress={progress}
-									/>
-								</Suspense>
-                             </div>
-                         </div>
-                     </div>
-                     <Suspense
-                         fallback={
-							<div className="md:min-w-[400px] w-full">
-								<div className="rounded-2xl border border-gray-200 dark:border-gray-700 shadow-md p-4">
-									<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-4" />
-									<div className="space-y-3">
-										{[...Array(5)].map((_, i) => (
-											<div key={i} className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse" />
-										))}
-									</div>
+									{Setting && Setting.fileExpiresTime && Setting.fileExpiresTime.map((expire, index) => {
+										let locked = false;
+										if (expire?.requiredLogin) {
+											locked = !user;
+										}
+										return (
+											<option disabled={locked} key={index} value={expire.value}>{expire.label} {locked && '🔒(Locked for Guest)'}</option>
+										);
+									})}
+								</select>
+							</div>
+							<Suspense
+								fallback={<div className="h-40 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}
+							>
+								<AdvanceSettings
+									unlockTime={unlockTime}
+									setUnlockTime={setUnlockTime}
+									isLocked={isLocked}
+									setIsLocked={setIsLocked}
+									isEncrypted={isEncrypted}
+									toggleEncryption={toggleEncryption}
+									password={password}
+									setPassword={setPassword}
+									deleteAfterDownload={deleteAfterDownload}
+									setDeleteAfterDownload={setDeleteAfterDownload}
+									deleteAfterFirstView={deleteAfterFirstView}
+									setDeleteAfterFirstView={setDeleteAfterFirstView}
+									maxAccesses={maxAccesses}
+									setMaxAccesses={setMaxAccesses}
+									autoExtend={autoExtend}
+									setAutoExtend={setAutoExtend}
+									autoExtendThreshold={autoExtendThreshold}
+									setAutoExtendThreshold={setAutoExtendThreshold}
+									autoExtendBy={autoExtendBy}
+									setAutoExtendBy={setAutoExtendBy}
+									inactivityDays={inactivityDays}
+									setInactivityDays={setInactivityDays}
+									handleSubmit={handleStartUpload}
+									requiredAccess={requiredAccess}
+									setRequiredAccess={setRequiredAccess}
+									uploadType={'folder'}
+									uploadingFolder={uploadingFolder}
+									uploading={isUploading}
+									folderUploadProgress={progress}
+								/>
+							</Suspense>
+							</div>
+						</div>
+					</div>
+					<Suspense
+						fallback={
+						<div className="md:min-w-[400px] w-full">
+							<div className="rounded-2xl border border-gray-200 dark:border-gray-700 shadow-md p-4">
+								<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-4" />
+								<div className="space-y-3">
+									{[...Array(5)].map((_, i) => (
+										<div key={i} className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse" />
+									))}
 								</div>
 							</div>
-                         }
-                     >
-						<RecentFolderCard folderTree={folderTree} />
-                     </Suspense>
+						</div>
+						}
+					>
+					<RecentFolderCard folderTree={folderTree} />
+					</Suspense>
                  </div>
              </div>
          </div>

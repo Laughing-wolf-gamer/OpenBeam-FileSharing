@@ -4,7 +4,8 @@ import {
     clearError, clearMessage, getUser, logInWithTokenGithub,
     loginUser, logOutUser, registerUser, updatePassword, updateUser,
 	generateDropZoneId,
-	updateUserSettings
+	updateUserSettings,
+	logInWithGoogle
 } from '../store-slice/auth-slice';
 import { useToast } from './ToastingContext';
 import { BASE_URL } from '../config';
@@ -48,11 +49,12 @@ export const AuthProvider = ({ children }) => {
     const UpdateUser = useCallback((data) => {
         dispatch(updateUser(data));
     }, [dispatch]);
+	const loginWithGoogleToken = useCallback(async(token) => {
+		dispatch(logInWithGoogle(token));
+	}, [dispatch]);
 
     useEffect(() => {
         dispatch(getUser());
-        // Only run once on mount
-        // eslint-disable-next-line
     }, []);
 
     useEffect(() => {
@@ -88,7 +90,8 @@ export const AuthProvider = ({ children }) => {
 			UpdatePassword, 
 			UpdateUser, 
 			GenerateDropZoneId,
-			UpdateUserSetting
+			UpdateUserSetting,
+			loginWithGoogleToken,
         }}>
             {children}
         </AuthContext.Provider>

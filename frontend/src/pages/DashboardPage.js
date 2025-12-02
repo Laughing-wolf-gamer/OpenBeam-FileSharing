@@ -91,7 +91,6 @@ export const DashboardPage = () => {
 			} else {
 				await dispatch(deleteUploads(selectedFiles[0])).unwrap();
 			}
-
 			await Promise.all([
 				dispatch(fetchAllUploads({ page: 1, limit: 10 })).unwrap(),
 				dispatch(fetchAllFolders({ page: 1, limit: 10 })).unwrap(),

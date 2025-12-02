@@ -14,6 +14,7 @@ import { UploadEvents } from './utils/uploadEvents';
 import { useToast } from './contexts/ToastingContext';
 import logger from './utils/logger.utils';
 import useEngagementTracker from './hooks/useEngagementTracker';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));
@@ -27,7 +28,7 @@ const SharePage = lazy(()=> import('./pages/SharePage').then(m=>({ default: m.Sh
 const DownloadPage = lazy(()=> import('./pages/DownloadPage').then(m=>({ default: m.DownloadPage })));
 const DashboardPage = lazy(()=> import('./pages/DashboardPage').then(m=>({ default: m.DashboardPage })));
 const MyFilesPage = lazy(()=> import('./pages/MyFilesPage').then(m=>({ default: m.MyFilesPage })));
-const MyInboxPage = lazy(()=> import('./pages/MyInboxPage').then(m=>({ default: m.MyInboxPage })));
+// const MyInboxPage = lazy(()=> import('./pages/MyInboxPage').then(m=>({ default: m.MyInboxPage })));
 const SettingsPage = lazy(()=> import('./pages/SettingsPage').then(m=>({ default: m.SettingsPage })));
 const PricingPage = lazy(()=> import('./pages/PricingPage').then(m=>({ default: m.PricingPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })));
@@ -107,7 +108,6 @@ function App() {
         },
     });
 
-
 	return (
 		<Layout>
 			<ScrollToTop/>
@@ -115,8 +115,9 @@ function App() {
 			<Suspense fallback={<LoadingSpinner />}>
 				<Routes>
 					<Route path="/" element={<HomePage />} />
-					<Route path="/login" element={<LoginPage />} />
-					<Route path="/signup" element={<SignUpPage />} />
+					{/* <Route path="/login" element={<LoginPage />} /> */}
+					<Route path="/login" element={<GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}><LoginPage /></GoogleOAuthProvider>} />
+					<Route path="/signup" element={<GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}><SignUpPage /></GoogleOAuthProvider>} />
 					
 					<Route path="/upload" element={<UploadPage />} />
 					<Route path="/folder-upload" element={<FolderUploadPage />} />
