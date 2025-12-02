@@ -1647,6 +1647,15 @@ export const WebsitePages = () => {
 											</select>
 										</div>
 										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Value</label>
+											<input
+												type="text"
+												value={field.value}
+												onChange={(e) => updateContactFormInfo(index, { value: e.target.value })}
+												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+											/>
+										</div>
+										<div>
 											<label className="block text-sm font-medium text-gray-700 mb-1">Link</label>
 											<input
 												type="text"
@@ -1660,7 +1669,7 @@ export const WebsitePages = () => {
 											<textarea
 												rows={4}
 												value={field.description || ''}
-												onChange={(e) => updateContactFormInfo(index, { description: e.target.value.split('\n').filter(o => o.trim()) })}
+												onChange={(e) => updateContactFormInfo(index, { description: e.target.value})}
 												className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
 												placeholder="Description"
 											/>

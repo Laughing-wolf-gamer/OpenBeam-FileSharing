@@ -15,7 +15,8 @@ import {
 	Globe,
 	CheckCircle,
 	AlertCircle,
-	Loader2
+	Loader2,
+	Twitter
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -55,7 +56,8 @@ export const ContactUsPage = () => {
 			Globe,
 			HelpCircle,
 			Bug,
-			Star
+			Star,
+			Twitter
 		};
 		return icons[iconName] || MessageCircle;
 	};
@@ -160,7 +162,6 @@ export const ContactUsPage = () => {
 			setIsSubmitting(false);
 		}
 	};
-	logger.log("contactFormMeta: ",contactFormMeta);
 	const renderField = (field) => {
 		const Icon = getIcon(field.icon);
 		const error = errors[field.name];
@@ -424,6 +425,8 @@ export const ContactUsPage = () => {
 														{info.link ? (
 															<a
 																href={info.link}
+																target="_blank"
+																rel="noopener noreferrer"
 																className="text-primary-600 dark:text-primary-400 hover:text-primary-500 font-medium"
 															>
 																{info.value}
