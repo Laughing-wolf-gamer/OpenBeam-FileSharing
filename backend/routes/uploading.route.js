@@ -31,9 +31,6 @@ import { upload } from '../lib/multer.utils.js';
 import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
 const router = express.Router();
-
-/* router.post('/upload-chunk', upload.single('chunk'), uploadChunk);
-router.post('/folder-chunk', upload.single('chunk'), uploadFolderChunk); */
 router.post('/upload-chunk', upload, uploadChunk);
 router.post('/folder-chunk', upload, uploadFolderChunk);
 

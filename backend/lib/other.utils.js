@@ -164,6 +164,19 @@ export const generateId = () => {
   return Math.random().toString(36).substring(2, 15) + 
          Math.random().toString(36).substring(2, 15);
 };
+export const sanitizeFilename = (name) => {
+	if (typeof name !== 'string') return '';
+	// Trim, collapse inner whitespace to single hyphens, remove invalid chars
+	const trimmed = name.trim();
+	// Replace all whitespace runs with a single hyphen
+	let cleaned = trimmed.replace(/\s+/g, '-');
+	// Remove characters not allowed in filenames on most OSes
+	cleaned = cleaned.replace(/[<>:"/\\|?*\x00-\x1F]/g, '');
+	// Prevent leading/trailing dots and multiple consecutive dots
+	cleaned = cleaned.replace(/^\.+|\.+$/g, '').replace(/\.{2,}/g, '.');
+	// Limit length to a sane value
+	return cleaned.slice(0, 255);
+};
 export const allowedOrigins = [
     process.env.API_URL,
     process.env.CLIENT_URL,

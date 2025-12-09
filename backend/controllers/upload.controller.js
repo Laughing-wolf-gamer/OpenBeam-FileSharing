@@ -11,7 +11,7 @@ import User from '../models/user.model.js';
 import { sendEmail } from '../lib/email.controller.js';
 import { hashFileStream } from '../lib/crypto.utils.js';
 import logger from '../lib/winston.utils.js';
-import { fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizePath } from '../lib/other.utils.js';
+import { fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizeFilename, sanitizePath } from '../lib/other.utils.js';
 
 
 const { ensureDir, writeFile, readdir, createWriteStream, remove } = fsExtra;
@@ -1044,6 +1044,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 	} = req.query;
 	if(!uniqueId) return res.status(400).json({ message: 'uniqueId is required' });
     const {
+		MergeZipFolderName,
         fileIds,
         note,
 		uploadedBy,
@@ -1106,9 +1107,9 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		logger.warn('mergeFilesIntoZipUniqueId: All selected files have expired');
 		return res.status(410).json({ message: 'All selected files have expired' });
 	}
-
+	const prefix = MergeZipFolderName ? `${sanitizeFilename(MergeZipFolderName)}` : '';
 	// Prepare zip archive
-	const zipFileId = `openbeam_zip_${generateId()}`;
+	const zipFileId = `${prefix}_openbeam_zip_${generateId()}`;
 	const zipFilename = `${zipFileId}.zip`;
 	const zipFilePath = path.join(UPLOAD_DIR, zipFilename);
 
@@ -1236,6 +1237,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 	const userId = req.user.id;
 	if(!userId) return res.status(400).json({ message: 'userId is required' });
     const {
+		MergeZipFolderName,
         fileIds,
         note,
 		uploadedBy,
@@ -1289,9 +1291,9 @@ export const mergeFilesIntoZip = async (req, res) => {
 	if (validFiles.length === 0) {
 		return res.status(400).json({ message: 'All selected files have expired' });
 	}
-
+	const prefix = MergeZipFolderName ? `${sanitizeFilename(MergeZipFolderName)}` : '';
 	// Prepare zip archive
-	const zipFileId = `openbeam_zip_${generateId()}`;
+	const zipFileId = `${prefix}_openbeam_zip_${generateId()}`;
 	const zipFilename = `${zipFileId}.zip`;
 	const zipFilePath = path.join(UPLOAD_DIR, zipFilename);
 

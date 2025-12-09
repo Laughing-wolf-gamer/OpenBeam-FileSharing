@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { LogIn, UserPlus, Mail, Lock, User, ArrowRight } from 'lucide-react';
+import { LogIn, UserPlus, Mail, Lock, User, ArrowRight, ChevronDown } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import {useGoogleLogin} from '@react-oauth/google'
@@ -49,33 +49,38 @@ const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle }) => {
 	})
 	if (!allowGit && !allowGoogle) return null;
 	return (
-		<div className="mt-6 grid grid-cols-2 gap-3">
-			<Button
-				type="button"
-				variant="outline"
-				fullWidth
-				leftIcon={
-					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github-icon lucide-github">
-						<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>
-					</svg>
-				}
-				disabled={!allowGit}
-				title={!allowGit ? 'GitHub login disabled' : 'Sign in with GitHub'}
-				onClick={allowGit ? onGithub : null}
-			>
-				GitHub
-			</Button>
-			<Button
-				type="button"
-				variant="outline"
-				fullWidth
-				leftIcon={<GoogleIcon />}
-				disabled={!allowGoogle}
-				title={!allowGoogle ? 'Google login disabled' : 'Sign in with Google'}
-				onClick={allowGoogle ? googleLogin : null}
-			>
-				Google
-			</Button>
+		<div className="mt-4">
+			<div className="grid grid-cols-2 gap-3">
+				<Button
+					type="button"
+					variant="outline"
+					fullWidth
+					leftIcon={
+						<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" role="img" aria-label="GitHub" fill="currentColor">
+							<title>GitHub</title>
+							<path d="M12 .5C5.73.5.86 5.37.86 11.64c0 4.84 3.14 8.95 7.5 10.4.55.1.75-.24.75-.53v-1.85c-3.05.66-3.7-1.41-3.7-1.41-.5-1.27-1.22-1.61-1.22-1.61-.99-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.97 1.66 2.54 1.18 3.16.9.1-.7.38-1.18.68-1.45-2.43-.28-4.99-1.22-4.99-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.92 0 0 .92-.3 3.02 1.13a10.4 10.4 0 0 1 2.75-.37c.93 0 1.86.12 2.74.37 2.09-1.43 3.01-1.13 3.01-1.13.6 1.52.22 2.64.11 2.92.71.77 1.12 1.75 1.12 2.95 0 4.23-2.57 5.15-5.02 5.42.39.34.73 1.02.73 2.06v3.05c0 .29.2.64.76.53 4.36-1.45 7.49-5.56 7.49-10.4C23.14 5.37 18.27.5 12 .5z"/>
+						</svg>
+					}
+					disabled={!allowGit}
+					title={!allowGit ? 'GitHub login disabled' : 'Sign in with GitHub'}
+					onClick={allowGit ? onGithub : null}
+				>
+					GitHub
+				</Button>
+
+				{/* Google */}
+				<Button
+					type="button"
+					variant="outline"
+					fullWidth
+					leftIcon={<GoogleIcon />}
+					disabled={!allowGoogle}
+					title={!allowGoogle ? 'Google login disabled' : 'Sign in with Google'}
+					onClick={allowGoogle ? googleLogin : null}
+				>
+					Google
+				</Button>
+			</div>
 		</div>
 	);
 };
@@ -85,7 +90,6 @@ const SIGNUP_BENEFITS = [
 	'Increased file size limits (up to 100GB file)',
 	'Longer file retention (up to 90 days)',
 	'Advanced security features',
-	'Create your own shareable inbox',
 ];
 
 export const LoginPage = () => {
@@ -100,7 +104,8 @@ export const LoginPage = () => {
 	const [rememberMe, setRememberMe] = useState(false);
 	const navigate = useNavigate();
 	const { toast } = useToast();
-	
+	const [showEmailForm, setShowEmailForm] = useState(false);
+
 	const handleSubmit = useCallback((e) => {
 		e.preventDefault();
 		if (!allowEmailPassword) return;
@@ -158,9 +163,10 @@ export const LoginPage = () => {
 						<CardHeader>
 							<CardTitle className="text-2xl">Log in to OpenBeam</CardTitle>
 							<CardDescription>
-								Welcome back! Log in to access your account.
+								Welcome back! Choose a sign-in method.
 							</CardDescription>
 						</CardHeader>
+
 						<CardContent>
 							{error && (
 								<div className="p-3 bg-error-100 dark:bg-error-900 text-error-800 dark:text-error-200 text-sm rounded-md">
@@ -172,13 +178,40 @@ export const LoginPage = () => {
 									All authentication methods are currently disabled. Please try again later.
 								</div>
 							)}
-							{!allowEmailPassword && !allDisabled && (
-								<div className="p-3 mb-4 bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 text-sm rounded-md">
-									Email/password login disabled by administrator.
+
+							{/* 1) Prioritized Social Logins */}
+							<SocialAuthButtons
+								allowGit={allowGit}
+								allowGoogle={allowGoogle}
+								onGithub={() => allowGit && (window.location.href = `${BASE_URL}/auth/github`)}
+								onGoogle={(token)=> allowGoogle && loginWithGoogleToken?.(token)}
+							/>
+
+							{/* Divider */}
+							<div className="relative my-6">
+								<div className="absolute inset-0 flex items-center">
+									<div className="w-full border-t border-gray-300 dark:border-gray-700" />
 								</div>
-							)}
-							{allowEmailPassword && (
-								<form onSubmit={handleSubmit} aria-disabled={isLoading || !captchaVerified} className="space-y-4">
+								<div className="relative flex justify-center text-xs">
+									<span className="px-2 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+										Prefer email and password?
+									</span>
+								</div>
+							</div>
+
+							{/* 2) Optional Email/Password (collapsed by default) */}
+							<button
+								type="button"
+								onClick={() => setShowEmailForm((v) => !v)}
+								className="w-full flex items-center justify-between px-3 py-2 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
+								aria-expanded={showEmailForm}
+							>
+								<span>Email & password Sign In</span>
+								<ChevronDown className={`h-4 w-4 transition-transform ${showEmailForm ? 'rotate-180' : ''}`} />
+							</button>
+
+							{showEmailForm && allowEmailPassword && (
+								<form onSubmit={handleSubmit} aria-disabled={isLoading || !captchaVerified} className="space-y-4 mt-4">
 									<Input
 										label="Email"
 										type="email"
@@ -229,25 +262,14 @@ export const LoginPage = () => {
 									</Button>
 								</form>
 							)}
-							<div className="mt-6">
-								<div className="relative">
-									<div className="absolute inset-0 flex items-center">
-										<div className="w-full border-t border-gray-300 dark:border-gray-700" />
-									</div>
-									<div className="relative flex justify-center text-sm">
-										<span className="px-2 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
-											Or continue with
-										</span>
-									</div>
+
+							{!allowEmailPassword && !allDisabled && (
+								<div className="mt-4 p-3 bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 text-sm rounded-md">
+									Email/password login disabled by administrator.
 								</div>
-								<SocialAuthButtons
-									allowGit={allowGit}
-									allowGoogle={allowGoogle}
-									onGithub={() => allowGit && (window.location.href = `${BASE_URL}/auth/github`)}
-									onGoogle={(token)=> allowGoogle && loginWithGoogleToken?.(token)}
-								/>
-							</div>
+							)}
 						</CardContent>
+
 						<CardFooter>
 							<p className="text-center text-sm text-gray-600 dark:text-gray-400">
 								Don't have an account?{' '}
@@ -266,6 +288,7 @@ export const LoginPage = () => {
 	);
 };
 
+// SignUpPage: apply same priority (social first, collapse email form)
 export const SignUpPage = () => {
 	const navigate = useNavigate();
 	const { toast } = useToast();
@@ -279,6 +302,7 @@ export const SignUpPage = () => {
 	const allowEmailPassword = !!authFlags.allowEmailPassword;
 	const allowGit = !!authFlags.allowGitLogin;
 	const allowGoogle = !!authFlags.allowedGoogleLogin;
+	const [showEmailForm, setShowEmailForm] = useState(false);
 
 	const handleSubmit = useCallback((e) => {
 		e.preventDefault();
@@ -332,9 +356,10 @@ export const SignUpPage = () => {
 						<CardHeader>
 							<CardTitle className="text-2xl">Create an account</CardTitle>
 							<CardDescription>
-								Sign up to unlock all OpenBeam features.
+								Sign up in seconds with social login.
 							</CardDescription>
 						</CardHeader>
+
 						<CardContent>
 							{error && (
 								<div className="p-3 bg-error-100 dark:bg-error-900 text-error-800 dark:text-error-200 text-sm rounded-md">
@@ -346,13 +371,40 @@ export const SignUpPage = () => {
 									All authentication methods are currently disabled. Please try again later.
 								</div>
 							)}
-							{!allowEmailPassword && !allDisabled && (
-								<div className="p-3 mb-4 bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 text-sm rounded-md">
-									Email/password registration disabled by administrator.
+
+							{/* Prioritized Social Sign Up */}
+							<SocialAuthButtons
+								allowGit={allowGit}
+								allowGoogle={allowGoogle}
+								onGithub={() => allowGit && (window.location.href = `${BASE_URL}/auth/github`)}
+								onGoogle={(token)=> allowGoogle && loginWithGoogleToken?.(token)}
+							/>
+
+							{/* Divider */}
+							<div className="relative my-6">
+								<div className="absolute inset-0 flex items-center">
+									<div className="w-full border-t border-gray-300 dark:border-gray-700" />
 								</div>
-							)}
-							{allowEmailPassword && (
-								<form onSubmit={handleSubmit} aria-disabled={isLoading || !captchaVerified} className="space-y-4">
+								<div className="relative flex justify-center text-xs">
+									<span className="px-2 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+										Prefer email and password?
+									</span>
+								</div>
+							</div>
+
+							{/* Collapsible Email/Password Sign Up */}
+							<button
+								type="button"
+								onClick={() => setShowEmailForm((v) => !v)}
+								className="w-full flex items-center justify-between px-3 py-2 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
+								aria-expanded={showEmailForm}
+							>
+								<span>Email & password Sign Up</span>
+								<ChevronDown className={`h-4 w-4 transition-transform ${showEmailForm ? 'rotate-180' : ''}`} />
+							</button>
+
+							{showEmailForm && allowEmailPassword && (
+								<form onSubmit={handleSubmit} aria-disabled={isLoading || !captchaVerified} className="space-y-4 mt-4">
 									<Input
 										label="Name"
 										type="text"
@@ -426,25 +478,14 @@ export const SignUpPage = () => {
 									</Button>
 								</form>
 							)}
-							<div className="mt-6">
-								<div className="relative">
-									<div className="absolute inset-0 flex items-center">
-										<div className="w-full border-t border-gray-300 dark:border-gray-700" />
-									</div>
-									<div className="relative flex justify-center text-sm">
-										<span className="px-2 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400">
-											Or continue with
-										</span>
-									</div>
+
+							{!allowEmailPassword && !allDisabled && (
+								<div className="mt-4 p-3 bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200 text-sm rounded-md">
+									Email/password registration disabled by administrator.
 								</div>
-								<SocialAuthButtons
-									allowGit={allowGit}
-									allowGoogle={allowGoogle}
-									onGithub={() => allowGit && (window.location.href = `${BASE_URL}/auth/github`)}
-									onGoogle={(token)=> allowGoogle && loginWithGoogleToken?.(token)}
-								/>
-							</div>
+							)}
 						</CardContent>
+
 						<CardFooter>
 							<p className="text-center text-sm text-gray-600 dark:text-gray-400">
 								Already have an account?{' '}

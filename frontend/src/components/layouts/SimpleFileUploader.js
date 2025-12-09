@@ -45,6 +45,7 @@ const SimpleFileUploader = () => {
     const [shareIds, setShareIds] = useState({});
     const [mergingFileIds, setMergingFileIds] = useState([]);
     const [sendingEmails, setSendingEmails] = useState([]);
+	const[mergeFileNames,setMergeFileNames] = useState("");
     const [isExpanded, setIsExpanded] = useState(true);
     const [expiration, setExpiration] = useState(user?.fileSettings?.defaultExpiry || '60m');
     const [maxUploadingSize, setMaxUploadingSize] = useState(7);
@@ -84,7 +85,7 @@ const SimpleFileUploader = () => {
 
     const uploadAndMergeToZip = useCallback(async (options) => {
         toast('info', 'Merging files to zip and uploading. Please wait...');
-        if (mergingFileIds.length < 2) {
+        if (!Array.isArray(mergingFileIds) || mergingFileIds.length < 2) {
             toast('info', 'Please select at least 2 files to merge.');
             return;
         }
@@ -109,8 +110,10 @@ const SimpleFileUploader = () => {
         try {
 			const mergingData = {
 				fileIds: mergingFileIds,
+				// send the optional zip file name
+				mergeFileName: mergeFileNames?.trim() || undefined,
 				...options,
-			}
+			};
             if(user){
 				logger.error('Zip upload and merge successful');
                 await dispatch(mergeFileToZip(mergingData)).unwrap();
@@ -139,6 +142,7 @@ const SimpleFileUploader = () => {
         toast,
         user,
         setMergingFileIds,
+        mergeFileNames,
     ])
     const handleSubmit = useCallback(async (guestEmail) => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
@@ -372,6 +376,25 @@ const SimpleFileUploader = () => {
                                     setMergeToZip={setMergingFileIds}
                                 />
 
+                                {/* Merge ZIP filename input (shown if there are selected files to zip) */}
+                                {Array.isArray(mergingFileIds) && mergingFileIds.length > 0 && (
+                                  <div className="mt-4">
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                      ZIP file name (optional)
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={mergeFileNames}
+                                      onChange={(e) => setMergeFileNames(e.target.value)}
+                                      placeholder="e.g., project-assets.zip"
+                                      className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+                                    />
+                                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                      Leave blank to use a default name. Avoid special characters.
+                                    </p>
+                                  </div>
+                                )}
+
                                 <div className="mt-6 space-y-4">
 									<div>
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -406,7 +429,7 @@ const SimpleFileUploader = () => {
                                                 const locked = expire?.requiredLogin && !user;
                                                 return (
                                                     <option disabled={locked} key={index} value={expire.value}>
-                                                        {expire.label} {locked && '🔒(Locked for Guest)'}
+                                                        {expire.label} {locked && '(Log In to Unloack)'}
                                                     </option>
                                                 );
                                             })}

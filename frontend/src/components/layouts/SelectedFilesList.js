@@ -68,8 +68,7 @@ export default function SelectedFilesList({
         <div className="w-full mt-4 sm:mt-6 px-2 sm:px-0">
             {/* Recommendation Banner */}
             {files.length >= 3 && mergeTozipFileIds.length < files.length && (
-                <div className="mb-2 sm:mb-3 
-					flex items-center 
+                <div className="flex items-center mb-2
 					justify-between 
 					rounded-md border 
 					border-emerald-300 
@@ -77,19 +76,30 @@ export default function SelectedFilesList({
 					px-3 
 					py-2 
 					dark:border-emerald-700 
-					dark:bg-emerald-900/20"
+					dark:bg-emerald-900/20
+					shadow-sm
+					hover:shadow-md
+					transition-shadow
+					flex-col md:flex-row
+					gap-2
+					"
 				>
-                    <div className="text-[12px] sm:text-sm text-emerald-800 dark:text-emerald-200">
+                    <div className="text-[8px] sm:text-sm md:text-center text-emerald-800 dark:text-emerald-200">
                         Tip: Combine multiple files into a single ZIP for faster sharing.
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shadow-sm
+					hover:shadow-md
+					transition-shadow
+					flex-col md:flex-row
+					md:text-center
+					">
                         <button
                             type="button"
                             onClick={toggleAllZip}
                             className="text-[12px] sm:text-sm px-2.5 py-1 rounded-md bg-emerald-600 text-white hover:bg-emerald-700"
                             title="Add all files to ZIP"
                         >
-                            Add all to ZIP
+                            Add All to ZIP
                         </button>
                         <button
                             type="button"
@@ -104,8 +114,8 @@ export default function SelectedFilesList({
             )}
 
             {/* Header Actions */}
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-3 gap-2 sm:gap-3">
-                <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <div className="flex flex-col justify-center items-center sm:flex-row sm:justify-between mb-3 gap-2 sm:gap-3">
+                <div className="flex items-center gap-4 sm:gap-6">
                     <button
                         type="button"
                         onClick={clearAllFiles}
@@ -120,7 +130,7 @@ export default function SelectedFilesList({
                         aria-checked={allSelected}
                         aria-label="Add all files to ZIP"
                         onClick={toggleAllZip}
-                        className={`relative inline-flex h-6 sm:h-7 w-11 sm:w-12 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500
+                        className={`relative inline-flex h-6 sm:h-7 w-11 sm:w-12 items-center shadow-sm hover:shadow-md transition-all rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500
                             ${allSelected ? 'bg-primary-600'
                                 : partiallySelected ? 'bg-green-400'
                                 : 'bg-gray-300 dark:bg-gray-700'}`}
@@ -151,14 +161,10 @@ export default function SelectedFilesList({
                     onClick={toggleExpand}
                     className="flex items-center group"
                 >
-                    {isExpanded ? (
-                        <ChevronDown className="w-5 h-5 mr-2 text-gray-600 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white" />
-                    ) : (
-                        <ChevronRight className="w-5 h-5 mr-2 text-gray-600 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white" />
-                    )}
-                    <span className="text-sm sm:text-lg font-medium text-gray-900 dark:text-white">
+					<span className="text-xl sm:text-sm underline font-medium text-gray-900 dark:text-white">
                         Selected Files ({files.length})
                     </span>
+					<ChevronDown className={`w-5 h-5 mr-2 text-gray-600 ${isExpanded ? "rotate-180" : ""} transition-transform ease-linear duration-300 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white`} />                    
                 </button>
             </div>
 

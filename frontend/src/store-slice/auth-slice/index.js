@@ -110,12 +110,7 @@ const authSlice = createSlice({
 		}) */
 		.addCase(logInWithGoogle.pending,setPending)
 		.addCase(logInWithGoogle.rejected,setRejected)
-		.addCase(logInWithGoogle.fulfilled,(state,action)=>{
-			state.isLoading = false;
-			state.error = null;
-			state.isAuthenticated = true;
-			state.user = action.payload?.user
-		})
+		.addCase(logInWithGoogle.fulfilled,setFulfilled)
 		.addCase(generateDropZoneId.pending, setPending)
 		.addCase(generateDropZoneId.rejected, setRejected)
 		.addCase(generateDropZoneId.fulfilled, (state, action) => {
