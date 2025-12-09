@@ -14,6 +14,7 @@ export const Sidebar = () => {
         { id: 'folders', name: 'Folders', icon: LucideIcons.Folder },
         { id: 'users', name: 'Users', icon: LucideIcons.Users },
         { id: 'home-content', name: 'Home Content', icon: LucideIcons.Globe },
+        { id: 'error-logs', name: 'Error Logs', icon: LucideIcons.Bug },
         { id: 'website-pages', name: 'Website Pages', icon: LucideIcons.FileSearch },
         { id: 'analytics', name: 'Analytics', icon: LucideIcons.BarChart3 },
         { id: 'live-shares', name: 'Live Shares', icon: LucideIcons.Radio },

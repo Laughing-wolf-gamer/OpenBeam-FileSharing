@@ -22,7 +22,9 @@ const initialState = {
 	NewUsersPerDay:null,
 	ActiveFileSharers:null,
 	VisitorEngagement:null,
-	FolderUploadFrequency:null
+	FolderUploadFrequency:null,
+	errorsLogs:[],
+	logsPagination: { page: 1, limit: 10, totalPages: 1, total: 0 },
 };
 
 const setPending = (state)=>{
@@ -151,6 +153,14 @@ const dashboardSlice = createSlice({
 				state.FolderUploadFrequency = action.payload?.data;
 				state.message = action.payload?.message || null;
 			})
+			.addCase(getErrorsLog.pending, setPending)
+			.addCase(getErrorsLog.rejected, setRejected)
+			.addCase(getErrorsLog.fulfilled, (state, action) => {
+				state.isLoading = false;
+				state.errorsLogs = action.payload?.files;
+				state.logsPagination = action.payload?.pagination || state.logsPagination;
+				state.message = action.payload?.message || null;
+			})
 	},
 });
 
@@ -166,6 +176,17 @@ export const getDashboardData = createAsyncThunk(
 		}
 	}
 );
+
+export const getErrorsLog = createAsyncThunk(
+    'dashboard/getErrorsLog',
+    async ({ page = 1, limit = 10 } = {}, { rejectWithValue }) => {
+        try {
+            const res = await axiosInstance.get(`/admin/dashboard/logs?page=${page}&limit=${limit}`);
+            return res.data;
+        } catch (error) {
+            return rejectWithValue(handleError(error));
+        }
+    });
 
 export const getDashboardChart = createAsyncThunk(
 	'dashboard/getDashboardChart',

@@ -24,7 +24,7 @@ const FoldersPage = lazy(() => import('./pages/FoldersPage').then(m => ({ defaul
 const UploadAttemptsPage = lazy(() => import('./pages/UploadAttemptsPage'));
 const NewsletterAdmin = lazy(() => import('./pages/NewsletterAdmin'));
 const AdminBlogsList = lazy(() => import('./pages/AdminBlogsList').then(m => ({ default: m.AdminBlogsList })));
-
+const ErrorVisualizePage = lazy(() => import('./pages/ErrorVisualizePage'));
 function App() {
 	const { isAuthenticated } = useAuth();
 
@@ -60,6 +60,7 @@ function App() {
 					<Route path="/branding" element={<BrandingPresetsPage />} />
 					<Route path="/upload-attempts" element={<UploadAttemptsPage />} />
 					<Route path="/newsletter" element={<NewsletterAdmin />} />
+					<Route path="/error-logs" element={<ErrorVisualizePage />} />
 				</Route>
 				<Route path="*" element={<Navigate to="/dashboard" replace />} />
 			</Routes>
