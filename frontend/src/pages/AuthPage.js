@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '../components/ui/Input';
 import logger from '../utils/logger.utils';
 import SEOManager from '../hooks/SEOManager';
+import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 
 const GoogleIcon = () => (
 	<svg
@@ -28,11 +29,10 @@ const GoogleIcon = () => (
 	</svg>
 );
 
-const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle }) => {
+const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle,isLoading = false }) => {
 	const {toast} = useToast();
 	const responseGoogle = useCallback((authResult) => {
 		try {
-			// logger.log("Google login response:", authResult);
 			if(authResult && authResult.access_token){
 				const {access_token} = authResult;
 				onGoogle?.(access_token);
@@ -41,7 +41,7 @@ const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle }) => {
 			logger.error("Google login error:", error);
 			toast('error', 'Google login failed. Please try again.');
 		}
-	}, [onGoogle, toast]);
+	}, [onGoogle, toast,]);
 	const googleLogin = useGoogleLogin({
 		onSuccess:responseGoogle,
 		onError:responseGoogle,
@@ -54,6 +54,7 @@ const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle }) => {
 				<Button
 					type="button"
 					variant="outline"
+					isLoading={isLoading}
 					fullWidth
 					leftIcon={
 						<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" role="img" aria-label="GitHub" fill="currentColor">
@@ -73,6 +74,7 @@ const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle }) => {
 					type="button"
 					variant="outline"
 					fullWidth
+					isLoading={isLoading}
 					leftIcon={<GoogleIcon />}
 					disabled={!allowGoogle}
 					title={!allowGoogle ? 'Google login disabled' : 'Sign in with Google'}
@@ -93,6 +95,7 @@ const SIGNUP_BENEFITS = [
 ];
 
 export const LoginPage = () => {
+	const{open} = useAuthOverlay();
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
 	const [captchaVerified, setCaptchaVerified] = useState(false);
@@ -185,6 +188,7 @@ export const LoginPage = () => {
 								allowGoogle={allowGoogle}
 								onGithub={() => allowGit && (window.location.href = `${BASE_URL}/auth/github`)}
 								onGoogle={(token)=> allowGoogle && loginWithGoogleToken?.(token)}
+								isLoading={isLoading}
 							/>
 
 							{/* Divider */}
@@ -273,12 +277,12 @@ export const LoginPage = () => {
 						<CardFooter>
 							<p className="text-center text-sm text-gray-600 dark:text-gray-400">
 								Don't have an account?{' '}
-								<Link
-									to="/signup"
+								<button
+									onClick={() => open('signup')}
 									className="font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400"
 								>
 									Sign up
-								</Link>
+								</button>
 							</p>
 						</CardFooter>
 					</Card>
@@ -290,6 +294,7 @@ export const LoginPage = () => {
 
 // SignUpPage: apply same priority (social first, collapse email form)
 export const SignUpPage = () => {
+	const {open} = useAuthOverlay();
 	const navigate = useNavigate();
 	const { toast } = useToast();
 	const [email, setEmail] = useState('');
@@ -378,6 +383,7 @@ export const SignUpPage = () => {
 								allowGoogle={allowGoogle}
 								onGithub={() => allowGit && (window.location.href = `${BASE_URL}/auth/github`)}
 								onGoogle={(token)=> allowGoogle && loginWithGoogleToken?.(token)}
+								isLoading={isLoading}
 							/>
 
 							{/* Divider */}
@@ -489,12 +495,12 @@ export const SignUpPage = () => {
 						<CardFooter>
 							<p className="text-center text-sm text-gray-600 dark:text-gray-400">
 								Already have an account?{' '}
-								<Link
-									to="/login"
+								<button
+									onClick={() => open('login')}
 									className="font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400"
 								>
 									Log in
-								</Link>
+								</button>
 							</p>
 						</CardFooter>
 					</Card>

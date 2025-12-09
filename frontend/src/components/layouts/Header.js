@@ -7,9 +7,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSettings } from '../../contexts/SettingContext';
 import { getInitials, openSocial } from '../../config';
+import { useAuthOverlay } from '../overlays/AuthOverlay';
 
 
 export const Header = () => {
+	const { open } = useAuthOverlay();
 	const { isDarkMode, toggleTheme } = useTheme();
 	const { user, logout } = useAuth();
 	const { Setting } = useSettings();
@@ -189,19 +191,14 @@ export const Header = () => {
 								</>
 							) : (
 								<Fragment>
-									<Link to="/login" state={{ from: location }} replace>
+									<button onClick={() => open('login')}>
 										<Button variant="ghost" size="sm">
 											Login
 										</Button>
-									</Link>
-									<Link
-										to="/signup"
-										state={{ from: location }}
-										replace
-										className="ml-2"
-									>
+									</button>
+									<button onClick={() => open('signup')} className="ml-2">
 										<Button size="sm">Start Sharing</Button>
-									</Link>
+									</button>
 								</Fragment>
 							)}
 						</div>

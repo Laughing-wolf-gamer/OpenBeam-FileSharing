@@ -38,7 +38,7 @@ export const AuthProvider = ({ children }) => {
 			}else{
 				sessionStorage.setItem('token', token);
 			}
-        	await dispatch(getUser()).unwrap();
+        	await dispatch(logInWithTokenGithub()).unwrap();
 			toast('success', 'Logged in successfully!');
 		} catch (error) {
 			logger.error('GitHub login failed:', error);

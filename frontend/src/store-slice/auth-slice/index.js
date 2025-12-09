@@ -97,7 +97,7 @@ const authSlice = createSlice({
 			state.error = null;
 			state.message = action.payload?.message;
 		})
-		/* .addCase(logInWithTokenGithub.pending,setPending)
+		.addCase(logInWithTokenGithub.pending,setPending)
 		.addCase(logInWithTokenGithub.rejected,setRejected)
 		.addCase(logInWithTokenGithub.fulfilled,(state,action)=>{
 			state.isLoading = false;
@@ -107,7 +107,7 @@ const authSlice = createSlice({
 			state.message = action.payload?.message;
 			state.user = action.payload?.user;
 			state.isAuthenticated = true;
-		}) */
+		})
 		.addCase(logInWithGoogle.pending,setPending)
 		.addCase(logInWithGoogle.rejected,setRejected)
 		.addCase(logInWithGoogle.fulfilled,setFulfilled)
@@ -146,14 +146,14 @@ export const loginUser = createAsyncThunk('/authentication/login', async (data,{
 })
 
 
-/* export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me', async (_,{rejectWithValue}) => {
+export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me', async (_,{rejectWithValue}) => {
 	try {
 		const response = await axiosInstance.get(`/auth/github/me`);
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 	}
-}) */
+})
 export const logInWithGoogle = createAsyncThunk('/authentication/google/login', async (token,{rejectWithValue}) => {
 	try {
 		const parseRememberMe = localStorage.getItem('remember-me')
