@@ -71,35 +71,52 @@ export const UploadingProvider = ({ children }) => {
 
     // === Utility: Upload Single Chunk with Retry ===
     const uploadChunkWithRetry = async (chunk, fileId, chunkNumber, totalChunks) => {
-        const formData = new FormData();
-        formData.append("chunk", chunk);
+		const formData = new FormData();
+		formData.append("chunk", chunk);
 
-        let attempts = 0;
-        while (attempts <= MAX_RETRIES) {
-            try {
-                await fetch(`${BASE_URL}/upload/upload-chunk`, {
-                    method: "POST",
-                    headers: {
-                        "file-id": fileId,
-                        "chunk-number": chunkNumber.toString(),
-                        "total-chunks": totalChunks.toString(),
-                        "x-chunk-size": chunk.size.toString(),
-                    },
-                    body: formData,
-                });
-                return; // success
-            } catch (err) {
-                attempts++;
-                if (attempts > MAX_RETRIES) {
-                    const message = err?.response?.data?.message || err.message;
-                    toast("error", message);
-                    setError(message);
-                    markUploadFail({ errorMessage: message });
-                    throw err;
-                }
-                logger.error(`Retrying chunk ${chunkNumber} (attempt ${attempts})`);
-            }
-        }
+		let attempts = 0;
+		while (attempts <= MAX_RETRIES) {
+			const ctrl = new AbortController();
+			const timeout = setTimeout(() => ctrl.abort(), 60_000); // 60s per chunk
+			try {
+			const res = await fetch(`${BASE_URL}/upload/upload-chunk`, {
+				method: "POST",
+				headers: {
+				"file-id": fileId,
+				"chunk-number": String(chunkNumber),
+				"total-chunks": String(totalChunks),
+				"x-chunk-size": String(chunk.size),
+				},
+				body: formData,
+				signal: ctrl.signal,
+			});
+			clearTimeout(timeout);
+			if (!res.ok) {
+				let data = {};
+				try { data = await res.json(); } catch {}
+				throw new Error(data?.message || `Chunk ${chunkNumber} upload failed (${res.status})`);
+			}
+			return; // success
+			} catch (err) {
+			clearTimeout(timeout);
+			// Map generic browser error to readable message
+			const msg = /abort/i.test(err?.name)
+				? 'Upload aborted'
+				: (err?.message === 'Failed to fetch' || err?.message === 'Load failed')
+				? 'Network error while uploading chunk'
+				: err?.message || 'Chunk upload failed';
+
+			attempts++;
+			if (attempts > MAX_RETRIES) {
+				notifyUserError(toast,err, `chunk-${chunkNumber}`);
+				setError(formatUserError(err, `chunk-${chunkNumber}`).title);
+				markUploadFail({ errorMessage: err?.message || 'Chunk upload failed' }).catch(() => {});
+				throw err;
+			}
+			logger.error(`Retrying chunk ${chunkNumber} (attempt ${attempts}) — ${msg}`);
+			await new Promise(r => setTimeout(r, 1000 * attempts)); // backoff
+			}
+		}
     };
 
     const uploadFile = async (shareDetails) => {
@@ -161,10 +178,8 @@ export const UploadingProvider = ({ children }) => {
             }
 
             const receiverUserId = userIdForUpload || (user?._id ?? null); // receiver (ownerId for DropZone)
-			logger.log("receiverUserId:",receiverUserId,userIdForUpload);
             const senderUserId = user?._id ?? null; // logged-in sender (if any)
             const uploadedByStr = user ? (user.email || user.username || '') : (shareDetails.uploadedBy || '');
-			logger.log("senderUserId:",senderUserId,user);
             const response = await fetch(`${BASE_URL}/upload/merge`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -186,18 +201,21 @@ export const UploadingProvider = ({ children }) => {
             });
 
             if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || "Merge failed");
+                let errorData = {};
+                try { errorData = await response.json(); } catch {}
+                const serverMessage = errorData?.message || `Merge failed (${response.status})`;
+                const wrap = new Error(serverMessage);
+                notifyUserError(toast,wrap, 'merge');
+                throw wrap;
             }
 
             const { fileUrl, downloadUrl } = await response.json();
             setFileProgresses(prev => ({ ...prev, [id]: 100 }));
             return { fileUrl };
         } catch (err) {
-            const message = err?.message || "Upload failed";
-            toast("error", message);
-            setError(message);
-			markUploadFail({ errorMessage: message });
+            notifyUserError(toast,err, 'upload');
+            setError(formatUserError(err, 'upload').title);
+            markUploadFail({ errorMessage: err?.message || 'Upload failed' });
             return null;
         } finally {
             setUploading(false);
@@ -358,3 +376,31 @@ export const UploadingProvider = ({ children }) => {
 	);
 };
 export const useUploading = () => useContext(UploadingContext);
+
+const formatUserError = (err, context = 'upload') => {
+  const raw = String(err?.message || err || '');
+  const isTimeout = /abort|timeout/i.test(err?.name) || /timeout/i.test(raw);
+  const isNetwork = raw === 'Failed to fetch' || raw === 'Load failed' || /network/i.test(raw);
+  const isServer = /^(\w|\s)*\(\d{3}\)$/.test(raw) || /Merge failed|Chunk .* failed|Request failed/i.test(raw);
+
+  // Short advice for users
+  if (isTimeout) {
+    return { title: 'Connection timed out', tip: 'Please retry. Large files can take time. Keep this tab open.', code: `TIMEOUT|${context}` };
+  }
+  if (isNetwork) {
+    return { title: 'Network error', tip: 'Check your internet and VPN. If possible, switch to a stable connection.', code: `NETWORK|${context}` };
+  }
+  if (isServer) {
+    return { title: 'Server error', tip: 'Please retry in a minute. If it continues, contact support.', code: `SERVER|${context}` };
+  }
+  return { title: 'Unexpected error', tip: 'Please retry. If it persists, contact support.', code: `UNKNOWN|${context}` };
+};
+
+// Wrap toast+log into one helper
+const notifyUserError = (toast,err, context) => {
+	const info = formatUserError(err, context);
+	// User-facing toast
+	toast('error', `${info.title}. ${info.tip} [${info.code}]`);
+	// Dev log with raw error for debugging
+	logger.error(`[${info.code}]`, err?.message || err, { name: err?.name });
+};

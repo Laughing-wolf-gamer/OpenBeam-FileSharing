@@ -1044,7 +1044,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 	} = req.query;
 	if(!uniqueId) return res.status(400).json({ message: 'uniqueId is required' });
     const {
-		MergeZipFolderName,
+		mergeFileName,
         fileIds,
         note,
 		uploadedBy,
@@ -1107,7 +1107,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		logger.warn('mergeFilesIntoZipUniqueId: All selected files have expired');
 		return res.status(410).json({ message: 'All selected files have expired' });
 	}
-	const prefix = MergeZipFolderName ? `${sanitizeFilename(MergeZipFolderName)}` : '';
+	const prefix = mergeFileName ? `${sanitizeFilename(mergeFileName)}` : '';
 	// Prepare zip archive
 	const zipFileId = `${prefix}_openbeam_zip_${generateId()}`;
 	const zipFilename = `${zipFileId}.zip`;
@@ -1237,7 +1237,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 	const userId = req.user.id;
 	if(!userId) return res.status(400).json({ message: 'userId is required' });
     const {
-		MergeZipFolderName,
+		mergeFileName,
         fileIds,
         note,
 		uploadedBy,
@@ -1291,7 +1291,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 	if (validFiles.length === 0) {
 		return res.status(400).json({ message: 'All selected files have expired' });
 	}
-	const prefix = MergeZipFolderName ? `${sanitizeFilename(MergeZipFolderName)}` : '';
+	const prefix = mergeFileName ? `${sanitizeFilename(mergeFileName)}` : '';
 	// Prepare zip archive
 	const zipFileId = `${prefix}_openbeam_zip_${generateId()}`;
 	const zipFilename = `${zipFileId}.zip`;
