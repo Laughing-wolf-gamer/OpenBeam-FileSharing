@@ -1,11 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion,AnimatePresence } from 'framer-motion';
-import { Download, Shield, Clock, File, Megaphone, X } from 'lucide-react';
-import { formatBytes } from '../utils/fileUtils';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { ProgressBar } from '../components/ui/ProgressBar';
+import { motion } from 'framer-motion';
+import { Clock } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
 import { useToast } from '../contexts/ToastingContext';
@@ -13,8 +9,6 @@ import { BASE_URL, CLIENT_URL } from '../config';
 import logger from '../utils/logger.utils';
 
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
-import { LazyLoadImage } from 'react-lazy-load-image-component';
-import 'react-lazy-load-image-component/src/effects/blur.css';
 import streamSaver from "streamsaver";
 import SEOManager from '../hooks/SEOManager';
 import { fetchBrandingPreset } from '../store-slice/branding-slice';
@@ -23,7 +17,6 @@ import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useTheme } from '../contexts/ThemeContext';
 import DownloadCard from '../components/download/DownloadCard';
 import NotFoundSection from '../components/download/NotFoundSection';
-import BrandLogo from '../components/download/BrandLogo';
 import PromoBanner from '../components/download/PromoBanner';
 
 const MAX_RETRIES_PER_CHUNK = 3;

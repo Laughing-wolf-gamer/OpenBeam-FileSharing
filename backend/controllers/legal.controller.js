@@ -197,12 +197,10 @@ export const getLegalSettings = async(req,res)=>{
     if(!legalSettings){
         return res.status(404).json({
             success: false,
-            message: "Legal Settings not found",
         });
     }
     res.status(200).json({
         success: true,
-        message: "Legal Fetched updated successfully",
         legalSettings,
     });
 }

@@ -185,14 +185,19 @@ export const Footer = () => {
 								<h3 className="text-lg font-semibold text-gray-500 dark:text-gray-300 tracking-wider">SUPPORT</h3>
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
-										<Link to="/faq" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+										<a href="/faq" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											FAQ
-										</Link>
+										</a>
 									</li>
-									<li>
-										<Link to="/contact" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-											Help Center
+									{/* <li>
+										<Link to="/pricing" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+											Pricing Plans
 										</Link>
+									</li> */}
+									<li>
+										<a href="/contact" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+											Help Center
+										</a>
 									</li>
 								</ul>
 							</div>
@@ -202,19 +207,19 @@ export const Footer = () => {
 								<h3 className="text-lg font-semibold text-gray-500 dark:text-gray-300 tracking-wider">LEGAL</h3>
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
-										<Link to="/privacy" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+										<a href="/privacy" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Privacy Policy
-										</Link>
+										</a>
 									</li>
 									<li>
-										<Link to="/terms" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+										<a href="/terms" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Terms of Service
-										</Link>
+										</a>
 									</li>
 									<li>
-										<Link to="/cookies" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+										<a href="/cookies" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Cookie Policy
-										</Link>
+										</a>
 									</li>
 								</ul>
 							</div>
@@ -222,14 +227,14 @@ export const Footer = () => {
 								<h3 className="text-lg font-semibold text-gray-500 dark:text-gray-300 tracking-wider">COMPANY</h3>
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
-										<Link to="/about" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+										<a href="/about" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											About Us
-										</Link>
+										</a>
 									</li>
 									<li>
-										<Link to="/blog" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+										<a href="/blog" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Blog
-										</Link>
+										</a>
 									</li>
 								</ul>
 							</div>
@@ -237,8 +242,6 @@ export const Footer = () => {
 					</div>
 					
 				</div>
-
-				{/* Add your custom section here */}
 				<NewsletterSignup
 					className="mt-12"
 					variant="inline"
@@ -247,8 +250,6 @@ export const Footer = () => {
 					title="Newsletter"
 					description="Get product updates, tips, and occasional promos."
 				/>
-                {/* End custom section */}
-
 				<div className="mt-12 border-t border-gray-200 dark:border-gray-700 pt-8">
 					<p className="text-base text-gray-500 dark:text-gray-400 text-center">
 						{Setting?.branding?.copyright || "© 2025 OpenBeam. All rights reserved."}

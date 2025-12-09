@@ -1,9 +1,8 @@
 import svgCaptcha from 'svg-captcha';
-import { v4 as uuidv4 } from 'uuid'; // install with: npm install uuid
+import { v4 as uuidv4 } from 'uuid';
 
 const captchaMap = {};
 
-// Generate and return captcha SVG with unique ID
 export const getCaptcha = (req, res) => {
 	const captcha = svgCaptcha.create({ 
 		size: 6,
@@ -12,11 +11,11 @@ export const getCaptcha = (req, res) => {
 		background: '#ccf2ff' 
 	});
 
-	const id = uuidv4(); // generate unique ID
+	const id = uuidv4();
 
 	captchaMap[id] = {
 		text: captcha.text,
-		expiresAt: Date.now() + 5 * 60 * 1000 // optional: expire in 5 mins
+		expiresAt: Date.now() + 5 * 60 * 1000
 	};
 
 	res.status(200).json({ 
@@ -25,7 +24,6 @@ export const getCaptcha = (req, res) => {
 	});
 };
 
-// Validate captcha using ID
 export const validateCaptcha = (req, res) => {
 	const { id, captcha: userCaptcha } = req.body;
 
@@ -38,7 +36,6 @@ export const validateCaptcha = (req, res) => {
 		return res.status(400).json({ success: false, message: 'CAPTCHA is expired or invalid!' });
 	}
 
-	// Optional: check expiry
 	if (storedEntry.expiresAt < Date.now()) {
 		delete captchaMap[id];
 		return res.status(400).json({ success: false, message: 'CAPTCHA has expired!' });
@@ -48,7 +45,6 @@ export const validateCaptcha = (req, res) => {
 		return res.status(400).json({ success: false, message: 'CAPTCHA verification failed!' });
 	}
 
-	// CAPTCHA verified – remove from map to prevent reuse
 	delete captchaMap[id];
 	return res.status(200).json({ success: true, message: 'CAPTCHA verified successfully!' });
 };

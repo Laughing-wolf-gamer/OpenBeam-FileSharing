@@ -75,8 +75,9 @@ export const MyFilesPage = () => {
 			refreshAllUploads();
 		}
 	}, [selectedFiles, dispatch, clearSelection]);
-	const nextPage = useCallback(() => setPage(page + 1), [page]);
-	const previousPage = useCallback(() => setPage(page - 1), [page]);
+	const nextPage = useCallback(() => setPage((prev) => prev + 1), [page,setPage]);
+	const previousPage = useCallback(() => setPage((prev) => prev - 1), [page,setPage]);
+
 	const handleToggleFilterParam = useCallback((key, value) => {
 		const currentValue = searchParams.get(key);
 		const newParams = new URLSearchParams(searchParams.toString());
@@ -121,11 +122,11 @@ export const MyFilesPage = () => {
     }, [searchQuery, handleToggleFilterParam]);
 	useEffect(() => {
 		if(Pagination){
-			setPage(Pagination.page);
+			setPage(Pagination?.page);
 		}
 	}, [Pagination,files])
 	const refreshAllUploads = useCallback(() => {
-		dispatch(fetchAllUploads({page:page,limit:10}));
+		dispatch(fetchAllUploads({page:page}));
 	}, [dispatch, page]);
 	const removeFile = useCallback(async (fileId) => {
 		try {
@@ -563,7 +564,6 @@ export const MyFilesPage = () => {
 	);
 };
 
-/* 📦 Grid Card */
 export const GridFileCard = ({
 	file,
 	index,
@@ -590,99 +590,76 @@ export const GridFileCard = ({
 				${isSelected ? "ring-2 ring-primary-500 ring-offset-2" : ""}`}
 				
 			>
-				{/* Checkbox */}
-
 				{/* Thumbnail */}
 				<div className="relative aspect-square">
-				{file?.thumbnail ? (
-					<LazyLoadImage
-						src={file.thumbnail}
-						alt={file.filename}
-						effect="blur"
-						className="w-full h-full object-cover rounded-t-lg"
-					/>
-				) : (
-					<div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-t-lg">
-					{React.createElement(
-						getFileIcon(file.filename.split(".").pop() || "zip"),
-						{ className: "h-16 w-16 text-gray-400" }
+					{file?.thumbnail ? (
+						<LazyLoadImage
+							src={file.thumbnail}
+							alt={file.filename}
+							effect="blur"
+							className="w-full h-full object-cover rounded-t-lg"
+						/>
+					) : (
+						<div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-t-lg">
+						{React.createElement(
+							getFileIcon(file.filename.split(".").pop() || "zip"),
+							{ className: "h-16 w-16 text-gray-400" }
+						)}
+						</div>
 					)}
-					</div>
-				)}
 				</div>
 
 				{/* Info */}
 				<CardContent className="p-4">
-				<div className="flex items-start justify-between">
-					<div className="flex-1 min-w-0">
-					<p className="text-sm font-medium truncate text-gray-900 dark:text-white">
-						{file.filename}
-					</p>
-					<p className="text-xs text-gray-500 dark:text-gray-400">
-						{formatBytes(file.size)}
-					</p>
-
-					{file?.isLocked && !isUnlocked && (
-						<p className="mt-1 text-xs text-yellow-600 dark:text-yellow-400">
-						🔒 Unlocks in: {unlockCountdown}
+					<div className="flex items-start justify-between">
+						<div className="flex-1 min-w-0">
+						<p className="text-sm font-medium truncate text-gray-900 dark:text-white">
+							{file.filename}
 						</p>
-					)}
-					{expirationText && (
-						<p className="mt-1 text-xs text-gray-600 dark:text-white">
-						⏳ {expirationText}
+						<p className="text-xs text-gray-500 dark:text-gray-400">
+							{formatBytes(file.size)}
 						</p>
-					)}
-					</div>
 
-					{/* Actions */}
-					<div data-no-select className="flex flex-col gap-1">
-						<motion.a
-							href={file.shareUrl}
-							target='_blank'
-						>
-							<Button
-								variant="ghost"
-								size="sm"
-								leftIcon={<Download className="h-4 w-4" />}
+						{file?.isLocked && !isUnlocked && (
+							<p className="mt-1 text-xs text-yellow-600 dark:text-yellow-400">
+								Unlocks in: {unlockCountdown}
+							</p>
+						)}
+						{expirationText && (
+							<p className="mt-1 text-xs text-gray-600 dark:text-white">
+								{expirationText}
+							</p>
+						)}
+						</div>
+
+						{/* Actions */}
+						<div data-no-select className="flex flex-col gap-1">
+							<motion.a
+								href={file.shareUrl}
+								target='_blank'
 							>
-								Download
-							</Button>
-						</motion.a>
-						<motion.a
-							href={`/share/${file.fileId}`}
-							target='_blank'
-						>
-							<Button
-								variant="ghost"
-								size="sm"
-								leftIcon={<Share2 className="h-4 w-4" />}
+								<Button
+									variant="ghost"
+									size="sm"
+									leftIcon={<Download className="h-4 w-4" />}
+								>
+									Download
+								</Button>
+							</motion.a>
+							<motion.a
+								href={`/share/${file.fileId}`}
+								target='_blank'
 							>
-								Share
-							</Button>
-						</motion.a>
-						{/* <Button
-							disabled={downloadProgress > 0}
-							onClick={() => (window.location.href = file.shareUrl)}
-							variant="ghost"
-							size="sm"
-							leftIcon={<Download className="h-4 w-4" />}
-						>
-							{downloadProgress > 0 && downloadingId === file.fileId ? (
-							<ProgressBar value={downloadProgress} />
-							) : (
-							"Download"
-							)}
-						</Button>
-						<Button
-							onClick={() => onShare(`/share/${file.fileId}`)}
-							variant="ghost"
-							size="sm"
-							leftIcon={<Share2 className="h-4 w-4" />}
-						>
-							Share
-						</Button> */}
+								<Button
+									variant="ghost"
+									size="sm"
+									leftIcon={<Share2 className="h-4 w-4" />}
+								>
+									Share
+								</Button>
+							</motion.a>
+						</div>
 					</div>
-				</div>
 				</CardContent>
 			</Card>
 		</motion.div>

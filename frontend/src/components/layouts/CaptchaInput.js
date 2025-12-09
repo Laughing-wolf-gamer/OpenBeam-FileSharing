@@ -76,9 +76,10 @@ const CaptchaInput = ({ isVerifyied = false, onVerify }) => {
 			</div>
 
 			<div
-				className="w-full border border-gray-300 rounded-md p-2 bg-white dark:bg-gray-800"
-				dangerouslySetInnerHTML={{ __html: svg }}
-			/>
+                className="w-full border border-gray-300 rounded-md p-2 bg-white dark:bg-gray-800
+                    [&>svg]:w-full [&>svg]:h-auto [&>svg]:max-w-full [&>svg]:block"
+                dangerouslySetInnerHTML={{ __html: svg }}
+            />
 
 			<div className="flex gap-2 items-center">
 				<input

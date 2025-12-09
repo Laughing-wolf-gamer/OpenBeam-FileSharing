@@ -127,7 +127,6 @@ export const listBlogsAllBlogs = async(req,res)=>{
 		Blog.countDocuments(filter)
     ]);
     res.status(200).json({
-		message:"Fetched Successfully",
 		blogs: items,
 		pagination:{
 			total,
@@ -160,7 +159,6 @@ export const listBlogs = async (req,res)=>{
 		Blog.countDocuments(filter)
     ]);
     res.status(200).json({
-		message:"Fetched Successfully",
 		blogs: items,
 		pagination:{
 			total,

@@ -9,10 +9,6 @@ const initialState = {
 	error: null,
 	message: null
 };
-
-// 🔹 Async Thunks
-
-// 🔸 Register
 export const registerUser = createAsyncThunk(
 	'/authentication/admin/register',
 	async (data, { rejectWithValue }) => {
@@ -24,8 +20,6 @@ export const registerUser = createAsyncThunk(
 		}
 	}
 );
-
-// 🔸 Login
 export const loginUser = createAsyncThunk(
 	'/authentication/admin/login',
 	async (data, { rejectWithValue }) => {
@@ -37,8 +31,6 @@ export const loginUser = createAsyncThunk(
 		}
 	}
 );
-
-// 🔸 Get User
 export const getUser = createAsyncThunk(
 	'/authentication/admin/get-user',
 	async (_, { rejectWithValue }) => {
@@ -51,7 +43,6 @@ export const getUser = createAsyncThunk(
 	}
 );
 
-// 🔸 Update User
 export const updateUser = createAsyncThunk(
 	'/authentication/update-user',
 	async (data, { rejectWithValue }) => {
@@ -64,7 +55,6 @@ export const updateUser = createAsyncThunk(
 	}
 );
 
-// 🔸 Update Password
 export const updatePassword = createAsyncThunk(
 	'/authentication/update-password',
 	async (data, { rejectWithValue }) => {
@@ -76,8 +66,6 @@ export const updatePassword = createAsyncThunk(
 		}
 	}
 );
-
-// 🔹 Slice Definition
 
 const authSlice = createSlice({
 	name: 'auth',
@@ -93,7 +81,6 @@ const authSlice = createSlice({
 			state.isAuthenticated = false;
 			state.user = null;
 			state.token = null;
-			localStorage.removeItem('currentPage');
 			localStorage.removeItem('token');
 		}
 	},

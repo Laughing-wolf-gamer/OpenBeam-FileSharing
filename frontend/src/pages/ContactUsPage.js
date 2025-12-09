@@ -1,32 +1,14 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { 
-	Mail, 
-	Phone, 
-	MapPin, 
-	Clock, 
-	Send, 
-	MessageCircle, 
-	HelpCircle,
-	Bug,
-	Star,
-	Building,
-	User,
-	Globe,
-	CheckCircle,
-	AlertCircle,
-	Loader2,
-	Twitter
-} from 'lucide-react';
+
+import * as LucidIcon from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastingContext';
 import { useData } from '../contexts/DataContext';
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import SEOManager from '../hooks/SEOManager';
-import logger from '../utils/logger.utils';
 import { CLIENT_URL } from '../config';
 
 export const ContactUsPage = () => {
@@ -45,21 +27,8 @@ export const ContactUsPage = () => {
 	const [submitStatus, setSubmitStatus] = useState('idle');
 
 	const getIcon = (iconName) => {
-		const icons = {
-			Mail,
-			Phone,
-			MapPin,
-			Clock,
-			User,
-			Building,
-			MessageCircle,
-			Globe,
-			HelpCircle,
-			Bug,
-			Star,
-			Twitter
-		};
-		return icons[iconName] || MessageCircle;
+		
+		return LucidIcon[iconName] || LucidIcon.MessageCircle;
 	};
 
 	const validateField = (field, value) => {
@@ -473,7 +442,7 @@ export const ContactUsPage = () => {
 											animate={{ opacity: 1, y: 0 }}
 											className="mb-6 p-4 bg-success-50 dark:bg-success-900/20 border border-success-200 dark:border-success-800 rounded-lg flex items-center"
 										>
-											<CheckCircle className="h-5 w-5 text-success-600 mr-2" />
+											<LucidIcon.CheckCircle className="h-5 w-5 text-success-600 mr-2" />
 											<p className="text-success-800 dark:text-success-200">
 												We Will Get Back to You Soon
 											</p>
@@ -486,7 +455,7 @@ export const ContactUsPage = () => {
 											animate={{ opacity: 1, y: 0 }}
 											className="mb-6 p-4 bg-error-50 dark:bg-error-900/20 border border-error-200 dark:border-error-800 rounded-lg flex items-center"
 										>
-											<AlertCircle className="h-5 w-5 text-error-600 mr-2" />
+											<LucidIcon.AlertCircle className="h-5 w-5 text-error-600 mr-2" />
 											<p className="text-error-800 dark:text-error-200">
 												{/* {pageData.errorMessage} */}
 												There was an error submitting the form.
@@ -505,7 +474,7 @@ export const ContactUsPage = () => {
 												fullWidth
 												isLoading={isSubmitting}
 												disabled={isSubmitting}
-												leftIcon={isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+												leftIcon={isSubmitting ? <LucidIcon.Loader2 className="h-5 w-5 animate-spin" /> : <LucidIcon.Send className="h-5 w-5" />}
 											>
 												{isSubmitting ? 'Sending...' : "Send Message"}
 											</Button>

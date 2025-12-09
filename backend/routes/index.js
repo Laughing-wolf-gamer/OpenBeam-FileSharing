@@ -23,7 +23,10 @@ import engagmentTrackingRoute from './engagement.routes.js';
 import uploadAttemptRoutes from './uploadAttempt.routes.js';
 import newsletterRoutes from './newsletter.routes.js';
 import emailVerifyRoute from './emailVerify.route.js';
-
+import paymentRoute from './webhook.payment.route.js';
+import pricingRoute from './pricing.route.js'
+import adminPricingRoute from './admin-routes/admin.pricing.route.js';
+import adminPaymentFeaturesRoute from './admin-routes/admin.payment-features.route.js';
 export function registerRoutes(app, UPLOAD_DIR) {
     app.use('/api/files', express.static(UPLOAD_DIR, {
         maxAge: '30d',
@@ -49,6 +52,11 @@ export function registerRoutes(app, UPLOAD_DIR) {
     app.use('/api/engagement', engagmentTrackingRoute);
     app.use('/api/blogs', blogRoutes);
     app.use('/api/v1/verify-email', emailVerifyRoute);
+	app.use('/api/webhooks',paymentRoute);
+    app.use('/api/pricing', pricingRoute);
+
+	app.use('/api/admin/payment-features', adminPaymentFeaturesRoute);
+	app.use("/api/admin/pricing",adminPricingRoute)
     app.use('/api/admin/email', adminEmailRoute);
     app.use('/api/admin/auth', adminAuthRoute);
     app.use('/api/admin/dashboard', adminDashboardRoute);

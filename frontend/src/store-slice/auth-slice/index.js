@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axiosInstance from "../../utils/axiosInstance";
 import { BASE_URL, headerConfig } from "../../config";
+import logger from "../../utils/logger.utils";
 
 
 const initialState = {
@@ -17,6 +18,7 @@ const setPending = (state) => {
 	state.message = null;
 }
 const setRejected = (state, action) => {
+	logger.log('Error in auth slice:', action.payload);
 	state.error = action.payload?.message;
 	state.message = null;
 	state.isLoading = false;
@@ -95,9 +97,17 @@ const authSlice = createSlice({
 			state.error = null;
 			state.message = action.payload?.message;
 		})
-		.addCase(logInWithTokenGithub.pending,setPending)
+		/* .addCase(logInWithTokenGithub.pending,setPending)
 		.addCase(logInWithTokenGithub.rejected,setRejected)
-		.addCase(logInWithTokenGithub.fulfilled,setFulfilled)
+		.addCase(logInWithTokenGithub.fulfilled,(state,action)=>{
+			state.isLoading = false;
+			state.error = null;
+			logger.log('GitHub login successful:', action.payload);
+			// state.token = action.payload?.token;
+			state.message = action.payload?.message;
+			state.user = action.payload?.user;
+			state.isAuthenticated = true;
+		}) */
 		.addCase(logInWithGoogle.pending,setPending)
 		.addCase(logInWithGoogle.rejected,setRejected)
 		.addCase(logInWithGoogle.fulfilled,(state,action)=>{
@@ -141,20 +151,14 @@ export const loginUser = createAsyncThunk('/authentication/login', async (data,{
 })
 
 
-export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me', async (token,{rejectWithValue}) => {
+/* export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me', async (_,{rejectWithValue}) => {
 	try {
-		const parseRememberMe = localStorage.getItem('remember-me')
-		if(parseRememberMe  === 'true'){
-			localStorage.setItem('token', token);
-		}else{
-			sessionStorage.setItem('token', token);
-		}
 		const response = await axiosInstance.get(`/auth/github/me`);
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 	}
-})
+}) */
 export const logInWithGoogle = createAsyncThunk('/authentication/google/login', async (token,{rejectWithValue}) => {
 	try {
 		const parseRememberMe = localStorage.getItem('remember-me')

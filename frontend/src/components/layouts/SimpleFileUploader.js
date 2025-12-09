@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useUploading } from '../../contexts/UploadingContext';
 import { useSettings } from '../../contexts/SettingContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastingContext';
-import { useNavigate, Link } from 'react-router-dom';
-import { Clock, ArrowLeft, ChevronLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Clock, ChevronLeft } from 'lucide-react';
 import SelectedFilesList from './SelectedFilesList';
 import FileDropZone from './FileDropZone';
 import { generateId, getExpiresTime } from '../../config';
@@ -18,6 +18,7 @@ import { useDispatch } from 'react-redux';
 import { mergeFileToZip, mergeFileToZipUniqueId } from '../../store-slice/upload-slice';
 import TagInputForm from './TagInputForm';
 import UploadLoadingOverlay from './UploadLoadingOverlay';
+import NotesForm from './NotesForm';
 
 const SimpleFileUploader = () => {
     const {
@@ -39,8 +40,9 @@ const SimpleFileUploader = () => {
     
 	// Local state
 	const[isFullLoading,setIsFullLoading] = useState(false);
+	const [note, setNote] = useState('');
     const [files, setFiles] = useState([]);
-    const [shareIds, setShareIds] = useState({}); // map original temp file id -> generated share id
+    const [shareIds, setShareIds] = useState({});
     const [mergingFileIds, setMergingFileIds] = useState([]);
     const [sendingEmails, setSendingEmails] = useState([]);
     const [isExpanded, setIsExpanded] = useState(true);
@@ -125,6 +127,7 @@ const SimpleFileUploader = () => {
             navigate(`/recent-file`);
         }
     },[
+		note,
         dispatch,
         mergingFileIds,
         navigate,
@@ -167,7 +170,7 @@ const SimpleFileUploader = () => {
 				guestEmail,
 				recipientEmails: sendingEmails,
 				files,
-				note: '',
+				note: note.trim(),
 				zipMerged: (mergingFileIds?.length || 0) > 1,
 			});
             if (files.length === 1) {
@@ -179,7 +182,7 @@ const SimpleFileUploader = () => {
                     uploadedBy: user ? user.email : guestEmail,
                     file: files[0],
                     sendingEmail: sendingEmails.length ? sendingEmails : [],
-                    note: '',
+                    note: note.trim(),
                     type: files[0].type,
                     createdAt: Date.now(),
                     expiresAt: expiration,
@@ -217,7 +220,7 @@ const SimpleFileUploader = () => {
                     file: f,
                     uploadedBy: user ? user.email : guestEmail,
                     sendingEmail: sendingEmails.length ? sendingEmails : [],
-                    note: '',
+                    note: note.trim(),
                     type: f.type,
                     createdAt: Date.now(),
                     expiresAt: expiration,
@@ -246,7 +249,7 @@ const SimpleFileUploader = () => {
 						uploadAndMergeToZip({
 							uploadedBy: user ? user.email : guestEmail,
 							sendingEmails: sendingEmails.length ? sendingEmails : [],
-							note: '',
+							note: note.trim(),
 							expiration,
 							downloadCount: 0,
 							isEncrypted: user ? isEncrypted : false,
@@ -275,6 +278,7 @@ const SimpleFileUploader = () => {
 		}
 	}, [
 		files,
+		note,
 		sendingEmails,
 		isEncrypted,
 		password,
@@ -362,13 +366,21 @@ const SimpleFileUploader = () => {
                                     isExpanded={isExpanded}
                                     toggleExpand={() => setIsExpanded(!isExpanded)}
                                     removeFile={removeFile}
-                                    clearAllFiles={() => setFiles([])}
+                                    clearAllFiles={() => (setFiles([]), setMergingFileIds([]))}
                                     shareIds={shareIds}
                                     mergeTozipFileIds={mergingFileIds}
                                     setMergeToZip={setMergingFileIds}
                                 />
 
                                 <div className="mt-6 space-y-4">
+									<div>
+										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+											Add a Message (Optional)
+										</label>
+										<Suspense fallback={<div className="h-24 rounded-md bg-gray-100 dark:bg-gray-800 animate-pulse" />}>
+											<NotesForm onChangeNotes={(value) => setNote(value)} />
+										</Suspense>
+									</div>
 									<div>
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 											Add Recipient Email (Optional)

@@ -168,7 +168,7 @@ export const authenticateGithub = async (req, res) => {
         });
     } else {
         user.lastLogIn = Date.now();
-        await user.save();
+        user = await user.save();
     }
 
     const token = generateToken(user);
@@ -223,7 +223,7 @@ export const logInUser = async(req,res)=>{
 export const verifyGithubLogin = async(req,res)=>{
 	const user = await User.findById(req.user.id).select('-__v');
 	if (!user) return res.status(404).json({ message: 'User not found' });
-
+	
 	res.status(200).json({
 		success: true,
 		message: 'User fetched successfully',
@@ -243,7 +243,34 @@ export const verifyGithubLogin = async(req,res)=>{
 		},
 	});
 }
-
+export const gitHubUser = async(req,res)=>{
+	const user = await User.findById(req.user.id).select("-password -__v -privateKey");
+	if(!user){
+		return res.status(400).json({
+			success:false,
+			message:"User not found"
+		})
+	}
+	const token = generateToken(user);
+	return res.status(200).json({
+		success:true,
+		message:"User fetched successfully",
+		token,
+		user:{
+			_id:user._id,
+			name:user.name,
+			email:user.email,
+			role:user.role,
+			publicKey:user.publicKey,
+			currentUploadedSize:user.currentUploadedSize,
+			maxUploadSize:user.maxUploadSize,
+			qrCode:user.qrCode,
+			fileSettings:user?.fileSettings,
+			privacy:user?.privacy,
+			notifications:user?.notifications,
+		}
+	})
+}
 export const getUser = async(req,res)=>{
 	const user = await User.findById(req.user.id).select("-password -__v -privateKey");
 	if(!user){
@@ -271,11 +298,6 @@ export const getUser = async(req,res)=>{
 	})
 }
 
-export const getGithubUser = async (req, res) => {
-	const user = req.user;
-	const foundUser = await User.findOne({email:user._json.email, provider:"github"}).select("-password -__v -privateKey");
-	res.json({success:true, message: 'You are logged in', user: foundUser });
-}
 export const  updateUserSettings = async(req,res)=>{
 	const user = await User.findById(req.user.id);
 	if (!user) {
@@ -398,7 +420,6 @@ export const updatePassword = async (req, res) => {
 	});
 };
 
-// ===== Password Reset (OTP) Flow =====
 export const requestPasswordReset = async (req,res)=>{
 	const { email } = req.body;
 	if(!email) return res.status(400).json({ success:false, message:'Email required' });

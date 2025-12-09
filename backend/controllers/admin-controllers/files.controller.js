@@ -189,7 +189,7 @@ export const getAllFoldersByTree = async(req,res)=>{
 
 	res.status(200).json({
 		success: true,
-		message: 'All folders fetched successfully',
+		// message: 'All folders fetched successfully',
 		folders: response,
 		pagination: {
 			total,

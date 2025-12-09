@@ -34,5 +34,5 @@ export const updateHomePageContent = async (req, res) => {
 }
 export const getHomePageContent = async (req, res) => {
     const homePageData = await HomePageContent.findOne();
-    res.status(200).json({success: true,message:"Get Home Page Data!", homePageData});
+    res.status(200).json({success: true, homePageData});
 }

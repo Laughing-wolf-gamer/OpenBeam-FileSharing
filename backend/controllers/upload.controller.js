@@ -214,14 +214,11 @@ export const mergeChunks = async (req, res) => {
 	const finalFilePath = path.join(UPLOAD_DIR, finalFilename);
 	const chunkFiles = (await readdir(chunkDir)).sort((a, b) => Number(a) - Number(b));
 
-	// Pre-calc expected size by summing chunk sizes
 	let expectedSize = 0;
 	for (const cf of chunkFiles) {
 		const st = await fsExtra.stat(path.join(chunkDir, cf));
 		expectedSize += st.size;
 	}
-
-	// Stream merge with incremental hashing (single pass)
 	const writeStream = createWriteStream(finalFilePath);
 	writeStream.setMaxListeners(0);
 	const hash = crypto.createHash('sha256');
@@ -839,7 +836,7 @@ export const getAllFolders = async (req, res) => {
 
 		return res.status(200).json({
 			success: true,
-			message: 'All folders fetched successfully',
+			// message: 'All folders fetched successfully',
 			folders: response
 		});
 	} catch (err) {
@@ -942,7 +939,7 @@ export const getRecentFoldersByUniqueId = async (req, res) => {
 
 	res.status(200).json({
 		success: true,
-		message: 'All folders fetched successfully',
+		// message: 'All folders fetched successfully',
 		folders: response
 	});
 };
@@ -1064,7 +1061,6 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		autoExtendThreshold,
 		autoExtendBy
     } = req.body;
-	console.log("fileIds:",fileIds);
     if (!fileIds || !Array.isArray(fileIds) || fileIds.length === 0) {
 		logger.warn('mergeFilesIntoZipUniqueId: fileIds array is missing or empty');
         return res.status(400).json({ message: 'fileIds array required' });
@@ -1206,8 +1202,6 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		deleteAfterFirstView,
 		maxAccesses: maxAccesses ?? null
 	});
-	console.log("newFile:",newFile);
-
 	// Email notifications
 	if (sendingEmails?.length > 0) {
 		try {

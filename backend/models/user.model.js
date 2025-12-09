@@ -36,14 +36,13 @@ const userSchema = new mongoose.Schema({
 		default: "user",
 		enum: ["user", "admin"],
 	},
-	notifications: [notificationSchema], // ✅ Now supports multiple notifications
+	notifications: [notificationSchema],
 	privacy: privacySchema,
 	fileSettings: fileSettingsSchema,
 	blocked:{type:Boolean,default:false},
 	publicKey: { type: String },
 	privateKey: { type: String },
 	lastLogIn:{type:Date},
-	// Password reset flow (OTP based)
 	resetOtpHash:{ type:String },
 	resetOtpExpires:{ type:Date },
 	totalFileShares:{type:Number,default:0},
@@ -53,6 +52,10 @@ const userSchema = new mongoose.Schema({
     subscription: {type: mongoose.Schema.Types.ObjectId, ref:"Subscription"},
 	isBanned:{type:Boolean,default:false},
 	qrCode:{type:String},
+	
+	priceId: { type: String, unique: true, sparse: true },
+	stripeCustomerId: { type: String, unique: true, sparse: true },
+	hasActiveSubscription: { type: Boolean, default: false },
 }, { timestamps: true });
 
 const User = mongoose.model('User', userSchema);

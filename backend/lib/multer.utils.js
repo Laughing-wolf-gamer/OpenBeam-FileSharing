@@ -45,56 +45,65 @@ import Busboy from "busboy";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Upload folder
 const UPLOAD_DIR = path.join(__dirname, "..", "uploads");
 
-// Ensure uploads directory exists
+// ensure base dir exists
 if (!fs.existsSync(UPLOAD_DIR)) {
-  	fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
-/**
- * Busboy middleware (replaces Multer)
- * - Streams file directly to disk
- * - No RAM usage
- * - Perfect for chunk uploads
- */
 export function upload(req, res, next) {
-	const busboy = Busboy({ headers: req.headers });
+    const busboy = Busboy({ headers: req.headers });
 
-	req.files = {}; // store files info
-	req.body = {};  // store text fields
+    req.files = {};
+    req.body = {};
 
-	busboy.on("file", (fieldname, file, info) => {
-		const { filename } = info;
+    const writeOperations = []; // track all async writes
 
-		const tempPath = path.join(
-		UPLOAD_DIR,
-		`${Date.now()}-${Math.random().toString(36).slice(2)}-${filename}`
-		);
+    busboy.on("file", (fieldname, file, info) => {
+        const { filename, mimeType } = info;
 
-		const writeStream = fs.createWriteStream(tempPath);
+        const tempName =
+            `${Date.now()}-${crypto.randomUUID()}-${filename}`;
 
-		file.pipe(writeStream);
+        const tempPath = path.join(UPLOAD_DIR, tempName);
 
-		writeStream.on("close", () => {
-		req.files[fieldname] = {
-			filename,
-			path: tempPath,
-			mimeType: info.mimeType,
-		};
-		});
-	});
+        const writeStream = fs.createWriteStream(tempPath);
 
-	busboy.on("field", (name, value) => {
-		req.body[name] = value;
-	});
+        file.pipe(writeStream);
 
-	busboy.on("finish", () => {
-		next(); // Move to controller
-	});
+        // store promise so we wait for all writes
+        const writePromise = new Promise((resolve, reject) => {
+            writeStream.on("finish", resolve);
+            writeStream.on("error", reject);
+            file.on("error", reject);
+        });
 
-	req.pipe(busboy);
+        writeOperations.push(writePromise);
+
+        req.files[fieldname] = {
+            originalName: filename,
+            path: tempPath,
+            mimeType
+        };
+    });
+
+    busboy.on("field", (name, value) => {
+        req.body[name] = value;
+    });
+
+    busboy.on("finish", async () => {
+        try {
+            await Promise.all(writeOperations);  // WAIT for all chunks written
+            next();
+        } catch (err) {
+            console.error("Upload error:", err);
+            res.status(500).json({ error: "Upload failed" });
+        }
+    });
+
+    req.pipe(busboy);
 }
 
 export { UPLOAD_DIR };
+

@@ -191,7 +191,6 @@ export const UploadingProvider = ({ children }) => {
             }
 
             const { fileUrl, downloadUrl } = await response.json();
-            // ensure 100% recorded
             setFileProgresses(prev => ({ ...prev, [id]: 100 }));
             return { fileUrl };
         } catch (err) {

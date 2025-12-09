@@ -14,6 +14,7 @@ import emailSlice from './store-slice/email-slice';
 import brandingSlice from './store-slice/branding-slice';
 import uploadAttemptsReducer from './store-slice/upload-attempt-slice';
 import newsletterSlice from './store-slice/newsletter-slice';
+import pricingSlice from './store-slice/pricing-slice';
 const store = configureStore({
 	reducer:{
 		auth:authSlice,
@@ -30,7 +31,8 @@ const store = configureStore({
 		emails: emailSlice,
 		branding:brandingSlice,
 		uploadAttempts: uploadAttemptsReducer,
-		newsLetter:newsletterSlice
+		newsLetter:newsletterSlice,
+		pricing: pricingSlice
 	}
 })
 

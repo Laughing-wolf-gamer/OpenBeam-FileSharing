@@ -35,7 +35,7 @@ export const mergeFileToZipUniqueId = createAsyncThunk("/uploads/merge-zip-uniqu
     }
 });
 
-export const fetchAllUploads = createAsyncThunk("/uploads/get-uploads", async ({ page = 1, limit = 10 }, { rejectWithValue }) => {
+export const fetchAllUploads = createAsyncThunk("/uploads/get-uploads", async ({ page = 1, limit = 5 }, { rejectWithValue }) => {
     try {
         const url = window.location.href;
         const link = url.includes("?") ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`;
@@ -297,10 +297,9 @@ const initialState = {
     selectedFolderTree: null,
     downloadingFile: null,
     shareFile: null,
-    uploadedFiles: [] // used by some reducers; ensure it exists
+    uploadedFiles: []
 };
 
-// Slice
 const uploadsSlice = createSlice({
     name: "uploads",
     initialState,
@@ -324,7 +323,6 @@ const uploadsSlice = createSlice({
         }
     },
     extraReducers: (builder) => {
-        // Specific fulfilled handlers
         builder
             .addCase(fetchAllUploads.fulfilled, (state, action) => {
                 state.Pagination = action.payload?.pagination;
@@ -441,7 +439,6 @@ const uploadsSlice = createSlice({
     }
 });
 
-// Actions
 export const {
     clearError,
     clearMessage,
@@ -450,9 +447,7 @@ export const {
     removeFileById
 } = uploadsSlice.actions;
 
-// Selectors
 export const selectUploadsState = (state) => state.uploads;
 export const selectRecentUploads = (state) => state.uploads.RecentUploads;
 
-// Reducer
 export default uploadsSlice.reducer;

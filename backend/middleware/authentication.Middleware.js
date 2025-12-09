@@ -64,8 +64,13 @@ const protectAdminRoute = async(req, res, next)=>{
 	req.user = user;
     next()
 }
+function ensureAuth(req, res, next) {
+	if (req.isAuthenticated?.()) return next();
+	return res.status(401).json({ success: false, message: 'Not authenticated' });
+}
 const requireAuth = (req, res, next) => {
 	const auth = req.headers.authorization;
+	console.log("Authorization header:", auth);
 	if (!auth?.startsWith('Bearer ')) return res.status(401).json({ message: 'Unauthorized' });
 
 	try {
@@ -81,5 +86,6 @@ export {
 	verifyLoginToken,
 	protectAdminRoute,
 	requireAuth,
+	ensureAuth,
 	parseUserFromToken
 }

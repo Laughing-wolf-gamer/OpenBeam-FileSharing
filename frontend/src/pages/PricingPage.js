@@ -45,7 +45,7 @@ export const PricingPage = () => {
 					animate={{ opacity: 1, y: 0 }}
 					className="text-4xl font-extrabold text-gray-900 dark:text-white sm:text-5xl"
 				>
-				Choose Your Plan
+					Choose Your Plan
 				</motion.h1>
 				<motion.p
 					initial={{ opacity: 0, y: 20 }}

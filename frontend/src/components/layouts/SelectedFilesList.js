@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, FileIcon, X, Trash2, Link as LinkIcon } from
 import { formatBytes } from '../../utils/fileUtils';
 import { ProgressBar } from '../ui/ProgressBar';
 import { useUploading } from '../../contexts/UploadingContext';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 export default function SelectedFilesList({
     files,
@@ -17,29 +17,92 @@ export default function SelectedFilesList({
 }) {
     const { getFileProgress } = useUploading();
 
-    const handleAddToZipChange = useCallback(async(fileId, isChecked) => {
+    // Persisted preference
+    const [zipPreference, setZipPreference] = useState(() => {
+        const v = localStorage.getItem('pref:addToZip');
+        return v === 'all' ? 'all' : v === 'none' ? 'none' : 'suggest';
+    });
+
+    useEffect(() => {
+        localStorage.setItem('pref:addToZip', zipPreference);
+    }, [zipPreference]);
+
+    // Auto-select ZIP when user hasn’t decided yet and there are multiple files
+    useEffect(() => {
+        if (zipPreference === 'suggest' && files.length >= 3 && mergeTozipFileIds.length === 0) {
+            setMergeToZip(files.map(f => f.id));
+        }
+    }, [files, mergeTozipFileIds, zipPreference, setMergeToZip]);
+
+    const handleAddToZipChange = useCallback(async (fileId, isChecked) => {
         if (isChecked) {
             setMergeToZip(prev => (prev.includes(fileId) ? prev : [...prev, fileId]));
         } else {
             setMergeToZip(prev => prev.filter(id => id !== fileId));
         }
-    }, [setMergeToZip]);
+        // If user interacts with a single toggle, switch preference to explicit mode
+        if (zipPreference === 'suggest') setZipPreference('explicit');
+    }, [setMergeToZip, zipPreference]);
 
-    const allSelected = files.length > 0 && mergeTozipFileIds.length === files.length && files.every(f => mergeTozipFileIds.includes(f.id));
-
-    const partiallySelected = !allSelected && mergeTozipFileIds.length > 0;
+    const allSelected = useMemo(
+        () => files.length > 0 && mergeTozipFileIds.length === files.length && files.every(f => mergeTozipFileIds.includes(f.id)),
+        [files, mergeTozipFileIds]
+    );
+    const partiallySelected = useMemo(
+        () => !allSelected && mergeTozipFileIds.length > 0,
+        [allSelected, mergeTozipFileIds]
+    );
 
     const toggleAllZip = useCallback(() => {
         if (allSelected) {
             setMergeToZip([]);
+            setZipPreference('none');
         } else {
             const allIds = files.map(f => f.id);
             setMergeToZip(allIds);
+            setZipPreference('all');
         }
     }, [allSelected, files, setMergeToZip]);
 
     return (
         <div className="w-full mt-4 sm:mt-6 px-2 sm:px-0">
+            {/* Recommendation Banner */}
+            {files.length >= 3 && mergeTozipFileIds.length < files.length && (
+                <div className="mb-2 sm:mb-3 
+					flex items-center 
+					justify-between 
+					rounded-md border 
+					border-emerald-300 
+					bg-emerald-50 
+					px-3 
+					py-2 
+					dark:border-emerald-700 
+					dark:bg-emerald-900/20"
+				>
+                    <div className="text-[12px] sm:text-sm text-emerald-800 dark:text-emerald-200">
+                        Tip: Combine multiple files into a single ZIP for faster sharing.
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={toggleAllZip}
+                            className="text-[12px] sm:text-sm px-2.5 py-1 rounded-md bg-emerald-600 text-white hover:bg-emerald-700"
+                            title="Add all files to ZIP"
+                        >
+                            Add all to ZIP
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setZipPreference('none')}
+                            className="text-[11px] sm:text-xs text-emerald-700 underline dark:text-emerald-300"
+                            title="Dismiss tip"
+                        >
+                            Dismiss
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* Header Actions */}
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-3 gap-2 sm:gap-3">
                 <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
@@ -71,9 +134,12 @@ export default function SelectedFilesList({
                         />
                     </button>
 
-                    <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
+                    <span
+                        className={`text-xs sm:text-sm ${partiallySelected ? 'text-green-700 dark:text-green-300' : 'text-gray-600 dark:text-gray-300'}`}
+                        title="Add all files to a ZIP for easier sharing"
+                    >
                         {allSelected
-                            ? 'All in ZIP'
+                            ? `${files.length} ZIPPED`
                             : partiallySelected
                                 ? `${mergeTozipFileIds.length}/${files.length} in ZIP`
                                 : 'Add All to ZIP'}
@@ -90,9 +156,9 @@ export default function SelectedFilesList({
                     ) : (
                         <ChevronRight className="w-5 h-5 mr-2 text-gray-600 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white" />
                     )}
-                    <h1 className="text-sm sm:text-lg font-medium text-gray-900 dark:text-white">
+                    <span className="text-sm sm:text-lg font-medium text-gray-900 dark:text-white">
                         Selected Files ({files.length})
-                    </h1>
+                    </span>
                 </button>
             </div>
 
@@ -155,13 +221,13 @@ export default function SelectedFilesList({
                                                     role="switch"
                                                     aria-checked={inZip}
                                                     onClick={() => handleAddToZipChange(file.id, !inZip)}
-                                                    className={`relative inline-flex h-5 sm:h-6 w-10 sm:w-11 shrink-0 cursor-pointer rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500
+                                                    className={`relative inline-flex h-5 sm:h-6 w-10 sm:w-11 items-center leading-none p-0.5 shrink-0 cursor-pointer rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500
                                                         ${inZip ? 'bg-primary-600' : 'bg-gray-300 dark:bg-gray-700'}`}
                                                     title={inZip ? 'Remove from ZIP' : 'Add to ZIP'}
                                                 >
                                                     <span
                                                         className={`pointer-events-none inline-block h-4 w-4 sm:h-5 sm:w-5 transform rounded-full bg-white shadow ring-0 transition
-                                                            ${inZip ? 'translate-x-4 sm:translate-x-5' : 'translate-x-1.5 sm:translate-x-1.5'}`}
+                                                            ${inZip ? 'translate-x-4 sm:translate-x-5' : 'translate-x-0'}`}
                                                     />
                                                 </button>
                                                 <span className="text-[11px] sm:text-xs text-gray-600 dark:text-gray-300">Add to ZIP</span>

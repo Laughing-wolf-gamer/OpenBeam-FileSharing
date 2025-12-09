@@ -9,6 +9,7 @@ import {
 } from '../store-slice/auth-slice';
 import { useToast } from './ToastingContext';
 import { BASE_URL } from '../config';
+import logger from '../utils/logger.utils';
 
 const AuthContext = createContext(undefined);
 
@@ -30,7 +31,18 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     const loginWithToken = useCallback(async (token) => {
-        await dispatch(logInWithTokenGithub(token));
+		try {
+			const parseRememberMe = localStorage.getItem('remember-me')
+			if(parseRememberMe  === 'true'){
+				localStorage.setItem('token', token);
+			}else{
+				sessionStorage.setItem('token', token);
+			}
+        	await dispatch(getUser()).unwrap();
+			toast('success', 'Logged in successfully!');
+		} catch (error) {
+			logger.error('GitHub login failed:', error);
+		}
     }, [dispatch]);
 
     const logout = useCallback(() => {
@@ -65,7 +77,7 @@ export const AuthProvider = ({ children }) => {
             }, 2000);
             return () => clearTimeout(timer);
         }
-    }, [error, dispatch, toast]);
+    }, [error, dispatch]);
 
     useEffect(() => {
         if (message) {
@@ -75,14 +87,15 @@ export const AuthProvider = ({ children }) => {
             }, 2000);
             return () => clearTimeout(timer);
         }
-    }, [message, dispatch, toast]);
+    }, [message, dispatch]);
 
     return (
         <AuthContext.Provider value={{
-            user, isLoading, 
+            user, 
+			isLoading,
 			error, 
-			loginWithToken, 
 			message,
+			loginWithToken, 
             login, 
 			register, 
 			authUsingGithub, 

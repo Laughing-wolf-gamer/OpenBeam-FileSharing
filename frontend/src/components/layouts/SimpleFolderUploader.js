@@ -573,7 +573,7 @@ const SimpleFolderUploader = () => {
 					<FolderOpen className="h-14 w-14 text-green-500 group-hover:scale-110 transition-transform duration-300" />
 
 					<p className="text-xl font-semibold dark:text-white tracking-wide">
-						Click or Drag & Drop Folder(s)
+						Click or Drag & Drop a Folder
 					</p>
 
 					<p className="text-sm text-gray-500 dark:text-gray-400">

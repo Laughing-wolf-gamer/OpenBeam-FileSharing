@@ -15,6 +15,7 @@ import { useToast } from './contexts/ToastingContext';
 import logger from './utils/logger.utils';
 import useEngagementTracker from './hooks/useEngagementTracker';
 import { GoogleOAuthProvider } from '@react-oauth/google';
+import { SocketProvider } from './contexts/SocketContext';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));
@@ -160,17 +161,26 @@ function App() {
 							<SettingsPage />
 						</ProtectedRoute>
 					} />
-					<Route path="/live-share" element={
-						<ProtectedRoute>
-							<LiveSharePage />
-						</ProtectedRoute>
-					} />
-					
-					<Route path="/live-room/:roomId" element={
-						<ProtectedRoute>
-							<LiveRoomPage />
-						</ProtectedRoute>
-					} />
+					<Route
+						path="/live-share"
+						element={
+							<ProtectedRoute>
+								<SocketProvider>
+									<LiveSharePage />
+								</SocketProvider>
+							</ProtectedRoute>
+						}
+					/>
+					<Route
+						path="/live-room/:roomId"
+						element={
+							<ProtectedRoute>
+								<SocketProvider>
+									<LiveRoomPage />
+								</SocketProvider>
+							</ProtectedRoute>
+						}
+					/>
 					
 					<Route path='/drop-zone' element={
 						<ProtectedRoute>

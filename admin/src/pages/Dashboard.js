@@ -1,12 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
-import { 
-	FileUp, 
-	Users, 
-	HardDrive, 
-	Clock, 
-	BarChart3, 
-	ArrowUpRight 
-} from 'lucide-react';
+import { FileUp, Users, HardDrive, Clock, BarChart3, ArrowUpRight } from 'lucide-react';
 import { Bar } from 'react-chartjs-2';
 import {
 	Chart as ChartJS,
@@ -25,6 +18,7 @@ import { getActiveFileSharers, getAverageFiles, getAverageUser, getDashboardChar
 import { fetchAllFilesByQuery } from '../store-slice/files-slice';
 import { formatBytes } from '../config';
 import logger from '../utils/logger.utils';
+import { useNavigate } from 'react-router-dom';
 
 // Avoid re-registering chartJS on HMR
 let chartRegistered = false;
@@ -53,7 +47,8 @@ const useDebounce = (value, delay = 200) => {
     return v;
 };
 
-export const Dashboard = ({moveToView}) => {
+export const Dashboard = () => {
+    const navigate = useNavigate();
     const{
         isLoading,
         AverageUser,
@@ -153,7 +148,6 @@ export const Dashboard = ({moveToView}) => {
     }, [dispatch, debVisitorDays]);
 
     const refreshDashboard = useCallback(() => {
-        // Use current filters (fix: previously hardcoded 7)
         dispatch(getDashboardData());
         dispatch(getDashboardChart(`?chartType=${range}`));
         dispatch(getDashboardUser());
@@ -176,7 +170,6 @@ export const Dashboard = ({moveToView}) => {
         visitorEngagementDays
     ]);
 
-    logger.log("Dashboard refreshed", VisitorEngagement);
 
     // Memoize chart configs to avoid re-renders of <Bar/>
     const chartConfig = useMemo(() => ({
@@ -427,8 +420,9 @@ export const Dashboard = ({moveToView}) => {
 				</div>
 				<div className="px-6 py-4 border-t border-gray-200">
 					<button
-                        onClick={()=>moveToView?.('files')} 
-                        className="text-sm font-medium text-indigo-600 hover:text-indigo-500">
+                        onClick={()=>navigate('/files')}
+                        className="text-sm font-medium text-indigo-600 hover:text-indigo-500"
+                    >
 						View all files →
 					</button>
 				</div>

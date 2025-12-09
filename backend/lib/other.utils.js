@@ -25,6 +25,68 @@ export const loginLimiter = rateLimit({
     legacyHeaders: false, // Disable the `X-RateLimit-*` headers
 });
 
+// Generic helper: create a limiter with custom window and max
+export const createLimiter = ({ windowMs = 60_000, max = 60, message = 'Too many requests, please try again later.' } = {}) =>
+  rateLimit({
+    windowMs,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message },
+  });
+
+// Focused limiters for specific routes
+export const oauthLimiter = createLimiter({
+	windowMs: 60_000,  // 1 min
+	max: 10,
+	message: 'Too many OAuth requests. Please retry in a minute.',
+});
+
+export const profileReadLimiter = createLimiter({
+  windowMs: 30_000,  // 30s
+  max: 30,
+  message: 'Profile requests throttled. Slow down a bit.',
+});
+
+export const profileWriteLimiter = createLimiter({
+  windowMs: 5 * 60_000, // 5 min
+  max: 20,
+  message: 'Too many profile changes. Please try again later.',
+});
+
+export const dropzoneLimiter = createLimiter({
+  windowMs: 2 * 60_000, // 2 min
+  max: 30,
+  message: 'Too many dropzone generations. Please try again later.',
+});
+
+export const settingsWriteLimiter = createLimiter({
+  windowMs: 5 * 60_000, // 5 min
+  max: 20,
+  message: 'Too many settings updates. Please try again later.',
+});
+
+// Event spam limiter (analytics/engagement)
+export const eventLimiter = createLimiter({
+  windowMs: 60_000, // 1 min
+  max: 30,
+  message: 'Too many events. Please slow down.',
+});
+
+// Blog metric limiter
+export const metricLimiter = createLimiter({
+  windowMs: 60_000, // 1 min
+  max: 10,
+  message: 'Too many metric updates. Try again later.',
+});
+
+// Access request limiter (downloads)
+export const accessRequestLimiter = createLimiter({
+  windowMs: 60_000, // 1 min
+  max: 15,
+  message: 'Too many access requests. Please try again shortly.',
+});
+
 export function generateUserKeyPair() {
 	const { publicKey, privateKey } = generateKeyPairSync('rsa', {
 		modulusLength: 2048,  // secure enough for most use cases

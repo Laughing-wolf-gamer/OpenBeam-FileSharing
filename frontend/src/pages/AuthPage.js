@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { LogIn, UserPlus, Mail, Lock, User, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { LogIn, UserPlus, Mail, Lock, User, ArrowRight, AtSign } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import {useGoogleLogin} from '@react-oauth/google'
 import { useToast } from '../contexts/ToastingContext';
@@ -14,18 +14,34 @@ import { Input } from '../components/ui/Input';
 import logger from '../utils/logger.utils';
 import SEOManager from '../hooks/SEOManager';
 
+const GoogleIcon = () => (
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width="20"
+		height="20"
+		viewBox="0 0 48 48"
+	>
+		<path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303A11.994 11.994 0 0 1 12 24c0-6.627 5.373-12 12-12 3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C33.036 6.053 28.736 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.342-.138-2.651-.389-3.917z" />
+		<path fill="#FF3D00" d="M6.306 14.691l6.571 4.819A11.959 11.959 0 0 1 12 24c0 2.09.546 4.053 1.504 5.762l-6.571 4.82A19.924 19.924 0 0 1 4 24c0-3.39.846-6.587 2.306-9.309z" />
+		<path fill="#4CAF50" d="M24 44c4.736 0 9.036-2.053 12.059-5.382l-5.657-5.657C28.843 34.846 26.059 36 24 36c-5.146 0-9.514-3.266-11.163-7.838l-6.571 4.819C9.6 39.313 16.227 44 24 44z" />
+		<path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.08 12.08 0 0 1-4.245 5.961l.003-.002 5.657 5.657C38.929 36.34 44 31.005 44 24c0-1.342-.138-2.651-.389-3.917z" />
+	</svg>
+);
+
 const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle }) => {
+	const {toast} = useToast();
 	const responseGoogle = useCallback((authResult) => {
 		try {
-			logger.log("Google login response:", authResult);
+			// logger.log("Google login response:", authResult);
 			if(authResult && authResult.access_token){
 				const {access_token} = authResult;
 				onGoogle?.(access_token);
 			}
 		} catch (error) {
 			logger.error("Google login error:", error);
+			toast('error', 'Google login failed. Please try again.');
 		}
-	}, [onGoogle]);
+	}, [onGoogle, toast]);
 	const googleLogin = useGoogleLogin({
 		onSuccess:responseGoogle,
 		onError:responseGoogle,
@@ -35,13 +51,17 @@ const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle }) => {
 	return (
 		<div className="mt-6 grid grid-cols-2 gap-3">
 			<Button
-				onClick={allowGit ? onGithub : undefined}
 				type="button"
 				variant="outline"
 				fullWidth
-				leftIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github-icon lucide-github"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>}
+				leftIcon={
+					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github-icon lucide-github">
+						<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>
+					</svg>
+				}
 				disabled={!allowGit}
-				title={!allowGit ? 'GitHub login disabled' : undefined}
+				title={!allowGit ? 'GitHub login disabled' : 'Sign in with GitHub'}
+				onClick={allowGit ? onGithub : null}
 			>
 				GitHub
 			</Button>
@@ -49,10 +69,10 @@ const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle }) => {
 				type="button"
 				variant="outline"
 				fullWidth
-				leftIcon={<AtSign className="h-5 w-5" />}
+				leftIcon={<GoogleIcon />}
 				disabled={!allowGoogle}
-				title={!allowGoogle ? 'Google login disabled' : 'Coming soon'}
-				onClick={allowGoogle ? googleLogin : undefined}
+				title={!allowGoogle ? 'Google login disabled' : 'Sign in with Google'}
+				onClick={allowGoogle ? googleLogin : null}
 			>
 				Google
 			</Button>
@@ -62,7 +82,7 @@ const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle }) => {
 
 const SIGNUP_BENEFITS = [
 	'Track all your file transfers in one place',
-	'Increased file size limits (up to 50GB file)',
+	'Increased file size limits (up to 100GB file)',
 	'Longer file retention (up to 90 days)',
 	'Advanced security features',
 	'Create your own shareable inbox',
@@ -193,9 +213,9 @@ export const LoginPage = () => {
 											</label>
 										</div>
 										<div className="text-sm">
-											<Link to="/forgot-password" className="font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400">
+											<a href="/forgot-password" target='_blank' rel="noopener noreferrer" className="font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400">
 												Forgot your password?
-											</Link>
+											</a>
 										</div>
 									</div>
 									<Button

@@ -49,7 +49,7 @@ export const AuthProvider = ({ children }) => {
   	const switchToRegister = () => setIsRegistering(true);
 
 	return (
-		<AuthContext.Provider value={{ user, isAuthenticated,isLoading,isRegistering,error,register, login, logout,switchToLogin,switchToRegister,hasPermission }}>
+		<AuthContext.Provider value={{ user, isAuthenticated:isLoading ? localStorage.getItem('token') != null : isAuthenticated, isLoading,isRegistering,error,register, login, logout,switchToLogin,switchToRegister,hasPermission }}>
 			{children}
 		</AuthContext.Provider>
 	);

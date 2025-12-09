@@ -56,7 +56,7 @@ export const updateEmailTemplates = async(req,res)=>{
 
 export const getFullSettings = async(req,res)=>{
     const settings = await Settings.findOne({}).select("-__v -_id");
-    res.status(200).json({success:true,message:"Settings fetched successfully",settings});
+    res.status(200).json({success:true,settings});
 }
 
 export const updateEmailSettings = async (req, res) => {

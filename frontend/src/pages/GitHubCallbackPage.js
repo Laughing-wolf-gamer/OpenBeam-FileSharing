@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { useAuth } from '../contexts/AuthContext';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import logger from '../utils/logger.utils';
 
 export const GitHubCallbackPage = () => {
 	const [searchParams] = useSearchParams();
@@ -31,7 +32,8 @@ export const GitHubCallbackPage = () => {
 			setError('Missing GitHub authentication token.');
 			return;
 		}
-
+		// logger.info('GitHub OAuth token received:', token);
+		
 		loginWithToken(token); // Perform token-based login
 	}, [token, errorParam]); // Only depend on token and errorParam, not the full searchParams object
 	useEffect(()=>{

@@ -158,7 +158,7 @@ export const SharePage = () => {
 	};
 
 	// Auto-open Feedback on page view when share is ready
-	useEffect(() => {
+	/* useEffect(() => {
 		if (!shareFile?.fileId) return;
 		// prepare attempt and show popup
 		setAttemptForFeedback({
@@ -167,14 +167,12 @@ export const SharePage = () => {
 			shareIds: [shareFile.fileId],
 		});
 		setShowFeedback(true);
-		// runs once per share load
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [shareFile?.fileId]);
+	}, [shareFile?.fileId]); */
 
     const handleCopyBranded = async () => {
         if(!brandedLink) return;
+		setBrandCopied(true);
         try {
-            setBrandCopied(true);
             await navigator.clipboard.writeText(brandedLink);
             toast('success','Branded link copied');
             
@@ -255,11 +253,7 @@ export const SharePage = () => {
 
 				{/* Grid Layout */}
 				<div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-					{/* LEFT COLUMN - QR Code */}
 					<ShareQRCode shareUrl={brandedLink || shareFile?.shareUrl} className="w-full" />
-					
-
-					{/* MIDDLE COLUMN - Share Link & File Details */}
 					<motion.div
 						initial={{ opacity: 0, scale: 0.9 }}
 						animate={{ opacity: 1, scale: 1 }}
@@ -445,8 +439,6 @@ export const SharePage = () => {
 										</div>
 									</div>
 								)}
-
-								
 							</CardContent>
 							<CardFooter className="flex flex-col gap-4">
 								<motion.div
@@ -473,8 +465,6 @@ export const SharePage = () => {
 											<Download className="h-6 w-6 mr-2" />
 											Download Now
 										</motion.span>
-
-										{/* Glow / Pulse Animation Layer */}
 										<motion.div
 											className="absolute inset-0 rounded-xl bg-white/20"
 											animate={{ opacity: [0, 0.4, 0] }}
@@ -485,10 +475,7 @@ export const SharePage = () => {
 							</CardFooter>
 						</Card>
 					</motion.div>
-
-					{/* RIGHT COLUMN - Invite & Branded Link */}
 					<div className="space-y-6 lg:sticky lg:top-4 h-fit w-full">
-						{/* Feedback */}
 						<motion.div
 							initial={{ opacity: 0, y: 30 }}
 							animate={{ opacity: 1, y: 0 }}
@@ -516,8 +503,6 @@ export const SharePage = () => {
 								</CardContent>
 							</Card>
 						</motion.div>
-
-                        {/* Invite & Earn */}
                         <motion.div
                             initial={{ opacity: 0, y: 30 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -596,8 +581,6 @@ export const SharePage = () => {
                                 </CardContent>
                             </Card>
                         </motion.div>
-
-						{/* Branded Link */}
 						<motion.div
 							initial={{ opacity: 0, y: 30 }}
 							animate={{ opacity: 1, y: 0 }}
@@ -687,13 +670,13 @@ export const SharePage = () => {
 			</div>
 
 			{/* Feedback popup */}
-			{/* {showFeedback && (
+			{showFeedback && (
 				<UploadFeedbackPopup
 					open={showFeedback}
 					onClose={closeFeedback}
 					attempt={attemptForFeedback}
 				/>
-			)} */}
+			)}
         </div>
 	);
 

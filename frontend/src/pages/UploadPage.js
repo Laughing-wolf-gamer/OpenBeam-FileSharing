@@ -17,8 +17,6 @@ import { mergeFileToZip, mergeFileToZipUniqueId } from '../store-slice/upload-sl
 import { useData } from '../contexts/DataContext';
 import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
-// import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
-
 
 const FileDropZone = lazy(() => import('../components/layouts/FileDropZone'));
 const SelectedFilesList = lazy(() => import('../components/layouts/SelectedFilesList'));
@@ -176,7 +174,6 @@ export const UploadPage = () => {
 		}
         if (!files.length) return;
 		
-        // Validate unlock time
         if (isLocked && unlockTime) {
             const unlockDate = new Date(unlockTime);
             const expiresAt = getExpiresTime(expiration);

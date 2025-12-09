@@ -6,19 +6,29 @@ import { BrowserRouter } from 'react-router-dom';
 import reportWebVitals from './reportWebVitals';
 import { ToastProvider } from './context/ToastContext';
 import { ToastContainer } from "react-fox-toast"
+import { AuthProvider } from './context/AuthContext';
+import { DataProvider } from './context/DataContext';
+import { Provider } from 'react-redux';
+import store from './store';
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
 	<React.StrictMode>
-		<ToastProvider>
-			<BrowserRouter>
-				<App />
-			</BrowserRouter>
-		</ToastProvider>
-		<ToastContainer 
-			gap = {10}
-			position='top-center'
-			isPausedOnHover={true} // Add this to pause the toast on hover (optional)
-		/> 
+		<Provider store={store}>
+			<ToastProvider>
+				<BrowserRouter>
+					<AuthProvider>
+						<DataProvider>
+							<App />
+						</DataProvider>
+					</AuthProvider>
+				</BrowserRouter>
+			</ToastProvider>
+			<ToastContainer 
+				gap = {10}
+				position='top-center'
+				isPausedOnHover={true} // Add this to pause the toast on hover (optional)
+			/> 
+		</Provider>
 	</React.StrictMode>
 );
 
