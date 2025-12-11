@@ -12,12 +12,14 @@ import { useAuthOverlay } from '../overlays/AuthOverlay';
 
 export const Header = () => {
 	const { open } = useAuthOverlay();
-	const { isDarkMode, toggleTheme } = useTheme();
+	const { isDarkMode,mode, modes, setThemeMode, toggleTheme } = useTheme();
 	const { user, logout } = useAuth();
 	const { Setting } = useSettings();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
+	const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+	const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
 	const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 	const closeMenu = () => setIsMenuOpen(false);
@@ -27,11 +29,11 @@ export const Header = () => {
 	const navLinks = [
 		{ path: '/upload', label: 'Upload Files' },
 		{ path: '/folder-upload', label: 'Folder' },
-		{ path: '/drop-zone', label: 'Drop Zone' },
 		...(user
 			? [
 				{ path: '/live-share', label: 'Real-Time' },
 				{ path: '/files', label: 'Files' },
+				{ path: '/drop-zone', label: 'Drop Zone' },
 			]
 		: [])
 	];
@@ -171,26 +173,80 @@ export const Header = () => {
 								)
 							}							
 						</div>
-						<div className="hidden md:ml-4 lg:flex md:items-center">
+						<div className="hidden md:ml-4 lg:flex md:items-center gap-2">
+							<button
+								onClick={toggleTheme}
+								className="p-2 rounded-md text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+								aria-label="Toggle dark mode"
+							>
+								{isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+							</button>
 							{user ? (
 								<>
-									<Link
-										to="/profile"
-										className="text-gray-700 dark:text-white font-bold"
+									{/* Avatar → toggles hidden profile menu */}
+									<button
+										type="button"
+										onClick={() => setProfileMenuOpen((v) => !v)}
+										className="text-gray-700 dark:text-white font-bold border border-gray-300 dark:border-gray-600 rounded-full h-8 w-8 flex items-center justify-center bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600"
+										aria-haspopup="menu"
+										aria-expanded={profileMenuOpen}
+										title="Profile menu"
 									>
 										{getInitials(user?.name || user?.email)}
-									</Link>
-									<Button
-										variant="outline"
-										size="sm"
-										className="ml-2"
-										onClick={logout}
-									>
-										Logout
-									</Button>
+									</button>
+
+									{/* Hidden profile dropdown */}
+									{profileMenuOpen && (
+										<div
+											className="absolute right-4 top-14 w-48 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg z-50"
+											role="menu"
+										>
+											<Button
+												variant="ghost"
+												className="w-full text-left px-3 font-bold py-2 text-sm dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700"
+												onClick={() => { navigate('/profile'); setProfileMenuOpen(false); }}
+											>
+												Profile
+											</Button>
+											<Button
+												variant="ghost"
+												className="w-full text-left px-3 py-2 text-sm font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30"
+												onClick={() => { setProfileMenuOpen(false); setShowLogoutConfirm(true); }}
+											>
+												Logout
+											</Button>
+										</div>
+									)}
+
+									{/* Confirm logout overlay */}
+									{showLogoutConfirm && (
+										<div className="fixed inset-0 z-[1000]">
+											<div className="absolute inset-0 bg-black/50" onClick={() => setShowLogoutConfirm(false)} />
+											<div className="absolute inset-0 flex items-center justify-center p-4">
+												<div className="w-full max-w-sm rounded-lg bg-white dark:bg-gray-800 shadow-xl p-4">
+													<h2 className="text-lg font-semibold text-gray-900 dark:text-white">Confirm logout</h2>
+													<p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+														You are about to log out. Unsaved changes may be lost.
+													</p>
+													<div className="mt-4 flex justify-end gap-2">
+														<Button variant="outline" onClick={() => setShowLogoutConfirm(false)}>
+															Cancel
+														</Button>
+														<Button
+															variant="danger"
+															onClick={() => { setShowLogoutConfirm(false); logout(); }}
+														>
+															Logout
+														</Button>
+													</div>
+												</div>
+											</div>
+										</div>
+									)}
 								</>
 							) : (
 								<Fragment>
+									
 									<button onClick={() => open('login')}>
 										<Button variant="ghost" size="sm">
 											Login
@@ -202,14 +258,7 @@ export const Header = () => {
 								</Fragment>
 							)}
 						</div>
-						{/* <button
-							onClick={toggleTheme}
-							className="p-2 rounded-md text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-							aria-label="Toggle dark mode"
-						>
-							{isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
-						</button> */}
-
+						
 						{/* Mobile Menu Button */}
 						<div className="flex items-center lg:hidden ml-4">
 							<button
@@ -221,6 +270,7 @@ export const Header = () => {
 								</span>
 								{isMenuOpen ? <X size={24} /> : <Menu size={24} />}
 							</button>
+							
 						</div>
 					</div>
 				</div>
@@ -305,7 +355,7 @@ export const Header = () => {
 											<Button
 												variant="outline"
 												size="sm"
-												className="w-full text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+												className="w-full text-gray-700 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700"
 												onClick={() => {
 													navigate('/profile');
 													closeMenu();

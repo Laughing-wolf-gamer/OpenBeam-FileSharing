@@ -31,13 +31,13 @@ export const ThemeProvider = ({ children }) => {
 		const mql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 		if (!mql) return;
 		const onChange = (e) => {
-		if (mode === 'system') setThemeState((s) => ({ ...s, isDark: e.matches }));
+			if (mode === 'system') setThemeState((s) => ({ ...s, isDark: e.matches }));
 		};
 		if (mql.addEventListener) mql.addEventListener('change', onChange);
 		else mql.addListener(onChange);
 		return () => {
-		if (mql.removeEventListener) mql.removeEventListener('change', onChange);
-		else mql.removeListener(onChange);
+			if (mql.removeEventListener) mql.removeEventListener('change', onChange);
+			else mql.removeListener(onChange);
 		};
 	}, [mode]);
 
@@ -49,10 +49,10 @@ export const ThemeProvider = ({ children }) => {
 
 	const toggleTheme = useCallback(() => {
 		setThemeState((curr) => {
-		const idx = ORDER.indexOf(curr.mode);
-		const next = ORDER[(idx + 1) % ORDER.length];
-		const dark = next === 'dark' || (next === 'system' && getSystemPrefersDark());
-		return { mode: next, isDark: dark };
+			const idx = ORDER.indexOf(curr.mode);
+			const next = ORDER[(idx + 1) % ORDER.length];
+			const dark = next === 'dark' || (next === 'system' && getSystemPrefersDark());
+			return { mode: next, isDark: dark };
 		});
 	}, []);
 

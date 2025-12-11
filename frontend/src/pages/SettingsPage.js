@@ -30,7 +30,7 @@ import { useSettings } from '../contexts/SettingContext';
 export const SettingsPage = () => {
 	const { Setting } = useSettings();
 	const { user, isLoading, UpdateUser, UpdatePassword, GenerateDropZoneId, error, message,UpdateUserSetting } = useAuth();
-	const { isDarkMode, toggleTheme } = useTheme();
+	const { isDarkMode, mode, setThemeMode, toggleTheme, modes } = useTheme();
 	const {toast} = useToast();
 	const [copied,setCopied] = useState(false);
 
@@ -341,14 +341,37 @@ export const SettingsPage = () => {
 									</CardTitle>
 								</CardHeader>
 								<CardContent>
-									<Button
-										variant="outline"
-										fullWidth
-										onClick={toggleTheme}
-										leftIcon={isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-									>
-										Switch to {isDarkMode ? 'Light' : 'Dark'} Mode
-									</Button>
+									<div className="space-y-4">
+										<div>
+											<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+												Color mode
+											</label>
+											<select
+												value={mode}
+												onChange={(e) => setThemeMode(e.target.value)}
+												className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
+												aria-label="Select theme mode"
+											>
+												{modes.map((m) => (
+													<option key={m} value={m}>
+														{m[0].toUpperCase() + m.slice(1)}
+													</option>
+												))}
+											</select>
+											<p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+												System follows your OS/browser preference automatically.
+											</p>
+										</div>
+
+										<Button
+											variant="outline"
+											fullWidth
+											onClick={toggleTheme}
+											leftIcon={isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+										>
+											Switch to {isDarkMode ? 'Light' : 'Dark'} Mode
+										</Button>
+									</div>
 								</CardContent>
 							</Card>
 						</motion.div>
