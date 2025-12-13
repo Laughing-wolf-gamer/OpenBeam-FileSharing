@@ -143,11 +143,9 @@ function App() {
 						<Route
 							path="/live-share"
 							element={
-								<ProtectedRoute>
-									<SocketProvider>
-										<LiveSharePage />
-									</SocketProvider>
-								</ProtectedRoute>
+								<SocketProvider>
+									<LiveSharePage />
+								</SocketProvider>
 							}
 						/>
 						<Route
