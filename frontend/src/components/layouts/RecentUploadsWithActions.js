@@ -44,7 +44,7 @@ const RecentUploadsWithActions = ({ file, index, onCopy, onSelect, selectedFiles
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.3, delay: index * 0.1 }}
-            className={`flex items-center ${isSelected ? 'border-blue-500 border-[0.5px] dark:border-blue-800' : ''} justify-between p-3 hover:cursor-pointer bg-gray-50 dark:bg-gray-800 rounded-lg`}
+            className={`flex flex-col md:flex-row items-start gap-4 md:items-center ${isSelected ? 'border-blue-500 border-[0.5px] dark:border-blue-800' : ''} justify-between p-3 hover:cursor-pointer bg-gray-100 dark:bg-gray-800 rounded-lg`}
             onClick={handleSelect}
         >
             <div className="flex flex-1 items-center">
@@ -61,27 +61,28 @@ const RecentUploadsWithActions = ({ file, index, onCopy, onSelect, selectedFiles
                     </p>
                 </div>
             </div>
-            <div className='gap-3 flex'>
-                <Button
-                    onClick={handleCopy}
-                    variant="outline" 
-                    size="sm" 
-                    leftIcon={<Share2 className="h-4 w-full flex" />}
-                >
-                    Share
-                </Button>
+            <div className='gap-3 flex flex-col w-full md:w-min'>
                 <Button
                     onClick={handleDownload}
                     variant="outline" 
                     size="sm" 
                     leftIcon={<Download className="h-4 w-full flex" />}
+					className={`bg-blue-500 dark:bg-white text-white dark:text-gray-700 hover:text-gray-600 text-center`}
                 >
                     Download
+                </Button>
+                <Button
+                    onClick={handleCopy}
+                    variant="outline" 
+                    size="sm" 
+                    leftIcon={<Share2 className="h-4 w-full flex" />}
+					className={`bg-green-500 dark:bg-white text-white dark:text-gray-700 hover:text-gray-600 text-center`}
+                >
+                    Share
                 </Button>
             </div>
         </motion.div>
     )
 }
 
-// Memoize the component to prevent unnecessary re-renders
 export default memo(RecentUploadsWithActions);

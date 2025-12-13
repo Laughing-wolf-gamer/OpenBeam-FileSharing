@@ -33,9 +33,9 @@ export const startAttempt = async (req, res) => {
             note,
             zipMerged,
             userAgent,
-			scope,        // 'file' | 'folder' (optional)
-			folderId,     // optional for folder uploads
-			folderName,   // optional for folder uploads
+			scope,        
+			folderId,     
+			folderName,   
         } = req.body;
 
         const normFiles = toFiles(files);
@@ -77,107 +77,82 @@ export const startAttempt = async (req, res) => {
 };
 
 export const updateProgress = async (req, res) => {
-    try {
-        const { id } = req.params;
-		const pct = Math.max(0, Math.min(100, Number(req.body?.progress) || 0));
-		const set = { progress: pct };
-		// Optional granular counters (for folder uploads or advanced UIs)
-		if (Number.isFinite(Number(req.body?.completedFiles))) set.completedFiles = Number(req.body.completedFiles);
-		if (Number.isFinite(Number(req.body?.completedBytes))) set.completedBytes = Number(req.body.completedBytes);
-		const attempt = await UploadAttempt.findByIdAndUpdate(id, { $set: set }, { new: true });
-        if (!attempt) return res.status(404).json({ success: false, message: 'Not found' });
-        return res.status(200).json({ success: true, attempt });
-    } catch (e) {
-        logger.error('updateProgress error:', e);
-        return res.status(500).json({ success: false, message: 'Server error', error: e?.message });
-    }
+	const { id } = req.params;
+	const pct = Math.max(0, Math.min(100, Number(req.body?.progress) || 0));
+	const set = { progress: pct };
+
+	if (Number.isFinite(Number(req.body?.completedFiles))) set.completedFiles = Number(req.body.completedFiles);
+	if (Number.isFinite(Number(req.body?.completedBytes))) set.completedBytes = Number(req.body.completedBytes);
+	const attempt = await UploadAttempt.findByIdAndUpdate(id, { $set: set }, { new: true });
+	if (!attempt) return res.status(404).json({ success: false, message: 'Not found' });
+	return res.status(200).json({ success: true, attempt });
 };
 
 export const completeAttempt = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const shareIds = Array.isArray(req.body?.shareIds) ? req.body.shareIds.map(normStr).filter(Boolean) : [];
-		const folderId = normStr(req.body?.folderId);
-        const attempt = await UploadAttempt.findByIdAndUpdate(
-			id,
-			{
-				$set: {
-					status: 'success',
-					endedAt: new Date(),
-					progress: 100,
-					shareIds,
-					...(folderId ? { folderId } : {}),
-				},
+	const { id } = req.params;
+	const shareIds = Array.isArray(req.body?.shareIds) ? req.body.shareIds.map(normStr).filter(Boolean) : [];
+	const folderId = normStr(req.body?.folderId);
+	const attempt = await UploadAttempt.findByIdAndUpdate(
+		id,
+		{
+			$set: {
+				status: 'success',
+				endedAt: new Date(),
+				progress: 100,
+				shareIds,
+				...(folderId ? { folderId } : {}),
 			},
-			{ new: true }
-		);
-        if (!attempt) return res.status(404).json({ success: false, message: 'Not found' });
-        return res.status(200).json({ success: true, attempt });
-    } catch (e) {
-        logger.error('completeAttempt error:', e);
-        return res.status(500).json({ success: false, message: 'Server error', error: e?.message });
-    }
+		},
+		{ new: true }
+	);
+	if (!attempt) return res.status(404).json({ success: false, message: 'Not found' });
+	return res.status(200).json({ success: true, attempt });
 };
 
 export const failAttempt = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const msg = normStr(req.body?.errorMessage) || 'Upload failed';
-        const attempt = await UploadAttempt.findByIdAndUpdate(
-        id,
-            { $set: { status: 'failed', endedAt: new Date(), errorMessage: msg } },
-            { new: true }
-        );
-        if (!attempt) return res.status(404).json({ success: false, message: 'Not found' });
-        return res.status(200).json({ success: true, attempt });
-    } catch (e) {
-        logger.error('failAttempt error:', e);
-        return res.status(500).json({ success: false, message: 'Server error', error: e?.message });
-    }
+	const { id } = req.params;
+	const msg = normStr(req.body?.errorMessage) || 'Upload failed';
+	const attempt = await UploadAttempt.findByIdAndUpdate(
+	id,
+		{ $set: { status: 'failed', endedAt: new Date(), errorMessage: msg } },
+		{ new: true }
+	);
+	if (!attempt) return res.status(404).json({ success: false, message: 'Not found' });
+	return res.status(200).json({ success: true, attempt });
 };
 
 export const listAttempts = async (req, res) => {
-    try {
-		const { page = 1, limit = 20, userId, status, scope, folderId } = req.query;
-		const q = {};
-        if (mongoose.isValidObjectId(userId)) q.userId = userId;
-        if (status) q.status = status;
-		if (scope === 'file' || scope === 'folder') q.scope = scope;
-		if (folderId) q.folderId = normStr(folderId);
+	const { page = 1, limit = 20, userId, status, scope, folderId } = req.query;
+	const q = {};
+	if (mongoose.isValidObjectId(userId)) q.userId = userId;
+	if (status) q.status = status;
+	if (scope === 'file' || scope === 'folder') q.scope = scope;
+	if (folderId) q.folderId = normStr(folderId);
 
-        const skip = (Math.max(1, Number(page)) - 1) * Math.max(1, Number(limit));
-        const [items, total] = await Promise.all([
-			UploadAttempt.find(q)
-				.sort({ createdAt: -1 })
-				.skip(skip)
-				.limit(Math.max(1, Number(limit)))
-				.populate('userId', 'email name')
-				.lean(),
-            UploadAttempt.countDocuments(q),
-        ]);
+	const skip = (Math.max(1, Number(page)) - 1) * Math.max(1, Number(limit));
+	const [items, total] = await Promise.all([
+		UploadAttempt.find(q)
+			.sort({ createdAt: -1 })
+			.skip(skip)
+			.limit(Math.max(1, Number(limit)))
+			.populate('userId', 'email name')
+			.lean(),
+		UploadAttempt.countDocuments(q),
+	]);
 
-        return res.status(200).json({
-            success: true,
-            page: Number(page),
-            limit: Number(limit),
-            total,
-			pages: Math.ceil(total / Math.max(1, Number(limit))),
-            items,
-        });
-    } catch (e) {
-        logger.error('listAttempts error:', e);
-        return res.status(500).json({ success: false, message: 'Server error', error: e?.message });
-    }
+	return res.status(200).json({
+		success: true,
+		page: Number(page),
+		limit: Number(limit),
+		total,
+		pages: Math.ceil(total / Math.max(1, Number(limit))),
+		items,
+	});
 };
 
 export const getAttempt = async (req, res) => {
-    try {
-        const { id } = req.params;
-		const attempt = await UploadAttempt.findById(id).populate('userId', 'email name');
-        if (!attempt) return res.status(404).json({ success: false, message: 'Not found' });
-        return res.status(200).json({ success: true, attempt });
-    } catch (e) {
-        logger.error('getAttempt error:', e);
-        return res.status(500).json({ success: false, message: 'Server error', error: e?.message });
-    }
+	const { id } = req.params;
+	const attempt = await UploadAttempt.findById(id).populate('userId', 'email name');
+	if (!attempt) return res.status(404).json({ success: false, message: 'Not found' });
+	return res.status(200).json({ success: true, attempt });
 };

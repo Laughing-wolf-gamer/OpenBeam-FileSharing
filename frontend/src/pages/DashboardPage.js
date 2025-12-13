@@ -15,10 +15,12 @@ import { useUploading } from '../contexts/UploadingContext';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import logger from '../utils/logger.utils';
+import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 
 const motionFeatures = domAnimation;
 
 export const DashboardPage = () => {
+	const {open} = useAuthOverlay();
 	const [selectedFiles, setSelectedFiles] = useState([]);
 	const { RecentUploads = [], fetchRecentFiles } = useUploading();
 	const navigate = useNavigate();
@@ -120,13 +122,13 @@ export const DashboardPage = () => {
 
 	useEffect(() => {
 		if (!user) {
-			navigate('/login', { state: { from: location } });
+			open('/login');
 			return;
 		}
 		dispatch(fetchAllUploads({ page: 1, limit: 10 }));
 		dispatch(fetchAllFolders({ page: 1, limit: 10 }));
 		fetchRecentFiles?.();
-	}, [user, navigate, dispatch, location]);
+	}, [user, open, dispatch, location]);
 
 	if (isLoading) return <LoadingSpinner />;
 

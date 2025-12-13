@@ -57,6 +57,10 @@ export const FolderUploadProvider = ({ children }) => {
     const { user } = useAuth();
 	// Create an attempt at the start of a user-triggered upload
 	const createUploadAttempt = useCallback(async ({ userId, guestEmail, recipientEmails, files, note, zipMerged }) => {
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			toast("error", "Uploads are disabled during maintenance.");
+			return null;
+		}
 		if(!inProduction) return;
 		const payload = {
 			userId,
@@ -73,9 +77,13 @@ export const FolderUploadProvider = ({ children }) => {
 		attemptIdRef.current = id;
 		emitUploadAttempt({ attempt });
 		return attempt; // let callers use id immediately
-	}, [emitUploadAttempt]);
+	}, [emitUploadAttempt,attemptIdRef,attemptId,setAttemptId,Setting]);
 	
 	const reportUploadProgress = useCallback(async (progress, overrideAttemptId) => {
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			toast("error", "Uploads are disabled during maintenance.");
+			return null;
+		}
 		if(!inProduction) return;
 		const id = overrideAttemptId || attemptIdRef.current;
 		if (!id) return;
@@ -85,9 +93,13 @@ export const FolderUploadProvider = ({ children }) => {
 		} catch {
 			logger.error('Failed to report upload progress');
 		}
-	}, []);
+	}, [emitUploadProgress,attemptIdRef,attemptId,setAttemptId,Setting]);
 	
 	const markUploadSuccess = useCallback(async ({ shareIds = [], attemptId: overrideAttemptId } = {}) => {
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			toast("error", "Uploads are disabled during maintenance.");
+			return null;
+		}
 		if(!inProduction) return;
 		const id = overrideAttemptId || attemptIdRef.current;
 		logger.log('Marking upload success for attemptId:', id);
@@ -97,9 +109,13 @@ export const FolderUploadProvider = ({ children }) => {
 		setAttemptId(null);
 		attemptIdRef.current = null;
 		return attempt;
-	}, [emitUploadSuccess]);
+	}, [emitUploadSuccess,attemptIdRef,attemptId,setAttemptId,Setting]);
 	
 	const markUploadFail = useCallback(async ({ errorMessage, attemptId: overrideAttemptId }) => {
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			toast("error", "Uploads are disabled during maintenance.");
+			return null;
+		}
 		if(!inProduction) return;
 		const id = overrideAttemptId || attemptIdRef.current;
 		if (!id) return;
@@ -108,7 +124,7 @@ export const FolderUploadProvider = ({ children }) => {
 		setAttemptId(null);
 		attemptIdRef.current = null;
 		return attempt;
-	}, [emitUploadFail]);
+	}, [emitUploadFail,attemptIdRef,attemptId,setAttemptId,Setting]);
     // Optimized folder upload
     const uploadFolder = useCallback(async (files, options = {}, onProgress) => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
@@ -116,7 +132,6 @@ export const FolderUploadProvider = ({ children }) => {
 			return null;
 		}
         const folderId = uuidv4();
-        // Create an upload attempt for folder uploads
         let attemptIdLocal = null;
         try {
             if (inProduction) {

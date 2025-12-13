@@ -8,8 +8,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import logger from '../utils/logger.utils';
+import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 
 export const GitHubCallbackPage = () => {
+	const {open} = useAuthOverlay();
 	const [searchParams] = useSearchParams();
 	const navigate = useNavigate();
 	const { loginWithToken,user } = useAuth();
@@ -49,7 +51,7 @@ export const GitHubCallbackPage = () => {
 		}
 	},[user])
 	const handleRetry = () => window.location.reload();
-	const handleGoBack = () => navigate('/login');
+	const handleGoBack = () => (navigate('/'),open('/login'))
 
 	const renderContent = () => {
 		switch (state) {

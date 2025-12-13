@@ -2,10 +2,12 @@ import {  Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import { Sparkles, Check, Copy } from 'lucide-react';
 import BrandingCustomizer from '../BrandingCustomizer';
 import { Button } from '../ui/Button';
+import { useAuthOverlay } from '../overlays/AuthOverlay';
 
 export default function BrandedLinkSection({
     user, brandedLink, setBrandedLink, brandCopied, handleCopyBranded, shareUrl, shareFile, navigate, location
 }) {
+	const{open} =useAuthOverlay();
     return (
         <Card className="w-full">
             <CardHeader>
@@ -24,14 +26,14 @@ export default function BrandedLinkSection({
                             <Button
                                 variant="primary"
                                 size="md"
-                                onClick={() => navigate("/signup", { state: location })}
+                                onClick={() => open('signup')}
                             >
-                                Register
+                                Sign Up
                             </Button>
                             <Button
                                 variant="outline"
                                 size="md"
-                                onClick={() => navigate("/login", { state: location })}
+                                onClick={() => open('login')}
                             >
                                 Login
                             </Button>

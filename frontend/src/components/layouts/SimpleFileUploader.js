@@ -378,21 +378,21 @@ const SimpleFileUploader = () => {
 
                                 {/* Merge ZIP filename input (shown if there are selected files to zip) */}
                                 {Array.isArray(mergingFileIds) && mergingFileIds.length > 0 && (
-                                  <div className="mt-4">
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                      ZIP file name (optional)
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={mergeFileNames}
-                                      onChange={(e) => setMergeFileNames(e.target.value)}
-                                      placeholder="e.g., project-assets.zip"
-                                      className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-                                    />
-                                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                      Leave blank to use a default name. Avoid special characters.
-                                    </p>
-                                  </div>
+									<div className="mt-4">
+										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+											ZIP file name (optional)
+										</label>
+										<input
+											type="text"
+											value={mergeFileNames}
+											onChange={(e) => setMergeFileNames(e.target.value)}
+											placeholder="e.g., project-assets.zip"
+											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+										/>
+										<p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+											Leave blank to use a default name. Avoid special characters.
+										</p>
+									</div>
                                 )}
 
                                 <div className="mt-6 space-y-4">
@@ -466,7 +466,7 @@ const SimpleFileUploader = () => {
                                         progresses={progresses}
 										totalProgress={totalProgress}
                                      	handleSubmit={handleSubmit}
-										uploadButtonClassName='sticky bottom-4 z-30'
+										uploadButtonClassName='sticky bottom-0 z-30'
                                  	/>
                                 </div>
                             </div>
@@ -477,7 +477,6 @@ const SimpleFileUploader = () => {
 			<UploadLoadingOverlay
 				uploading={uploading}
 				isFullLoading={isFullLoading}
-				// totalProgress={totalProgress}
 				totalProgress={null}
 			/>
         </div>

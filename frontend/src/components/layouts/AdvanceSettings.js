@@ -7,6 +7,7 @@ import { Input } from '../ui/Input';
 import { AnimatePresence, motion } from 'framer-motion';
 import UploadButtonWithProgress from './UploadButtonWithProgress';
 import FolderUploadButtonWithProgress from './FolderUploadButtonWithProgress';
+import { useAuthOverlay } from '../overlays/AuthOverlay';
 
 const AdvanceSettings = ({
     uploadType = 'file',
@@ -45,6 +46,7 @@ const AdvanceSettings = ({
     handleSubmit,
 	uploadButtonClassName = '',
 }) => {
+	const {open} = useAuthOverlay();
     const [showAdvanced, setShowAdvanced] = useState(false);
 
     // Guest email only (no OTP)
@@ -105,7 +107,7 @@ const AdvanceSettings = ({
                                 variant="primary"
                                 size="md"
                                 className="px-6 py-2 rounded-full shadow w-full sm:w-auto"
-                                onClick={() => navigate("/login", { state: { from: location } })}
+                                onClick={() => open('login')}
                             >
                                 Login
                             </Button>
@@ -113,7 +115,7 @@ const AdvanceSettings = ({
                                 variant="outline"
                                 size="md"
                                 className="border-primary-600 text-primary-600 px-6 py-2 rounded-full shadow w-full sm:w-auto"
-                                onClick={() => navigate("/signup", { state: { from: location } })}
+                                onClick={() => open('signup')}
                             >
                                 SignUp
                             </Button>

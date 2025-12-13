@@ -23,13 +23,17 @@ import { useToast } from '../contexts/ToastingContext';
 import logger from '../utils/logger.utils';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
+import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 
 
 export const LiveSharePage = () => {
 	const { user } = useAuth();
 	const{toast} = useToast();
     const{socket} = useSocket();
+	const {open} = useAuthOverlay();
 	const navigate = useNavigate();
+
+
 	const [activeTab, setActiveTab] = useState('create');
 	const [roomName, setRoomName] = useState('');
 	const [roomPassword, setRoomPassword] = useState('');
@@ -48,14 +52,12 @@ export const LiveSharePage = () => {
     useEffect(() => {
         if (socket && socket.connected) {
             socket.on('room-list',(data)=>{
-                logger.log('Room list:', data);
                 setActiveRooms(data);
             })
             socket.on('room-meta',(data)=>{
                 logger.log('Room meta:', data);
             })
 			socket.on('password-verified', ({room,verified}) => {
-				logger.log("Password verified for room:",room,verified);
 				if(verified){
 					navigate(`/live-room/${room.roomId}`, {
 						state: { room:{...room,userId: user._id}, password: inputPassword }
@@ -71,12 +73,13 @@ export const LiveSharePage = () => {
 				socket.off('password-verified')
             }
         }else{
-			navigate('/');
+			logger.error("live room share socket not found!",socket?.connected);
+			// toast("error","Socket Disconnected!")
+			// navigate('/');
 		}
     }, [socket]);
-	const location = useLocation();
 	useEffect(()=>{
-		if(!user) navigate('/login',{ state: { from: location } });
+		if(!user) open('login');
 	},[user])
     useEffect(()=>{
         if(socket) socket.emit('room-list');
@@ -170,35 +173,37 @@ export const LiveSharePage = () => {
 	};
 	if (!user) {
 		return (
-			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-				<motion.div
-					initial={{ opacity: 0, y: 20 }}
-					animate={{ opacity: 1, y: 0 }}
-					className="max-w-md mx-auto"
-				>
-					<Users className="h-16 w-16 text-primary-500 mx-auto mb-6" />
-					<h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-						Live File Sharing
-					</h1>
-					<p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
-						Create rooms and share files in real-time with your team. Login required to access this feature.
-					</p>
-					<div className="space-y-4">
-						<Button
-							fullWidth
-							onClick={() => navigate('/login',{ state: { from: location } })}
-						>
-							Login to Continue
-						</Button>
-						<Button
-							variant="outline"
-							fullWidth
-							onClick={() => navigate('/signup',{ state: { from: location } })}
-						>
-							Create Account
-						</Button>
-					</div>
-				</motion.div>
+			<div className="bg-gray-50 dark:bg-gray-900">
+				<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+					<motion.div
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						className="max-w-md mx-auto"
+					>
+						<Users className="h-16 w-16 text-primary-500 mx-auto mb-6" />
+						<h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+							Live File Sharing
+						</h1>
+						<p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
+							Create rooms and share files in real-time with your team. Login required to access this feature.
+						</p>
+						<div className="space-y-4">
+							<Button
+								fullWidth
+								onClick={() => (open('login'))}
+							>
+								Login to Continue
+							</Button>
+							<Button
+								variant="outline"
+								fullWidth
+								onClick={() => (open("signup"))}
+							>
+								Create Account
+							</Button>
+						</div>
+					</motion.div>
+				</div>
 			</div>
 		);
 	}
@@ -222,7 +227,10 @@ export const LiveSharePage = () => {
                         animate={{ opacity: 1, y: 0 }}
                         className="text-3xl font-bold text-gray-900 dark:text-white sm:text-4xl"
                     >
-                        Live File Sharing
+                        <span className={`${socket ? "text-green-500 font-extrabold":""}`}>{
+							socket ? "Live ":"Live"
+						}</span> 
+						File Sharing
                     </motion.h1>
                     <motion.p
                         initial={{ opacity: 0, y: 20 }}

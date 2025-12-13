@@ -35,6 +35,7 @@ import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
 import streamSaver from 'streamsaver';
 import { useData } from '../contexts/DataContext';
+import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 const EFFECTIVE_CHUNK_SIZE = 64 * 1024;
 
 export const LiveRoomPage = () => {
@@ -230,10 +231,10 @@ export const LiveRoomPage = () => {
             socket.off('e2e-peer-ready');
         };
     }, [socket, room]);
-
+	const {open} = useAuthOverlay();
     useEffect(()=>{
         if(!user && !isLoading){
-            navigate('/login',{ state: { from: location } });
+            open('login');
         }
     },[user]);
 	

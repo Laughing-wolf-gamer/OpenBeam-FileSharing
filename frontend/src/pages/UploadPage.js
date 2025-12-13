@@ -72,7 +72,7 @@ export const UploadPage = () => {
     const [autoExtend, setAutoExtend] = useState(false);
     const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
-
+	const [attemptId, setAttemptId] = useState(null);
     const onDrop = useCallback((acceptedFiles) => {
         const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
         setFiles(prev => [...prev, ...newFiles]);
@@ -191,14 +191,18 @@ export const UploadPage = () => {
         }
 		setIsFullLoading(true);
         try {
-			createUploadAttempt({
-				userId: user?._id,
-				guestEmail,
-				recipientEmails: sendingEmails,
-				files,
-				note,
-				zipMerged: (mergeingFileIds?.length || 0) > 1,
-			});
+			try {
+				createUploadAttempt({
+					userId: user?._id,
+					guestEmail,
+					recipientEmails: sendingEmails,
+					files,
+					note,
+					zipMerged: (mergeingFileIds?.length || 0) > 1,
+				});
+			} catch (error) {
+				logger.error('Failed to create upload attempt', error);
+			}
             if (files.length === 1) {
                 const tempId = files[0].id;
                 const id = files[0].id; // generateId();

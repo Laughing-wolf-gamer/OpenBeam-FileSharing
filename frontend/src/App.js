@@ -1,7 +1,7 @@
-import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
-import React, { useEffect, useRef, Suspense, lazy, useState } from 'react';
+import { useEffect, useRef, Suspense, lazy } from 'react';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { trackPageView, trackClick } from './utils/analytics';
 import ScrollToTop from './components/ScrollToTop';
@@ -14,14 +14,10 @@ import { UploadEvents } from './utils/uploadEvents';
 import { useToast } from './contexts/ToastingContext';
 import logger from './utils/logger.utils';
 import useEngagementTracker from './hooks/useEngagementTracker';
-import { GoogleOAuthProvider } from '@react-oauth/google';
 import { SocketProvider } from './contexts/SocketContext';
-import { AuthOverlayProvider, useAuthOverlay } from './components/overlays/AuthOverlay';
+import { AuthOverlayProvider } from './components/overlays/AuthOverlay';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
-const LoginPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.LoginPage })));
-const SignUpPage = lazy(()=> import('./pages/AuthPage').then(m=>({ default: m.SignUpPage })));
-
 const CookieConsentModal = lazy(() => import('./components/cookie/CookieConsentModal'));
 
 const DropZonePage = lazy(()=> import('./pages/DropZonePage').then(m=>({ default: m.DropZonePage })));
@@ -30,7 +26,6 @@ const SharePage = lazy(()=> import('./pages/SharePage').then(m=>({ default: m.Sh
 const DownloadPage = lazy(()=> import('./pages/DownloadPage').then(m=>({ default: m.DownloadPage })));
 const DashboardPage = lazy(()=> import('./pages/DashboardPage').then(m=>({ default: m.DashboardPage })));
 const MyFilesPage = lazy(()=> import('./pages/MyFilesPage').then(m=>({ default: m.MyFilesPage })));
-// const MyInboxPage = lazy(()=> import('./pages/MyInboxPage').then(m=>({ default: m.MyInboxPage })));
 const SettingsPage = lazy(()=> import('./pages/SettingsPage').then(m=>({ default: m.SettingsPage })));
 const PricingPage = lazy(()=> import('./pages/PricingPage').then(m=>({ default: m.PricingPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })));
@@ -47,20 +42,12 @@ const TermsPage = lazy(()=> import('./pages/TermsPage').then(m=>({ default: m.Te
 const ContactUsPage = lazy(()=> import('./pages/ContactUsPage').then(m=>({ default: m.ContactUsPage })));
 const CookieSettingsPage = lazy(()=> import('./pages/CookieSettingsPage').then(m=>({ default: m.CookieSettingsPage })));
 const RecentUploadsPage = lazy(()=> import('./pages/RecentUploadsPage').then(m=>({ default: m.RecentUploadsPage })));
-
-
-
-
-
 const ProtectedRoute = ({ children }) => {
     const { user, isLoading } = useAuth();
-    const { open } = useAuthOverlay();
 	const navigate = useNavigate();
     if (isLoading) return <LoadingSpinner/>;
 
     if (!user) {
-        
-        // open('login');
 		navigate('/');
         return null;
     }
@@ -100,13 +87,11 @@ function App() {
 
     useUploadEvents({
         [UploadEvents.Attempt]: ({ attempt }) => {
-            // toast('info', `Upload started: ${attempt?.totalFiles || 0} file(s)`);
         },
         [UploadEvents.Success]: ({ attempt }) => {
             toast('success', 'Upload completed successfully.');
         },
         [UploadEvents.Fail]: ({ attempt }) => {
-            // toast('error', attempt?.errorMessage || 'Upload failed.');
 			logger.error('Upload failed:', attempt?.errorMessage || 'Unknown error');
         },
     });

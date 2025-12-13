@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, ChevronRight, FileIcon, X, Trash2, Link as LinkIcon } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileIcon, X, Trash2, Link as LinkIcon, ChevronUp } from 'lucide-react';
 import { formatBytes } from '../../utils/fileUtils';
 import { ProgressBar } from '../ui/ProgressBar';
 import { useUploading } from '../../contexts/UploadingContext';
@@ -164,7 +164,7 @@ export default function SelectedFilesList({
 					<span className="text-xl sm:text-sm underline font-medium text-gray-900 dark:text-white">
                         Selected Files ({files.length})
                     </span>
-					<ChevronDown className={`w-5 h-5 mr-2 text-gray-600 ${isExpanded ? "rotate-180" : ""} transition-transform ease-linear duration-300 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white`} />                    
+					<ChevronUp className={`w-5 h-5 mr-2 text-gray-600 ${isExpanded ? "rotate-180" : ""} transition-transform ease-linear duration-300 dark:text-gray-400 group-hover:text-black dark:group-hover:text-white`} />                    
                 </button>
             </div>
 

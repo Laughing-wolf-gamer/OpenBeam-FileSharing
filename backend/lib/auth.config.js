@@ -6,15 +6,13 @@ import {google} from 'googleapis';
 dotenv.config();
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
-// const GOOGLE_CALLBACK_URL = `${process.env.API_URL}/api/auth/google/callback`;
 passport.use(new GitHubStrategy(
 	{
 		clientID: process.env.GITHUB_CLIENT_ID,
-		clientSecret: process.env.GITHUB_CLIENT_SECRET, // ❌ FIXED typo: SECRETE → SECRET
-		callbackURL: `${process.env.API_URL}/api/auth/github/callback`, // ✅ Use full URL, not relative
+		clientSecret: process.env.GITHUB_CLIENT_SECRET,
+		callbackURL: `${process.env.API_URL}/api/auth/github/callback`,
 	},
 	(accessToken, refreshToken, profile, done) => {
-		// 👉 Save user or fetch from DB
 		return done(null, profile);
 	}
 ));

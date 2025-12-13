@@ -18,8 +18,10 @@ import ShareQRCode from '../components/layouts/ShareQRCode';
 import { useData } from '../contexts/DataContext';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import UploadFeedbackPopup from '../components/feedback/UploadFeedbackPopup';
+import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 
 export const SharePage = () => {
+	const {open} = useAuthOverlay();
 	const [showFeedback, setShowFeedback] = useState(false);
 	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
 	const{
@@ -603,14 +605,14 @@ export const SharePage = () => {
 												<Button
 													variant="primary"
 													size="md"
-													onClick={() => navigate("/signup", { state: location })}
+													onClick={() => open("signup")}
 												>
 													Register
 												</Button>
 												<Button
 													variant="outline"
 													size="md"
-													onClick={() => navigate("/login", { state: location })}
+													onClick={() => open("login")}
 												>
 													Login
 												</Button>

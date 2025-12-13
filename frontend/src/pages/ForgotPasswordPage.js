@@ -6,8 +6,10 @@ import { Input } from '../components/ui/Input';
 import { useToast } from '../contexts/ToastingContext';
 import { useNavigate } from 'react-router-dom';
 import axiosInstance from '../utils/axiosInstance';
+import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 
 export const ForgotPasswordPage = () => {
+	const { open } = useAuthOverlay();
 	const [step,setStep] = useState(1);
 	const [email,setEmail] = useState('');
 	const [otp,setOtp] = useState('');
@@ -34,7 +36,7 @@ export const ForgotPasswordPage = () => {
 		try {
 			await axiosInstance.post(`auth/reset-password`, { email, resetToken, newPassword });
 			toast('success','Password reset, please login');
-			navigate('/login')
+			open('/login')
 		} catch(e){ toast('error', e.response?.data?.message || 'Reset failed'); }
 	};
 

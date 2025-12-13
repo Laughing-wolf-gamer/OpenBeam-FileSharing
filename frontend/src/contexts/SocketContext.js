@@ -1,14 +1,14 @@
-// context/SocketContext.jsx
 import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { inProduction } from '../config';
 import logger from '../utils/logger.utils';
+import { useToast } from './ToastingContext';
 
 const SocketContext = createContext(null);
 
 export const SocketProvider = ({ children }) => {
 	const [socket, setSocket] = useState(null);
-
+	const {toast} = useToast();
 	useEffect(() => {
 		const newSocket = io(process.env.REACT_APP_BASE_API, {
 			maxHttpBufferSize: 16 * 1024 * 1024, // 16 MB
@@ -21,12 +21,15 @@ export const SocketProvider = ({ children }) => {
 
 		newSocket.on('connect_error', (err) => {
 			logger.error('Socket connect_error:', err);
+			toast("error","Socket Connect Error!")
 		});
 		newSocket.on('error', (err) => {
 			logger.error('Socket error:', err);
+			toast("error","Socket Undefined Error Occured!")
 		});
 		newSocket.on('disconnect', (reason) => {
 			logger.error('Socket disconnected:', reason);
+			// toast("error","Socket Disconnected! " + JSON.stringify(reason))
 		});
 
 		setSocket(newSocket);

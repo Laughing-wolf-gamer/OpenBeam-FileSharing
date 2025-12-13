@@ -207,7 +207,7 @@ export const LoginPage = () => {
 							<button
 								type="button"
 								onClick={() => setShowEmailForm((v) => !v)}
-								className="w-full flex items-center justify-between px-3 py-2 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
+								className="w-full flex items-center justify-between px-3 py-2 rounded-md border dark:text-white border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
 								aria-expanded={showEmailForm}
 							>
 								<span>Email & password Sign In</span>
@@ -292,7 +292,6 @@ export const LoginPage = () => {
 	);
 };
 
-// SignUpPage: apply same priority (social first, collapse email form)
 export const SignUpPage = () => {
 	const {open} = useAuthOverlay();
 	const navigate = useNavigate();
@@ -397,12 +396,10 @@ export const SignUpPage = () => {
 									</span>
 								</div>
 							</div>
-
-							{/* Collapsible Email/Password Sign Up */}
 							<button
 								type="button"
 								onClick={() => setShowEmailForm((v) => !v)}
-								className="w-full flex items-center justify-between px-3 py-2 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
+								className="w-full flex items-center justify-between dark:text-white px-3 py-2 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm"
 								aria-expanded={showEmailForm}
 							>
 								<span>Email & password Sign Up</span>

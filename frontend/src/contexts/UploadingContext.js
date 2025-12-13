@@ -79,42 +79,42 @@ export const UploadingProvider = ({ children }) => {
 			const ctrl = new AbortController();
 			const timeout = setTimeout(() => ctrl.abort(), 60_000); // 60s per chunk
 			try {
-			const res = await fetch(`${BASE_URL}/upload/upload-chunk`, {
-				method: "POST",
-				headers: {
-				"file-id": fileId,
-				"chunk-number": String(chunkNumber),
-				"total-chunks": String(totalChunks),
-				"x-chunk-size": String(chunk.size),
-				},
-				body: formData,
-				signal: ctrl.signal,
-			});
-			clearTimeout(timeout);
-			if (!res.ok) {
-				let data = {};
-				try { data = await res.json(); } catch {}
-				throw new Error(data?.message || `Chunk ${chunkNumber} upload failed (${res.status})`);
-			}
-			return; // success
+				const res = await fetch(`${BASE_URL}/upload/upload-chunk`, {
+					method: "POST",
+					headers: {
+					"file-id": fileId,
+					"chunk-number": String(chunkNumber),
+					"total-chunks": String(totalChunks),
+					"x-chunk-size": String(chunk.size),
+					},
+					body: formData,
+					signal: ctrl.signal,
+				});
+				clearTimeout(timeout);
+				if (!res.ok) {
+					let data = {};
+					try { data = await res.json(); } catch {}
+					throw new Error(data?.message || `Chunk ${chunkNumber} upload failed (${res.status})`);
+				}
+				return; // success
 			} catch (err) {
 			clearTimeout(timeout);
-			// Map generic browser error to readable message
-			const msg = /abort/i.test(err?.name)
-				? 'Upload aborted'
-				: (err?.message === 'Failed to fetch' || err?.message === 'Load failed')
-				? 'Network error while uploading chunk'
-				: err?.message || 'Chunk upload failed';
+				// Map generic browser error to readable message
+				const msg = /abort/i.test(err?.name)
+					? 'Upload aborted'
+					: (err?.message === 'Failed to fetch' || err?.message === 'Load failed')
+					? 'Network error while uploading chunk'
+					: err?.message || 'Chunk upload failed';
 
-			attempts++;
-			if (attempts > MAX_RETRIES) {
-				notifyUserError(toast,err, `chunk-${chunkNumber}`);
-				setError(formatUserError(err, `chunk-${chunkNumber}`).title);
-				markUploadFail({ errorMessage: err?.message || 'Chunk upload failed' }).catch(() => {});
-				throw err;
-			}
-			logger.error(`Retrying chunk ${chunkNumber} (attempt ${attempts}) — ${msg}`);
-			await new Promise(r => setTimeout(r, 1000 * attempts)); // backoff
+				attempts++;
+				if (attempts > MAX_RETRIES) {
+					notifyUserError(toast,err, `chunk-${chunkNumber}`);
+					setError(formatUserError(err, `chunk-${chunkNumber}`).title);
+					markUploadFail({ errorMessage: err?.message || 'Chunk upload failed' }).catch(() => {});
+					throw err;
+				}
+				logger.error(`Retrying chunk ${chunkNumber} (attempt ${attempts}) — ${msg}`);
+				await new Promise(r => setTimeout(r, 1000 * attempts)); // backoff
 			}
 		}
     };
@@ -175,6 +175,7 @@ export const UploadingProvider = ({ children }) => {
                 const pct = Math.round(((chunkNumber + 1) / totalChunks) * 100);
                 setUploadProgress(pct); // maintain legacy
                 setFileProgresses(prev => ({ ...prev, [id]: pct }));
+				reportUploadProgress(pct).catch(() => {logger.error('Failed to report upload progress');});
             }
 
             const receiverUserId = userIdForUpload || (user?._id ?? null); // receiver (ownerId for DropZone)
@@ -202,7 +203,7 @@ export const UploadingProvider = ({ children }) => {
 
             if (!response.ok) {
                 let errorData = {};
-                try { errorData = await response.json(); } catch {}
+                try { errorData = await response.json(); } catch (error) {logger.error('Parsing error response failed', error);}
                 const serverMessage = errorData?.message || `Merge failed (${response.status})`;
                 const wrap = new Error(serverMessage);
                 notifyUserError(toast,wrap, 'merge');
@@ -247,7 +248,7 @@ export const UploadingProvider = ({ children }) => {
             : Object.values(fileProgresses).map(Number).filter(v => Number.isFinite(v));
 
         if (arr.length === 0) {
-            return progresses(); // fallback to merge/upload progress
+            return progresses();
         }
 
         const avg = Math.round(arr.reduce((s, v) => s + v, 0) / arr.length);
@@ -298,12 +299,13 @@ export const UploadingProvider = ({ children }) => {
         return attempt; // let callers use id immediately
     }, [emitUploadAttempt,attemptIdRef,attemptId,setAttemptId,Setting]);
  
-    const reportUploadProgress = useCallback(async (progress, overrideAttemptId) => {
+    const reportUploadProgress = useCallback(async (progress,overrideAttemptId) => {
 		if(!inProduction) return;
 		if (Setting?.maintainanceMode?.isInMaintainance) {
 			setError("Uploads are disabled during maintenance.");
 			return null;
 		}
+		logger.debug('Reporting upload progress', { progress, attemptId:  overrideAttemptId || attemptIdRef.current });
         const id = overrideAttemptId || attemptIdRef.current;
 		if (!id) return;
 		emitUploadProgress({ attemptId: id, progress });
@@ -312,7 +314,7 @@ export const UploadingProvider = ({ children }) => {
 		} catch {
 			logger.error('Failed to report upload progress');
 		}
-    }, [emitUploadProgress,patchJSON,attemptIdRef,attemptId,setAttemptId,Setting]);
+    }, [emitUploadProgress,attemptIdRef,attemptId,setAttemptId,Setting]);
  
     const markUploadSuccess = useCallback(async ({ shareIds = [], attemptId: overrideAttemptId } = {}) => {
 		if(!inProduction) return;
@@ -339,7 +341,44 @@ export const UploadingProvider = ({ children }) => {
 		attemptIdRef.current = null;
 		return attempt;
     }, [emitUploadFail,attemptIdRef,attemptId,setAttemptId]);
+	useEffect(() => {
+		if(!inProduction) return;
+        const shouldFailAttempt = () => {
+            // Only act if there's an active attempt and we were uploading
+            const id = attemptIdRef.current;
+            if (!id) return false;
+            return !!uploading;
+        };
 
+        const handleBeforeUnload = () => {
+            if (shouldFailAttempt()) {
+                // Fire-and-forget; best effort before unload
+                try {
+                    navigator.sendBeacon?.(
+                        `${BASE_URL}/upload-attempts/${attemptIdRef.current}/fail`,
+                        new Blob([JSON.stringify({ errorMessage: 'Upload interrupted: page unload' })], { type: 'application/json' })
+                    );
+                } catch {
+                    // Fallback to async call (may not complete)
+                    markUploadFail({ errorMessage: 'Upload interrupted: page unload' }).catch(() => {});
+                }
+            }
+        };
+
+        const handleVisibilityChange = () => {
+            // If tab goes hidden while still uploading, we mark fail to avoid hanging attempts.
+            if (document.visibilityState === 'hidden' && shouldFailAttempt()) {
+                markUploadFail({ errorMessage: 'Upload interrupted: tab hidden' }).catch(() => {});
+            }
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => {
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, [uploading, markUploadFail]);
 	return (
 		<UploadingContext.Provider
 			value={{
@@ -378,22 +417,22 @@ export const UploadingProvider = ({ children }) => {
 export const useUploading = () => useContext(UploadingContext);
 
 const formatUserError = (err, context = 'upload') => {
-  const raw = String(err?.message || err || '');
-  const isTimeout = /abort|timeout/i.test(err?.name) || /timeout/i.test(raw);
-  const isNetwork = raw === 'Failed to fetch' || raw === 'Load failed' || /network/i.test(raw);
-  const isServer = /^(\w|\s)*\(\d{3}\)$/.test(raw) || /Merge failed|Chunk .* failed|Request failed/i.test(raw);
+	const raw = String(err?.message || err || '');
+	const isTimeout = /abort|timeout/i.test(err?.name) || /timeout/i.test(raw);
+	const isNetwork = raw === 'Failed to fetch' || raw === 'Load failed' || /network/i.test(raw);
+	const isServer = /^(\w|\s)*\(\d{3}\)$/.test(raw) || /Merge failed|Chunk .* failed|Request failed/i.test(raw);
 
-  // Short advice for users
-  if (isTimeout) {
-    return { title: 'Connection timed out', tip: 'Please retry. Large files can take time. Keep this tab open.', code: `TIMEOUT|${context}` };
-  }
-  if (isNetwork) {
-    return { title: 'Network error', tip: 'Check your internet and VPN. If possible, switch to a stable connection.', code: `NETWORK|${context}` };
-  }
-  if (isServer) {
-    return { title: 'Server error', tip: 'Please retry in a minute. If it continues, contact support.', code: `SERVER|${context}` };
-  }
-  return { title: 'Unexpected error', tip: 'Please retry. If it persists, contact support.', code: `UNKNOWN|${context}` };
+	// Short advice for users
+	if (isTimeout) {
+		return { title: 'Connection timed out', tip: 'Please retry. Large files can take time. Keep this tab open.', code: `TIMEOUT|${context}` };
+	}
+	if (isNetwork) {
+		return { title: 'Network error', tip: 'Check your internet and VPN. If possible, switch to a stable connection.', code: `NETWORK|${context}` };
+	}
+	if (isServer) {
+		return { title: 'Server error', tip: 'Please retry in a minute. If it continues, contact support.', code: `SERVER|${context}` };
+	}
+	return { title: 'Unexpected error', tip: 'Please retry. If it persists, contact support.', code: `UNKNOWN|${context}` };
 };
 
 // Wrap toast+log into one helper

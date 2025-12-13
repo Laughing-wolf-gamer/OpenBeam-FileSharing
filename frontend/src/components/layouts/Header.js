@@ -1,18 +1,19 @@
-import React, { Fragment, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Moon, Sun, Menu, X } from 'lucide-react';
+import { Moon, Sun, Menu, X, SunMoon } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSettings } from '../../contexts/SettingContext';
 import { getInitials, openSocial } from '../../config';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
+import logger from '../../utils/logger.utils';
 
 
 export const Header = () => {
 	const { open } = useAuthOverlay();
-	const { isDarkMode,mode, modes, setThemeMode, toggleTheme } = useTheme();
+	const { isDarkMode,mode, toggleTheme } = useTheme();
 	const { user, logout } = useAuth();
 	const { Setting } = useSettings();
 	const navigate = useNavigate();
@@ -28,16 +29,16 @@ export const Header = () => {
 
 	const navLinks = [
 		{ path: '/upload', label: 'Upload Files' },
-		{ path: '/folder-upload', label: 'Folder' },
+		{ path: '/folder-upload', label: 'Upload Folders' },
+		{ path: '/live-share', label: 'Real-Time' },
 		...(user
 			? [
-				{ path: '/live-share', label: 'Real-Time' },
 				{ path: '/files', label: 'Files' },
 				{ path: '/drop-zone', label: 'Drop Zone' },
 			]
 		: [])
 	];
-
+	logger.debug("Rendering Header with settings:", mode);
 	return (
 		<header className="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-50">
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -179,7 +180,17 @@ export const Header = () => {
 								className="p-2 rounded-md text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
 								aria-label="Toggle dark mode"
 							>
-								{isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+								{
+									mode === 'system' ? (
+										<SunMoon size={20} />
+									) : (
+										<>
+											{isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+										</>
+									)
+
+								}
+								
 							</button>
 							{user ? (
 								<>
@@ -187,7 +198,7 @@ export const Header = () => {
 									<button
 										type="button"
 										onClick={() => setProfileMenuOpen((v) => !v)}
-										className="text-gray-700 dark:text-white font-bold border border-gray-300 dark:border-gray-600 rounded-full h-8 w-8 flex items-center justify-center bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600"
+										className="text-gray-700 dark:text-white font-bold border border-gray-300 dark:border-gray-600 rounded-full h-10 w-10 flex items-center justify-center bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600"
 										aria-haspopup="menu"
 										aria-expanded={profileMenuOpen}
 										title="Profile menu"
@@ -375,24 +386,20 @@ export const Header = () => {
 										</div>
 									) : (
 										<>
-											<Link
-												to="/login"
-												state={{ from: location }}
+											<Button
 												replace
-												onClick={closeMenu}
+												onClick={()=> (closeMenu?.(), open('login'))}
 												className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
 											>
 												Login
-											</Link>
-											<Link
-												to="/signup"
-												state={{ from: location }}
+											</Button>
+											<Button
 												replace
-												onClick={closeMenu}
+												onClick={()=> (closeMenu?.(), open('signup'))}
 												className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
 											>
 												Sign Up
-											</Link>
+											</Button>
 										</>
 									)}
 								</div>

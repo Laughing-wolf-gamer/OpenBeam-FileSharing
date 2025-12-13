@@ -22,6 +22,29 @@ import { FloatingActions } from '../components/blog/FloatingActions';
 import { Button } from '../components/ui/Button';
 import { ArrowLeft, Share2, Heart, Bookmark } from 'lucide-react';
 
+// Helper: inject Cloudinary transformations after `/upload/`
+const cld = (url, { w, q = 'auto', fmt = 'auto', dpr = 'auto' } = {}) => {
+    if (!url || typeof url !== 'string') return url;
+    try {
+        const u = new URL(url);
+        // Only transform Cloudinary URLs with `/image/upload/`
+        const idx = u.pathname.indexOf('/image/upload/');
+        if (idx === -1) return url;
+
+        const before = u.pathname.slice(0, idx + '/image/upload/'.length);
+        const after = u.pathname.slice(idx + '/image/upload/'.length);
+        const parts = [];
+        if (fmt) parts.push(`f_${fmt}`);
+        if (q) parts.push(`q_${q}`);
+        if (w) parts.push(`w_${w}`);
+        if (dpr) parts.push(`dpr_${dpr}`);
+        u.pathname = `${before}${parts.join(',')}/${after}`;
+        return u.toString();
+    } catch {
+        return url;
+    }
+};
+
 export const BlogDetailsPage = () => {
     const { id } = useParams();
     const { user } = useAuth();
@@ -252,6 +275,12 @@ export const BlogDetailsPage = () => {
     const author = post.author || {};
     const cover = post.coverImage;
 
+    // Build responsive srcsets for the LCP image
+    const widths = [640, 960, 1280, 1600];
+    const avifSrcSet = widths.map(w => `${cld(cover, { w, fmt: 'avif', q: 'auto' })} ${w}w`).join(', ');
+    const webpSrcSet = widths.map(w => `${cld(cover, { w, fmt: 'webp', q: 'auto' })} ${w}w`).join(', ');
+    const jpegFallback = cld(cover, { w: 1280, fmt: 'jpg', q: 'auto' });
+
     return (
         <div className="bg-gray-50 dark:bg-gray-900 relative min-h-screen">
             <BlogSEO post={post} />
@@ -279,7 +308,7 @@ export const BlogDetailsPage = () => {
             <section className="relative">
                 <div
                     className="absolute inset-0 bg-cover bg-center blur-[2px] opacity-30"
-                    style={{ backgroundImage: cover ? `url(${cover})` : 'none' }}
+                    style={{ backgroundImage: cover ? `url(${cld(cover, { w: 800, q: 'auto:low' })})` : 'none' }}
                     aria-hidden="true"
                 />
                 <div className="relative bg-gradient-to-b from-white/80 to-transparent dark:from-gray-900/80">
@@ -299,7 +328,11 @@ export const BlogDetailsPage = () => {
                             <div className="flex items-center gap-3">
                                 <img
                                     alt={author.name || 'Author'}
-                                    src={author.avatar || 'https://placehold.co/64'}
+                                    src={cld(author.avatar || 'https://placehold.co/64', { w: 64, q: 'auto', fmt: 'auto' })}
+                                    width={32}
+                                    height={32}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="h-8 w-8 rounded-full object-cover"
                                 />
                                 <div className="flex flex-col">
@@ -321,10 +354,24 @@ export const BlogDetailsPage = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                     {/* Main */}
                     <div className="lg:col-span-8">
-                        {/* Featured media optional below hero */}
+                        {/* Featured media optimized for LCP */}
                         {cover && (
                             <div className="rounded-xl overflow-hidden shadow mb-6">
-                                <FeaturedMedia src={cover} alt={post.title} />
+                                <picture>
+                                    <source type="image/avif" srcSet={avifSrcSet} />
+                                    <source type="image/webp" srcSet={webpSrcSet} />
+                                    <img
+                                        src={jpegFallback}
+                                        alt={post.title}
+                                        width={1280}
+                                        height={720}
+                                        className="w-full h-auto"
+                                        loading="eager"
+                                        fetchpriority="high"
+                                        decoding="async"
+                                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 800px"
+                                    />
+                                </picture>
                             </div>
                         )}
 

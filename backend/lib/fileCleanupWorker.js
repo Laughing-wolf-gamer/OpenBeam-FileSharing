@@ -10,6 +10,7 @@ import logger from './winston.utils.js';
 import 'dotenv/config';
 
 const { remove, pathExists } = fsExtra;
+
 const STALE_UPLOAD_TIMEOUT_SEC = 1800; // 30 min (adjust as needed)
 const LOCK_FILENAME = process.env.LOCK_FILENAME || '.upload.lock';
 
