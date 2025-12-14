@@ -1,6 +1,4 @@
 import React, { useState } from 'react';
-import axios from 'axios';
-import { BASE_URL } from '../config';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useToast } from '../contexts/ToastingContext';
@@ -36,8 +34,8 @@ export const ForgotPasswordPage = () => {
 		try {
 			await axiosInstance.post(`auth/reset-password`, { email, resetToken, newPassword });
 			toast('success','Password reset, please login');
-			navigate('/'),
-			open('/login')
+			navigate('/');
+			open('/login');
 		} catch(e){ toast('error', e.response?.data?.message || 'Reset failed'); }
 	};
 
