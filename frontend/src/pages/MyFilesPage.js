@@ -62,7 +62,6 @@ export const MyFilesPage = () => {
 	const bulkDelete = useCallback(async () => {
 		if (!selectedFiles.length) return;
 		clearSelection();
-		logger.log("Selected IDs for bulk delete:", selectedFiles);
 		try {
 			if(selectedFiles.length === 1){
 				await dispatch(deleteUploads(selectedFiles[0])).unwrap();
@@ -72,12 +71,9 @@ export const MyFilesPage = () => {
 		} catch {
 			logger.error("Error occurred while deleting files");
 		} finally {
-			refreshAllUploads();
+			refreshAllUploads?.();
 		}
 	}, [selectedFiles, dispatch, clearSelection]);
-	const nextPage = useCallback(() => setPage((prev) => prev + 1), [page,setPage]);
-	const previousPage = useCallback(() => setPage((prev) => prev - 1), [page,setPage]);
-
 	const handleToggleFilterParam = useCallback((key, value) => {
 		const currentValue = searchParams.get(key);
 		const newParams = new URLSearchParams(searchParams.toString());
@@ -125,9 +121,58 @@ export const MyFilesPage = () => {
 			setPage(Pagination?.page);
 		}
 	}, [Pagination,files])
+	// Keep local page in sync with server response
+	useEffect(() => {
+	    if (Pagination?.page && Pagination.page !== page) {
+	        setPage(Pagination.page);
+	    }
+	}, [Pagination?.page]); // avoid extra deps
+
+	// Refetch uploads whenever page or filters (URL params) change
 	const refreshAllUploads = useCallback(() => {
-		dispatch(fetchAllUploads({page:page}));
-	}, [dispatch, page]);
+	    // Build query object from URL params so backend receives filters/sort
+	    const queryObj = Object.fromEntries(searchParams.entries());
+	    dispatch(fetchAllUploads({ page, ...queryObj }));
+	}, [dispatch, page, searchParams]);
+
+	// Trigger on page change
+	useEffect(() => {
+	    refreshAllUploads();
+	}, [page, refreshAllUploads]);
+
+	// Trigger on query param changes
+	useEffect(() => {
+	    refreshAllUploads();
+	}, [searchParams, refreshAllUploads]);
+
+	// Pagination controls
+	const nextPage = useCallback(() => {
+	    const totalPages = Pagination?.totalPages || 1;
+	    setPage((prev) => Math.min(totalPages, prev + 1));
+	}, [Pagination?.totalPages]);
+
+	const previousPage = useCallback(() => {
+	    setPage((prev) => Math.max(1, prev - 1));
+	}, []);
+
+	// Update URL params when sort changes; searchParams effect will refetch
+	useEffect(() => {
+	    const newParams = new URLSearchParams(searchParams.toString());
+	    if (sortBy?.trim()) newParams.set('sortBy', sortBy); else newParams.delete('sortBy');
+	    if (sortDirection?.trim()) newParams.set('sortDirection', sortDirection); else newParams.delete('sortDirection');
+	    setSearchParams(newParams);
+	}, [sortBy, sortDirection]); // searchParams will be updated by setSearchParams
+
+	// Initial load after auth
+	useEffect(()=>{
+	    if(!user && !isLoading){
+	        navigate('/login',{ state: { from: location } });
+	    }else{
+	        refreshAllUploads();
+	    }
+	    // eslint-disable-next-line react-hooks/exhaustive-deps
+	},[user, isLoading]);
+
 	const removeFile = useCallback(async (fileId) => {
 		try {
 			await dispatch(deleteUploads(fileId)).unwrap();
@@ -537,7 +582,7 @@ export const MyFilesPage = () => {
 							</button>
 							<button
 								onClick={() => Pagination?.page < Pagination?.totalPages && nextPage()}
-								disabled={Pagination?.page === Pagination?.totalPages}
+								disabled={Pagination?.page >= Pagination?.totalPages}
 								className={`px-3 py-1 rounded-md border text-sm ${
 									Pagination?.page === Pagination?.totalPages
 										? 'text-gray-300 border-gray-200 cursor-not-allowed'

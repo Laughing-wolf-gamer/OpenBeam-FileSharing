@@ -36,6 +36,8 @@ const userSchema = new mongoose.Schema({
 		default: "user",
 		enum: ["user", "admin"],
 	},
+	refreshTokenHash: { type: String, default: null, index: true, select: false },
+    refreshTokenExpiresAt: { type: Date, default: null, select: false },
 	notifications: [notificationSchema],
 	privacy: privacySchema,
 	fileSettings: fileSettingsSchema,

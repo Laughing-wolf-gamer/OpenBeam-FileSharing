@@ -1,10 +1,10 @@
-import { v4 as uuidv4 } from 'uuid'; // install with: npm install uuid
+import { v4 as uuidv4 } from 'uuid';
 import { sendEmail } from "../lib/email.controller.js";
 import { generateOTP } from "../lib/utils/keepAlive.utils.js";
 import File from "../models/File.model.js";
 import mime from 'mime-types';
 import fsExtra from 'fs-extra';
-import { getExpiresTime } from '../lib/other.utils.js';
+import { getExpiresTime, normalizeCustomLink } from '../lib/other.utils.js';
 import logger from '../lib/winston.utils.js';
 import fs from 'fs';
 const { remove } = fsExtra;
@@ -534,7 +534,7 @@ export const getFolderForUniqueId = async (req, res) => {
 			shareCount: sample.shareCount ?? 0,
 			totalFolderSize: totalSize,
 			filesCount: files.length,
-			stats:status, // ✅ File type count breakdown
+			stats:status,
 			note: sample.note || '',
 			encrypted: sample.encrypted || false,
 			fileType: sample.fileType || false,
@@ -668,7 +668,7 @@ export const getFolderTree = async (req, res) => {
 			shareCount: sample.shareCount ?? 0,
 			totalFolderSize: totalSize,
 			filesCount: files.length,
-			stats:status, // ✅ File type count breakdown
+			stats:status,
 			note: sample.note || '',
 			encrypted: sample.encrypted || false,
 			fileType: sample.fileType || false,
@@ -692,6 +692,42 @@ export const getFolderTree = async (req, res) => {
 	});
 };
 
+export const resolveCustomLink = async (req, res) => {
+    const { slug } = req.params;
+    const normalized = normalizeCustomLink(slug);
+    if (!normalized) return res.status(400).json({ message: 'Invalid slug' });
+    const file = await File.findOne({ customLink: normalized }).lean();
+    if (!file) return res.status(404).json({ message: 'Not found' });
+
+    // Basic expiry check (reuse existing logic)
+    if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
+        try { await fsExtra.remove(file.filePath); } catch {}
+        await File.deleteOne({ _id: file._id });
+        return res.status(404).json({ message: 'File has expired and was removed' });
+    }
+    return res.status(200).json({
+        fileId: file.fileId,
+        shareUrl: file.shareUrl,
+        filename: file.filename,
+        size: file.size,
+    });
+};
+
+export const checkCustomLinkAvailability = async (req, res) => {
+    const raw = String(req.query.slug || '');
+    const normalized = normalizeCustomLink(raw);
+    if (!normalized) return res.status(400).json({ available: false, message: 'Invalid slug' });
+    const exists = await File.findOne({ customLink: normalized }).select('_id').lean();
+    return res.status(200).json({ available: !exists });
+};
+
+export const moveToCustomLinkDownload = async (req, res) => {
+    const { slug } = req.params;
+    const normalized = (slug || '').trim().toLowerCase();
+    const file = await File.findOne({ customLink: normalized }).lean();
+    if (!file) return res.status(404).send('Not found');
+    return res.redirect(302, `${process.env.CLIENT_URL}/download/${file.fileId}`);
+}
 
 
 

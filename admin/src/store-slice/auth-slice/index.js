@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axiosInstance from "../../utils/axiosInstance";
-// 🔹 Initial State
+import logger from "../../utils/logger.utils";
 const initialState = {
 	isAuthenticated: false,
 	isLoading: true,
@@ -106,6 +106,7 @@ const authSlice = createSlice({
 			state.token = action.payload.token;
 			state.message = action.payload?.message;
 			state.error = null;
+			
 			localStorage.setItem('token', action.payload.token);
 		})
 
@@ -120,6 +121,7 @@ const authSlice = createSlice({
 		.addCase(loginUser.rejected, (state, action) => {
 			state.isLoading = false;
 			state.error = action.payload?.message;
+			logger.error('Login rejected, storing token.', action.payload);
 		})
 		.addCase(loginUser.fulfilled, (state, action) => {
 			state.isLoading = false;
@@ -128,6 +130,7 @@ const authSlice = createSlice({
 			state.token = action.payload.token;
 			state.message = action.payload?.message;
 			state.error = null;
+			logger.info('Login successful, storing token.', action.payload);
 			localStorage.setItem('token', action.payload.token);
 		})
 

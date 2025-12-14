@@ -13,7 +13,7 @@ import logger from '../../utils/logger.utils';
 
 export const Header = () => {
 	const { open } = useAuthOverlay();
-	const { isDarkMode,mode, toggleTheme } = useTheme();
+	const { isDarkMode,mode, toggleTheme,setThemeMode, modes } = useTheme();
 	const { user, logout } = useAuth();
 	const { Setting } = useSettings();
 	const navigate = useNavigate();
@@ -38,7 +38,6 @@ export const Header = () => {
 			]
 		: [])
 	];
-	logger.debug("Rendering Header with settings:", mode);
 	return (
 		<header className="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-50">
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -256,8 +255,7 @@ export const Header = () => {
 									)}
 								</>
 							) : (
-								<Fragment>
-									
+								<>
 									<button onClick={() => open('login')}>
 										<Button variant="ghost" size="sm">
 											Login
@@ -266,7 +264,7 @@ export const Header = () => {
 									<button onClick={() => open('signup')} className="ml-2">
 										<Button size="sm">Start Sharing</Button>
 									</button>
-								</Fragment>
+								</>
 							)}
 						</div>
 						
@@ -360,48 +358,89 @@ export const Header = () => {
 										</motion.div>
 									))}
 								</motion.nav>
-								<div className="border-t border-gray-200 dark:border-gray-700 mt-4 px-4 py-2">
-									{user ? (
-										<div className="w-full space-y-2 flex flex-col">
+								<div className="border-t border-gray-200 dark:border-gray-700 mt-4 px-4 py-2 w-full">
+									<div className="w-full space-y-2 flex flex-col text-center items-center">
+										<div className="space-y-4">
+											<div>
+												<select
+													value={mode}
+													onChange={(e) => setThemeMode(e.target.value)}
+													className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
+													aria-label="Select theme mode"
+												>
+													{modes.map((m) => (
+														<option key={m} value={m}>
+															{m[0].toUpperCase() + m.slice(1)}
+														</option>
+													))}
+												</select>
+												<p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+													System follows your OS/browser preference automatically.
+												</p>
+											</div>
+
 											<Button
 												variant="outline"
-												size="sm"
-												className="w-full text-gray-700 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700"
-												onClick={() => {
-													navigate('/profile');
-													closeMenu();
-												}}
+												fullWidth
+												onClick={toggleTheme}
+												leftIcon={
+													mode === 'system' ? (
+														<SunMoon size={20} />
+													) : (
+														<>
+															{isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+														</>
+													)
+												}
 											>
-												{user.name || user.email}
-											</Button>
-											<Button
-												onClick={() => {
-													logout();
-													closeMenu();
-												}}
-												className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-50 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-											>
-												Logout
+
+												Switch to {mode === 'system' ? 'System' : isDarkMode ? 'Light' : 'Dark'} Mode
 											</Button>
 										</div>
-									) : (
-										<>
-											<Button
-												replace
-												onClick={()=> (closeMenu?.(), open('login'))}
-												className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-											>
-												Login
-											</Button>
-											<Button
-												replace
-												onClick={()=> (closeMenu?.(), open('signup'))}
-												className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-											>
-												Sign Up
-											</Button>
-										</>
-									)}
+										{user ? (
+											<>
+												<Button
+													variant="outline"
+													size="sm"
+													className="w-full text-gray-700 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700"
+													onClick={() => {
+														navigate('/profile');
+														closeMenu();
+													}}
+												>
+													{user.name || user.email}
+												</Button>
+												<Button
+													variant='primary'
+													onClick={() => {
+														logout();
+														closeMenu();
+													}}
+													className="w-full text-left px-3 py-2 rounded-md text-base font-medium"
+												>
+													Logout
+												</Button>
+											</>
+										) : (
+											<>
+												<Button
+													variant='ghost'
+													replace
+													onClick={()=> (closeMenu?.(), open('login'))}
+													className="block px-3 py-2 text-center rounded-md text-base font-medium w-full"
+												>
+													Login
+												</Button>
+												<Button
+													replace
+													onClick={()=> (closeMenu?.(), open('signup'))}
+													className="block px-3 py-2 rounded-md text-base font-medium w-full"
+												>
+													Sign Up
+												</Button>
+											</>
+										)}
+									</div>
 								</div>
 							</div>
 							<div>

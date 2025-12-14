@@ -183,15 +183,7 @@ export const Settings = () => {
 									onChange={(e) => handleSettingChange('defaultExpiration', parseInt(e.target.value))}
 									className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
 								>
-
-									{
-										fileExpires.map((option) => (
-											<option key={option.value} value={option.value}>
-												{option.label}
-											</option>
-										))
-									}
-								
+									{fileExpires.map((option) => (<option key={option.value} value={option.value}>{option.label}</option>))}
 								</select>
 							</div>
 						</div>
@@ -262,9 +254,6 @@ export const Settings = () => {
 								</div>
 							</div>
 						</div>
-
-						
-
 						<div className="sm:col-span-6">
 							<div className="flex items-start">
 								<div className="flex items-center h-5">

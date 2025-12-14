@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { useToast } from "../../contexts/ToastingContext";
 
-export default function ShareQRCode({ shareUrl }) {
+export default function ShareQRCode({ shareUrl, shareText = "Scan to download files from OpenBeam", fileName = "qr-code.png" }) {
 	const {toast} = useToast();
 	return (
 		<motion.div
@@ -36,27 +36,39 @@ export default function ShareQRCode({ shareUrl }) {
 										return;
 									}
 
+									const title = "OpenBeam QR Code";
+									const text =
+										`${shareText}\n\n` +
+										`Link: ${shareUrl || ""}\n` +
+										`Powered by OpenBeam`;
+
 									if (navigator.share) {
-										const file = new File([blob], "qr-code.png", {
-											type: "image/png",
-										});
+										const file = new File([blob], fileName, { type: "image/png" });
 										try {
 											await navigator.share({
 												files: [file],
-												title: "OpenBeam QR Code",
-												text: "Scan to download files",
+												title,
+												text,
 											});
+											toast("success", "QR shared!");
 										} catch {
 											toast("error", "Share failed");
 										}
 									} else {
+										// Fallback: download image and copy text to clipboard
 										const url = URL.createObjectURL(blob);
 										const a = document.createElement("a");
 										a.href = url;
-										a.download = "qr-code.png";
+										a.download = fileName;
 										a.click();
-										toast("success", "QR code downloaded!");
 										setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+										try {
+											await navigator.clipboard.writeText(text);
+											toast("success", "QR code downloaded and share text copied!");
+										} catch {
+											toast("success", "QR code downloaded!");
+										}
 									}
 								});
 							} else {

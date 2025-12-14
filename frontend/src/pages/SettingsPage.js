@@ -14,7 +14,8 @@ import {
 	QrCode,
 	RefreshCw,
 	Link as LinkIcon,
-	Copy
+	Copy,
+	SunMoon
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -367,10 +368,20 @@ export const SettingsPage = () => {
 											variant="outline"
 											fullWidth
 											onClick={toggleTheme}
-											leftIcon={isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+											leftIcon={
+												mode === 'system' ? (
+													<SunMoon size={20} />
+												) : (
+													<>
+														{isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+													</>
+												)
+											}
 										>
-											Switch to {isDarkMode ? 'Light' : 'Dark'} Mode
+
+											Switch to {mode === 'system' ? 'System' : isDarkMode ? 'Light' : 'Dark'} Mode
 										</Button>
+										
 									</div>
 								</CardContent>
 							</Card>

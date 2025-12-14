@@ -1,7 +1,6 @@
 import { Trash } from "lucide-react";
-import React, { memo, useCallback, useMemo, useState, useDeferredValue } from "react";
+import { memo, useCallback, useMemo, useState, useDeferredValue } from "react";
 import { useDispatch } from "react-redux";
-
 import { CLIENT_URL } from "../../config";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastingContext";
@@ -21,23 +20,22 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 
 
 	const deferredUploads = useDeferredValue(RecentUploads);
-	const handleDeleteFiles = useCallback(() => {
+	const handleDeleteFiles = useCallback(async() => {
 		if (selectedFiles.length <= 0) return;
 		const isBulk = selectedFiles.length > 1;
 		try {
 			if (user) {
-				dispatch(isBulk ? deleteBulk(selectedFiles) : deleteUploads(selectedFiles[0])).unwrap();
+				await dispatch(isBulk ? deleteBulk(selectedFiles) : deleteUploads(selectedFiles[0])).unwrap();
 			} else {
-				dispatch(isBulk ? deleteUploadUniqueBulk(selectedFiles) : deleteUploadUnique(selectedFiles[0])).unwrap();
+				await dispatch(isBulk ? deleteUploadUniqueBulk(selectedFiles) : deleteUploadUnique(selectedFiles[0])).unwrap();
 			}
 			toast('success', `${selectedFiles.length} file(s) deleted successfully.`);
 			setSelectedFiles([]);
 		} catch (error) {
 			logger.error("Error deleting files:", error);
 			toast('error', 'An error occurred while deleting files.');
-			return;
 		}
-	}, [dispatch, selectedFiles, user, toast]);
+	}, [dispatch, selectedFiles, user]);
 
 	const handleSelectFile = useCallback(
 		(id) => {
@@ -106,7 +104,6 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 	);
 }
 
-// Shallow-equality heuristic to skip re-renders when list identity changes but contents are same-ish
 const areEqual = (prev, next) => {
 	if (prev.RecentUploads === next.RecentUploads) return true;
 	const a = prev.RecentUploads || [];

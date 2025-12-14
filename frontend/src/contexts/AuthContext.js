@@ -5,7 +5,8 @@ import {
     loginUser, logOutUser, registerUser, updatePassword, updateUser,
 	generateDropZoneId,
 	updateUserSettings,
-	logInWithGoogle
+	logInWithGoogle,
+	logOutbackend
 } from '../store-slice/auth-slice';
 import { useToast } from './ToastingContext';
 import { BASE_URL } from '../config';
@@ -47,6 +48,7 @@ export const AuthProvider = ({ children }) => {
 
     const logout = useCallback(() => {
         dispatch(logOutUser());
+		dispatch(logOutbackend())
     }, [dispatch]);
 	const UpdateUserSetting = useCallback((data) => {
 		dispatch(updateUserSettings(data));

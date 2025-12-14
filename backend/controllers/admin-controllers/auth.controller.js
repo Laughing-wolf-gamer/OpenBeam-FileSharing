@@ -1,7 +1,26 @@
 import bcrypt from "bcryptjs"
 import User from "../../models/user.model.js";
-import { generateToken } from "../../lib/generateJwt.js";
+import { signAccessToken, generateRefreshToken, hashRefreshToken } from "../../lib/generateJwt.js"
 import { generateUserKeyPair } from "../../lib/other.utils.js";
+
+function setRefreshCookie(res, token, days = 14) {
+    const maxAgeMs = days * 24 * 60 * 60 * 1000;
+    res.cookie('refresh_token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/api/admin/auth/refresh',
+        maxAge: maxAgeMs
+    });
+}
+
+async function rotateRefresh(user, days = 14) {
+    const rt = generateRefreshToken();
+    user.refreshTokenHash = hashRefreshToken(rt);
+    user.refreshTokenExpiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    await user.save();
+    return rt;
+}
 
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
@@ -24,7 +43,9 @@ export const registerUser = async(req,res)=>{
 		privateKey,
 		lastLogIn:Date.now(),
 	})
-	const token = generateToken(user);
+	const access = signAccessToken({ userId: user._id, role: user.role });
+    const refresh = await rotateRefresh(user, 30); // admins 30d
+    setRefreshCookie(res, refresh, 30);
 	return res.status(200).json({
 		success:true,
 		message:"User created successfully",
@@ -35,33 +56,20 @@ export const registerUser = async(req,res)=>{
 			role:user.role,
 			lastLogIn:user.lastLogIn,
 		},
-		token
+		token: access
 	})
 }
 
 export const logInUser = async(req,res)=>{
 	const {email,password} = req.body
 	const user = await User.findOne({email})
-	if(user.role !== "admin"){
-		return res.status(400).json({
-			success:false,
-			message:"User not found"
-		})
-	}
-	if(!user){
-		return res.status(400).json({
-			success:false,
-			message:"User not found"
-		})
-	}
+	// console.log("user",user);
+	if(!user || user.role !== "admin") return res.status(400).json({ success:false, message:"User not found" })
 	const isMatch = await bcrypt.compare(password,user.password || '');
-	if(!isMatch){
-		return res.status(400).json({
-			success:false,
-			message:"Incorrect Password"
-		})
-	}
-	const token = generateToken(user);
+	if(!isMatch) return res.status(400).json({ success:false, message:"Incorrect Password" })
+	const access = signAccessToken({ userId: user._id, role: user.role });
+    const refresh = await rotateRefresh(user, 30);
+    setRefreshCookie(res, refresh, 30);
 	return res.status(200).json({
 		success:true,
 		message:"User logged in successfully",
@@ -72,58 +80,27 @@ export const logInUser = async(req,res)=>{
 			role:user.role,
 			lastLogIn:user.lastLogIn
 		},
-		token
+		token: access
 	})
 }
 
 export const getUser = async(req,res)=>{
-	const user = await User.findById(req.user.id).select("-password -__v");
-	if(user.role !== "admin"){
-		return res.status(400).json({
-			success:false,
-		})
-	}
-	return res.status(200).json({
-		success:true,
-		message:"User fetched successfully",
-		user:{
-			_id:user._id,
-			name:user.name,
-			email:user.email,
-			role:user.role,
-			lastLogIn:user.lastLogIn,
-		}
-	})
+	const user = await User.findById(req.user.id).select('_id role name email lastLogIn').lean();
+	if(!user || user.role !== "admin") return res.status(400).json({ success:false, message:"User not found" })
+	return res.status(200).json({ success:true, message:"User fetched successfully", user })
 }
 
-export const updateUser = async(req,res)=>{
-	const user = await User.findByIdAndUpdate(req.user.id,req.body,{new:true}).select("-password -__v");
-	const token = generateToken(user);
-	res.status(200).json({
-		success:true,
-		message:"User updated successfully",
-		user,
-		token
-	})
-}
-export const updatePassword = async(req,res)=> {
-	const{currentPassword,newPassword} = req.body
-	const user = await User.findById(req.user.id);
-	const isMatch = bcrypt.compare(currentPassword,user.password || '');
-	if(!isMatch){
-		return res.status(400).json({
-			success:false,
-			message:"Incorrect Password"
-		})
-	}
-	const salt = bcrypt.genSaltSync(10);
-	const hash = bcrypt.hashSync(newPassword, salt);
-	const updatedUser = await User.findByIdAndUpdate(req.user.id,{password:hash},{new:true}).select("-password -__v");
-	const token = generateToken(updatedUser);
-	res.status(200).json({
-		success:true,
-		message:"User password updated successfully",
-		user:updatedUser,
-		token
-	})
+// Optional admin refresh
+export const refreshAdminSession = async (req,res)=>{
+    const token = req.cookies?.refresh_token;
+    if (!token) return res.status(401).json({ success:false, message:'Missing refresh token' });
+    const hash = hashRefreshToken(token);
+    const user = await User.findOne({ refreshTokenHash: hash, role: 'admin' }).select('_id role refreshTokenExpiresAt');
+    if (!user || !user.refreshTokenExpiresAt || user.refreshTokenExpiresAt < new Date()) {
+        return res.status(401).json({ success:false, message:'Invalid or expired refresh token' });
+    }
+    const newRefresh = await rotateRefresh(user, 30);
+    setRefreshCookie(res, newRefresh, 30);
+    const access = signAccessToken({ userId: user._id, role: user.role });
+    return res.status(200).json({ success:true, token: access });
 }

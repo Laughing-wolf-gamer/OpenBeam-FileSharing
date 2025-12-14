@@ -1,15 +1,26 @@
 import jwt from 'jsonwebtoken'
 import crypto from 'crypto'
-const generateToken = (user) =>{    
+
+export function signAccessToken(payload, opts = {}) {
+    // 15 minutes
     const SECRET_KEY = process.env.JWT_SECRET || crypto.randomBytes(64).toString('hex');
-    const token = jwt.sign({
-        id:user._id,
-        role:user.role,
-    },SECRET_KEY,{
-        algorithm: 'HS512',
-        expiresIn: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
-        noTimestamp: true,
-    })
-    return token;
+    return jwt.sign(
+        { userId: payload.userId, role: payload.role },
+        SECRET_KEY,
+        { algorithm: 'HS512', expiresIn: '15m', noTimestamp: true, ...opts }
+    );
 }
-export {generateToken}
+
+export function verifyAccessToken(token) {
+    const SECRET_KEY = process.env.JWT_SECRET;
+    return jwt.verify(token, SECRET_KEY);
+}
+
+export function generateRefreshToken() {
+    // random string
+    return crypto.randomBytes(48).toString('hex');
+}
+
+export function hashRefreshToken(token) {
+    return crypto.createHash('sha256').update(token).digest('hex');
+}

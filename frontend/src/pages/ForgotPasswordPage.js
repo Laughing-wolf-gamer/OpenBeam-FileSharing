@@ -36,6 +36,7 @@ export const ForgotPasswordPage = () => {
 		try {
 			await axiosInstance.post(`auth/reset-password`, { email, resetToken, newPassword });
 			toast('success','Password reset, please login');
+			navigate('/'),
 			open('/login')
 		} catch(e){ toast('error', e.response?.data?.message || 'Reset failed'); }
 	};

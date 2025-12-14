@@ -4,12 +4,10 @@ import { motion } from 'framer-motion';
 import { 
     Users, 
     Plus, 
-    Share2, 
     Lock, 
     Globe, 
     Copy, 
     Check,
-    Settings,
     Clock,
     FileUp,
     Download
@@ -74,8 +72,6 @@ export const LiveSharePage = () => {
             }
         }else{
 			logger.error("live room share socket not found!",socket?.connected);
-			// toast("error","Socket Disconnected!")
-			// navigate('/');
 		}
     }, [socket]);
 	useEffect(()=>{
@@ -171,7 +167,6 @@ export const LiveSharePage = () => {
 		}
 		return `${seconds}s remaining`;
 	};
-	logger.error("User: ",user);
 	if (!user) {
 		return (
 			<div className="bg-gray-50 dark:bg-gray-900">

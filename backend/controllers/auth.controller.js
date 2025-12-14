@@ -1,4 +1,4 @@
-import { generateToken } from "../lib/generateJwt.js"
+import { signAccessToken, generateRefreshToken, hashRefreshToken } from "../lib/generateJwt.js"
 import { generateUserKeyPair } from "../lib/other.utils.js"
 import User from "../models/user.model.js"
 import bcrypt from "bcryptjs"
@@ -8,6 +8,26 @@ import Settings from "../models/site.settings.model.js";
 import QRCode from "qrcode";
 import logger from "../lib/winston.utils.js"
 import { oauth2, oAuthGoogleClient } from "../lib/auth.config.js"
+
+// Helper to set HttpOnly cookie
+function setRefreshCookie(res, token, days = 14) {
+    const maxAgeMs = days * 24 * 60 * 60 * 1000;
+    res.cookie('refresh_token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        path: '/api/auth/refresh',
+        maxAge: maxAgeMs
+    });
+}
+
+// Rotate refresh token for a user
+async function rotateRefresh(user, days = 14) {
+    const rt = generateRefreshToken();
+    user.refreshTokenHash = hashRefreshToken(rt);
+    user.refreshTokenExpiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    await user.save();
+    return rt;
+}
 
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
@@ -38,8 +58,11 @@ export const registerUser = async(req,res)=>{
 		maxUploadSize:53687091200, //50 GB
 		authType:"email",
 	})
-	const token = generateToken(user);
+	const access = signAccessToken({ userId: user._id, role: user.role });
+    const refresh = await rotateRefresh(user, 14);
+    setRefreshCookie(res, refresh, 14);
 	res.status(200).json({
+		token: access,
 		success:true,
 		message:"User created successfully",
 		user:{
@@ -54,8 +77,7 @@ export const registerUser = async(req,res)=>{
 			fileSettings:user?.fileSettings,
 			privacy:user?.privacy,
 			notifications:user?.notifications,
-		},
-		token
+		}
 	})
 }
 
@@ -120,8 +142,13 @@ export const logInUsingGoogle = async(req,res)=>{
 		});
 	}
 	const updatedUser = await user.save();
-	return res.status(200).json({ success:false, message:'Google login successful',
-		token: generateToken(updatedUser),
+	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
+    const refresh = await rotateRefresh(updatedUser, 14);
+    setRefreshCookie(res, refresh, 14);
+	return res.status(200).json({
+		success:true, 
+		token: access,
+		message:'Google login successful',
 		user:{
 			name:updatedUser.name,
 			email:updatedUser.email,
@@ -139,9 +166,8 @@ export const logInUsingGoogle = async(req,res)=>{
 }
 
 export const authenticateGithub = async (req, res) => {
-	// Enforce auth settings for GitHub
 	const settings = await Settings.findOne();
-	if(settings && settings.authSettings && settings.authSettings.allowGitLogin === false){
+	if(settings && settings.authSettings && !settings.authSettings.allowGitLogin){
 		return res.redirect(`${process.env.CLIENT_URL}/github/callback?error=GitHubLoginDisabled`);
 	}
     if (!req.user || !req.user._json?.email) {
@@ -170,54 +196,49 @@ export const authenticateGithub = async (req, res) => {
         user.lastLogIn = Date.now();
         user = await user.save();
     }
-
-    const token = generateToken(user);
-    return res.redirect(`${process.env.CLIENT_URL}/github/callback?token=${token}`);
+	const updatedUser = await user.save();
+	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
+    const refresh = await rotateRefresh(updatedUser, 14);
+    setRefreshCookie(res, refresh, 14);
+    return res.redirect(`${process.env.CLIENT_URL}/github/callback?token=${access}`);
 };
 
 
 export const logInUser = async(req,res)=>{
-	const {email,password} = req.body
-	// Enforce auth settings
 	const settings = await Settings.findOne();
 	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
 		return res.status(403).json({ success:false, message:'Email/password login disabled' });
 	}
-	const user = await User.findOne({email})
-	if(!user){
-		return res.status(400).json({
-			success:false,
-			message:"User not found"
-		})
-	}
-	const isMatch = await bcrypt.compare(password,user.password || '');
-	if(!isMatch){
-		return res.status(400).json({
-			success:false,
-			message:"Incorrect Password"
-		})
-	}
-	user.lastLogIn = Date.now();
-	await user.save();
-	const token = generateToken(user);
-	return res.status(200).json({
-		success:true,
-		message:"User logged in successfully",
-		user:{
-			name:user.name,
-			email:user.email,
-			role:user.role,
-			lastLogIn:Date.now(),
-			publicKey:user.publicKey,
-			currentUploadedSize:user.currentUploadedSize,
-			maxUploadSize:user.maxUploadSize,
-			qrCode:user.qrCode,
-			fileSettings:user?.fileSettings,
-			privacy:user?.privacy,
-			notifications:user?.notifications,
-		},
-		token
-	})
+    const {email,password} = req.body
+    const user = await User.findOne({email});
+    if(!user) return res.status(400).json({ success:false, message:"User not found" });
+    const isMatch = await bcrypt.compare(password,user.password || '');
+    if(!isMatch) return res.status(400).json({ success:false, message:"Incorrect Password" });
+    user.lastLogIn = Date.now();
+    const updatedUser = await user.save();
+
+    const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
+    const refresh = await rotateRefresh(updatedUser, 14);
+    setRefreshCookie(res, refresh, 14);
+
+    return res.status(200).json({
+        success:true,
+        message:"User logged in successfully",
+        token: access,
+        user:{
+            name:updatedUser.name,
+            email:updatedUser.email,
+            role:updatedUser.role,
+            lastLogIn:Date.now(),
+            publicKey:updatedUser.publicKey,
+            currentUploadedSize:updatedUser.currentUploadedSize,
+            maxUploadSize:updatedUser.maxUploadSize,
+            qrCode:updatedUser.qrCode,
+            fileSettings:updatedUser?.fileSettings,
+            privacy:updatedUser?.privacy,
+            notifications:updatedUser?.notifications,
+        }
+    })
 }
 
 export const verifyGithubLogin = async(req,res)=>{
@@ -251,11 +272,13 @@ export const gitHubUser = async(req,res)=>{
 			message:"User not found"
 		})
 	}
-	const token = generateToken(user);
+	const access = signAccessToken({ userId: user._id, role: user.role });
+    const refresh = await rotateRefresh(user, 14);
+    setRefreshCookie(res, refresh, 14);
 	return res.status(200).json({
 		success:true,
 		message:"User fetched successfully",
-		token,
+		token: access,
 		user:{
 			_id:user._id,
 			name:user.name,
@@ -272,40 +295,34 @@ export const gitHubUser = async(req,res)=>{
 	})
 }
 export const getUser = async(req,res)=>{
-	const user = await User.findById(req.user.id).select("-password -__v -privateKey");
-	if(!user){
-		return res.status(400).json({
-			success:false,
-			message:"User not found"
-		})
-	}
-	return res.status(200).json({
-		success:true,
-		message:"User fetched successfully",
-		user:{
-			_id:user._id,
-			name:user.name,
-			email:user.email,
-			role:user.role,
-			publicKey:user.publicKey,
-			currentUploadedSize:user.currentUploadedSize,
-			maxUploadSize:user.maxUploadSize,
-			qrCode:user.qrCode,
-			fileSettings:user?.fileSettings,
-			privacy:user?.privacy,
-			notifications:user?.notifications,
-		}
-	})
+    const user = await User.findById(req.user.id).select("-password -__v -privateKey");
+    if(!user) return res.status(400).json({ success:false, message:"User not found" });
+    return res.status(200).json({
+        success:true,
+        message:"User fetched successfully",
+        user:{
+            _id:user._id,
+            name:user.name,
+            email:user.email,
+            role:user.role,
+            publicKey:user.publicKey,
+            currentUploadedSize:user.currentUploadedSize,
+            maxUploadSize:user.maxUploadSize,
+            qrCode:user.qrCode,
+            fileSettings:user?.fileSettings,
+            privacy:user?.privacy,
+            notifications:user?.notifications,
+        }
+    })
 }
 
-export const  updateUserSettings = async(req,res)=>{
+export const updateUserSettings = async(req,res)=>{
 	const user = await User.findById(req.user.id);
 	if (!user) {
 		return res.status(404).json({ success: false, message: "User not found" });
 	}
 	const { fileSettings, notifications, privacy } = req.body;
 
-    // Update fileSettings fields if present in req.body
     if (fileSettings) {
         // Map frontend keys to model keys
 		const userFileSetting ={
@@ -366,12 +383,13 @@ export const updateUser = async(req,res)=>{
     if (description) user.description = description;
 
     const updatedUser = await user.save();
-
-    const token = generateToken(updatedUser);
-
-    res.status(200).json({
+	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
+    const refresh = await rotateRefresh(updatedUser, 14);
+    setRefreshCookie(res, refresh, 14);
+    return res.status(200).json({
         success: true,
         message: "User updated successfully",
+        token:access,
         user: {
             name: updatedUser.name,
             email: updatedUser.email,
@@ -379,8 +397,7 @@ export const updateUser = async(req,res)=>{
             currentUploadedSize: updatedUser.currentUploadedSize,
             maxUploadSize: updatedUser.maxUploadSize,
             description: updatedUser.description,
-        },
-        token,
+        }
     });
 }
 export const updatePassword = async (req, res) => {
@@ -403,20 +420,21 @@ export const updatePassword = async (req, res) => {
 	const hash = bcrypt.hashSync(newPassword, salt);
 
 	user.password = hash;
-	await user.save();
-
-	const token = generateToken(user);
-	res.status(200).json({
+	const updatedUser = await user.save();
+	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
+    const refresh = await rotateRefresh(updatedUser, 14);
+    setRefreshCookie(res, refresh, 14);
+	return res.status(200).json({
 		success: true,
 		message: "User password updated successfully",
 		user: {
-			name: user.name,
-			email: user.email,
-			role: user.role,
-			currentUploadedSize: user.currentUploadedSize,
-			maxUploadSize: user.maxUploadSize
+			name: updatedUser.name,
+			email: updatedUser.email,
+			role: updatedUser.role,
+			currentUploadedSize: updatedUser.currentUploadedSize,
+			maxUploadSize: updatedUser.maxUploadSize
 		},
-		token
+		token: access
 	});
 };
 
@@ -425,7 +443,6 @@ export const requestPasswordReset = async (req,res)=>{
 	if(!email) return res.status(400).json({ success:false, message:'Email required' });
 	const user = await User.findOne({ email });
 	if(!user) return res.status(200).json({ success:true, message:'If account exists, OTP sent' }); // do not reveal
-	// Generate 6-digit numeric OTP
 	const otp = Math.floor(100000 + Math.random()*900000).toString();
 	const hash = bcrypt.hashSync(otp, 10);
 	user.resetOtpHash = hash;
@@ -443,9 +460,7 @@ export const verifyPasswordResetOtp = async (req,res)=>{
 	if(user.resetOtpExpires < Date.now()) return res.status(400).json({ success:false, message:'OTP expired' });
 	const ok = await bcrypt.compare(otp, user.resetOtpHash);
 	if(!ok) return res.status(400).json({ success:false, message:'Invalid OTP' });
-	// Issue short-lived reset token (JWT alternative) simple random token
 	const resetToken = crypto.randomBytes(24).toString('hex');
-	// Store hashed version for later confirmation (reuse resetOtpHash field for simplicity)
 	user.resetOtpHash = bcrypt.hashSync(resetToken,10);
 	await user.save();
 	return res.status(200).json({ success:true, message:'OTP verified', resetToken });
@@ -466,6 +481,53 @@ export const finalizePasswordReset = async (req,res)=>{
 	user.resetOtpExpires = undefined;
 	await user.save();
 	return res.status(200).json({ success:true, message:'Password reset successful' });
+};
+export const refreshSession = async (req, res) => {
+    const token = req.cookies?.refresh_token;
+    if (!token) return res.status(401).json({ success:false, message:'Missing refresh token' });
+
+    const userId = req.body?.userId || req.query?.userId || null; // optional hint
+    // Find by hashed token
+    const hash = hashRefreshToken(token);
+    const user = await User.findOne({ refreshTokenHash: hash }).select('_id role refreshTokenExpiresAt');
+    if (!user) return res.status(401).json({ success:false, message:'Invalid refresh token' });
+    if (!user.refreshTokenExpiresAt || user.refreshTokenExpiresAt < new Date()) {
+        return res.status(401).json({ success:false, message:'Refresh token expired' });
+    }
+
+    const newRefresh = await rotateRefresh(user, 14);
+    setRefreshCookie(res, newRefresh, 14);
+
+    const access = signAccessToken({ userId: user._id, role: user.role });
+    return res.status(200).json({ success:true, token: access });
+};
+
+export const logout = async (req, res) => {
+	// Remove refresh token server-side
+	const token = req.cookies?.refresh_token;
+	if (token) {
+		const hash = hashRefreshToken(token);
+		await User.updateOne(
+			{ refreshTokenHash: hash },
+			{ $unset: { refreshTokenHash: 1, refreshTokenExpiresAt: 1 } }
+		);
+	}
+
+	// Passport/express-session logout if present
+	try {
+		// req.logout?.(() => {});
+		req.session?.destroy?.(() => {});
+		// refresh for user
+		res.clearCookie('refresh_token', { path: '/api/auth/refresh' });
+		// refresh for admin
+		res.clearCookie('refresh_token', { path: '/api/admin/auth/refresh' });
+		// session cookie (if any)
+		res.clearCookie('connect.sid');
+	} catch(error) {
+		logger.error("Error during logout:", error.message);
+		return res.status(500).json({ success: false, message: 'Logout failed' });
+	}
+	return res.status(200).json({ success: true, message: 'Logged out' });
 };
 
 

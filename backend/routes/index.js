@@ -28,14 +28,14 @@ import pricingRoute from './pricing.route.js'
 import adminPricingRoute from './admin-routes/admin.pricing.route.js';
 import adminPaymentFeaturesRoute from './admin-routes/admin.payment-features.route.js';
 export function registerRoutes(app, UPLOAD_DIR) {
-    app.use('/api/files', express.static(UPLOAD_DIR, {
+    /* app.use('/api/files', express.static(UPLOAD_DIR, {
         maxAge: '365d', // 1 year
         etag: true,
         lastModified: true,
         setHeaders: (res) => {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
         },
-    }));
+    })); */
 
     app.use('/api/auth', authRoute);
     app.use('/api/upload', uploadRoute);

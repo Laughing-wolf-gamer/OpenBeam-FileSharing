@@ -240,6 +240,7 @@ const SimpleFileUploader = () => {
                     autoExtend,
                     autoExtendThreshold: autoExtend ? parseInt(autoExtendThreshold,10) : null,
                     autoExtendBy: autoExtend ? autoExtendBy : null,
+					willMergeZip: Array.isArray(mergingFileIds) && mergingFileIds.includes(id),
                 };
                 
                 const { fileUrl } = await uploadFile(shareDetails) || {};

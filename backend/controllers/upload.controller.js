@@ -14,7 +14,7 @@ import logger from '../lib/winston.utils.js';
 import { fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizeFilename, sanitizePath } from '../lib/other.utils.js';
 
 
-const { ensureDir, writeFile, readdir, createWriteStream, remove } = fsExtra;
+const { ensureDir, readdir, createWriteStream, remove } = fsExtra;
 const ACTIVE_UPLOAD_MARKER = path.join(UPLOAD_DIR, '.uploads-active');
 
 const cleanupChunks = async (fileId) => {
@@ -38,7 +38,7 @@ const touchLockFile = async (rootId) => {
 		const lockPath = path.join(lockDir, '.upload.lock');
 		await fs.promises.writeFile(lockPath, '', { flag: 'a' });
 	} catch (e) {
-		logger.warn(`Failed to touch lock for ${rootId}: ${e.message}`);
+		logger.error(`Failed to touch lock for ${rootId}: ${e.message}`);
 	}
 };
 
@@ -162,7 +162,7 @@ export const uploadChunk = async (req, res) => {
 			if (st.size !== headerChunkSize) {
 				await fsExtra.remove(outPath).catch(() => {});
 				return res.status(400).json({
-				message: `Chunk size mismatch at ${chunkNumber}: got=${st.size}, expected=${headerChunkSize}`,
+					message: `Chunk size mismatch at ${chunkNumber}: got=${st.size}, expected=${headerChunkSize}`,
 				});
 			}
 		}
@@ -194,8 +194,8 @@ export const mergeChunks = async (req, res) => {
 		canceled,
 		dropzoneFile,
 		dropZoneProxyUserId,
-		userIdForUpload,
 	} = req.body;
+	
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
 	const lockPath = path.join(UPLOAD_DIR, fileId, '.upload.lock');
 	if (global.__activeMerges == null) global.__activeMerges = new Set();
@@ -267,7 +267,7 @@ export const mergeChunks = async (req, res) => {
 
 	// Cleanup chunks dir
 	await remove(chunkDir);
-	try { await fsExtra.remove(lockPath); } catch {}
+	try { await fsExtra.remove(lockPath); } catch (error) {logger.error('Failed to remove lock file: ' + error.message); }
 	await clearActiveMarkerIfNoLocks();
 	global.__activeMerges.delete(fileId);
 
@@ -290,8 +290,13 @@ export const mergeChunks = async (req, res) => {
 		deleteAfterFirstView = false,
 		maxAccesses = null
 	} = req.body || {};
-
-	logger.info(`📄 Merging chunks for file: ${fileId} userId ${userId} uniqueId: ${uniqueId}`);
+	/* const requestedSlug = normalizeCustomLink(req.body.customLink);
+    let customLink = null;
+    if (requestedSlug) {
+        const exists = await File.findOne({ customLink: requestedSlug }).select('_id').lean();
+        if (!exists) customLink = requestedSlug;
+    } */
+	logger.info(`Merging chunks for file: ${fileId} userId ${userId} uniqueId: ${uniqueId}`);
 	const fileRecordPayload = {
 		fileId,
 		uploadedBy: req.body.uploadedBy || '',
@@ -300,6 +305,9 @@ export const mergeChunks = async (req, res) => {
 		size: actualSize,
 		originalSize,
 		shareUrl: `${process.env.CLIENT_URL}/d/${fileId}`,
+		/* shareUrl: customLink
+            ? `${process.env.CLIENT_URL}/c/${customLink}`
+            : `${process.env.CLIENT_URL}/d/${fileId}`, */
 		fileUrl: `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`,
 		downloadCount: 0,
 		encrypted: encrypted ?? false,
@@ -325,6 +333,7 @@ export const mergeChunks = async (req, res) => {
 		requiredAccess: userId ? requiredAccess || false : false,
 		dropZoneProxyUserId: dropZoneProxyUserId || null,
 		dropzoneFile: dropzoneFile || false,
+		// ...(customLink ? { customLink } : {}),
 	};
 	const fileRecord = await File.create(fileRecordPayload);
 
@@ -341,7 +350,8 @@ export const mergeChunks = async (req, res) => {
 		}
 	}
 
-	if (req.body.uploadedBy) {
+	const isPartOfZipMerge = !!req.body.willMergeZip;
+	if (!isPartOfZipMerge && req.body.uploadedBy) {
 		const { branding, emailTemplate } = await getSettingsFull();
 		const { downloadNotificationEmail } = emailTemplate;
 		try {
@@ -358,8 +368,7 @@ export const mergeChunks = async (req, res) => {
 			logger.error('Error sending email:' + err.message);
 		}
 	}
-
-	if (sendingEmail) {
+	if (!isPartOfZipMerge && sendingEmail) {
 		const { branding, emailTemplate } = await getSettingsFull();
 		const { downloadNotificationEmail } = emailTemplate;
 		const sendingEmailPromise = sendingEmail.map(async (email) => {
@@ -385,6 +394,7 @@ export const mergeChunks = async (req, res) => {
 		fileId: fileRecord.fileId,
 		filePath: finalFilePath,
 		downloadUrl: fileRecord.shareUrl,
+		// customLink: fileRecord.customLink || null,
 	});
 };
 
@@ -604,7 +614,7 @@ export const mergeFolderChunks = async (req, res) => {
 			deleteAfterFirstView = false,
 			maxAccesses = null
 		} = req.body || {};
-		logger.info(`📁 Merging folder chunks for folder: ${uniqueId}`);
+		logger.info(`Merging folder chunks for folder: ${uniqueId}`);
 		const savedFile = await File.create({
 			fileId: folderId,
 			filename: finalFilename,
@@ -723,7 +733,7 @@ export const downloadFolderById = async (req, res) => {
 
 		// Add each file from chunks manually
 		for (const fileMeta of files) {
-			const { folderPath, filename } = fileMeta;
+			const { folderPath } = fileMeta;
 			const chunksDir = path.join(UPLOAD_DIR, folderId, folderPath + '_chunks');
 			const filePathInZip = folderPath.replace(/\\/g, '/'); // for cross-platform zip path
 
@@ -915,7 +925,7 @@ export const getRecentFoldersByUniqueId = async (req, res) => {
 			size: totalSize,
 			filesCount: files.length,
 			tree,
-			totalFolderSize: totalSize, // ✅ New field added
+			totalFolderSize: totalSize,
 			note: sample.note || '',
 			encrypted: sample.encrypted || false,
 			fileType: sample.fileType || false,
@@ -1072,6 +1082,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		logger.warn('mergeFilesIntoZipUniqueId: No files found for provided Unique IDs');
 		return res.status(404).json({ message: 'No files found for provided for Unique IDs' });
 	}
+	
 
 	// Filter out expired files
 	const now = new Date();
@@ -1173,7 +1184,12 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 	} catch (err) {
 		logger.error('Failed to hash file: ' + err.message);
 	}
-	
+	/* const requestedSlug = normalizeCustomLink(req.body.customLink);
+    let customLink = null;
+    if (requestedSlug) {
+        const exists = await File.findOne({ customLink: requestedSlug }).select('_id').lean();
+        if (!exists) customLink = requestedSlug;
+    } */
 	const newFile = await File.create({
 		fileId: zipFileId,
 		uploadedBy: uploadedBy || '',
@@ -1181,6 +1197,9 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		filePath: zipFilePath,
 		size: zipSize,
 		shareUrl: `${process.env.CLIENT_URL}/d/${zipFileId}`,
+		/* shareUrl: customLink
+            ? `${process.env.CLIENT_URL}/c/${customLink}`
+            : `${process.env.CLIENT_URL}/d/${zipFileId}`, */
 		fileUrl: `${process.env.API_URL}/api/files/${path.basename(zipFilePath)}`,
 		downloadCount: 0,
 		encrypted: !!isEncrypted,
@@ -1201,7 +1220,9 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		autoExtendBy,
 		lastAccessAt: new Date(),
 		deleteAfterFirstView,
-		maxAccesses: maxAccesses ?? null
+		maxAccesses: maxAccesses ?? null,
+		
+        // ...(customLink ? { customLink } : {}),
 	});
 	// Email notifications
 	if (sendingEmails?.length > 0) {
@@ -1225,11 +1246,11 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 	}
 	res.status(200).json({
 		success: true,
-		message:'iFles merged successfully',
-		fileId: newFile.fileId,
-		downloadUrl: newFile.shareUrl,
-		filePath: zipFilePath,
-		file: newFile
+		message:`${validFiles.length} Files Merged successfully`,
+		fileId: newFile.fileId, 
+		downloadUrl: newFile.shareUrl, 
+		filePath: zipFilePath, 
+		// customLink: newFile.customLink || null 
 	});
 };
 
@@ -1255,7 +1276,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 		autoExtendThreshold,
 		autoExtendBy
     } = req.body;
-    if (!fileIds || !Array.isArray(fileIds) || fileIds.length === 0) {
+    if (!fileIds || !Array.isArray(fileIds) || fileIds.length <= 0) {
         return res.status(400).json({ message: 'fileIds array required' });
     }
 	// Find all files by IDs
@@ -1357,7 +1378,13 @@ export const mergeFilesIntoZip = async (req, res) => {
 	} catch (err) {
 		logger.error('Failed to hash file: ' + err.message);
 	}
-	
+	/* const requestedSlug = normalizeCustomLink(req.body.customLink);
+    let customLink = null;
+    if (requestedSlug) {
+        const exists = await File.findOne({ customLink: requestedSlug }).select('_id').lean();
+        if (!exists) customLink = requestedSlug;
+    }
+	console.log('customLink:', customLink); */
 	const newFile = await File.create({
 		fileId: zipFileId,
 		filename: zipFilename,
@@ -1365,6 +1392,10 @@ export const mergeFilesIntoZip = async (req, res) => {
 		uploadedBy: uploadedBy || '',
 		size: zipSize,
 		shareUrl: `${process.env.CLIENT_URL}/d/${zipFileId}`,
+		/* shareUrl: customLink
+            ? `${process.env.CLIENT_URL}/c/${customLink}`
+            : `${process.env.CLIENT_URL}/d/${zipFileId}`,
+        ...(customLink ? { customLink } : {}), */
 		fileUrl: `${process.env.API_URL}/api/files/${path.basename(zipFilePath)}`,
 		downloadCount: 0,
 		encrypted: !!isEncrypted,
@@ -1408,72 +1439,83 @@ export const mergeFilesIntoZip = async (req, res) => {
 			logger.error('Error sending email notifications:' + err.message);
 		}
 	}
-	res.status(200).json({
+	return res.status(200).json({
 		success: true,
-		message:'Files merged successfully',
-		fileId: newFile.fileId,
-		downloadUrl: newFile.shareUrl,
-		filePath: zipFilePath,
-	});
+		message:`${validFiles.length} Files Merged successfully`,
+		fileId: newFile.fileId, downloadUrl: newFile.shareUrl});
 };
 
 export const cancelUpload = async (req, res) => {
     const { fileId } = req.body;
+	if (!fileId) return res.status(400).json({ error: 'fileId is required' });
 
-    if (!fileId) {
-        return res.status(400).json({ error: 'fileId is required' });
-    }
-    
-    const chunkDir = path.join(UPLOAD_DIR, fileId);
+	const chunkDir = path.join(UPLOAD_DIR, fileId);
 
-	// Use fs.stat to check existence instead of fs.access with a callback
-	await prm.stat(chunkDir); // ✅ Checks if directory exists
+	try {
+		// Only remove if it exists; avoid throwing
+		if (await fsExtra.pathExists(chunkDir)) {
+			await prm.rm(chunkDir, { recursive: true, force: true }).catch(() => {});
+		}
 
-	await prm.rm(chunkDir, { recursive: true, force: true });
-	await File.findOneAndDelete({fileId:fileId});
-	
-	try { await fsExtra.remove(path.join(UPLOAD_DIR, fileId, '.upload.lock')); } catch(error) {logger.error('Error removing lock file: ' + error.message);}
-	await clearActiveMarkerIfNoLocks();
-	return res.status(200).json({ message: 'Upload canceled and chunks deleted' });
+		await File.findOneAndDelete({ fileId });
+		try { await fsExtra.remove(path.join(UPLOAD_DIR, fileId, '.upload.lock')); } catch {}
+		await clearActiveMarkerIfNoLocks();
+
+		return res.status(200).json({ message: 'Upload canceled and chunks deleted' });
+	} catch (err) {
+		logger.error(`cancelUpload failed for ${fileId}: ${err.message}`);
+		return res.status(500).json({ message: 'Failed to cancel upload' });
+	}
 };
 
 export const deleteFileByUniqueId = async (req, res) => {
-	const fileId = req.params.id;
-	const uniqueId = req.query.uniqueId;
-	const filetoDelte = await File.findOneAndDelete({uniqueId,fileId});
-	logger.info(`[DELETE][UNIQUE] File record deleted: ${fileId} (uniqueId: ${uniqueId})`);
-	if (!filetoDelte) {
-		return res.status(404).json({ message: 'File not found' });
+	try {
+		const fileId = req.params.id;
+		const uniqueId = req.query.uniqueId;
+		const filetoDelte = await File.findOneAndDelete({uniqueId,fileId});
+		logger.info(`[DELETE][UNIQUE] File record deleted: ${fileId} (uniqueId: ${uniqueId})`);
+		if (!filetoDelte) {
+			return res.status(404).json({ message: 'File not found' });
+		}
+		if(fsExtra.pathExists(filetoDelte.filePath)){
+			await fsExtra.remove(filetoDelte.filePath);
+		}
+		return res.status(200).json({ message: 'File deleted successfully' ,fileId});
+	} catch (error) {
+		logger.error('Error deleting file: ' + error.message);
+		res.status(500).json({ message: 'Internal server error' });
 	}
-	if(fsExtra.pathExists(filetoDelte.filePath)){
-		await fsExtra.remove(filetoDelte.filePath);
-	}
-	return res.status(200).json({ message: 'File deleted successfully' ,fileId});
 }
 
 
 export const deleteFile = async (req, res) => {
-	const userId = req.user.id;
-	const fileId = req.params.id;
-	if(!fileId) return res.status(404).json({ message: 'File not found' });
-	const file = await File.findOneAndDelete({fileId,userId});
-	if(!file){
-		return res.status(404).json({ message: 'File not found' });
-	}
-	if(file.userId){
-		const user = await User.findById(file.userId);
-		if(user){
-			user.currentUploadedSize -= file.size;
-			await user.save();
+	try {
+		
+		const userId = req.user.id;
+		const fileId = req.params.id;
+		if(!fileId) return res.status(404).json({ message: 'File not found' });
+		const file = await File.findOneAndDelete({fileId,userId});
+		if(!file){
+			return res.status(404).json({ message: 'File not found' });
 		}
+		if(file.userId){
+			const user = await User.findById(file.userId);
+			if(user){
+				user.currentUploadedSize -= file.size;
+				await user.save();
+			}
+		}
+		if (!file) {
+			return res.status(404).json({ message: 'File not found' });
+		}
+		if(await fsExtra.pathExists(file.filePath)){
+			await fsExtra.remove(file.filePath);
+		}
+		return res.status(200).json({ message: 'File deleted successfully',fileId });
+	} catch (error) {
+		logger.error('Error deleting file: ' + error.message);
+		res.status(500).json({ message: 'Internal server error' });
 	}
-	if (!file) {
-		return res.status(404).json({ message: 'File not found' });
-	}
-	if(await fsExtra.pathExists(file.filePath)){
-		await fsExtra.remove(file.filePath);
-	}
-	res.status(200).json({ message: 'File deleted successfully',fileId });
 }
 
 
@@ -1581,7 +1623,7 @@ export const tryDecryptFile = async(req,res)=>{
 
 export const getShareFile = async (req, res) => {
     const { id } = req.params;
-    const share = await File.findOne({ fileId: id });
+    const share = await File.findOne({ fileId: id }).populate('brandingPreset','primaryColor backgroundStart backgroundEnd textColor logoUrl backgroundUrl');
 
     if (!share) {
         return res.status(404).json({ message: 'File not found' });
@@ -1606,10 +1648,9 @@ export const getShareFile = async (req, res) => {
 	if(share.autoExtend && share.expiresAt){
 		const remainingMs = new Date(share.expiresAt) - nowShare;
 		const totalLifetimeMs = (new Date(share.expiresAt) - new Date(share.uploadedAt));
-		if(totalLifetimeMs>0 && remainingMs/ totalLifetimeMs < 0.25 && share.autoExtendedCount < 3){
+		if(totalLifetimeMs > 0 && remainingMs / totalLifetimeMs < 0.25 && share.autoExtendedCount < 3){
 			if((share.downloadCount + share.shareCount) >= share.autoExtendThreshold){
 				try {
-					const { getExpiresTime } = await import('../lib/other.utils.js');
 					const newExpire = getExpiresTime(share.autoExtendBy);
 					share.expiresAt = new Date(newExpire);
 					share.autoExtendedCount += 1;

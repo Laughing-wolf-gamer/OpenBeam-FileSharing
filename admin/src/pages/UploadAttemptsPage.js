@@ -2,13 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchUploadAttempts, fetchUploadAttemptById, clearAttemptCurrent } from '../store-slice/upload-attempt-slice';
 import { Search, RefreshCw, Loader2 } from 'lucide-react';
+import { formatBytes } from '../config';
 
-const formatBytes = (bytes = 0) => {
-	if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
-	const units = ['B','KB','MB','GB','TB'];
-	const i = Math.floor(Math.log(bytes)/Math.log(1024));
-	return `${(bytes/Math.pow(1024,i)).toFixed(2)} ${units[i]}`;
-};
+
 const formatSec = (s=0)=> {
 	const n = Math.max(0, Number(s)||0);
 	const h = Math.floor(n/3600), m = Math.floor((n%3600)/60), r = n%60;
@@ -28,7 +24,7 @@ export default function UploadAttemptsPage() {
 
 	const reload = () => dispatch(fetchUploadAttempts({ page, limit, status, q, email, from, to }));
 
-	useEffect(() => { reload(); }, [page, limit, status]); // eslint-disable-line
+	useEffect(() => { reload(); }, [page, limit, status]);
 
 	const openDetails = (id) => dispatch(fetchUploadAttemptById(id));
 	const closeDetails = () => dispatch(clearAttemptCurrent());
@@ -48,7 +44,7 @@ export default function UploadAttemptsPage() {
 				</button>
 			</div>
 
-			<div className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-4">
+			<div className="flex flex-row max-w-full gap-3 mb-4">
 				<form className="md:col-span-2 flex items-center border rounded-md px-2">
 					<Search className="h-4 w-4 text-gray-500" />
 					<input
@@ -171,29 +167,29 @@ export default function UploadAttemptsPage() {
 							<div>
 								<h3 className="font-semibold mb-2">Files</h3>
 								<div className="border rounded-md overflow-hidden">
-								<table className="min-w-full text-sm">
-									<thead className="bg-gray-50">
-									<tr>
-										<th className="px-3 py-2 text-left">Name</th>
-										<th className="px-3 py-2 text-left">Size</th>
-										<th className="px-3 py-2 text-left">Type</th>
-										<th className="px-3 py-2 text-left">Client ID</th>
-									</tr>
-									</thead>
-									<tbody className="divide-y">
-									{current.files?.map((f, idx)=>(
-										<tr key={idx}>
-										<td className="px-3 py-2">{f.name}</td>
-										<td className="px-3 py-2">{formatBytes(f.size)}</td>
-										<td className="px-3 py-2">{f.type || '-'}</td>
-										<td className="px-3 py-2">{f.clientId || '-'}</td>
-										</tr>
-									))}
-									{(!current.files || current.files.length===0) && (
-										<tr><td className="px-3 py-3 text-center text-gray-500" colSpan={4}>No files</td></tr>
-									)}
-									</tbody>
-								</table>
+									<table className="min-w-full text-sm">
+										<thead className="bg-gray-50">
+											<tr>
+												<th className="px-3 py-2 text-left">Name</th>
+												<th className="px-3 py-2 text-left">Size</th>
+												<th className="px-3 py-2 text-left">Type</th>
+												<th className="px-3 py-2 text-left">Client ID</th>
+											</tr>
+										</thead>
+										<tbody className="divide-y">
+											{current.files?.map((f, idx)=>(
+												<tr key={idx}>
+												<td className="px-3 py-2">{f.name}</td>
+												<td className="px-3 py-2">{formatBytes(f.size)}</td>
+												<td className="px-3 py-2">{f.type || '-'}</td>
+												<td className="px-3 py-2">{f.clientId || '-'}</td>
+												</tr>
+											))}
+											{(!current.files || current.files.length === 0) && (
+												<tr><td className="px-3 py-3 text-center text-gray-500" colSpan={4}>No files</td></tr>
+											)}
+										</tbody>
+									</table>
 								</div>
 							</div>
 

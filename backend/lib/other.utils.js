@@ -177,6 +177,13 @@ export const sanitizeFilename = (name) => {
 	// Limit length to a sane value
 	return cleaned.slice(0, 255);
 };
+export function normalizeCustomLink(slug) {
+    if (!slug || typeof slug !== 'string') return null;
+    const s = slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+    if (s.length < 3 || s.length > 64) return null;
+    const reserved = new Set(['api','download','downloads','files','c','d','auth','admin']);
+    return reserved.has(s) ? null : s;
+}
 export const allowedOrigins = [
     process.env.API_URL,
     process.env.CLIENT_URL,

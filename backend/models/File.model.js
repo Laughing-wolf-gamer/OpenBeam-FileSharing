@@ -1,4 +1,3 @@
-// models/File.js
 import mongoose from "mongoose";
 
 const { Schema } = mongoose;
@@ -21,6 +20,7 @@ const fileSchema = new Schema(
 
 		sendingEmail: [{ type: String }],
 		sharedWith: { type: Number, default: 0 },
+		customLink: { type: String, unique: true, sparse: true, index: true },
 		shareUrl: { type: String },
 		uniqueId: { type: String, default: null },
 		shareCount: { type: Number, default: 0 },
@@ -56,6 +56,7 @@ const fileSchema = new Schema(
 
 		dropzoneFile: { type: Boolean, default: false },
 		dropZoneProxyUserId: { type: Schema.Types.ObjectId, ref: "User" },
+		
 	},
 	{
 		timestamps: true,

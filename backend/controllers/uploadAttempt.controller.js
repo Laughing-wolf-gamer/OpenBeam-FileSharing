@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
 import UploadAttempt from '../models/uploadAttempt.model.js';
-import logger from '../lib/winston.utils.js';
 
 const getIp = (req) =>
     req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
@@ -24,57 +23,52 @@ const toFiles = (arr) =>
 	: [];
 
 export const startAttempt = async (req, res) => {
-    try {
-        const {
-            userId,
-            guestEmail,
-            recipientEmails,
-            files,
-            note,
-            zipMerged,
-            userAgent,
-			scope,        
-			folderId,     
-			folderName,   
-        } = req.body;
+	const {
+		userId,
+		guestEmail,
+		recipientEmails,
+		files,
+		note,
+		zipMerged,
+		userAgent,
+		scope,        
+		folderId,     
+		folderName,   
+	} = req.body;
 
-        const normFiles = toFiles(files);
+	const normFiles = toFiles(files);
 
-		if (normFiles.length === 0) {
-			return res.status(400).json({ success: false, message: 'No valid files provided' });
-		}
-		// Auto-detect scope if not provided
-		const derivedScope =
-			scope === 'folder' || folderId
-				? 'folder'
-				: 'file';
+	if (normFiles.length === 0) {
+		return res.status(400).json({ success: false, message: 'No valid files provided' });
+	}
+	// Auto-detect scope if not provided
+	const derivedScope =
+		scope === 'folder' || folderId
+			? 'folder'
+			: 'file';
 
-        const attempt = await UploadAttempt.create({
-            userId: mongoose.isValidObjectId(userId) ? userId : undefined,
-            guestEmail: normStr(guestEmail),
-            recipientEmails: Array.isArray(recipientEmails)
-                ? recipientEmails.map(normStr).filter(Boolean)
-                : [],
-            files: normFiles,
-            totalFiles: normFiles.length,
-            totalBytes: normFiles.reduce((s, f) => s + (f.size || 0), 0),
-            note: normStr(note),
-            zipMerged: !!zipMerged,
-			scope: derivedScope,
-			folderId: derivedScope === 'folder' ? normStr(folderId) : undefined,
-			folderName: derivedScope === 'folder' ? normStr(folderName) : undefined,
-            status: 'started',
-            progress: 0,
-            ipAddress: normStr(req.body?.ipAddress) || getIp(req),
-            userAgent: normStr(userAgent) || normStr(req.headers['user-agent']),
-        });
+	const attempt = await UploadAttempt.create({
+		userId: mongoose.isValidObjectId(userId) ? userId : undefined,
+		guestEmail: normStr(guestEmail),
+		recipientEmails: Array.isArray(recipientEmails)
+			? recipientEmails.map(normStr).filter(Boolean)
+			: [],
+		files: normFiles,
+		totalFiles: normFiles.length,
+		totalBytes: normFiles.reduce((s, f) => s + (f.size || 0), 0),
+		note: normStr(note),
+		zipMerged: !!zipMerged,
+		scope: derivedScope,
+		folderId: derivedScope === 'folder' ? normStr(folderId) : undefined,
+		folderName: derivedScope === 'folder' ? normStr(folderName) : undefined,
+		status: 'started',
+		progress: 0,
+		ipAddress: normStr(req.body?.ipAddress) || getIp(req),
+		userAgent: normStr(userAgent) || normStr(req.headers['user-agent']),
+	});
 
-        return res.status(201).json({ success: true, attempt });
-    } catch (e) {
-        logger.error('startAttempt error:', e);
-        return res.status(500).json({ success: false, message: 'Server error', error: e?.message });
-    }
-};
+	return res.status(201).json({ success: true, attempt });
+}
 
 export const updateProgress = async (req, res) => {
 	const { id } = req.params;

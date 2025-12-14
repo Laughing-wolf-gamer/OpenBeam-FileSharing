@@ -29,14 +29,9 @@ const __dirname = path.dirname(__filename);
 startCleanupScheduler(__dirname, logger);
 
 // Apply all middlewares
-applyMiddlewares(app);
+applyMiddlewares(app,UPLOAD_DIR);
 
-// Set trust proxy
-app.set('trust proxy', 1);
-app.set('trust proxy', (ip) => {
-    const trustedProxies = ['127.0.0.1', '::1', process.env.SERVER_IP];
-    return trustedProxies.includes(ip);
-});
+
 
 // Register all routes
 registerRoutes(app, UPLOAD_DIR);
@@ -52,9 +47,27 @@ app.post('/api/v1/log-client-error', (req, res) => {
     res.sendStatus(200);
 });
 
-app.use((err, req, res, next) => {
+/* app.use((err, req, res, next) => {
     logger.error("❗Server Error:" + err.message);
     res.status(500).json({ success: false, message: err.message || 'Internal Server Error' });
+}); */
+app.use((err, req, res, next) => {
+    const path = req.originalUrl || req.url;
+    const method = req.method;
+    const ip = req.ip || req.connection?.remoteAddress;
+
+    logger.error(`❗Server Error: ${err.message}`, {
+        method,
+        path,
+        url: `${req.protocol}://${req.get('host')}${path}`,
+        ip,
+        status: err.status || err.statusCode || 500,
+        referrer: req.get('referer') || req.get('referrer'),
+        userAgent: req.get('user-agent'),
+        stack: err.stack,
+    });
+
+    return res.status(500).json({ success: false, message: err.message || 'Internal Server Error' });
 });
 
 const startServer = async () => {

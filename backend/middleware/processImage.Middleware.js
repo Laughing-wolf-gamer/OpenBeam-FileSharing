@@ -1,4 +1,3 @@
-
 import { 
 	cloudinary,
 	handleImageUpload,
@@ -47,7 +46,6 @@ export const uploadImageMiddleware = async (req, res, next) => {
 	}
 };
 
-// PROCESS IMAGES PER COLOR (USED IN PRODUCT STRUCTURE)
 export const processAllImages = async (req, res, next) => {
 	try {
 		const sizes = JSON.parse(req.body.sizes || "[]");
@@ -91,7 +89,6 @@ export const processAllImages = async (req, res, next) => {
 	}
 };
 
-// MULTIPLE IMAGE/VIDEO UPLOAD
 export const processMultipleImage = async (req, res, next) => {
 	try {
 		if (!req.files || req.files.length === 0) {

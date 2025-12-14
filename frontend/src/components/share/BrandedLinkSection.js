@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
 
 export default function BrandedLinkSection({
-    user, brandedLink, setBrandedLink, brandCopied, handleCopyBranded, shareUrl, shareFile, navigate, location
+    user, brandedLink, setBrandedLink, brandCopied, handleCopyBranded, shareUrl, shareFile
 }) {
 	const{open} =useAuthOverlay();
     return (

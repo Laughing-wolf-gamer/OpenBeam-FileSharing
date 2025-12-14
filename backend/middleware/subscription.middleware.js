@@ -1,16 +1,15 @@
 import jwt from 'jsonwebtoken'
 import User from '../models/user.model.js';
+import logger from '../lib/winston.utils.js';
 
 
 const checkSubscription = (req, res, next) => {
     const header = req.headers['authorization'];
     if (!header) {
-        logger.error('No headers provided');
         return res.status(403).json({ success: false, message: 'No headers provided' });
     }
     const token = header.split(' ')[1];
     if (!token) {
-        logger.error('No token provided');
         return res.status(403).json({ success: false, message: 'No token provided' });
     }
     jwt.verify(token, process.env.SECRET_ID, async (err, decoded) => {

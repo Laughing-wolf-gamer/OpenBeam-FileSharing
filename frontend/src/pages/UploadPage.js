@@ -63,7 +63,6 @@ export const UploadPage = () => {
     const [unlockTime, setUnlockTime] = useState('');
     const [isEncrypted, setIsEncrypted] = useState(false);
     const [password, setPassword] = useState('');
-    // Smart Expiry & Ephemeral
     const [deleteAfterDownload, setDeleteAfterDownload] = useState(false);
     const [deleteAfterFirstView, setDeleteAfterFirstView] = useState(false);
     const [maxAccesses, setMaxAccesses] = useState('');
@@ -72,7 +71,8 @@ export const UploadPage = () => {
     const [autoExtend, setAutoExtend] = useState(false);
     const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
-	const [attemptId, setAttemptId] = useState(null);
+
+
     const onDrop = useCallback((acceptedFiles) => {
         const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
         setFiles(prev => [...prev, ...newFiles]);
@@ -167,7 +167,7 @@ export const UploadPage = () => {
 		markUploadSuccess,
 	])
 
-    const handleSubmit = useCallback(async (guestEmail) => {
+    const handleSubmit = useCallback(async (guestEmail,extra = {}) => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
 			toast("warning", "Uploads are disabled during maintenance. Sorry for the inconvenience.");
 			return;
@@ -228,7 +228,8 @@ export const UploadPage = () => {
                     autoExtend: user ? autoExtend : false,
                     autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
                     autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
-					requiredAccess: user ? requiredAccess : false
+					requiredAccess: user ? requiredAccess : false,
+					// customLink: extra?.customLink || ''
                 };
                 
                 const { fileUrl } = await uploadFile(shareDetails) || {};
@@ -267,7 +268,8 @@ export const UploadPage = () => {
 					autoExtend: user ? autoExtend : false,
 					autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
 					autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
-					requiredAccess: user ? requiredAccess : false
+					requiredAccess: user ? requiredAccess : false,
+					willMergeZip: Array.isArray(mergeingFileIds) && mergeingFileIds.includes(id),
 				};
 				
 				const { fileUrl } = await uploadFile(shareDetails) || {};
@@ -294,7 +296,8 @@ export const UploadPage = () => {
 					autoExtend: user ? autoExtend : false,
 					autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
 					autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
-					requiredAccess: user ? requiredAccess : false
+					requiredAccess: user ? requiredAccess : false,
+					// customLink: extra?.customLink || "" 
 				})
 			}else{
 				setIsFullLoading(false);

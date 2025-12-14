@@ -24,16 +24,15 @@ const blogSchema = new mongoose.Schema({
     title: { type: String, required: true, trim: true },
     slug: { type: String, unique: true, index: true },
     excerpt: { type: String, maxlength: 400 },
-    content: { type: String, required: true }, // stored HTML (sanitized on write)
+    content: { type: String, required: true },
     coverImage: { type: String },
-    // Optional gallery of image URLs
     gallery: {
         type: [String],
         default: [],
         validate: {
             validator: arr => Array.isArray(arr) && arr.every(u =>
                 typeof u === 'string'
-                && /^https?:\/\//i.test(u)          // basic URL start
+                && /^https?:\/\//i.test(u)
                 && u.length <= 2048
             ),
             message: 'Gallery must be an array of valid http(s) URLs'
@@ -41,8 +40,8 @@ const blogSchema = new mongoose.Schema({
     },
     tags: [{ type: String, index:true }],
     category: { type: String, index:true },
-    author: { type: authorSchema, required: true }, // embedded author metadata
-    readTime: { type: Number, default: 0 }, // minutes
+    author: { type: authorSchema, required: true },
+    readTime: { type: Number, default: 0 },
     views: { type: Number, default: 0 },
     likes: { type: Number, default: 0 },
     shares: { type: Number, default: 0 },

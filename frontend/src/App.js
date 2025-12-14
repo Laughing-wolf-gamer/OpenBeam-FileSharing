@@ -16,6 +16,7 @@ import logger from './utils/logger.utils';
 import useEngagementTracker from './hooks/useEngagementTracker';
 import { SocketProvider } from './contexts/SocketContext';
 import { AuthOverlayProvider } from './components/overlays/AuthOverlay';
+import CustomLinkDownloadPage from './pages/CustomLinkDownloadPage';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const CookieConsentModal = lazy(() => import('./components/cookie/CookieConsentModal'));
@@ -42,6 +43,8 @@ const TermsPage = lazy(()=> import('./pages/TermsPage').then(m=>({ default: m.Te
 const ContactUsPage = lazy(()=> import('./pages/ContactUsPage').then(m=>({ default: m.ContactUsPage })));
 const CookieSettingsPage = lazy(()=> import('./pages/CookieSettingsPage').then(m=>({ default: m.CookieSettingsPage })));
 const RecentUploadsPage = lazy(()=> import('./pages/RecentUploadsPage').then(m=>({ default: m.RecentUploadsPage })));
+
+
 const ProtectedRoute = ({ children }) => {
     const { user, isLoading } = useAuth();
 	const navigate = useNavigate();
@@ -117,6 +120,7 @@ function App() {
 						<Route path="/blog/:id" element={<BlogDetailsPage />} />
 						<Route path="/cookies" element={<CookieSettingsPage />} />
 						<Route path="/recent-file" element={<RecentUploadsPage />} />
+						
 
 						{/* Protected routes */}
 						<Route path="/profile" element={
@@ -170,6 +174,7 @@ function App() {
 						<Route path="/contact" element={<ContactUsPage />} />
 						<Route path="/terms" element={<TermsPage />} />
 						<Route path="/privacy" element={<PrivacyPolicyPage />} />
+						<Route path="/c/:slug" element={<CustomLinkDownloadPage />} />
 						<Route path="*" element={<NotFoundPage />} />
 					</Routes>
 

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
 import { useDispatch, useSelector } from "react-redux";
@@ -82,10 +82,10 @@ export const UploadingProvider = ({ children }) => {
 				const res = await fetch(`${BASE_URL}/upload/upload-chunk`, {
 					method: "POST",
 					headers: {
-					"file-id": fileId,
-					"chunk-number": String(chunkNumber),
-					"total-chunks": String(totalChunks),
-					"x-chunk-size": String(chunk.size),
+						"file-id": fileId,
+						"chunk-number": String(chunkNumber),
+						"total-chunks": String(totalChunks),
+						"x-chunk-size": String(chunk.size),
 					},
 					body: formData,
 					signal: ctrl.signal,
@@ -98,7 +98,8 @@ export const UploadingProvider = ({ children }) => {
 				}
 				return; // success
 			} catch (err) {
-			clearTimeout(timeout);
+				logger.error(`Chunk ${chunkNumber} upload error:`, err);
+				clearTimeout(timeout);
 				// Map generic browser error to readable message
 				const msg = /abort/i.test(err?.name)
 					? 'Upload aborted'
@@ -129,24 +130,10 @@ export const UploadingProvider = ({ children }) => {
         setUploadProgress(0);
         const {
             id,
-            // uploadedBy,  // derive correctly below
             file,
             note,
             sendingEmail,
-            createdAt,
-            expiresAt,
-            downloadCount,
             encrypted,
-            password,
-            isLocked,
-            unlockTime,
-            deleteAfterDownload,
-            deleteAfterFirstView,
-            maxAccesses,
-            inactivityDays,
-            autoExtend,
-            autoExtendThreshold,
-            autoExtendBy,
             requiredAccess,
 			userIdForUpload,
         } = shareDetails;
@@ -178,8 +165,8 @@ export const UploadingProvider = ({ children }) => {
 				reportUploadProgress(pct).catch(() => {logger.error('Failed to report upload progress');});
             }
 
-            const receiverUserId = userIdForUpload || (user?._id ?? null); // receiver (ownerId for DropZone)
-            const senderUserId = user?._id ?? null; // logged-in sender (if any)
+            const receiverUserId = userIdForUpload || (user?._id ?? null);
+            const senderUserId = user?._id ?? null;
             const uploadedByStr = user ? (user.email || user.username || '') : (shareDetails.uploadedBy || '');
             const response = await fetch(`${BASE_URL}/upload/merge`, {
                 method: "POST",
@@ -202,6 +189,7 @@ export const UploadingProvider = ({ children }) => {
             });
 
             if (!response.ok) {
+				logger.error('Merge response not ok', response.status);
                 let errorData = {};
                 try { errorData = await response.json(); } catch (error) {logger.error('Parsing error response failed', error);}
                 const serverMessage = errorData?.message || `Merge failed (${response.status})`;
@@ -214,6 +202,7 @@ export const UploadingProvider = ({ children }) => {
             setFileProgresses(prev => ({ ...prev, [id]: 100 }));
             return { fileUrl };
         } catch (err) {
+			logger.error('Upload failed:', err);
             notifyUserError(toast,err, 'upload');
             setError(formatUserError(err, 'upload').title);
             markUploadFail({ errorMessage: err?.message || 'Upload failed' });
@@ -379,36 +368,54 @@ export const UploadingProvider = ({ children }) => {
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
     }, [uploading, markUploadFail]);
+	const ctxValue = useMemo(() => ({
+		uploadFile,
+		uploadChunks: uploadChunkWithRetry,
+		progresses,
+		uploading,
+		error,
+		fileProgresses,
+		getFileProgress,
+		totalFilesProgress,
+		fetchRecentFiles,
+
+		// uploads files.
+		RecentUploads,
+
+		// Attempts API for consumers
+		createUploadAttempt,
+		reportUploadProgress,
+		markUploadSuccess,
+		markUploadFail,
+
+		// expose id utilities
+		attemptId,
+		getAttemptId: () => attemptIdRef.current,
+
+		dropZoneFiles,
+		getDropZoneFiles,
+	}), [
+		uploadFile,
+		uploadChunkWithRetry,
+		progresses,
+		uploading,
+		error,
+		fileProgresses,
+		getFileProgress,
+		totalFilesProgress,
+		fetchRecentFiles,
+		RecentUploads,
+		createUploadAttempt,
+		reportUploadProgress,
+		markUploadSuccess,
+		markUploadFail,
+		attemptId,
+		dropZoneFiles,
+		getDropZoneFiles
+	]);
 	return (
 		<UploadingContext.Provider
-			value={{
-				uploadFile,
-				uploadChunks: uploadChunkWithRetry,
-				// handleMerge,
-				progresses,
-				uploading,
-				error,
-				fileProgresses,
-				getFileProgress,
-				totalFilesProgress,
-				fetchRecentFiles,
-
-				// uploads files.
-				RecentUploads,
-
-				// Attempts API for consumers
-				createUploadAttempt,
-				reportUploadProgress,
-				markUploadSuccess,
-				markUploadFail,
-				// expose id utilities
-				attemptId,
-				getAttemptId: () => attemptIdRef.current,
-
-				dropZoneFiles,
-				getDropZoneFiles,
-
-			}}
+			value={ctxValue}
 		>
 			{children}
 		</UploadingContext.Provider>

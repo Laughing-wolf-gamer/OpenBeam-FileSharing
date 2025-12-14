@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import UploadButtonWithProgress from './UploadButtonWithProgress';
 import FolderUploadButtonWithProgress from './FolderUploadButtonWithProgress';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
+import { BASE_URL } from '../../config';
 
 const AdvanceSettings = ({
     uploadType = 'file',
@@ -262,6 +263,21 @@ const AdvanceSettings = ({
                                     </button>
                                     <span>Auto Extend Near Expiry</span>
                                 </div>
+								{/* <div className="space-y-1">
+									<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Custom Link (optional)</label>
+									<div className="flex gap-2">
+										<Input
+											type="text"
+											value={customLink}
+											onChange={(e) => { setCustomLink(e.target.value); setCustomLinkStatus(null); }}
+											onBlur={() => checkAvailability(customLink)}
+											placeholder="e.g. project-alpha"
+										/>
+										<span className={`text-xs self-center ${customLinkStatus === 'available' ? 'text-emerald-600' : customLinkStatus === 'taken' ? 'text-red-500' : 'text-gray-500'}`}>
+											{customLinkStatus === 'available' ? 'Available' : customLinkStatus === 'taken' ? 'Taken' : ''}
+										</span>
+									</div>
+								</div> */}
                             </div>
 
                             {/* Unlock Time */}
@@ -368,6 +384,24 @@ const AdvanceSettings = ({
 					totalProgress={folderUploadProgress}
 				/>
             ) : null}
+			{/* {uploadType === 'file' ? (
+				<UploadButtonWithProgress
+					handleSubmit={onSubmitWithCustomLink}
+					uploading={uploading}
+					files={files}
+					progresses={progresses}
+					totalProgress={totalProgress}
+					className={uploadButtonClassName}
+				/>
+			) : uploadType === 'folder' ? (
+				<FolderUploadButtonWithProgress
+					handleSubmit={onSubmitWithCustomLink}
+					uploading={uploading}
+					files={uploadingFolder}
+					progresses={folderUploadProgress}
+					totalProgress={folderUploadProgress}
+				/>
+			) : null} */}
         </div>
     )
 }

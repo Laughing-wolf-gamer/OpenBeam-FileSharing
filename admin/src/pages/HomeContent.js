@@ -6,33 +6,33 @@ import { SortableList } from '../components/helpers/SortableList';
 import Spinner from '../components/helpers/Spinner';
 import { useData } from '../context/DataContext';
 import * as LucideIcons from 'lucide-react';
-import logger from '../utils/logger.utils';
-import { useSearchParams } from 'react-router-dom'; // <-- add this
+import { useSearchParams } from 'react-router-dom';
 
-
+// Helper: List of available icons for selection
+const ICON_OPTIONS = [
+	'Star', 'Shield', 'Lock', 'Clock', 'FolderPlus', 'Globe', 'Edit3', 'Eye', 'Quote', 'BarChart3', 'Save', 'Plus', 'Trash2'
+];
+const defaultTab = 'hero';
 export const HomeContent = () => {
     const{
 		isLoading,
         HomePageContent,
-    } = useSelector(state=> state.homepage)
-	const{
+    } = useSelector(state=> state.homepage);
+
+	const {
 		medias,
 	} = useData();
     const dispatch = useDispatch();
-    // Use URL query param "tab" instead of local state
     const [searchParams, setSearchParams] = useSearchParams();
-    const defaultTab = 'hero';
     const currentTabParam = searchParams.get('tab') || defaultTab;
-    const [activeTab, setActiveTab] = useState(currentTabParam); // initial from URL
+    const [activeTab, setActiveTab] = useState(currentTabParam);
 	const [isEditing, setIsEditing] = useState(null);
 
     useEffect(() => {
-        // keep local state in sync with URL param changes (e.g., back/forward)
         setActiveTab(currentTabParam);
     }, [currentTabParam]);
 
     const onTabChange = (tabId) => {
-        // update URL query param and local state
         setSearchParams(prev => {
             const next = new URLSearchParams(prev);
             next.set('tab', tabId);
@@ -42,16 +42,12 @@ export const HomeContent = () => {
         setActiveTab(tabId);
     };
 
-    // Hero/Dialogue Section
     const [heroSection, setHeroSection] = useState(null);
 
-    // Testimonials
     const [testimonials, setTestimonials] = useState([]);
 
-    // Why Choose Us
     const [whyChooseUs, setWhyChooseUs] = useState([]);
 
-    // Stats Section
     const [stats, setStats] = useState([]);
 
     const[howItWorks,setHowItWorks] = useState([])
@@ -162,7 +158,6 @@ export const HomeContent = () => {
 			]
 		}));
     };
-	logger.log("demoVideosSection",demoVideosSection);
     const updateDemoVideo = (index, updates) => {
         setDemoVideosSection(section => ({
             ...section,
@@ -200,16 +195,8 @@ export const HomeContent = () => {
     useEffect(()=>{
         dispatch(fetchHomePageContent());
     },[])
-	logger.log("HomePageContent loaded successfully!",whyChooseUs);
-	
+    
 
-    // Helper: List of available icons for selection
-	const ICON_OPTIONS = [
-		'Star', 'Shield', 'Lock', 'Clock', 'FolderPlus', 'Globe', 'Edit3', 'Eye', 'Quote', 'BarChart3', 'Save', 'Plus', 'Trash2'
-		// Add more Lucide icon names as needed
-	];
-
-	// Icon selection grid component
 	function IconGridSelector({ value, onChange }) {
 		return (
 			<div className="grid grid-cols-5 gap-3 py-2">

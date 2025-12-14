@@ -27,10 +27,10 @@ export const recordEvent = async (req,res) => {
 	// fetch consent to attach accepted categories
 	let consent;
 	if(userId){
-	consent = await CookieConsent.findOne({ userId, version });
+		consent = await CookieConsent.findOne({ userId, version });
 	}
 	if(!consent){
-	consent = await CookieConsent.findOne({ visitorId, version });
+		consent = await CookieConsent.findOne({ visitorId, version });
 	}
 	const preferencesObj = consent?.preferences ? Object.fromEntries(consent.preferences) : {};
 	const consentCategoriesAccepted = Object.entries(preferencesObj).filter(([,v])=>v).map(([k])=>k);
@@ -50,27 +50,26 @@ export const recordEvent = async (req,res) => {
 	res.json({ success:true, id: doc._id });
 };
 
-// GET /analytics/summary?from=&to=&path=  basic aggregates
 export const summary = async (req,res) => {
 	const { from, to, path } = req.query;
 	const match = {};
 	if(from || to){
-	match.ts = {};
-	if(from) match.ts.$gte = new Date(from);
-	if(to) match.ts.$lte = new Date(to);
+		match.ts = {};
+		if(from) match.ts.$gte = new Date(from);
+		if(to) match.ts.$lte = new Date(to);
 	}
 	if(path) match.path = path;
-	const pipeline = [ { $match: match }, {
-	$group: {
-		_id: null,
-		totalEvents: { $sum: 1 },
-		pageviews: { $sum: { $cond: [{ $eq:['$event','pageview']},1,0]}},
-		clicks: { $sum: { $cond: [{ $eq:['$event','click']},1,0]}},
-		uniqueVisitors: { $addToSet: '$visitorId' },
-	}
+		const pipeline = [ { $match: match }, {
+		$group: {
+			_id: null,
+			totalEvents: { $sum: 1 },
+			pageviews: { $sum: { $cond: [{ $eq:['$event','pageview']},1,0]}},
+			clicks: { $sum: { $cond: [{ $eq:['$event','click']},1,0]}},
+			uniqueVisitors: { $addToSet: '$visitorId' },
+		}
 	}, { $project: { _id:0, totalEvents:1, pageviews:1, clicks:1, uniqueVisitors: { $size: '$uniqueVisitors' } } } ];
 	const result = await CookieAnalyticsEvent.aggregate(pipeline);
-	res.json({ success:true, summary: result[0] || { totalEvents:0, pageviews:0, clicks:0, uniqueVisitors:0 } });
+	return res.json({ success:true, summary: result[0] || { totalEvents:0, pageviews:0, clicks:0, uniqueVisitors:0 } });
 };
 
 // GET /analytics/events?event=click&limit=50

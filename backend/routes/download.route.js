@@ -11,10 +11,17 @@ import {
   downloadFolderFileById,
   getFolderTree,
   getFolderForUniqueId,
+  resolveCustomLink,
+  checkCustomLinkAvailability,
+  moveToCustomLinkDownload,
 } from "../controllers/download.controller.js";
 import { accessRequestLimiter } from "../lib/other.utils.js";
 
 const router = express.Router();
+
+// Public endpoints
+router.get('/custom/:slug', resolveCustomLink);
+router.get('/custom-link/check', checkCustomLinkAvailability);
 
 router.post('/request-access/:id', accessRequestLimiter, requestAccess);
 router.post('/mark-complete/:id', markDownloadComplete);
@@ -25,6 +32,7 @@ router.get('/download-chunk/:id/:chunkIndex', downloadChunkFiles);
 router.post('/folders/download-all', downloadAllFolderFiles);
 router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
 router.get('/folders/get-by-uniqueqId/:folderId', getFolderForUniqueId);
+router.get('/c/:slug',moveToCustomLinkDownload);
 
 router.use(verifyLoginToken);
 router.get('/folders/folder/:folderId', getFolderTree);

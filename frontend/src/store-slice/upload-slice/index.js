@@ -35,11 +35,10 @@ export const mergeFileToZipUniqueId = createAsyncThunk("/uploads/merge-zip-uniqu
     }
 });
 
-export const fetchAllUploads = createAsyncThunk("/uploads/get-uploads", async ({ page = 1, limit = 5 }, { rejectWithValue }) => {
+export const fetchAllUploads = createAsyncThunk("/uploads/get-uploads", async ({ page = 1, limit = 8, ...filters }, { rejectWithValue }) => {
     try {
-        const url = window.location.href;
-        const link = url.includes("?") ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`;
-        const response = await axiosInstance.get(`${BASE_URL}/upload/get-uploads-user${link}`);
+        const params = new URLSearchParams({ ...filters, page, limit });
+        const response = await axiosInstance.get(`${BASE_URL}/upload/get-uploads-user?${params.toString()}`);
         return response.data;
     } catch (error) {
         const errMsg = error.response?.data?.message || error.message || "An error occurred";

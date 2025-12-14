@@ -2,22 +2,35 @@ import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { FileUp, Users, HardDrive, Clock, BarChart3, ArrowUpRight } from 'lucide-react';
 import { Bar } from 'react-chartjs-2';
 import {
-	Chart as ChartJS,
-	BarElement,
-	CategoryScale,
-	LinearScale,
-	Tooltip,
-	Legend,
-	LineElement,
-	PointElement,
-	BarController,
-	LineController,
+    Chart as ChartJS,
+    BarElement,
+    CategoryScale,
+    LinearScale,
+    Tooltip,
+    Legend,
+    LineElement,
+    PointElement,
+    BarController,
+    LineController,
 } from 'chart.js';
 import { useDispatch, useSelector } from 'react-redux';
-import { getActiveFileSharers, getAverageFiles, getAverageUser, getDashboardChart, getDashboardData, getDashboardUser, getFolderUploadFrequency, getNewUsersPerDay, getTotalUploadsPerDay, getUserGrowthRate, getVisitorEngagement } from '../store-slice/dashboard-slice';
+import {
+    // NEW summary
+    getDashboardSummary,
+    getActiveFileSharers,
+    getAverageFiles,
+    getAverageUser,
+    getDashboardChart,
+    getDashboardData,
+    getDashboardUser,
+    getFolderUploadFrequency,
+    getNewUsersPerDay,
+    getTotalUploadsPerDay,
+    getUserGrowthRate,
+    getVisitorEngagement
+} from '../store-slice/dashboard-slice';
 import { fetchAllFilesByQuery } from '../store-slice/files-slice';
 import { formatBytes } from '../config';
-import logger from '../utils/logger.utils';
 import { useNavigate } from 'react-router-dom';
 
 // Avoid re-registering chartJS on HMR
@@ -114,19 +127,13 @@ export const Dashboard = () => {
             },
         ];
     }, [AverageFiles, AverageUser, AverageExpiresTime]);
-
-    // Initial load
     useEffect(() => {
-        dispatch(getDashboardData());
+        dispatch(getDashboardSummary({ chartType: 'last7days', days: 7, sharersLimit: 10, avgExpireDays: 30 }));
         dispatch(getDashboardUser());
-        dispatch(getAverageUser());
-        dispatch(getAverageFiles());
         dispatch(fetchAllFilesByQuery({ page: 1, limit: 5, keyWord: '' }));
-        dispatch(getActiveFileSharers({days: 7}));
-        dispatch(getFolderUploadFrequency({days: 7}));
     }, [dispatch]);
 
-    // Chart fetches (debounced)
+    // Chart fetches (debounced) remain for dynamic filters
     useEffect(() => {
         dispatch(getDashboardChart(`?chartType=${debRange}`));
     }, [dispatch, debRange]);
@@ -148,28 +155,15 @@ export const Dashboard = () => {
     }, [dispatch, debVisitorDays]);
 
     const refreshDashboard = useCallback(() => {
-        dispatch(getDashboardData());
-        dispatch(getDashboardChart(`?chartType=${range}`));
+        dispatch(getDashboardSummary({ chartType: range, days: 7, sharersLimit: 10, avgExpireDays: 30 }));
         dispatch(getDashboardUser());
-        dispatch(getAverageUser());
-        dispatch(getAverageFiles());
-        dispatch(fetchAllFilesByQuery({ page: 1, limit: 5, keyWord: ''}));
-        dispatch(getUserGrowthRate({days: growthChartDays}));
-        dispatch(getNewUsersPerDay({days: usersChartDays}));
-        dispatch(getTotalUploadsPerDay({days: uploadsChartDays}));
-        dispatch(getActiveFileSharers({days: 7}));
-        dispatch(getVisitorEngagement({days: visitorEngagementDays}));
-        dispatch(getFolderUploadFrequency({days: 7}));
+        dispatch(fetchAllFilesByQuery({ page: 1, limit: 5, keyWord: '' }));
+        dispatch(getUserGrowthRate({ days: growthChartDays }));
+        dispatch(getNewUsersPerDay({ days: usersChartDays }));
+        dispatch(getTotalUploadsPerDay({ days: uploadsChartDays }));
+        dispatch(getVisitorEngagement({ days: visitorEngagementDays }));
         setLastRefreshed(new Date());
-    }, [
-        dispatch,
-        range,
-        growthChartDays,
-        usersChartDays,
-        uploadsChartDays,
-        visitorEngagementDays
-    ]);
-
+    }, [dispatch, range, growthChartDays, usersChartDays, uploadsChartDays, visitorEngagementDays]);
 
     // Memoize chart configs to avoid re-renders of <Bar/>
     const chartConfig = useMemo(() => ({
@@ -192,6 +186,7 @@ export const Dashboard = () => {
         const r = s % 60;
         return [h, m, r].map(v => String(v).padStart(2, '0')).join(':');
     }, []);
+	// logger.debug('AverageFiles:', AverageFiles);
 
     const visitorChartData = useMemo(() => {
         const ve = Array.isArray(VisitorEngagement) ? VisitorEngagement : [];

@@ -1,0 +1,6 @@
+{
+  "watch": ["backend", "controllers", "routes", "models", "middleware", "lib", "server.js"],
+  "ignore": ["uploads", "storage", "temp", "public/files", "**/*.zip"],
+  "ext": "js,json",
+  "delay": "500"
+}

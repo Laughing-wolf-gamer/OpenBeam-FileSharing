@@ -4,7 +4,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { banUserById, clearSingleUser, deleteUserById, getDashboardUser, getSingleUser, trySendMail } from '../store-slice/dashboard-slice';
 import { getInitials, getTimeAgo, paginationOptions } from '../config';
 import { useSearchParams } from 'react-router-dom';
-import logger from '../utils/logger.utils';
 
 export const Users = () => {
 	const [searchTerm, setSearchTerm] = useState('');
@@ -58,9 +57,8 @@ export const Users = () => {
 	useEffect(()=>{
 		const keyword = searchParams.get('keyword') || undefined;
 		const fetchKey = JSON.stringify({ page, limit, keyword });
-		if (fetchKey === lastFetchRef.current) return; // prevent identical repeat
+		if (fetchKey === lastFetchRef.current) return;
 		lastFetchRef.current = fetchKey;
-
 		dispatch(getDashboardUser({page,limit}));
 	},[page,limit,searchParams,dispatch])
 	useEffect(() => {
@@ -113,7 +111,7 @@ export const Users = () => {
 						Per Page:
 						<select
 							value={limit}
-							onChange={(e)=>{ setPage(1); setLimit(Number(e.target.value)); }}
+							onChange={(e)=>{ setLimit(Number(e.target.value)); }}
 							className="border rounded px-2 py-1 text-sm"
 						>
 							{paginationOptions.map(n => <option defaultValue={limit} key={n.label} value={n.value}>{n.label}</option>)}
