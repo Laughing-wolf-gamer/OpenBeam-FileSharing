@@ -134,7 +134,7 @@ export const RecentUploadsPage = () => {
 							variant="danger"
 							size="sm"
 							onClick={handleDeleteFiles}
-							className="rounded-lg"
+							className="rounded-lg text-white bg-red-600 hover:bg-red-700 focus:ring-4 focus:ring-red-300"
 						>
 							<Trash className="h-4 w-4 mr-1" />
 							Delete Selected

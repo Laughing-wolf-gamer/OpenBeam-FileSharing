@@ -170,7 +170,7 @@ export const LiveSharePage = () => {
 	if (!user) {
 		return (
 			<div className="bg-gray-50 dark:bg-gray-900">
-				<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+				<div className="py-12 max-w-7xl min-h-min mx-auto px-4 sm:px-6 lg:px-8 text-center">
 					<motion.div
 						initial={{ opacity: 0, y: 20 }}
 						animate={{ opacity: 1, y: 0 }}

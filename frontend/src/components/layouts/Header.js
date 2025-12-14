@@ -300,14 +300,14 @@ export const Header = () => {
 							className="fixed inset-0 z-40 bg-black backdrop-blur-sm lg:hidden"
 						/>
 
-						{/* Drawer */}
+						{/* Bottom Drawer for mobile */}
 						<motion.div
 							key="drawer"
-							initial={{ x: '-100%' }}
-							animate={{ x: 0 }}
-							exit={{ x: '-100%' }}
-							transition={{ type: "spring", stiffness: 300, damping: 30 }}
-							className="fixed top-0 left-0 z-50 w-64 h-full bg-white dark:bg-gray-900 shadow-lg lg:hidden"
+							initial={{ y: '100%' }}
+							animate={{ y: 0 }}
+							exit={{ y: '100%' }}
+							transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+							className="fixed bottom-0 left-0 right-0 z-50 w-full max-h-[75vh] bg-white dark:bg-gray-900 shadow-lg lg:hidden rounded-t-2xl overflow-y-auto"
 						>
 							{/* Header */}
 							<div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
@@ -321,9 +321,9 @@ export const Header = () => {
 									<X size={24} />
 								</button>
 							</div>
-							<div
-								className='flex flex-col h-max justify-between items-start'
-							>
+
+							{/* Content */}
+							<div className="flex flex-col">
 								<motion.nav
 									className="p-4 space-y-2"
 									initial="hidden"
@@ -340,8 +340,8 @@ export const Header = () => {
 										<motion.div
 											key={link.path}
 											variants={{
-												hidden: { opacity: 0, x: -20 },
-												visible: { opacity: 1, x: 0 },
+												hidden: { opacity: 0, y: 10 },
+												visible: { opacity: 1, y: 0 },
 											}}
 										>
 											<Link
@@ -358,14 +358,15 @@ export const Header = () => {
 										</motion.div>
 									))}
 								</motion.nav>
-								<div className="border-t border-gray-200 dark:border-gray-700 mt-4 px-4 py-2 w-full">
+
+								<div className="border-t border-gray-200 dark:border-gray-700 mt-2 px-4 py-3 w-full">
 									<div className="w-full space-y-2 flex flex-col text-center items-center">
-										<div className="space-y-4">
-											<div>
+										<div className="space-y-4 w-full flex flex-col items-center">
+											<div className="w-full">
 												<select
 													value={mode}
 													onChange={(e) => setThemeMode(e.target.value)}
-													className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
+													className="w-full py-2 px-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
 													aria-label="Select theme mode"
 												>
 													{modes.map((m) => (
@@ -397,6 +398,7 @@ export const Header = () => {
 												Switch to {mode === 'system' ? 'System' : isDarkMode ? 'Light' : 'Dark'} Mode
 											</Button>
 										</div>
+
 										{user ? (
 											<>
 												<Button
@@ -411,7 +413,7 @@ export const Header = () => {
 													{user.name || user.email}
 												</Button>
 												<Button
-													variant='primary'
+													variant="primary"
 													onClick={() => {
 														logout();
 														closeMenu();
@@ -424,16 +426,16 @@ export const Header = () => {
 										) : (
 											<>
 												<Button
-													variant='ghost'
+													variant="ghost"
 													replace
-													onClick={()=> (closeMenu?.(), open('login'))}
+													onClick={() => (closeMenu?.(), open('login'))}
 													className="block px-3 py-2 text-center rounded-md text-base font-medium w-full"
 												>
 													Login
 												</Button>
 												<Button
 													replace
-													onClick={()=> (closeMenu?.(), open('signup'))}
+													onClick={() => (closeMenu?.(), open('signup'))}
 													className="block px-3 py-2 rounded-md text-base font-medium w-full"
 												>
 													Sign Up
@@ -442,9 +444,8 @@ export const Header = () => {
 										)}
 									</div>
 								</div>
-							</div>
-							<div>
-								{/* Social links (inside drawer) */}
+
+								{/* Social links */}
 								<div className="px-4 pt-3">
 									<div className="grid grid-cols-3 gap-3">
 										{Setting?.seo?.linkedin && (
@@ -513,16 +514,16 @@ export const Header = () => {
 								{/* Footer with copyright */}
 								<div className="mt-auto px-4 py-4 border-t border-gray-200 dark:border-gray-700">
 									<p className="text-xs text-gray-600 dark:text-gray-400">
-										{Setting?.branding?.copyright || "© 2025 OpenBeam. All rights reserved."}
+										{Setting?.branding?.copyright || '© 2025 OpenBeam. All rights reserved.'}
 									</p>
 									<div className="mt-2 flex gap-3 text-xs">
-										<a href="/terms" target='_blank' onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+										<a href="/terms" target="_blank" onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
 											Terms
 										</a>
-										<a href="/privacy" target='_blank' onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+										<a href="/privacy" target="_blank" onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
 											Privacy
 										</a>
-										<a href="/contact" target='_blank'  onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+										<a href="/contact" target="_blank" onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
 											Contact
 										</a>
 									</div>
