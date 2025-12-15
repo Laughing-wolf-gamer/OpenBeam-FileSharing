@@ -8,10 +8,8 @@ export const Layout = ({ children }) => {
         <div className="flex flex-col min-h-screen">
             <MaintenanceCountdownBanner />
             <Header />
-            {/* add bottom padding so content isn't hidden behind bottom nav on mobile */}
-            <main className="flex-grow pb-16 sm:pb-0">{children}</main>
+			<main className="flex-grow">{children}</main>
             <Footer />
-            {/* Permanent bottom nav for small screens */}
             <BottomNav />
         </div>
     );
