@@ -9,12 +9,6 @@ dotenv.config();
 
 const db = new InMemoryDB();
 
-function emitRoomUsers(io, roomId) {
-	io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
-}
-function emitRoomList(io) {
-	io.emit('room-list', db.getRoomList());
-}
 
 export const initSocketServer = (httpServer, allowedOrigins) => {
 	const io = new Server(httpServer, {
@@ -28,12 +22,19 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 
 	io.on('connection', (socket) => {
 
+		function emitRoomUsers(roomId) {
+			console.log("room-User data: ",db.getUsersInRoom(roomId));
+			io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
+		}
+		function emitRoomList() {
+			console.log("rooms: ",db.getRoomList())
+			io.emit('room-list', db.getRoomList());
+		}
 		socket.on('join-room', async (data) => {
 			const {
 				roomId, name, isPasswordProtected, password,
 				maxUsers, createdAt, expiresAt, isActive, createdBy
 			} = data;
-
 			db.createRoom(roomId, { name, isPasswordProtected, password: isPasswordProtected ? password : null, maxUsers, createdAt, expiresAt, isActive, createdBy });
 			db.addUserToRoom(roomId, socket.id);
 			try {
@@ -55,9 +56,14 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			}
 			socket.join(roomId);
 
-			emitRoomUsers(io, roomId);
-			io.to(roomId).emit('room-meta', db.getRoom(roomId).meta);
-			emitRoomList(io);
+			emitRoomUsers(roomId);
+			const r = db.getRoom(roomId);
+			console.log("Room: ",r);
+			if(r){
+				const meta = r.meta
+				io.to(roomId).emit('room-meta', meta);
+			}
+			emitRoomList();
 		});
 
 		socket.on('get-room-data', ({ roomId }) => {
@@ -73,9 +79,9 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		socket.on('leave-room', async ({ roomId }) => {
 			socket.leave(roomId);
 			db.removeUserFromRoom(roomId, socket.id);
-			emitRoomUsers(io, roomId);
+			emitRoomUsers(roomId);
 			socket.emit('leave-room', { roomId });
-			emitRoomList(io);
+			emitRoomList();
 			try {
 				const room = db.getRoom(roomId);
 				if (!room) {
@@ -200,9 +206,9 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			const roomsList = db.getRoomList();
 			roomsList.forEach(({ roomId }) => {
 				db.removeUserFromRoom(roomId, socket.id);
-				emitRoomUsers(io, roomId);
+				emitRoomUsers(roomId);
 			});
-			emitRoomList(io);
+			emitRoomList();
 			logger.info(`🔴 User disconnected: ${socket.id}`);
 			try {
 				// mark inactive rooms that got emptied
@@ -217,7 +223,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		});
 
 		logger.info(`🟢 User connected: ${socket.id} , ${db.getRoomList().length} rooms in DB`);
-		emitRoomList(io);
+		emitRoomList();
 
 		/* ===== End-to-End Encryption Handshake Events ===== */
 		socket.on('e2e-init', ({ roomId, salt, version }, ack) => {

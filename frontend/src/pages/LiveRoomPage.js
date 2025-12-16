@@ -267,10 +267,10 @@ export const LiveRoomPage = () => {
         let offset = 0;
         // generate thumbnail once (non-blocking: ignore errors)
         let thumbnail = '';
-        try { thumbnail = await generateThumbnail(file); } catch (e) {
+        /* try { thumbnail = await generateThumbnail(file); } catch (e) {
  			logger.error('[Upload] Thumbnail generation failed:', e);
  			toast('error',e.message)
- 		}
+ 		} */
 		
         return new Promise((resolve, reject) => {
             let lastChunkPlain = null;
@@ -710,7 +710,7 @@ export const LiveRoomPage = () => {
                                 <Users className="h-5 w-5" />
                             </button>
                             <div className="min-w-0">
-                                <h1 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white truncate">{room.name}</h1>
+                                <h1 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white truncate">{room?.name}</h1>
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs text-gray-600 dark:text-gray-400">
                                     <span className="truncate">Code: {room.roomId}</span>
                                     <button
@@ -790,9 +790,9 @@ export const LiveRoomPage = () => {
                 </div>
 
                 {/* Layout container */}
-                <div className="flex-1 flex overflow-hidden">
+                <div className="flex-1 flex">
                     {/* Main Content */}
-                    <div className="flex-1 flex flex-col overflow-hidden">
+                    <div className="flex-1 flex flex-col">
                         {/* Desktop Tabs */}
                         <div className="hidden md:block bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6">
                             <div className="flex space-x-8">
@@ -820,45 +820,42 @@ export const LiveRoomPage = () => {
                         </div>
 
                         {/* Content Area */}
-                        <div className="flex-1 overflow-hidden">
+                        <div className="flex-1 overflow-auto">
                             {activeTab === 'files' ? (
                                 <div className="h-full flex flex-col">
                                     {/* Upload Area (desktop or mobile expanded) */}
-                                    {(showMobileUploadBox || window.innerWidth >= 768) && (
-                                        <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700">
-                                            {e2eError && <p className="text-xs text-red-500 mb-2">{e2eError}</p>}
-                                            <div
-                                                {...getRootProps()}
-                                                className={`border-2 border-dashed rounded-lg p-4 sm:p-6 text-center transition-colors ${sharingLockedMsg ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} ${
-                                                    isDragActive
-                                                        ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
-                                                        : 'border-gray-300 dark:border-gray-700 hover:border-primary-500'
-                                                }`}
-                                            >
-                                                <input {...getInputProps()} />
-                                                <Upload className="h-7 w-7 sm:h-8 sm:w-8 text-primary-500 mx-auto mb-2" />
-                                                {isDragActive ? (
-                                                    <p className="text-gray-900 dark:text-white text-sm sm:text-base">Drop files here...</p>
-                                                ) : (
-                                                    <div className="space-y-1">
-                                                        {sharingLockedMsg ? (
-                                                            <p className="text-red-600 dark:text-red-400 font-medium text-sm sm:text-base">{sharingLockedMsg}</p>
-                                                        ) : e2eStatus.enabled && !cryptoKeyRef.current ? (
-                                                            <p className="text-yellow-600 dark:text-yellow-400 font-medium text-sm sm:text-base">Unlock to start encrypted sharing</p>
-                                                        ) : (
-                                                            <p className="text-gray-900 dark:text-white font-medium text-sm sm:text-base">
-                                                                Tap or drop files to share
-                                                            </p>
-                                                        )}
-                                                        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                                                            Max {formatBytes(maxUploadingSize * 1024 * 1024 * 1024)} per file
-                                                        </p>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    )}
-
+									<div className="p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700">
+										{e2eError && <p className="text-xs text-red-500 mb-2">{e2eError}</p>}
+										<div
+											{...getRootProps()}
+											className={`border-2 border-dashed rounded-lg p-4 sm:p-6 text-center transition-colors ${sharingLockedMsg ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'} ${
+												isDragActive
+													? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
+													: 'border-gray-300 dark:border-gray-700 hover:border-primary-500'
+											}`}
+										>
+											<input {...getInputProps()} />
+											<Upload className="h-7 w-7 sm:h-8 sm:w-8 text-primary-500 mx-auto mb-2" />
+											{isDragActive ? (
+												<p className="text-gray-900 dark:text-white text-sm sm:text-base">Drop files here...</p>
+											) : (
+												<div className="space-y-1">
+													{sharingLockedMsg ? (
+														<p className="text-red-600 dark:text-red-400 font-medium text-sm sm:text-base">{sharingLockedMsg}</p>
+													) : e2eStatus.enabled && !cryptoKeyRef.current ? (
+														<p className="text-yellow-600 dark:text-yellow-400 font-medium text-sm sm:text-base">Unlock to start encrypted sharing</p>
+													) : (
+														<p className="text-gray-900 dark:text-white font-medium text-sm sm:text-base">
+															Tap or drop files to share
+														</p>
+													)}
+													<p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+														Max {formatBytes(maxUploadingSize * 1024 * 1024 * 1024)} per file
+													</p>
+												</div>
+											)}
+										</div>
+									</div>
                                     {/* Files List */}
                                     <div className="flex-1 overflow-y-auto p-4 sm:p-6">
                                         <div className="space-y-6">
@@ -885,7 +882,7 @@ export const LiveRoomPage = () => {
                                                                         </div>
                                                                         <div className="min-w-0">
                                                                             <p className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">
-                                                                                {file.name}
+                                                                                {file?.name}
                                                                             </p>
                                                                             <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">
                                                                                 {formatBytes(file.size)}
@@ -951,23 +948,23 @@ export const LiveRoomPage = () => {
                                                                 transition={{ delay: index * 0.04 }}
                                                                 className="bg-white dark:bg-gray-800 rounded-md sm:rounded-lg p-2 sm:p-3 shadow-sm border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow"
                                                             >
-                                                                <div className="h-24 sm:h-32 mb-2 sm:mb-3 bg-gray-100 dark:bg-gray-700 rounded-md flex items-center justify-center overflow-hidden">
-                                                                    {file.thumbnail ? (
+                                                                <div className="h-24 sm:h-32 mb-2 sm:mb-3 bg-gray-100 dark:bg-gray-700 rounded-md flex items-center justify-center">
+                                                                    {file?.thumbnail ? (
                                                                         <LazyLoadImage
                                                                             src={file.thumbnail}
-                                                                            alt={file.name}
+                                                                            alt={file?.name}
                                                                             className="w-full h-full object-cover"
                                                                             effect='blur'
                                                                         />
                                                                     ) : (
-                                                                        React.createElement(getFileIcon(file.type), {
+                                                                        React.createElement(getFileIcon(file?.type), {
                                                                             className: "h-10 w-10 text-gray-400"
                                                                         })
                                                                     )}
                                                                 </div>
                                                                 <div className="space-y-1">
                                                                     <h4 className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">
-                                                                        {file.name}
+                                                                        {file?.name}
                                                                     </h4>
                                                                     <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400">
                                                                         {formatBytes(file.size)}

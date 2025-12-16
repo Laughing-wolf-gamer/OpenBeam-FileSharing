@@ -48,8 +48,9 @@ export const LiveSharePage = () => {
     const [inputPassword, setInputPassword] = useState('');
     const [passwordError, setPasswordError] = useState('');
     useEffect(() => {
-        if (socket && socket.connected) {
+        if (socket) {
             socket.on('room-list',(data)=>{
+				logger.log("room_List: ",data);
                 setActiveRooms(data);
             })
             socket.on('room-meta',(data)=>{
@@ -100,6 +101,7 @@ export const LiveSharePage = () => {
 			createdBy: user._id || 'anonymous',
 			userId: user._id
 		};
+		socket.emit('join-room', newRoom);
 		navigate(`/live-room/${newRoom.roomId}`,{
             state: { room: newRoom}
         });
@@ -108,6 +110,7 @@ export const LiveSharePage = () => {
 	const handleJoinRoom = () => {
 
 		try {
+			logger.log("Current Data: ",joinCode.trim())
 			if (!joinCode.trim()) return;
 			if(!socket) return;
 			if(!user) return;
@@ -122,7 +125,11 @@ export const LiveSharePage = () => {
 				return;
 			}
 			setSelectedRoom({...room,userId:user._id});
-			if(socket) socket.emit('verify-password', { roomId: room.roomId, password: roomPassword });
+			if(socket){
+				socket.emit('verify-password', { roomId: room.roomId, password: roomPassword });
+			}else{
+				toast("warning","Socket Not connected!");
+			}
 		} catch (error) {
 			logger.error("❌ Error in handleJoinRoom:", error);
 			toast('error',error.message);
@@ -223,7 +230,7 @@ export const LiveSharePage = () => {
                         animate={{ opacity: 1, y: 0 }}
                         className="text-3xl font-bold text-gray-900 dark:text-white sm:text-4xl"
                     >
-                        <span className={`${socket ? "text-green-500 font-extrabold":""}`}>{
+                        <span className={`${socket ? "text-green-500 font-extrabold":"text-red-300"}`}>{
 							socket ? "Live ":"Live"
 						}</span> 
 						File Sharing

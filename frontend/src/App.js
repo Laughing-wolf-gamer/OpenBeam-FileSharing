@@ -15,7 +15,7 @@ import { useToast } from './contexts/ToastingContext';
 import logger from './utils/logger.utils';
 import useEngagementTracker from './hooks/useEngagementTracker';
 import { SocketProvider } from './contexts/SocketContext';
-import { AuthOverlayProvider } from './components/overlays/AuthOverlay';
+import { AuthOverlayProvider, useAuthOverlay } from './components/overlays/AuthOverlay';
 import CustomLinkDownloadPage from './pages/CustomLinkDownloadPage';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
@@ -47,12 +47,31 @@ const RecentUploadsPage = lazy(()=> import('./pages/RecentUploadsPage').then(m=>
 
 const ProtectedRoute = ({ children }) => {
     const { user, isLoading } = useAuth();
+
 	const navigate = useNavigate();
+	const {open} = useAuthOverlay();
     if (isLoading) return <LoadingSpinner/>;
 
     if (!user) {
-		navigate('/');
-        return null;
+		// navigate('/');
+		// open("login")
+
+        return (
+            <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 dark:bg-gray-900">
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 max-w-md w-full text-center">
+                    <h2 className="text-2xl font-bold mb-4 text-gray-900 dark:text-white">Authentication Required</h2>
+                    <p className="mb-6 text-gray-600 dark:text-gray-300">
+                        You must be logged in to access this page.
+                    </p>
+                    <button
+                        onClick={() => open('login')}
+                        className="px-6 py-2 bg-primary-600 text-white rounded hover:bg-primary-700 transition"
+                    >
+                        Login
+                    </button>
+                </div>
+            </div>
+        );
     }
     return <>{children}</>;
 };
@@ -147,9 +166,11 @@ function App() {
 						<Route
 							path="/live-share"
 							element={
-								<SocketProvider>
-									<LiveSharePage />
-								</SocketProvider>
+								<ProtectedRoute>
+									<SocketProvider>
+										<LiveSharePage />
+									</SocketProvider>
+								</ProtectedRoute>
 							}
 						/>
 						<Route
