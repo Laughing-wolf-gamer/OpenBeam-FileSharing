@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUploading } from '../../contexts/UploadingContext';
 import { useSettings } from '../../contexts/SettingContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { Clock, ChevronLeft } from 'lucide-react';
 import SelectedFilesList from './SelectedFilesList';
 import FileDropZone from './FileDropZone';
-import { generateId, getExpiresTime } from '../../config';
+import { formatBytes, generateId, getExpiresTime } from '../../config';
 import { useDropzone } from 'react-dropzone';
 import { generateRandomPassword } from '../../utils/fileUtils';
 import logger from '../../utils/logger.utils';
@@ -19,6 +19,7 @@ import { mergeFileToZip, mergeFileToZipUniqueId } from '../../store-slice/upload
 import TagInputForm from './TagInputForm';
 import UploadLoadingOverlay from './UploadLoadingOverlay';
 import NotesForm from './NotesForm';
+import UploadTotalsBar from './UploadTotalsBar';
 
 const SimpleFileUploader = () => {
     const {
@@ -48,7 +49,7 @@ const SimpleFileUploader = () => {
 	const[mergeFileNames,setMergeFileNames] = useState("");
     const [isExpanded, setIsExpanded] = useState(true);
     const [expiration, setExpiration] = useState(user?.fileSettings?.defaultExpiry || '60m');
-    const [maxUploadingSize, setMaxUploadingSize] = useState(7);
+    const [maxUploadingSize, setMaxUploadingSize] = useState(50);
     const [isLocked, setIsLocked] = useState(false);
     const [unlockTime, setUnlockTime] = useState('');
     const [isEncrypted, setIsEncrypted] = useState(false);
@@ -68,10 +69,12 @@ const SimpleFileUploader = () => {
         const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
         setFiles(prev => [...prev, ...newFiles]);
     }, []);
-    const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop, maxSize: maxUploadingSize * 1024 * 1024 * 1024 });
+
+    const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop });
 
     useEffect(() => {
         setMaxUploadingSize(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1));
+		setExpiration(user?.fileSettings?.defaultExpiry || '60m');
     }, [Setting, user]);
 
     const removeFile = useCallback((id) => setFiles(f => f.filter(x => x.id !== id)), []);
@@ -309,8 +312,7 @@ const SimpleFileUploader = () => {
 		Setting
 		
 	]);
-	
-    const totalProgress = (() => {
+	const totalProgress = (() => {
         if (!files || files.length === 0) return 0;
         const ids = files.map(f => f.id);
         if (typeof getFileProgress === 'function') {
@@ -320,7 +322,26 @@ const SimpleFileUploader = () => {
         }
         return 0;
     })();
-	
+
+    // Totals and limit
+    const totalBytes = useMemo(() => files.reduce((s, f) => s + (f?.size || 0), 0), [files]);
+    const maxBytes = useMemo(() => Math.max(0, (maxUploadingSize || 0) * 1024 * 1024 * 1024), [maxUploadingSize]);
+    const usedPct = useMemo(() => (maxBytes ? Math.min(100, Math.round((totalBytes / maxBytes) * 100)) : 0), [totalBytes, maxBytes]);
+    const overByBytes = Math.max(0, totalBytes - maxBytes);
+
+    // Toast if total size exceeds the max allowed bytes (only once per crossing)
+    const didToastOverLimitRef = useRef(false);
+    useEffect(() => {
+        if (!maxBytes) return;
+        const isOver = totalBytes > maxBytes;
+        if (isOver && !didToastOverLimitRef.current) {
+            toast('error', `Total selected size ${formatBytes(totalBytes)} exceeds limit ${formatBytes(maxBytes)}. Remove files to proceed.`);
+            didToastOverLimitRef.current = true;
+        } else if (!isOver && didToastOverLimitRef.current) {
+            didToastOverLimitRef.current = false;
+        }
+    }, [totalBytes, maxBytes, toast]);
+
     return (
         <div className='rounded-xl relative border border-separate p-4 max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-hidden'>
             {/* Stable height wrapper (was min-h-min) */}
@@ -366,6 +387,34 @@ const SimpleFileUploader = () => {
                             </div>
 
                             <div className="flex-1 overflow-auto pr-1 max-h-[60vh] overflow-y-auto">
+								{/* Totals & Limit summary */}
+                                <div className="mt-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-900/40 p-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-medium text-gray-800 dark:text-gray-200">
+                                                Files: {files.length}
+                                            </span>
+                                        </div>
+                                        <div className="text-gray-700 dark:text-gray-300">
+                                            {formatBytes(totalBytes)} {maxBytes ? <> / <span className="font-medium">{formatBytes(maxBytes)}</span></> : null}
+                                        </div>
+                                    </div>
+                                    {maxBytes > 0 && (
+                                        <>
+                                            <div className="mt-2 h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+                                                <div
+                                                    className={`h-full transition-all duration-300 ${usedPct >= 95 ? 'bg-red-500' : usedPct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                                                    style={{ width: `${Math.min(100, usedPct)}%` }}
+                                                />
+                                            </div>
+                                            {overByBytes > 0 && (
+                                                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                                                    Over limit by {formatBytes(overByBytes)}. Remove some files to proceed.
+                                                </p>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
                                 <SelectedFilesList
                                     files={files}
                                     isExpanded={isExpanded}
@@ -376,7 +425,6 @@ const SimpleFileUploader = () => {
                                     mergeTozipFileIds={mergingFileIds}
                                     setMergeToZip={setMergingFileIds}
                                 />
-
                                 {/* Merge ZIP filename input (shown if there are selected files to zip) */}
                                 {Array.isArray(mergingFileIds) && mergingFileIds.length > 0 && (
 									<div className="mt-4">
@@ -478,7 +526,7 @@ const SimpleFileUploader = () => {
 			<UploadLoadingOverlay
 				uploading={uploading}
 				isFullLoading={isFullLoading}
-				totalProgress={null}
+				totalProgress={totalProgress}
 			/>
         </div>
     )

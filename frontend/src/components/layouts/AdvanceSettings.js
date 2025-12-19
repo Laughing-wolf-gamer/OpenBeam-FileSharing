@@ -384,24 +384,6 @@ const AdvanceSettings = ({
 					totalProgress={folderUploadProgress}
 				/>
             ) : null}
-			{/* {uploadType === 'file' ? (
-				<UploadButtonWithProgress
-					handleSubmit={onSubmitWithCustomLink}
-					uploading={uploading}
-					files={files}
-					progresses={progresses}
-					totalProgress={totalProgress}
-					className={uploadButtonClassName}
-				/>
-			) : uploadType === 'folder' ? (
-				<FolderUploadButtonWithProgress
-					handleSubmit={onSubmitWithCustomLink}
-					uploading={uploading}
-					files={uploadingFolder}
-					progresses={folderUploadProgress}
-					totalProgress={folderUploadProgress}
-				/>
-			) : null} */}
         </div>
     )
 }

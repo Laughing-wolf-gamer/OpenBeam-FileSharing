@@ -47,9 +47,6 @@ export async function shareFilesSequentially(opts) {
 		userIdForUpload,      // ownerId to attribute to
 		// deps
 		uploadFile,
-		createUploadAttempt,
-		markUploadSuccess,
-		markUploadFail,
 		toast,
 		// ui hooks
 		onBeforeFileUpload,   // (tempId, id) => void

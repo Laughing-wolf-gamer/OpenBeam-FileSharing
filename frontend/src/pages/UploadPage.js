@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useCallback, useEffect, useMemo, lazy, Suspense, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import { useDispatch } from 'react-redux';
@@ -12,11 +12,13 @@ import { useToast } from '../contexts/ToastingContext';
 import { useSettings } from '../contexts/SettingContext';
 import { useUploading } from '../contexts/UploadingContext';
 import { generateRandomPassword } from '../utils/fileUtils';
-import { CLIENT_URL, generateId, getExpiresTime } from '../config';
+import { CLIENT_URL, formatBytes, generateId, getExpiresTime } from '../config';
 import { mergeFileToZip, mergeFileToZipUniqueId } from '../store-slice/upload-slice';
 import { useData } from '../contexts/DataContext';
 import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
+import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
+import UploadTotalsBar from '../components/layouts/UploadTotalsBar';
 
 const FileDropZone = lazy(() => import('../components/layouts/FileDropZone'));
 const SelectedFilesList = lazy(() => import('../components/layouts/SelectedFilesList'));
@@ -48,7 +50,7 @@ export const UploadPage = () => {
 	
     const navigate = useNavigate();
 	const dispatch = useDispatch();
-    // Local state
+	const didToastOverLimitRef = useRef(false);
 	const[isFullLoading,setIsFullLoading] = useState(false);
     const [files, setFiles] = useState([]);
     const [disabledFiles, setDisabledFiles] = useState([]);
@@ -58,7 +60,7 @@ export const UploadPage = () => {
     const [sendingEmails, setSendingEmails] = useState([]);
     const [isExpanded, setIsExpanded] = useState(true);
     const [expiration, setExpiration] = useState(user?.fileSettings?.defaultExpiry || '60m');
-    const [maxUploadingSize, setMaxUploadingSize] = useState(7);
+    const [maxUploadingSize, setMaxUploadingSize] = useState(50);
     const [isLocked, setIsLocked] = useState(false);
     const [unlockTime, setUnlockTime] = useState('');
     const [isEncrypted, setIsEncrypted] = useState(false);
@@ -72,16 +74,17 @@ export const UploadPage = () => {
     const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
 
-
     const onDrop = useCallback((acceptedFiles) => {
         const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
         setFiles(prev => [...prev, ...newFiles]);
     }, []);
-    const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop, maxSize: maxUploadingSize * 1024 * 1024 * 1024 });
+
+    const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop });
 
     useEffect(() => {
         setMaxUploadingSize(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1));
     }, [Setting, user]);
+	
 
     const isFileUploading = useCallback((id) => {
         return uploading && progresses && progresses[id] && progresses[id].status === 'uploading';
@@ -297,7 +300,6 @@ export const UploadPage = () => {
 					autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
 					autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
 					requiredAccess: user ? requiredAccess : false,
-					// customLink: extra?.customLink || "" 
 				})
 			}else{
 				setIsFullLoading(false);
@@ -350,7 +352,22 @@ export const UploadPage = () => {
 		return 0;
 	}, [files, getFileProgress, progresses]);
 	
-
+	const totalFilesCount = files.length;
+    const totalBytes = useMemo(() => files.reduce((s, f) => s + (f?.size || 0), 0), [files]);
+    const maxBytes = useMemo(() => Math.max(0, (maxUploadingSize || 0) * 1024 * 1024 * 1024), [maxUploadingSize]);
+    const usedPct = useMemo(() => (maxBytes ? Math.min(100, Math.round((totalBytes / maxBytes) * 100)) : 0), [totalBytes, maxBytes]);
+    const overByBytes = Math.max(0, totalBytes - maxBytes);
+	
+	useEffect(() => {
+		if (!maxBytes) return;
+		const isOver = totalBytes > maxBytes;
+		if (isOver && !didToastOverLimitRef.current) {
+			toast('error', `Total selected size ${formatBytes(totalBytes)} exceeds limit ${formatBytes(maxBytes)}. Remove files to proceed.`);
+			didToastOverLimitRef.current = true;
+		} else if (!isOver && didToastOverLimitRef.current) {
+			didToastOverLimitRef.current = false;
+		}
+	}, [totalBytes, maxBytes, toast]);
     return (
         <div className="bg-gray-50 dark:bg-gray-900 py-12">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -427,7 +444,12 @@ export const UploadPage = () => {
                             <CardHeader>
                                 <CardTitle>Select Files</CardTitle>
                             </CardHeader>
-                            <CardContent>
+                            <CardContent className="relative">
+								<UploadLoadingOverlay
+                                    uploading={uploading}
+                                    isFullLoading={isFullLoading}
+                                    totalProgress={totalProgress}
+                                />
                                 <Suspense fallback={<div className="h-40 w-full rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 animate-pulse" />}>
 									<FileDropZone
 										getRootProps={getRootProps}
@@ -437,7 +459,34 @@ export const UploadPage = () => {
 										Setting={Setting}
 									/>
 								</Suspense>
-
+								{/* Totals & Limit summary */}
+                                <div className="mt-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-900/40 p-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-medium text-gray-800 dark:text-gray-200">
+                                                Files: {totalFilesCount}
+                                            </span>
+                                        </div>
+                                        <div className="text-gray-700 dark:text-gray-300">
+                                            {formatBytes(totalBytes)} {maxBytes ? <> / <span className="font-medium">{formatBytes(maxBytes)}</span></> : null}
+                                        </div>
+                                    </div>
+                                    {maxBytes > 0 && (
+                                        <>
+                                            <div className="mt-2 h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+                                                <div
+                                                    className={`h-full transition-all duration-300 ${usedPct >= 95 ? 'bg-red-500' : usedPct >= 80 ? 'bg-amber-500' : 'bg-blue-500'}`}
+                                                    style={{ width: `${Math.min(100, usedPct)}%` }}
+                                                />
+                                            </div>
+                                            {overByBytes > 0 && (
+                                                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                                                    Over limit by {formatBytes(overByBytes)}. Remove some files to proceed.
+                                                </p>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
 								{files.length > 0 && (
 									<Suspense
 										fallback={
@@ -468,7 +517,6 @@ export const UploadPage = () => {
 
 								{/* Forms */}
 								<div className="mt-8 space-y-6">
-									
 									{/* Message */}
 									<div>
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

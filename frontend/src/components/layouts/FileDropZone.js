@@ -23,7 +23,6 @@ export default function FileDropZone({
 				}
 				${className}`}
 		>
-			{/* ✨ Floating Animated Items (hidden on very small screens) */}
 			<div className="absolute inset-0 pointer-events-none">
 				<File className="hidden sm:block floating-icon left-6 sm:left-10 top-6 sm:top-10 text-blue-400 opacity-25 sm:opacity-30 h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10" />
 				<FolderOpen className="hidden sm:block floating-icon right-6 sm:right-12 top-14 sm:top-20 text-green-400 opacity-25 sm:opacity-30 h-7 w-7 sm:h-9 sm:w-9 md:h-10 md:w-10" />

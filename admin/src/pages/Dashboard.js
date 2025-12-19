@@ -74,6 +74,9 @@ export const Dashboard = () => {
         ActiveFileSharers,
         VisitorEngagement,
         FolderUploadFrequency,
+		StorageStats,
+		EngagementSummary,
+		UploadsByHour
     } = useSelector(state => state.dashboard);
     const{files} = useSelector(state => state.files);
     const dispatch = useDispatch();
@@ -86,6 +89,11 @@ export const Dashboard = () => {
     const [uploadsChartDays, setUploadsChartDays] = useState(7);
     const [growthChartDays, setGrowthChartDays] = useState(7);
     const [visitorEngagementDays, setVisitorEngagementDays] = useState(7);
+
+    // NEW: summary controls
+    const [sharersLimit, setSharersLimit] = useState(10);
+    const [avgExpireDays, setAvgExpireDays] = useState(30);
+    const [summaryDays, setSummaryDays] = useState(7);
 
     // Debounced filter values to avoid spamming API on rapid changes
     const debUsersDays = useDebounce(usersChartDays, 200);
@@ -128,7 +136,8 @@ export const Dashboard = () => {
         ];
     }, [AverageFiles, AverageUser, AverageExpiresTime]);
     useEffect(() => {
-        dispatch(getDashboardSummary({ chartType: 'last7days', days: 7, sharersLimit: 10, avgExpireDays: 30 }));
+        // Use current summary control values
+        dispatch(getDashboardSummary({ chartType: 'last7days', days: summaryDays, sharersLimit, avgExpireDays }));
         dispatch(getDashboardUser());
         dispatch(fetchAllFilesByQuery({ page: 1, limit: 5, keyWord: '' }));
     }, [dispatch]);
@@ -155,7 +164,8 @@ export const Dashboard = () => {
     }, [dispatch, debVisitorDays]);
 
     const refreshDashboard = useCallback(() => {
-        dispatch(getDashboardSummary({ chartType: range, days: 7, sharersLimit: 10, avgExpireDays: 30 }));
+        // Use current summary control values
+        dispatch(getDashboardSummary({ chartType: range, days: summaryDays, sharersLimit, avgExpireDays }));
         dispatch(getDashboardUser());
         dispatch(fetchAllFilesByQuery({ page: 1, limit: 5, keyWord: '' }));
         dispatch(getUserGrowthRate({ days: growthChartDays }));
@@ -163,7 +173,7 @@ export const Dashboard = () => {
         dispatch(getTotalUploadsPerDay({ days: uploadsChartDays }));
         dispatch(getVisitorEngagement({ days: visitorEngagementDays }));
         setLastRefreshed(new Date());
-    }, [dispatch, range, growthChartDays, usersChartDays, uploadsChartDays, visitorEngagementDays]);
+    }, [dispatch, range, summaryDays, growthChartDays, usersChartDays, uploadsChartDays, visitorEngagementDays, sharersLimit, avgExpireDays]);
 
     // Memoize chart configs to avoid re-renders of <Bar/>
     const chartConfig = useMemo(() => ({
@@ -269,6 +279,50 @@ export const Dashboard = () => {
 			<div className="flex items-center justify-between">
 				<h1 className="text-2xl font-semibold text-gray-900">Dashboard</h1>
 				<div className="flex items-center space-x-3">
+                    <div className="flex items-center space-x-2">
+                        <label className="text-sm text-gray-600">Summary (days)</label>
+                        <select
+                          value={summaryDays}
+                          onChange={(e)=>setSummaryDays(Number(e.target.value))}
+                          className="pl-2 pr-6 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                        >
+                            <option value={7}>7</option>
+                            <option value={14}>14</option>
+                            <option value={30}>30</option>
+                            <option value={90}>90</option>
+                        </select>
+                    </div>
+                    {/* NEW: Summary controls */}
+                    <div className="flex items-center space-x-2">
+                        <label className="text-sm text-gray-600">Sharers limit</label>
+                        <input
+                            type="number"
+                            min={1}
+                            max={100}
+                            value={sharersLimit}
+                            onChange={(e) =>
+                                setSharersLimit(
+                                    Math.max(1, Math.min(100, Number(e.target.value) || 1))
+                                )
+                            }
+                            className="w-20 pl-2 pr-2 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                        />
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <label className="text-sm text-gray-600">Avg expiry (days)</label>
+                        <input
+                            type="number"
+                            min={1}
+                            max={365}
+                            value={avgExpireDays}
+                            onChange={(e) =>
+                                setAvgExpireDays(
+                                    Math.max(1, Math.min(365, Number(e.target.value) || 1))
+                                )
+                            }
+                            className="w-24 pl-2 pr-2 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                        />
+                    </div>
 					<button
 						onClick={refreshDashboard}
 						className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 focus:outline-none"
@@ -542,7 +596,9 @@ export const Dashboard = () => {
 			{/* Most Active File Sharers Chart & Table */}
 			<div className="bg-white shadow rounded-lg p-6 mt-6">
 				<div className="flex items-center justify-between mb-4">
-					<h2 className="text-lg font-medium text-gray-900">Most Active File Sharers</h2>
+					<h2 className="text-lg font-medium text-gray-900">
+                        Most Active File Sharers <span className="text-sm text-gray-500">(Top {sharersLimit})</span>
+                    </h2>
 				</div>
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 					{/* Bar Chart */}
@@ -625,6 +681,85 @@ export const Dashboard = () => {
 					)}
 				</div>
 			</div>
+
+			{/* Website Performance Summary */}
+			<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <PerfCard
+                    title="Storage Used"
+                    value={formatBytes(StorageStats?.currentTotalBytes) || 0}
+                    change={StorageStats?.percentageChange || '—'}
+                    changeType={StorageStats?.changeType || 'increase'}
+                />
+                <PerfCard
+                    title="Avg File Size"
+                    value={formatBytes(StorageStats?.currentAvgBytes) || 0}
+                    change="—"
+                    changeType="increase"
+                />
+                <PerfCard
+                    title="Unique Visitors"
+                    value={EngagementSummary?.uniqueVisitors ?? '—'}
+                    change={`${EngagementSummary?.bounceRatePercent ?? 0}% bounce`}
+                    changeType="decrease"
+                />
+                <PerfCard
+                    title="Avg Session Duration"
+                    value={formatSeconds(EngagementSummary?.avgSessionDurationSec || 0)}
+                    change={`${EngagementSummary?.avgPagesPerSession ?? 0} pages/session`}
+                    changeType="increase"
+                />
+            </div>
+
+			{/* Uploads by Hour */}
+			<div className="bg-white shadow rounded-lg p-6 mt-6">
+                <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-lg font-medium text-gray-900">Uploads by Hour</h2>
+                    <span className="text-sm text-gray-500">Based on last {summaryDays} days</span>
+                </div>
+                <div className="relative h-64 bg-gray-50 rounded p-4">
+                    {(!UploadsByHour?.counts?.length) ? (
+                        <p className="text-gray-500 text-sm">No data</p>
+                    ) : (
+                        <Bar
+                            data={{
+                                labels: (UploadsByHour?.labels || []).map(h => `${String(h).padStart(2,'0')}:00`),
+                                datasets: [{
+                                    label: 'Uploads',
+                                    data: UploadsByHour?.counts || [],
+                                    backgroundColor: '#22C55E',
+                                    borderRadius: 4,
+                                }]
+                            }}
+                            options={{ responsive: true, maintainAspectRatio: false }}
+                        />
+                    )}
+                </div>
+            </div>
 		</div>
 	);
 };
+
+// Helper small card component (place near top or bottom of file)
+function PerfCard({ title, value, change, changeType }) {
+    return (
+        <div className="bg-white overflow-hidden shadow rounded-lg">
+            <div className="p-5">
+                <div className="flex items-center">
+                    <div className="ml-0 w-0 flex-1">
+                        <dl>
+                            <dt className="text-sm font-medium text-gray-500 truncate">{title}</dt>
+                            <dd>
+                                <div className="text-lg font-medium text-gray-900">{value}</div>
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+            <div className={`bg-gray-50 px-5 py-3 flex items-center justify-between ${
+                changeType === 'increase' ? 'text-green-600' : 'text-red-600'
+            }`}>
+                <div className="text-sm">{change}</div>
+            </div>
+        </div>
+    );
+}

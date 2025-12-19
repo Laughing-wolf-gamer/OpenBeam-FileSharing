@@ -225,16 +225,25 @@ export const LiveSharePage = () => {
 			/>
             <div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="text-center mb-12">
-                    <motion.h1
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="text-3xl font-bold text-gray-900 dark:text-white sm:text-4xl"
-                    >
-                        <span className={`${socket ? "text-green-500 font-extrabold":"text-red-300"}`}>{
-							socket ? "Live ":"Live"
-						}</span> 
+                    <motion.h2
+						initial={{ opacity: 0, y: 20 }}
+						animate={{ opacity: 1, y: 0 }}
+						className="text-3xl font-bold text-gray-900 dark:text-white sm:text-4xl"
+					>
+						<span className="live-pulse">
+							<span
+								className={`live-pulse-dot ${
+									socket ? 'is-live' : 'disconnected'
+								}`}
+							/>
+						</span>
+
+						<span className={socket ? "text-green-500 font-extrabold" : "text-red-300"}>
+							Live
+						</span>
 						File Sharing
-                    </motion.h1>
+					</motion.h2>
+
                     <motion.p
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}

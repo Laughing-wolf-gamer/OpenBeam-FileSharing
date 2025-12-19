@@ -162,7 +162,6 @@ export const UploadingProvider = ({ children }) => {
                 const pct = Math.round(((chunkNumber + 1) / totalChunks) * 100);
                 setUploadProgress(pct); // maintain legacy
                 setFileProgresses(prev => ({ ...prev, [id]: pct }));
-				reportUploadProgress(pct).catch(() => {logger.error('Failed to report upload progress');});
             }
 
             const receiverUserId = userIdForUpload || (user?._id ?? null);

@@ -23,11 +23,9 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 	io.on('connection', (socket) => {
 
 		function emitRoomUsers(roomId) {
-			console.log("room-User data: ",db.getUsersInRoom(roomId));
 			io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
 		}
 		function emitRoomList() {
-			console.log("rooms: ",db.getRoomList())
 			io.emit('room-list', db.getRoomList());
 		}
 		socket.on('join-room', async (data) => {
@@ -58,7 +56,6 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 
 			emitRoomUsers(roomId);
 			const r = db.getRoom(roomId);
-			console.log("Room: ",r);
 			if(r){
 				const meta = r.meta
 				io.to(roomId).emit('room-meta', meta);

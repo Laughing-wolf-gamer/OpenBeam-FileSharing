@@ -199,6 +199,130 @@ const svcFolderUploadFrequency = async (days) => {
     return rows.map(r => ({ folderId: r._id, count: r.count }));
 };
 
+// Storage stats (sum/avg file size) for current vs previous period
+const svcStorageStats = async (days) => {
+    const now = new Date();
+    const currentStart = new Date(now); currentStart.setDate(now.getDate() - days);
+    const previousStart = new Date(currentStart); previousStart.setDate(previousStart.getDate() - days);
+
+    const [curRow] = await File.aggregate([
+        { $match: { createdAt: { $gte: currentStart, $lt: now } } },
+        { $group: { _id: null, totalBytes: { $sum: '$size' }, avgBytes: { $avg: '$size' } } }
+    ]).allowDiskUse(true);
+    const [prevRow] = await File.aggregate([
+        { $match: { createdAt: { $gte: previousStart, $lt: currentStart } } },
+        { $group: { _id: null, totalBytes: { $sum: '$size' }, avgBytes: { $avg: '$size' } } }
+    ]).allowDiskUse(true);
+
+    const cTotal = curRow?.totalBytes || 0;
+    const pTotal = prevRow?.totalBytes || 0;
+    const cAvg = curRow?.avgBytes || 0;
+    const pAvg = prevRow?.avgBytes || 0;
+
+    const change = cTotal - pTotal;
+    const changeType = change > 0 ? 'increase' : change < 0 ? 'decrease' : 'no change';
+    const percentageChange = pTotal > 0 ? ((change / pTotal) * 100).toFixed(2) : cTotal > 0 ? 100 : 0;
+
+    return {
+        currentTotalBytes: cTotal,
+        previousTotalBytes: pTotal,
+        currentAvgBytes: cAvg,
+        previousAvgBytes: pAvg,
+        changeType,
+        percentageChange: `${percentageChange}%`,
+    };
+};
+
+// Uploads by hour of day (0-23) over the last N days
+const svcUploadsByHour = async (days) => {
+    const now = new Date();
+    const since = new Date(now); since.setDate(now.getDate() - days);
+    const rows = await File.aggregate([
+        { $match: { createdAt: { $gte: since, $lt: now } } },
+        { $group: { _id: { $hour: '$createdAt' }, count: { $sum: 1 } } },
+        { $sort: { _id: 1 } }
+    ]).allowDiskUse(true);
+    const byHour = new Map(rows.map(r => [r._id, r.count]));
+    const labels = Array.from({ length: 24 }, (_, h) => h);
+    const counts = labels.map(h => byHour.get(h) || 0);
+    return { labels, counts };
+};
+
+// Engagement summary over the last N days (sessions-based)
+const svcEngagementOverall = async (days) => {
+    const now = new Date();
+    const since = new Date(now); since.setDate(now.getDate() - days + 1); since.setHours(0,0,0,0);
+    const [row] = await Engagement.aggregate([
+        { $unwind: '$sessions' },
+        { $match: { 'sessions.startedAt': { $gte: since, $lt: now } } },
+        {
+            $project: {
+                visitorId: 1,
+                duration: { $ifNull: ['$sessions.duration', 0] },
+                pagesCount: { $cond: [{ $isArray: '$sessions.pages' }, { $size: '$sessions.pages' }, 0] },
+                device: '$sessions.device'
+            }
+        },
+        {
+            $group: {
+                _id: null,
+                uniqueVisitorsSet: { $addToSet: '$visitorId' },
+                totalSessions: { $sum: 1 },
+                totalDuration: { $sum: '$duration' },
+                totalPages: { $sum: '$pagesCount' },
+                bounces: { $sum: { $cond: [{ $lte: ['$pagesCount', 1] }, 1, 0] } },
+                desktop: { $sum: { $cond: [{ $eq: ['$device', 'desktop'] }, 1, 0] } },
+                mobile: { $sum: { $cond: [{ $eq: ['$device', 'mobile'] }, 1, 0] } },
+                tablet: { $sum: { $cond: [{ $eq: ['$device', 'tablet'] }, 1, 0] } },
+                other: { $sum: { $cond: [{ $eq: ['$device', 'other'] }, 1, 0] } }
+            }
+        },
+        {
+            $project: {
+                _id: 0,
+                uniqueVisitors: { $size: '$uniqueVisitorsSet' },
+                totalSessions: 1,
+                totalDuration: 1,
+                totalPages: 1,
+                bounces: 1,
+                deviceBreakdown: { desktop: '$desktop', mobile: '$mobile', tablet: '$tablet', other: '$other' }
+            }
+        }
+    ]).allowDiskUse(true);
+
+    const uniqueVisitors = row?.uniqueVisitors || 0;
+    const totalSessions = row?.totalSessions || 0;
+    const totalDuration = row?.totalDuration || 0;
+    const totalPages = row?.totalPages || 0;
+    const bounces = row?.bounces || 0;
+    const deviceBreakdown = row?.deviceBreakdown || { desktop: 0, mobile: 0, tablet: 0, other: 0 };
+
+    const avgSessionDurationSec = totalSessions > 0 ? Math.round(totalDuration / totalSessions) : 0;
+    const avgPagesPerSession = totalSessions > 0 ? Number((totalPages / totalSessions).toFixed(2)) : 0;
+    const bounceRatePercent = totalSessions > 0 ? Number(((bounces / totalSessions) * 100).toFixed(2)) : 0;
+
+    return {
+        uniqueVisitors,
+        totalSessions,
+        avgSessionDurationSec,
+        avgPagesPerSession,
+        bounceRatePercent,
+        deviceBreakdown
+    };
+};
+
+// Blocked files share over the last N days
+const svcBlockedFilesStats = async (days) => {
+    const now = new Date();
+    const since = new Date(now); since.setDate(now.getDate() - days);
+    const [total, blocked] = await Promise.all([
+        File.countDocuments({ createdAt: { $gte: since, $lt: now } }),
+        File.countDocuments({ createdAt: { $gte: since, $lt: now }, blocked: true }),
+    ]);
+    const blockedRatePercent = total > 0 ? Number(((blocked / total) * 100).toFixed(2)) : 0;
+    return { total, blocked, blockedRatePercent };
+};
+
 // Exports (optimized and with small fixes)
 export const getUserById = async (req, res) => {
     const { id } = req.params;
@@ -532,7 +656,11 @@ export const getDashboardSummary = async (req, res) => {
         activeFileSharers,
         folderUploadFrequency,
         currentAvgExpire,
-        previousAvgExpire
+        previousAvgExpire,
+        storageStats,
+        uploadsByHour,
+        engagementSummary,
+        blockedFiles
     ] = await Promise.all([
         svcAverageUserIncrease(days),
         svcAverageFilesChange(days),
@@ -544,6 +672,12 @@ export const getDashboardSummary = async (req, res) => {
         svcFolderUploadFrequency(days),
         calcAvgExpireDaysAgg(currentStart, now),
         calcAvgExpireDaysAgg(previousStart, currentStart),
+
+        // new additions
+        svcStorageStats(days),
+        svcUploadsByHour(days),
+        svcEngagementOverall(days),
+        svcBlockedFilesStats(days),
     ]);
 
     const change = currentAvgExpire - previousAvgExpire;
@@ -568,6 +702,12 @@ export const getDashboardSummary = async (req, res) => {
         totalUploadsPerDay,
         userGrowthRate,
         activeFileSharers,
-        folderUploadFrequency
+        folderUploadFrequency,
+
+        // new summary fields
+        storageStats,
+        uploadsByHour,
+        engagementSummary,
+        blockedFiles
     });
 };

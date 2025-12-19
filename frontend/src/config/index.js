@@ -6,7 +6,18 @@ export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
 export const GA_MEASUREMENT_ID = process.env.REACT_APP_G_TAG
 
 export const maxFileUploadSize = 20 * 1024 * 1024 * 1024;
-
+export const formatBytes = (bytes) => {
+	if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+	const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+	let i = 0;
+	let n = bytes;
+	while (n >= 1024 && i < units.length - 1) {
+		n /= 1024;
+		i++;
+	}
+	const fixed = n < 10 && i > 1 ? n.toFixed(2) : n < 100 && i > 1 ? n.toFixed(1) : Math.round(n);
+	return `${fixed} ${units[i]}`;
+};
 export const openSocial = (platform, link) => {
     if (!link) return;
     let raw = link.trim();
@@ -140,12 +151,6 @@ export const fileExpires = [
 	{ label: "10 min", value: "10m", locked: false },
 	{ label: "30 min", value: "30m", locked: false },
 	{ label: "1 Hour", value: "60m", locked: false },
-	{ label: "1 Day", value: "1", locked: false },
-	{ label: "3 Days", value: "3", locked: true },
-	{ label: "7 Days", value: "7", locked: true },
-	{ label: "14 Days", value: "14", locked: true },
-	{ label: "30 Days", value: "30", locked: true },
-	{ label: "90 Days", value: "90", locked: true },
 ];
 
 export const getExpiresTime = (expiration) => {

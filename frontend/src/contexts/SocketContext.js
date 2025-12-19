@@ -22,20 +22,23 @@ export const SocketProvider = ({ children }) => {
 		newSocket.on('connect_error', (err) => {
 			logger.error('Socket connect_error:', err);
 			toast("error","Socket Connect Error!")
+			setSocket(null);
 		});
 		newSocket.on('error', (err) => {
 			logger.error('Socket error:', err);
 			toast("error","Socket Undefined Error Occured!")
+			setSocket(null);
 		});
 		newSocket.on('disconnect', (reason) => {
 			logger.error('Socket disconnected:', reason);
-			// toast("error","Socket Disconnected! " + JSON.stringify(reason))
+			setSocket(null);
 		});
 
 		setSocket(newSocket);
 
 		return () => {
 			newSocket.disconnect();
+			
 		};
 	}, []);
 

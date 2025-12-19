@@ -13,7 +13,7 @@ import FileDropZone from '../components/layouts/FileDropZone';
 import SelectedFilesList from '../components/layouts/SelectedFilesList';
 import TagInputForm from '../components/layouts/TagInputForm';
 import { Button } from '../components/ui/Button';
-import { CLIENT_URL, generateId } from '../config';
+import { CLIENT_URL, fileExpires, generateId } from '../config';
 import logger from '../utils/logger.utils';
 import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
 import { useAuth } from '../contexts/AuthContext';
@@ -21,6 +21,7 @@ import {shareFilesSequentially} from '../utils/share.utils';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import DropZoneFilesList from '../components/dropzone/DropZoneFilesList';
 import PromoBanner from '../components/download/PromoBanner';
+import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
 export const DropZonePage = () => {
 	const { ownerId: ownerIdParam } = useParams();
 	const navigate = useNavigate();
@@ -57,15 +58,58 @@ export const DropZonePage = () => {
 		const id = setInterval(() => setNow(Date.now()), 30_000); // refresh every 30s
 		return () => clearInterval(id);
 	}, []);
+	const MAX_TOTAL_SIZE = 20 * 1024 * 1024; // 20MB
 
-	const totalBytes = useMemo(() => files.reduce((s, f) => s + (f.size || 0), 0), [files]);
+	const totalBytes = useMemo(
+        () => files.reduce((sum, f) => sum + (f.size || 0), 0),
+        [files]
+    );
+
+    const totalFiles = files.length;
+    const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
+    const totalGB = (MAX_TOTAL_SIZE / (1024 * 1024)).toFixed(3);
+	const onDropValidator = useCallback(
+		(file) => {
+			const newTotal = totalBytes + file.size;
+
+			if (newTotal > MAX_TOTAL_SIZE) {
+				return {
+					code: "total-size-exceeded",
+					message: "Total upload size must be 2MB or less",
+				};
+			}
+
+			return null; // valid
+		},
+		[totalBytes]
+	);
 
 	const onDrop = useCallback((acceptedFiles) => {
-		const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
+		const newFiles = acceptedFiles.map(f =>
+			Object.assign(f, { id: generateId() })
+		);
+
 		setFiles(prev => [...prev, ...newFiles]);
 	}, []);
 
-	const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop });
+	const { getRootProps, getInputProps, isDragActive, fileRejections } =
+		useDropzone({
+			onDrop,
+			validator: onDropValidator,
+			multiple: true,
+		});
+
+	useEffect(() => {
+		if (!fileRejections.length) return;
+
+		fileRejections.forEach(({ errors }) => {
+			errors.forEach((err) => {
+				if (err.code === "total-size-exceeded") {
+					toast("error",err.message);
+				}
+			});
+		});
+	}, [fileRejections, toast]);
 
 	const removeFile = useCallback((id) => setFiles(f => f.filter(x => x.id !== id)), []);
 	const clearAllFiles = useCallback(() => setFiles([]), []);
@@ -124,9 +168,6 @@ export const DropZonePage = () => {
 				uploadedBy: `DropZone:${ownerId}`,   // was uploadedByLabel
 				userIdForUpload: ownerId,            // receiver’s userId
 				uploadFile,
-				createUploadAttempt,
-				markUploadSuccess,
-				markUploadFail,
 				toast,
 				dropzoneFile: true,
 				onBeforeFileUpload: (tempId, id) => setShareIds(prev => ({ ...prev, [tempId]: id })),
@@ -253,7 +294,7 @@ export const DropZonePage = () => {
 													disabled={uploading || isFullLoading}
 													className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
 												>
-													{Setting?.fileExpiresTime?.map((expire, index) => (
+													{fileExpires?.map((expire, index) => (
 														<option key={index} value={expire.value}>
 															{expire.label}
 														</option>
@@ -268,8 +309,13 @@ export const DropZonePage = () => {
 													uploading={uploading || isFullLoading}
 													files={files}
 												/>
-												<div className="mt-2 text-xs text-gray-500">
-													Selected: {files.length} file(s) · {(totalBytes / (1024 ** 3)).toFixed(2)} GB
+												<div className="mb-4">
+													<span className="text-sm text-gray-700 dark:text-gray-300 font-medium">
+														Total files dropped: <span className="font-bold">{totalFiles}</span>
+													</span>
+													<span className="ml-4 text-sm text-gray-700 dark:text-gray-300 font-medium">
+														Total size: <span className="font-bold">{totalMB} MB</span> / <span className="font-bold">{totalGB} GB</span>
+													</span>
 												</div>
 											</div>
 										</div>
@@ -294,7 +340,7 @@ export const DropZonePage = () => {
 						</div>
 					</div>
 
-					{(uploading || isFullLoading) && (
+					{/* {(uploading || isFullLoading) && (
 						<div className="absolute inset-0 z-20 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm pointer-events-auto flex items-center justify-center">
 							<div className="text-center">
 								<div className="inline-flex items-center gap-3">
@@ -314,7 +360,12 @@ export const DropZonePage = () => {
 								)}
 							</div>
 						</div>
-					)}
+					)} */}
+					<UploadLoadingOverlay
+						uploading={uploading}
+						isFullLoading={isFullLoading}
+						totalProgress={totalProgress}
+					/>
 				</div>
 				<PromoBanner/>
 				<div className="mt-2 grid grid-cols-1 lg:grid-cols-2 gap-6">
