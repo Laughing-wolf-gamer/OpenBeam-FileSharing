@@ -150,7 +150,7 @@ export const fileExpires = [
 	{ label: "2 min", value: "2m", locked: false },
 	{ label: "10 min", value: "10m", locked: false },
 	{ label: "30 min", value: "30m", locked: false },
-	{ label: "1 Hour", value: "60m", locked: false },
+	{ label: "60 min", value: "60m", locked: false },
 ];
 
 export const getExpiresTime = (expiration) => {

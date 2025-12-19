@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import { Clock, ChevronLeft } from 'lucide-react';
@@ -18,10 +18,10 @@ import logger from '../utils/logger.utils';
 import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
 import { useAuth } from '../contexts/AuthContext';
 import {shareFilesSequentially} from '../utils/share.utils';
-import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import DropZoneFilesList from '../components/dropzone/DropZoneFilesList';
 import PromoBanner from '../components/download/PromoBanner';
 import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
+import UploadTotalsBar from '../components/layouts/UploadTotalsBar';
 export const DropZonePage = () => {
 	const { ownerId: ownerIdParam } = useParams();
 	const navigate = useNavigate();
@@ -58,16 +58,16 @@ export const DropZonePage = () => {
 		const id = setInterval(() => setNow(Date.now()), 30_000); // refresh every 30s
 		return () => clearInterval(id);
 	}, []);
-	const MAX_TOTAL_SIZE = 20 * 1024 * 1024; // 20MB
+	const MAX_TOTAL_SIZE = 100 * 1024 * 1024; // 100MB
 
 	const totalBytes = useMemo(
-        () => files.reduce((sum, f) => sum + (f.size || 0), 0),
-        [files]
-    );
+		() => files.reduce((sum, f) => sum + (f.size || 0), 0),
+		[files]
+	);
+	// Dynamic max limit (GB -> bytes)
+	const maxGb = useMemo(() => user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1), [user, Setting]);
+	const maxBytes = useMemo(() => Math.max(0, maxGb * 1024 * 1024 * 1024), [maxGb]);
 
-    const totalFiles = files.length;
-    const totalMB = (totalBytes / (1024 * 1024)).toFixed(2);
-    const totalGB = (MAX_TOTAL_SIZE / (1024 * 1024)).toFixed(3);
 	const onDropValidator = useCallback(
 		(file) => {
 			const newTotal = totalBytes + file.size;
@@ -228,32 +228,53 @@ export const DropZonePage = () => {
 					<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 						<div className="lg:col-span-2">
 							<div className="min-h-[420px] w-full">
-								{files.length <= 0 ? (
-									<div className="h-full flex">
-										<FileDropZone
-											className="rounded-2xl flex-1"
-											getRootProps={getRootProps}
-											getInputProps={getInputProps}
-											isDragActive={isDragActive}
-											user={null}
-											Setting={Setting}
-											disabled={uploading || isFullLoading}
-										/>
-									</div>
-								) : (
+								<div className="h-full flex flex-col gap-6">
+									<FileDropZone
+										className="rounded-2xl flex-1"
+										getRootProps={getRootProps}
+										getInputProps={getInputProps}
+										isDragActive={isDragActive}
+										user={null}
+										Setting={Setting}
+										disabled={uploading || isFullLoading}
+										maximumUploadSize={formatBytes(MAX_TOTAL_SIZE)}
+									/>
 									<div className="h-full flex flex-col">
-										<SelectedFilesList
-											files={files}
-											isExpanded={isExpanded}
-											toggleExpand={() => setIsExpanded(!isExpanded)}
-											removeFile={removeFile}
-											clearAllFiles={clearAllFiles}
-											shareIds={shareIds}
-											mergeTozipFileIds={mergingFileIds}
-											setMergeToZip={setMergingFileIds}
-										/>
+										{
+											files.length > 0 && (
+												<Suspense
+													fallback={
+														<div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+															<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-3" />
+															<div className="space-y-2">
+																{[...Array(3)].map((_, i) => (
+																	<div key={i} className="h-10 bg-gray-100 dark:bg-gray-800 rounded" />
+																))}
+															</div>
+														</div>
+													}
+												>
+													<SelectedFilesList
+														files={files}
+														isExpanded={isExpanded}
+														toggleExpand={() => setIsExpanded(!isExpanded)}
+														removeFile={removeFile}
+														clearAllFiles={clearAllFiles}
+														shareIds={shareIds}
+														mergeTozipFileIds={mergingFileIds}
+														setMergeToZip={setMergingFileIds}
+													/>
+												</Suspense>
+											)
+										}
 
 										<div className="mt-6 space-y-4">
+											<UploadTotalsBar
+													filesCount={files.length}
+													totalBytes={totalBytes}
+													maxBytes={maxBytes}
+													barBaseColor="emerald"
+												/>
 											<div>
 												<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 													Owner userId
@@ -309,18 +330,11 @@ export const DropZonePage = () => {
 													uploading={uploading || isFullLoading}
 													files={files}
 												/>
-												<div className="mb-4">
-													<span className="text-sm text-gray-700 dark:text-gray-300 font-medium">
-														Total files dropped: <span className="font-bold">{totalFiles}</span>
-													</span>
-													<span className="ml-4 text-sm text-gray-700 dark:text-gray-300 font-medium">
-														Total size: <span className="font-bold">{totalMB} MB</span> / <span className="font-bold">{totalGB} GB</span>
-													</span>
-												</div>
+												
 											</div>
 										</div>
 									</div>
-								)}
+								</div>
 							</div>
 						</div>
 
@@ -339,28 +353,6 @@ export const DropZonePage = () => {
 							</div>
 						</div>
 					</div>
-
-					{/* {(uploading || isFullLoading) && (
-						<div className="absolute inset-0 z-20 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm pointer-events-auto flex items-center justify-center">
-							<div className="text-center">
-								<div className="inline-flex items-center gap-3">
-									<svg className="animate-spin h-6 w-6 text-indigo-600" viewBox="0 0 24 24" fill="none">
-										<circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-										<path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-									</svg>
-									<span className="text-sm font-medium text-gray-900 dark:text-gray-100">Uploading — please wait</span>
-								</div>
-								{typeof totalProgress === 'number' && (
-									<div className="mt-3 w-64 mx-auto">
-										<div className="h-2 bg-gray-200 rounded overflow-hidden">
-										<div className="h-full bg-indigo-600" style={{ width: `${totalProgress}%` }} />
-										</div>
-										<div className="text-xs text-gray-600 mt-2">{totalProgress}%</div>
-									</div>
-								)}
-							</div>
-						</div>
-					)} */}
 					<UploadLoadingOverlay
 						uploading={uploading}
 						isFullLoading={isFullLoading}

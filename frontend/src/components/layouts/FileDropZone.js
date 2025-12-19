@@ -6,6 +6,7 @@ export default function FileDropZone({
 	isDragActive,
 	user,
 	Setting,
+	maximumUploadSize = 50,
 	className = "rounded-2xl",
 }) {
 	return (
@@ -83,10 +84,7 @@ export default function FileDropZone({
 				{!isDragActive && (
 					<p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-4 max-w-xs sm:max-w-none">
 						(Any File Type Up to{" "}
-						{user
-							? (Setting?.maximumUploadSizeRegistered ?? 1)
-							: (Setting?.maximumUploadSizeOffline ?? 1)}{" "}
-						GB)
+						{maximumUploadSize})
 					</p>
 				)}
 			</div>

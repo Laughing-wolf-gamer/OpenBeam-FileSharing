@@ -457,36 +457,18 @@ export const UploadPage = () => {
 										isDragActive={isDragActive}
 										user={user}
 										Setting={Setting}
+										maximumUploadSize={`${user
+											? (Setting?.maximumUploadSizeRegistered ?? 1)
+											: (Setting?.maximumUploadSizeOffline ?? 1)} GB`}
 									/>
 								</Suspense>
 								{/* Totals & Limit summary */}
-                                <div className="mt-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white/70 dark:bg-gray-900/40 p-3">
-                                    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-medium text-gray-800 dark:text-gray-200">
-                                                Files: {totalFilesCount}
-                                            </span>
-                                        </div>
-                                        <div className="text-gray-700 dark:text-gray-300">
-                                            {formatBytes(totalBytes)} {maxBytes ? <> / <span className="font-medium">{formatBytes(maxBytes)}</span></> : null}
-                                        </div>
-                                    </div>
-                                    {maxBytes > 0 && (
-                                        <>
-                                            <div className="mt-2 h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
-                                                <div
-                                                    className={`h-full transition-all duration-300 ${usedPct >= 95 ? 'bg-red-500' : usedPct >= 80 ? 'bg-amber-500' : 'bg-blue-500'}`}
-                                                    style={{ width: `${Math.min(100, usedPct)}%` }}
-                                                />
-                                            </div>
-                                            {overByBytes > 0 && (
-                                                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                                                    Over limit by {formatBytes(overByBytes)}. Remove some files to proceed.
-                                                </p>
-                                            )}
-                                        </>
-                                    )}
-                                </div>
+								<UploadTotalsBar
+                                    filesCount={files.length}
+                                    totalBytes={totalBytes}
+                                    maxBytes={maxBytes}
+                                    barBaseColor="emerald"
+                                />
 								{files.length > 0 && (
 									<Suspense
 										fallback={
