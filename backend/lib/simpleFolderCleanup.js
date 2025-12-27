@@ -25,15 +25,6 @@ function resolveFilePath(filePath) {
   return normalizePath(absolute);
 }
 
-async function pathExists(p) {
-  try {
-    await fs.stat(p);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Recursively list all files under a directory.
  */
@@ -62,62 +53,39 @@ async function listAllFiles(rootDir) {
   return result;
 }
 
-async function simpleFolderCleanup({ removeOrphanFiles = false, dryRun = false } = {}) {
+async function simpleFolderCleanup({ dryRun = false } = {}) {
   try {
     await mongoose.connect(MONGO_URI);
     console.log('[CLEANUP] Connected to MongoDB');
 
-    // Fetch all file documents (not folders)
-    const dbFiles = await File.find({ fileType: 'file' }, 'fileId filePath');
+    // Fetch all file documents (not folders) and build normalized absolute path set from filePath
+    const dbFiles = await File.find({ fileType: 'file' }, 'filePath');
     console.log(`[CLEANUP] Loaded ${dbFiles.length} DB file docs`);
 
-    // Orphan DB docs: resolved filePath not present locally
-    let orphanDbCount = 0;
+    const dbPathSet = new Set();
     for (const doc of dbFiles) {
       const resolved = resolveFilePath(doc.filePath);
-      if (!resolved) continue;
+      if (resolved) dbPathSet.add(resolved);
+    }
 
-      const exists = await pathExists(resolved);
-      if (!exists) {
+    // Scan local upload directory and remove files not present in DB by filePath
+    const allLocalFiles = await listAllFiles(UPLOAD_DIR);
+    let orphanLocalCount = 0;
+
+    for (const fullPath of allLocalFiles) {
+      const normalized = normalizePath(fullPath);
+      if (!dbPathSet.has(normalized)) {
         if (dryRun) {
-          console.log(`[CLEANUP][DRY] Would remove DB record (missing local file): id=${doc._id} filePath=${doc.filePath}`);
+          console.log(`[CLEANUP][DRY] Would remove orphan local file (no DB filePath): ${fullPath}`);
         } else {
-          await File.deleteOne({ _id: doc._id });
-          console.log(`[CLEANUP] Removed DB record (missing local file): id=${doc._id}`);
-          orphanDbCount++;
+          await fs.rm(fullPath, { force: true });
+          console.log(`[CLEANUP] Removed orphan local file (no DB filePath): ${fullPath}`);
+          orphanLocalCount++;
         }
       }
     }
-    console.log(`[CLEANUP] ${dryRun ? 'Would remove' : 'Removed'} ${orphanDbCount} orphan DB records`);
 
-    // Remove local files that have no DB entry, using filePath only
-    if (removeOrphanFiles) {
-      // Build set of normalized resolved DB file paths
-      const dbPathSet = new Set();
-      for (const doc of dbFiles) {
-        const resolved = resolveFilePath(doc.filePath);
-        if (resolved) dbPathSet.add(resolved);
-      }
-
-      // List all local files under UPLOAD_DIR
-      const allLocalFiles = await listAllFiles(UPLOAD_DIR);
-      let orphanLocalCount = 0;
-
-      for (const fullPath of allLocalFiles) {
-        const normalized = normalizePath(fullPath);
-        if (!dbPathSet.has(normalized)) {
-          if (dryRun) {
-            console.log(`[CLEANUP][DRY] Would remove orphan local file (no DB filePath): ${fullPath}`);
-          } else {
-            await fs.rm(fullPath, { force: true });
-            console.log(`[CLEANUP] Removed orphan local file (no DB filePath): ${fullPath}`);
-            orphanLocalCount++;
-          }
-        }
-      }
-
-      console.log(`[CLEANUP] ${dryRun ? 'Would remove' : 'Removed'} ${orphanLocalCount} orphan local files`);
-    }
+    console.log(`[CLEANUP] ${dryRun ? 'Would remove' : 'Removed'} ${orphanLocalCount} orphan local files`);
 
     await mongoose.disconnect();
     console.log('[CLEANUP] Disconnected from MongoDB');
@@ -129,7 +97,6 @@ async function simpleFolderCleanup({ removeOrphanFiles = false, dryRun = false }
   }
 }
 
-// Usage: node simpleFolderCleanup.js [--remove-orphan-files] [--dry-run]
-const removeOrphanFiles = process.argv.includes('--remove-orphan-files');
+// Usage: node simpleFolderCleanup.js [--dry-run]
 const dryRun = process.argv.includes('--dry-run');
-simpleFolderCleanup({ removeOrphanFiles, dryRun });
+simpleFolderCleanup({ dryRun });
