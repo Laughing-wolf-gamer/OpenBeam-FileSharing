@@ -42,6 +42,7 @@ export const UploadPage = () => {
 		createUploadAttempt,
 		markUploadSuccess,
 		markUploadFail,
+		runAsUploading, // use helper to mark merge as uploading
 	} = useUploading();
 
     const { Setting } = useSettings();
@@ -73,6 +74,7 @@ export const UploadPage = () => {
     const [autoExtend, setAutoExtend] = useState(false);
     const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
+	const[mergeFileNames,setMergeFileNames] = useState("");
 
     const onDrop = useCallback((acceptedFiles) => {
         const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
@@ -134,7 +136,7 @@ export const UploadPage = () => {
 			toast('error', 'Invalid email addresses');
 			return;
 		}
-		try {
+		/* try {
 			if(user){
 				await dispatch(mergeFileToZip({
 					fileIds: mergeingFileIds,
@@ -154,10 +156,35 @@ export const UploadPage = () => {
 		}finally{
 			setMergeingFileIds([]);
 			navigate(`/recent-file`);
+		} */
+		try {
+			const mergingData = {
+				fileIds: mergeingFileIds,
+				mergeFileName: mergeFileNames?.trim() || undefined,
+				...options,
+			};
+			if (user) {
+				await runAsUploading(async () => {
+					return await dispatch(mergeFileToZip(mergingData)).unwrap();
+				});
+			} else {
+				await runAsUploading(async () => {
+					return await dispatch(mergeFileToZipUniqueId(mergingData)).unwrap();
+				});
+			}
+			markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+		} catch (err) {
+			logger.error('Zip upload failed', err);
+			toast('error', err.message || 'Upload failed');
+			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
+		} finally {
+			setMergeingFileIds([]);
+			navigate(`/recent-file`);
 		}
 	},[
 		dispatch,
 		mergeingFileIds,
+		mergeFileNames,
 		navigate,
 		files,
 		isLocked,
@@ -168,6 +195,7 @@ export const UploadPage = () => {
 		user,
 		setMergeingFileIds,
 		markUploadSuccess,
+		runAsUploading
 	])
 
     const handleSubmit = useCallback(async (guestEmail,extra = {}) => {
@@ -496,6 +524,23 @@ export const UploadPage = () => {
 										/>
 									</Suspense>
 								)}
+								{Array.isArray(mergeingFileIds) && mergeingFileIds.length > 0 && (
+									<div className="mt-4">
+										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+											ZIP file name (optional)
+										</label>
+										<input
+											type="text"
+											value={mergeFileNames}
+											onChange={(e) => setMergeFileNames(e.target.value)}
+											placeholder="e.g., project-assets.zip"
+											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+										/>
+										<p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+											Leave blank to use a default name. Avoid special characters.
+										</p>
+									</div>
+                                )}
 
 								{/* Forms */}
 								<div className="mt-8 space-y-6">

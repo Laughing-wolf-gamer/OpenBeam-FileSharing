@@ -102,9 +102,8 @@ export const DownloadPage = () => {
     useEffect(() => {
         if (id) {
             dispatch(tryDownloadFile(id));
-			
         }
-    }, [id, dispatch]);
+    }, [id]);
 
     useEffect(() => {
         if (downloadingFile) {

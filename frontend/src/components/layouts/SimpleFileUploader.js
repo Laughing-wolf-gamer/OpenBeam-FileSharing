@@ -30,6 +30,7 @@ const SimpleFileUploader = () => {
 		createUploadAttempt,
 		markUploadSuccess,
 		markUploadFail,
+		runAsUploading, // use helper to mark merge as uploading
 	} = useUploading();
     
     
@@ -110,7 +111,7 @@ const SimpleFileUploader = () => {
 			logger.error('Invalid email addresses for merging zip upload', sendingEmails);
             return;
         }
-        try {
+        /* try {
 			const mergingData = {
 				fileIds: mergingFileIds,
 				// send the optional zip file name
@@ -131,6 +132,30 @@ const SimpleFileUploader = () => {
         }finally{
             setMergingFileIds([]);
             navigate(`/recent-file`);
+        } */
+		try {
+            const mergingData = {
+                fileIds: mergingFileIds,
+                mergeFileName: mergeFileNames?.trim() || undefined,
+                ...options,
+            };
+            if (user) {
+                await runAsUploading(async () => {
+                    return await dispatch(mergeFileToZip(mergingData)).unwrap();
+                });
+            } else {
+                await runAsUploading(async () => {
+                    return await dispatch(mergeFileToZipUniqueId(mergingData)).unwrap();
+                });
+            }
+            markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
+        } catch (err) {
+            logger.error('Zip upload failed', err);
+            toast('error', err.message || 'Upload failed');
+            markUploadFail({ errorMessage: err?.message || 'Upload failed' });
+        } finally {
+            setMergingFileIds([]);
+            navigate(`/recent-file`);
         }
     },[
 		note,
@@ -146,6 +171,7 @@ const SimpleFileUploader = () => {
         user,
         setMergingFileIds,
         mergeFileNames,
+		runAsUploading
     ])
     const handleSubmit = useCallback(async (guestEmail) => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
@@ -397,16 +423,33 @@ const SimpleFileUploader = () => {
                                     maxBytes={maxBytes}
                                     barBaseColor="emerald"
                                 />
-                                <SelectedFilesList
-                                    files={files}
-                                    isExpanded={isExpanded}
-                                    toggleExpand={() => setIsExpanded(!isExpanded)}
-                                    removeFile={removeFile}
-                                    clearAllFiles={() => (setFiles([]), setMergingFileIds([]))}
-                                    shareIds={shareIds}
-                                    mergeTozipFileIds={mergingFileIds}
-                                    setMergeToZip={setMergingFileIds}
-                                />
+								{
+									files.length > 0 && (
+										<Suspense
+											fallback={
+												<div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+													<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-3" />
+													<div className="space-y-2">
+														{[...Array(3)].map((_, i) => (
+															<div key={i} className="h-10 bg-gray-100 dark:bg-gray-800 rounded" />
+														))}
+													</div>
+												</div>
+											}
+										>
+											<SelectedFilesList
+												files={files}
+												isExpanded={isExpanded}
+												toggleExpand={() => setIsExpanded(!isExpanded)}
+												removeFile={removeFile}
+												clearAllFiles={() => (setFiles([]), setMergingFileIds([]))}
+												shareIds={shareIds}
+												mergeTozipFileIds={mergingFileIds}
+												setMergeToZip={setMergingFileIds}
+											/>
+										</Suspense>
+									)
+								}
                                 {/* Merge ZIP filename input (shown if there are selected files to zip) */}
                                 {Array.isArray(mergingFileIds) && mergingFileIds.length > 0 && (
 									<div className="mt-4">

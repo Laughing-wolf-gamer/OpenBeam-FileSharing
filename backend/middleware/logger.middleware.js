@@ -1,4 +1,3 @@
-import logger from "../lib/winston.utils.js";
 
 export function requestLogger(req, res, next) {
     const start = process.hrtime.bigint();

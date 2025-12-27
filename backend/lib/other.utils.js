@@ -112,25 +112,9 @@ export const getSettingsFull = async()=>{
 	const settings = await Settings.findOne({}).select("-__v -_id");
 	return settings;
 }
-
 export const getExpiresTime = (expiration) => {
-	const addSeconds = (date, seconds) => {
-		const newDate = new Date(date);
-		newDate.setSeconds(newDate.getSeconds() + seconds);
-		return newDate;
-	}
-	const addMinutes = (date, minutes) => {
-		const newDate = new Date(date);
-		newDate.setMinutes(newDate.getMinutes() + minutes);
-		return newDate;
-	};
+	const nowMs = Date.now();
 
-	const addDays = (date, days) => {
-		const newDate = new Date(date);
-		newDate.setDate(newDate.getDate() + days);
-		return newDate;
-	};
-	const now = new Date();
 	const secondsMap = {
 		'1s': 1,
 		'2s': 2,
@@ -138,9 +122,7 @@ export const getExpiresTime = (expiration) => {
 		'30s': 30,
 		'60s': 60,
 	};
-	if (secondsMap.hasOwnProperty(expiration)) {
-		return addSeconds(now, secondsMap[expiration]);
-	}
+
 	const minuteMap = {
 		'1m': 1,
 		'2m': 2,
@@ -149,17 +131,26 @@ export const getExpiresTime = (expiration) => {
 		'60m': 60,
 	};
 
-	if (minuteMap.hasOwnProperty(expiration)) {
-		return addMinutes(now, minuteMap[expiration]);
+	let addMs = 0;
+
+	if (secondsMap[expiration]) {
+		addMs = secondsMap[expiration] * 1000;
+	} 
+	else if (minuteMap[expiration]) {
+		addMs = minuteMap[expiration] * 60 * 1000;
+	} 
+	else {
+		const days = parseInt(expiration, 10);
+		if (!isNaN(days)) {
+			addMs = days * 24 * 60 * 60 * 1000;
+		} else {
+			throw new Error(`Invalid expiration value: ${expiration}`);
+		}
 	}
 
-	const days = parseInt(expiration);
-	if (!isNaN(days)) {
-		return addDays(now, days);
-	}
-
-	throw new Error(`Invalid expiration value: ${expiration}`);
+	return new Date(nowMs + addMs); // UTC-safe
 };
+
 export const generateId = () => {
   return Math.random().toString(36).substring(2, 15) + 
          Math.random().toString(36).substring(2, 15);

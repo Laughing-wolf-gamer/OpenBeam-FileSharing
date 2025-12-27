@@ -329,6 +329,14 @@ export const UploadingProvider = ({ children }) => {
 		attemptIdRef.current = null;
 		return attempt;
     }, [emitUploadFail,attemptIdRef,attemptId,setAttemptId]);
+	const runAsUploading = useCallback(async (task) => {
+        setUploading(true);
+        try {
+            return await task();
+        } finally {
+            setUploading(false);
+        }
+    }, []);
 	useEffect(() => {
 		if(!inProduction) return;
         const shouldFailAttempt = () => {
@@ -393,6 +401,8 @@ export const UploadingProvider = ({ children }) => {
 
 		dropZoneFiles,
 		getDropZoneFiles,
+		// Expose helper to mark tasks as uploading
+        runAsUploading,
 	}), [
 		uploadFile,
 		uploadChunkWithRetry,
@@ -410,7 +420,8 @@ export const UploadingProvider = ({ children }) => {
 		markUploadFail,
 		attemptId,
 		dropZoneFiles,
-		getDropZoneFiles
+		getDropZoneFiles,
+		runAsUploading
 	]);
 	return (
 		<UploadingContext.Provider
