@@ -5,7 +5,27 @@ import 'dotenv/config';
 
 import File from '../models/File.model.js';
 import { UPLOAD_DIR } from './multer.utils.js';
-const MONGO_URI = `mongodb+srv://laughingwolfgamer:Amsp99@cluster0.zydvape.mongodb.net/beam-drop?retryWrites=true&w=majority&appName=Cluster0`;
+
+const MONGO_URI =
+  process.env.MONGO_URI ||
+  process.env.MONGODB_URI ||
+  `mongodb+srv://laughingwolfgamer:Amsp99@cluster0.zydvape.mongodb.net/beam-drop?retryWrites=true&w=majority&appName=Cluster0`;
+
+function resolveFilePath(filePath) {
+  if (!filePath) return null;
+  return path.isAbsolute(filePath) ? filePath : path.join(UPLOAD_DIR, filePath);
+}
+
+async function pathExists(p) {
+  if (!p) return false;
+  try {
+    await fs.stat(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export default class LocalOrphanFileCleaner {
   constructor({ mongoUri = MONGO_URI, uploadDir = UPLOAD_DIR, dryRun = false } = {}) {
     this.mongoUri = mongoUri;
@@ -23,52 +43,33 @@ export default class LocalOrphanFileCleaner {
     console.log('[CLEANUP] Disconnected from MongoDB');
   }
 
-  async getDbFileIds() {
-    // Matches your existing logic: treat non-'file' types as actual files
-    const docs = await File.find({ fileType: { $ne: 'file' } }, { fileId: 1 });
-    return docs.map(d => d.fileId);
-  }
+  async removeDbRecordsWithMissingLocalFile() {
+    const docs = await File.find({ fileType: 'file' }, { _id: 1, filePath: 1 });
+    console.log(`[CLEANUP] Loaded ${docs.length} DB file docs`);
 
-  async getLocalFiles() {
-    const entries = await fs.readdir(this.uploadDir, { withFileTypes: true });
-    const folders = entries.filter(e => e.isDirectory()).map(e => e.name);
-    const localFiles = [];
-    for (const folder of folders) {
-      const folderPath = path.join(this.uploadDir, folder);
-      const files = await fs.readdir(folderPath, { withFileTypes: true });
-      for (const f of files) {
-        if (f.isFile()) {
-          const fileId = f.name;
-          localFiles.push({ fileId, filePath: path.join(folderPath, fileId) });
-        }
-      }
-    }
-    return localFiles;
-  }
+    let removed = 0;
+    for (const doc of docs) {
+      const localPath = resolveFilePath(doc.filePath);
+      const exists = await pathExists(localPath);
 
-  async removeOrphanLocalFiles() {
-    const dbFileIds = await this.getDbFileIds();
-    const localFiles = await this.getLocalFiles();
-
-    let count = 0;
-    for (const lf of localFiles) {
-      if (!dbFileIds.includes(lf.fileId)) {
+      if (!exists) {
         if (this.dryRun) {
-          console.log(`[CLEANUP][DRY] Would remove: ${lf.filePath}`);
+          console.log(`[CLEANUP][DRY] Would delete DB record: id=${doc._id} filePath=${doc.filePath}`);
         } else {
-          await fs.rm(lf.filePath, { force: true });
-          console.log(`[CLEANUP] Removed orphan local file: ${lf.filePath}`);
-          count++;
+          await File.deleteOne({ _id: doc._id });
+          console.log(`[CLEANUP] Deleted DB record (missing local file): id=${doc._id}`);
+          removed++;
         }
       }
     }
-    console.log(`[CLEANUP] ${this.dryRun ? 'Would remove' : 'Removed'} ${count} orphan local files`);
+
+    console.log(`[CLEANUP] ${this.dryRun ? 'Would delete' : 'Deleted'} ${removed} DB records with missing local files`);
   }
 
   async run() {
     try {
       await this.connect();
-      await this.removeOrphanLocalFiles();
+      await this.removeDbRecordsWithMissingLocalFile();
     } catch (err) {
       console.error('[CLEANUP][ERROR]', err.message);
     } finally {
@@ -80,7 +81,7 @@ export default class LocalOrphanFileCleaner {
 // CLI usage
 if (process.argv[1] && process.argv[1].endsWith('LocalOrphanFileCleaner.js')) {
   const dryRun = process.argv.includes('--dry-run');
-  const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
+  const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI || MONGO_URI;
   const cleaner = new LocalOrphanFileCleaner({ mongoUri, dryRun });
   cleaner.run();
 }
