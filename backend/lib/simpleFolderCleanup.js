@@ -17,25 +17,12 @@ function normalizePath(p) {
 }
 
 /**
- * Build candidate local paths for a File document.
- * Tries filePath as-is, and common variants under UPLOAD_DIR.
+ * Resolve a filePath from DB to an absolute local path under UPLOAD_DIR if needed.
  */
-function getCandidateLocalPaths(doc) {
-  const candidates = new Set();
-
-  if (doc.filePath) {
-    candidates.add(doc.filePath);
-    candidates.add(path.join(UPLOAD_DIR, doc.filePath));
-  }
-
-  if (doc.folderPath && doc.filename) {
-    candidates.add(path.join(UPLOAD_DIR, doc.folderPath, doc.filename));
-  } else if (doc.filename) {
-    candidates.add(path.join(UPLOAD_DIR, doc.filename));
-  }
-
-  // Normalize
-  return Array.from(candidates).map(normalizePath);
+function resolveFilePath(filePath) {
+  if (!filePath) return null;
+  const absolute = path.isAbsolute(filePath) ? filePath : path.join(UPLOAD_DIR, filePath);
+  return normalizePath(absolute);
 }
 
 async function pathExists(p) {
@@ -47,68 +34,84 @@ async function pathExists(p) {
   }
 }
 
+/**
+ * Recursively list all files under a directory.
+ */
+async function listAllFiles(rootDir) {
+  const result = [];
+  const stack = [rootDir];
+
+  while (stack.length) {
+    const dir = stack.pop();
+    let entries;
+    try {
+      entries = await fs.readdir(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(full);
+      } else if (entry.isFile()) {
+        result.push(full);
+      }
+    }
+  }
+  return result;
+}
+
 async function simpleFolderCleanup({ removeOrphanFiles = false, dryRun = false } = {}) {
   try {
     await mongoose.connect(MONGO_URI);
     console.log('[CLEANUP] Connected to MongoDB');
 
     // Fetch all file documents (not folders)
-    const dbFiles = await File.find({ fileType: 'file' }, 'fileId filePath folderPath filename');
+    const dbFiles = await File.find({ fileType: 'file' }, 'fileId filePath');
     console.log(`[CLEANUP] Loaded ${dbFiles.length} DB file docs`);
 
-    // Orphan DB docs: filePath not present locally
+    // Orphan DB docs: resolved filePath not present locally
     let orphanDbCount = 0;
     for (const doc of dbFiles) {
-      const candidates = getCandidateLocalPaths(doc);
-      const anyExists = await Promise.any(
-        candidates.map(async (p) => (await pathExists(p)) ? p : Promise.reject())
-      ).then(() => true).catch(() => false);
+      const resolved = resolveFilePath(doc.filePath);
+      if (!resolved) continue;
 
-      if (!anyExists) {
+      const exists = await pathExists(resolved);
+      if (!exists) {
         if (dryRun) {
-          console.log(`[CLEANUP][DRY] Would remove DB record (missing file): id=${doc._id} filePath=${doc.filePath}`);
+          console.log(`[CLEANUP][DRY] Would remove DB record (missing local file): id=${doc._id} filePath=${doc.filePath}`);
         } else {
           await File.deleteOne({ _id: doc._id });
-          console.log(`[CLEANUP] Removed DB record (missing file): id=${doc._id}`);
+          console.log(`[CLEANUP] Removed DB record (missing local file): id=${doc._id}`);
           orphanDbCount++;
         }
       }
     }
     console.log(`[CLEANUP] ${dryRun ? 'Would remove' : 'Removed'} ${orphanDbCount} orphan DB records`);
 
-    // Optionally remove local files that have no DB entry (use filePath matching)
+    // Remove local files that have no DB entry, using filePath only
     if (removeOrphanFiles) {
-      // Build a set of normalized candidate DB paths for fast membership checks
+      // Build set of normalized resolved DB file paths
       const dbPathSet = new Set();
       for (const doc of dbFiles) {
-        for (const p of getCandidateLocalPaths(doc)) {
-          dbPathSet.add(p);
-        }
+        const resolved = resolveFilePath(doc.filePath);
+        if (resolved) dbPathSet.add(resolved);
       }
 
-      // Scan local upload directory
+      // List all local files under UPLOAD_DIR
+      const allLocalFiles = await listAllFiles(UPLOAD_DIR);
       let orphanLocalCount = 0;
-      const entries = await fs.readdir(UPLOAD_DIR, { withFileTypes: true });
-      const localFolders = entries.filter(e => e.isDirectory()).map(e => e.name);
 
-      for (const folderName of localFolders) {
-        const folderPath = path.join(UPLOAD_DIR, folderName);
-        const files = await fs.readdir(folderPath, { withFileTypes: true });
-
-        for (const file of files) {
-          if (!file.isFile()) continue;
-
-          const fullPath = path.join(folderPath, file.name);
-          const normalized = normalizePath(fullPath);
-
-          if (!dbPathSet.has(normalized)) {
-            if (dryRun) {
-              console.log(`[CLEANUP][DRY] Would remove orphan local file: ${fullPath}`);
-            } else {
-              await fs.rm(fullPath, { force: true });
-              console.log(`[CLEANUP] Removed orphan local file: ${fullPath}`);
-              orphanLocalCount++;
-            }
+      for (const fullPath of allLocalFiles) {
+        const normalized = normalizePath(fullPath);
+        if (!dbPathSet.has(normalized)) {
+          if (dryRun) {
+            console.log(`[CLEANUP][DRY] Would remove orphan local file (no DB filePath): ${fullPath}`);
+          } else {
+            await fs.rm(fullPath, { force: true });
+            console.log(`[CLEANUP] Removed orphan local file (no DB filePath): ${fullPath}`);
+            orphanLocalCount++;
           }
         }
       }
