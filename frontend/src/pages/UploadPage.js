@@ -19,6 +19,8 @@ import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
 import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
 import UploadTotalsBar from '../components/layouts/UploadTotalsBar';
+import ResumeUploadBanner from '../components/layouts/ResumeUploadBanner';
+import '../styles/scrollbar.css';
 
 const FileDropZone = lazy(() => import('../components/layouts/FileDropZone'));
 const SelectedFilesList = lazy(() => import('../components/layouts/SelectedFilesList'));
@@ -28,6 +30,42 @@ const TagInputForm = lazy(() => import('../components/layouts/TagInputForm'));
 const RecentFilesUploadsCardView = lazy(() =>import('../components/layouts/RecentFilesUploadsCardView').then(m => ({ default: m.RecentFilesUploadsCardView })));
 const AdvanceSettings = lazy(() => import('../components/layouts/AdvanceSettings'));
 
+
+const MERGE_NS = 'ob:merge:v1';
+// New: persist upload form settings tied to resume state
+const FORM_NS = 'ob:upload-form:v1';
+const RESUME_NS = 'ob:resume:v1';
+
+const readMerge = () => {
+	try { return JSON.parse(localStorage.getItem(MERGE_NS) || '{"fileIds":[],"name":""}'); }
+	catch { return { fileIds: [], name: '' }; }
+};
+const saveMerge = (data) => {
+  	try { localStorage.setItem(MERGE_NS, JSON.stringify(data)); } catch {}
+};
+const clearMerge = () => {
+  	try { localStorage.removeItem(MERGE_NS); } catch {}
+};
+
+
+const readForm = () => {
+	try { return JSON.parse(localStorage.getItem(FORM_NS) || '{}'); }
+	catch { return {}; }
+};
+const saveForm = (data) => {
+  	try { localStorage.setItem(FORM_NS, JSON.stringify(data)); } catch {}
+};
+const clearForm = () => {
+  	try { localStorage.removeItem(FORM_NS); } catch {}
+};
+const hasResumePending = () => {
+	try {
+		const idx = JSON.parse(localStorage.getItem(RESUME_NS) || '{"byId":{}}');
+		return idx && idx.byId && Object.keys(idx.byId).length > 0;
+	} catch {
+		return false;
+	}
+};
 
 export const UploadPage = () => {
 	const{
@@ -42,7 +80,7 @@ export const UploadPage = () => {
 		createUploadAttempt,
 		markUploadSuccess,
 		markUploadFail,
-		runAsUploading, // use helper to mark merge as uploading
+		runAsUploading,
 	} = useUploading();
 
     const { Setting } = useSettings();
@@ -75,6 +113,127 @@ export const UploadPage = () => {
     const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
 	const[mergeFileNames,setMergeFileNames] = useState("");
+
+	useEffect(() => {
+		const pending = hasResumePending();
+		if (pending) {
+			const form = readForm();
+			setNote(form.note ?? '');
+			setSendingEmails(Array.isArray(form.sendingEmails) ? form.sendingEmails : []);
+			setExpiration(form.expiration ?? (user?.fileSettings?.defaultExpiry || '60m'));
+			setIsLocked(!!form.isLocked);
+			setUnlockTime(form.unlockTime ?? '');
+			setIsEncrypted(!!form.isEncrypted);
+			setPassword(form.password ?? '');
+			setDeleteAfterDownload(!!form.deleteAfterDownload);
+			setDeleteAfterFirstView(!!form.deleteAfterFirstView);
+			setMaxAccesses(form.maxAccesses ?? '');
+			setInactivityDays(form.inactivityDays ?? '');
+			setRequiredAccess(!!form.requiredAccess);
+			setAutoExtend(!!form.autoExtend);
+			setAutoExtendThreshold(
+				Number.isFinite(Number(form.autoExtendThreshold)) ? Number(form.autoExtendThreshold) : 5
+			);
+			setAutoExtendBy(form.autoExtendBy ?? '1d');
+
+			// Also restore merge selection if present
+			const mergeState = readMerge();
+			if (Array.isArray(mergeState.fileIds) && mergeState.fileIds.length > 0) {
+				setMergeingFileIds(mergeState.fileIds);
+			}
+			if (mergeState.name) setMergeFileNames(mergeState.name);
+		} else {
+			clearForm();
+			clearMerge();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	// Persist current form settings whenever they change
+	useEffect(() => {
+		saveForm({
+		note,
+		sendingEmails,
+		expiration,
+		isLocked,
+		unlockTime,
+		isEncrypted,
+		password,
+		deleteAfterDownload,
+		deleteAfterFirstView,
+		maxAccesses,
+		inactivityDays,
+		requiredAccess,
+		autoExtend,
+		autoExtendThreshold,
+		autoExtendBy,
+		mergeingFileIds,
+		mergeFileNames,
+		});
+	}, [
+		note,
+		sendingEmails,
+		expiration,
+		isLocked,
+		unlockTime,
+		isEncrypted,
+		password,
+		deleteAfterDownload,
+		deleteAfterFirstView,
+		maxAccesses,
+		inactivityDays,
+		requiredAccess,
+		autoExtend,
+		autoExtendThreshold,
+		autoExtendBy,
+		mergeingFileIds,
+		mergeFileNames,
+	]);
+
+	// React when resume entries are discarded or changed (from banner)
+	useEffect(() => {
+		const onResumeChanged = () => {
+			if (!hasResumePending()) {
+				// No resumable uploads → discard saved data and reset form to defaults
+				clearForm();
+				clearMerge();
+
+				setMergeingFileIds([]);
+				setMergeFileNames('');
+				setSendingEmails([]);
+				setNote('');
+				setIsLocked(false);
+				setUnlockTime('');
+				setIsEncrypted(false);
+				setPassword('');
+				setDeleteAfterDownload(false);
+				setDeleteAfterFirstView(false);
+				setMaxAccesses('');
+				setInactivityDays('');
+				setRequiredAccess(false);
+				setAutoExtend(false);
+				setAutoExtendThreshold(5);
+				setAutoExtendBy('1d');
+				setExpiration(user?.fileSettings?.defaultExpiry || '60m');
+			}
+		};
+		window.addEventListener('resume:changed', onResumeChanged);
+		return () => window.removeEventListener('resume:changed', onResumeChanged);
+	}, [user]);
+
+	// Restore pending ZIP merge selection after reload
+	useEffect(() => {
+		const state = readMerge();
+		if (Array.isArray(state.fileIds) && state.fileIds.length > 0) {
+		setMergeingFileIds(state.fileIds);
+		}
+		if (state.name) setMergeFileNames(state.name);
+	}, []);
+
+	// Persist merge selection
+	useEffect(() => {
+		saveMerge({ fileIds: mergeingFileIds, name: mergeFileNames });
+	}, [mergeingFileIds, mergeFileNames]);
 
     const onDrop = useCallback((acceptedFiles) => {
         const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
@@ -136,27 +295,6 @@ export const UploadPage = () => {
 			toast('error', 'Invalid email addresses');
 			return;
 		}
-		/* try {
-			if(user){
-				await dispatch(mergeFileToZip({
-					fileIds: mergeingFileIds,
-					...options,
-				})).unwrap();
-			}else{
-				await dispatch(mergeFileToZipUniqueId({
-					fileIds: mergeingFileIds,
-					...options
-				})).unwrap();
-			}
-			markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
-		} catch (err) {
-			logger.error('Zip upload failed', err);
-			toast('error', err.message || 'Upload failed');
-			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
-		}finally{
-			setMergeingFileIds([]);
-			navigate(`/recent-file`);
-		} */
 		try {
 			const mergingData = {
 				fileIds: mergeingFileIds,
@@ -179,6 +317,8 @@ export const UploadPage = () => {
 			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
 		} finally {
 			setMergeingFileIds([]);
+			setMergeFileNames('');
+			clearMerge(); // clear persisted merge session on success
 			navigate(`/recent-file`);
 		}
 	},[
@@ -259,18 +399,18 @@ export const UploadPage = () => {
                     autoExtend: user ? autoExtend : false,
                     autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
                     autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
-					requiredAccess: user ? requiredAccess : false,
-					// customLink: extra?.customLink || ''
+                    requiredAccess: user ? requiredAccess : false,
+                    // customLink: extra?.customLink || ''
                 };
                 
-                const { fileUrl } = await uploadFile(shareDetails) || {};
+                const { fileUrl, fileId } = await uploadFile(shareDetails) || {};
                 if (fileUrl) {
-                    setShareIds(prev => ({ ...prev, [tempId]: id }));
+					setShareIds(prev => ({ ...prev, [tempId]: id }));
 					setIsFullLoading(false);
 					markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
-                    navigate(`/share/${id}`);
-                }
-                return;
+					navigate(`/share/${fileId || id}`);
+				}
+				return;
             }
             const uploadedIds = [];
             for (let i = 0; i < files.length; i++) {
@@ -303,13 +443,33 @@ export const UploadPage = () => {
 					willMergeZip: Array.isArray(mergeingFileIds) && mergeingFileIds.includes(id),
 				};
 				
-				const { fileUrl } = await uploadFile(shareDetails) || {};
+				const { fileUrl, fileId: returnedId } = await uploadFile(shareDetails) || {};
 				if (fileUrl) {
-					uploadedIds.push(id);
-					setShareIds(prev => ({ ...prev, [tempId]: id }));
-				} else break;
-			}
+					const finalId = returnedId || id;
+					uploadedIds.push(finalId);
+					setShareIds(prev => ({ ...prev, [tempId]: finalId }));
+					// Persist progress for pending merge across reloads
+						if (Array.isArray(mergeingFileIds) && mergeingFileIds.includes(finalId)) {
+							const state = readMerge();
+							const uploaded = new Set([...(state.uploaded || []), finalId]);
+							saveMerge({ fileIds: mergeingFileIds, name: mergeFileNames, uploaded: Array.from(uploaded) });
+						}
+						} else {
+							break;
+						}
+				}
 			if(mergeingFileIds.length > 0){
+				// Check whether all selected files have been uploaded, using persisted progress
+				const state = readMerge();
+				const uploadedSet = new Set(state.uploaded || uploadedIds);
+				const allReady = mergeingFileIds.every(fid => uploadedSet.has(fid));
+				if (!allReady) {
+					// Keep session so user can resume later
+					toast('info', 'ZIP merge pending. Upload remaining selected files to finish.');
+					setIsFullLoading(false);
+					return;
+				}
+
 				uploadAndMergeToZip({
 					uploadedBy: user ? user.email : guestEmail,
 					sendingEmails: sendingEmails.length ? sendingEmails : [],
@@ -380,11 +540,8 @@ export const UploadPage = () => {
 		return 0;
 	}, [files, getFileProgress, progresses]);
 	
-	const totalFilesCount = files.length;
     const totalBytes = useMemo(() => files.reduce((s, f) => s + (f?.size || 0), 0), [files]);
     const maxBytes = useMemo(() => Math.max(0, (maxUploadingSize || 0) * 1024 * 1024 * 1024), [maxUploadingSize]);
-    const usedPct = useMemo(() => (maxBytes ? Math.min(100, Math.round((totalBytes / maxBytes) * 100)) : 0), [totalBytes, maxBytes]);
-    const overByBytes = Math.max(0, totalBytes - maxBytes);
 	
 	useEffect(() => {
 		if (!maxBytes) return;
@@ -473,25 +630,32 @@ export const UploadPage = () => {
                                 <CardTitle>Select Files</CardTitle>
                             </CardHeader>
                             <CardContent className="relative">
-								<UploadLoadingOverlay
+                                <UploadLoadingOverlay
                                     uploading={uploading}
                                     isFullLoading={isFullLoading}
                                     totalProgress={totalProgress}
                                 />
                                 <Suspense fallback={<div className="h-40 w-full rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 animate-pulse" />}>
-									<FileDropZone
-										getRootProps={getRootProps}
-										getInputProps={getInputProps}
-										isDragActive={isDragActive}
-										user={user}
-										Setting={Setting}
-										maximumUploadSize={`${user
-											? (Setting?.maximumUploadSizeRegistered ?? 1)
-											: (Setting?.maximumUploadSizeOffline ?? 1)} GB`}
-									/>
-								</Suspense>
-								{/* Totals & Limit summary */}
-								<UploadTotalsBar
+                                    <FileDropZone
+                                        getRootProps={getRootProps}
+                                        getInputProps={getInputProps}
+                                        isDragActive={isDragActive}
+                                        user={user}
+                                        Setting={Setting}
+                                        maximumUploadSize={`${user
+                                            ? (Setting?.maximumUploadSizeRegistered ?? 1)
+                                            : (Setting?.maximumUploadSizeOffline ?? 1)} GB`}
+                                    />
+                                </Suspense>
+								<ResumeUploadBanner
+									onResume={(file, fileId) => {
+										// Re-add with the stored resumable id so uploadFile can resume.
+										const withId = Object.assign(file, { id: fileId });
+										setFiles(prev => [...prev, withId]);
+									}}
+								/>
+                                {/* Totals & Limit summary */}
+                                <UploadTotalsBar
                                     filesCount={files.length}
                                     totalBytes={totalBytes}
                                     maxBytes={maxBytes}

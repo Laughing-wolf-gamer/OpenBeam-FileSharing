@@ -1,15 +1,12 @@
-import path from 'path';
-import fs from 'fs';
-import crypto from 'crypto';
-import bcrypt from 'bcryptjs';
 import fsExtra from 'fs-extra';
-import archiver from 'archiver';
-import { promises as prm } from 'fs';
-import File from '../models/File.model.js';
+import fs from 'fs';
+import path from 'path';
 import { UPLOAD_DIR } from '../lib/multer.utils.js';
+import File from '../models/File.model.js';
 import User from '../models/user.model.js';
 import { sendEmail } from '../lib/email.controller.js';
 import { hashFileStream } from '../lib/crypto.utils.js';
+import { createHash } from 'node:crypto';
 import logger from '../lib/winston.utils.js';
 import { fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizeFilename, sanitizePath } from '../lib/other.utils.js';
 
@@ -174,7 +171,8 @@ export const mergeChunks = async (req, res) => {
 	}
 	const writeStream = createWriteStream(finalFilePath);
 	writeStream.setMaxListeners(0);
-	const hash = crypto.createHash('sha256');
+	// const hash = crypto.createHash('sha256');
+	const hash = createHash('sha256')
 
 	let mergeError = null;
 	try {
@@ -1432,25 +1430,24 @@ export const mergeFilesIntoZip = async (req, res) => {
 	}
 };
 
+// Discard all uploaded chunks for a fileId
 export const cancelUpload = async (req, res) => {
-    const { fileId } = req.body;
-	if (!fileId) return res.status(400).json({ error: 'fileId is required' });
-
-	const chunkDir = path.join(UPLOAD_DIR, fileId);
-
 	try {
-		// Only remove if it exists; avoid throwing
-		if (await fsExtra.pathExists(chunkDir)) {
-			await prm.rm(chunkDir, { recursive: true, force: true }).catch(() => {});
+		const fileId = req.body?.fileId || req.query?.fileId;
+		console.log('Cancelling upload for fileId:', fileId);
+		if (!fileId) return res.status(400).json({ message: 'fileId is required' });
+		const chunkDir = path.join(UPLOAD_DIR, fileId);
+		const exists = await fsExtra.pathExists(chunkDir);
+
+		if (!exists) {
+			// Nothing to remove; treat as success
+			return res.status(200).json({ message: 'No chunks found', removed: false });
 		}
 
-		await File.findOneAndDelete({ fileId });
-		try { await fsExtra.remove(path.join(UPLOAD_DIR, fileId, '.upload.lock')); } catch {}
-		await clearActiveMarkerIfNoLocks();
-
-		return res.status(200).json({ message: 'Upload canceled and chunks deleted' });
+		await fsExtra.remove(chunkDir);
+		return res.status(200).json({ message: 'Chunks removed', removed: true });
 	} catch (err) {
-		logger.error(`cancelUpload failed for ${fileId}: ${err.message}`);
+		logger.error('cancelUpload failed:', err);
 		return res.status(500).json({ message: 'Failed to cancel upload' });
 	}
 };
@@ -1861,6 +1858,50 @@ export const updateFileLifecycle = async (req, res) => {
 
 	await file.save();
 	res.status(200).json({ success:true,message:"File updated successfully", deleted:false, file });
+};
+
+// New: probe uploaded chunks to support resume on client
+export const getUploadStatus = async (req, res) => {
+    try {
+        const fileId = req.query.fileId;
+        const filePathHeader = req.query.filePath; // optional (for folder uploads)
+        if (!fileId) return res.status(400).json({ message: 'fileId is required' });
+
+        let chunkDir = path.join(UPLOAD_DIR, fileId);
+        if (filePathHeader) {
+            const safePath = sanitizePath(filePathHeader);
+            chunkDir = path.join(UPLOAD_DIR, fileId, safePath + '_chunks');
+        }
+
+        const exists = await fsExtra.pathExists(chunkDir);
+        if (!exists) {
+            return res.status(200).json({ uploaded: [], receivedBytes: 0 });
+        }
+
+        const entries = await fs.promises.readdir(chunkDir, { withFileTypes: true });
+        const chunkFiles = entries
+            .filter(e => e.isFile() && /^\d+$/.test(e.name))
+
+            .map(e => e.name)
+            .sort((a, b) => Number(a) - Number(b));
+
+        let receivedBytes = 0;
+        for (const name of chunkFiles) {
+            try {
+                const st = await fsExtra.stat(path.join(chunkDir, name));
+                receivedBytes += st.size;
+            } catch { /* ignore */ }
+        }
+        const uploaded = chunkFiles.map(n => Number(n));
+
+        return res.status(200).json({
+            uploaded,
+            receivedBytes
+        });
+    } catch (e) {
+        logger.error('getUploadStatus failed: ' + e.message);
+        return res.status(500).json({ message: 'Failed to get upload status' });
+    }
 };
 
 

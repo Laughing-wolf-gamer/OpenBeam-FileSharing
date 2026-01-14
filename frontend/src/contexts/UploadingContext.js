@@ -69,6 +69,57 @@ export const UploadingProvider = ({ children }) => {
         };
     };
 
+    // ==== Resume store (localStorage) ====
+    const RESUME_NS = 'ob:resume:v1';
+    const loadResumeIndex = () => {
+        try { return JSON.parse(localStorage.getItem(RESUME_NS) || '{"byId":{},"byFp":{}}'); }
+        catch { return { byId: {}, byFp: {} }; }
+    };
+    const saveResumeIndex = (idx) => {
+        try { localStorage.setItem(RESUME_NS, JSON.stringify(idx)); } catch {}
+    };
+    const fileFingerprint = (file) => `${file?.name || ''}::${file?.size || 0}::${file?.lastModified || 0}`;
+    const getPendingByFingerprint = (fp) => {
+        const idx = loadResumeIndex();
+        const id = idx.byFp?.[fp];
+        return id ? { fileId: id, ...(idx.byId?.[id] || {}) } : null;
+    };
+    const ensurePendingRecord = (fileId, fp, totalChunks) => {
+        const idx = loadResumeIndex();
+        idx.byId[fileId] = idx.byId[fileId] || { fingerprint: fp, totalChunks, uploadedChunks: [] };
+        idx.byId[fileId].fingerprint = fp;
+        idx.byId[fileId].totalChunks = totalChunks;
+        idx.byFp[fp] = fileId;
+        saveResumeIndex(idx);
+    };
+    const addUploadedChunkLocal = (fileId, chunkNumber) => {
+        const idx = loadResumeIndex();
+        if (!idx.byId[fileId]) return;
+        const set = new Set(idx.byId[fileId].uploadedChunks || []);
+        set.add(Number(chunkNumber));
+        idx.byId[fileId].uploadedChunks = Array.from(set).sort((a, b) => a - b);
+        saveResumeIndex(idx);
+    };
+    const clearPending = (fileId) => {
+        const idx = loadResumeIndex();
+        const fp = idx.byId?.[fileId]?.fingerprint;
+        if (fp && idx.byFp?.[fp] === fileId) delete idx.byFp[fp];
+        if (idx.byId?.[fileId]) delete idx.byId[fileId];
+        saveResumeIndex(idx);
+    };
+
+    // Probe server for already uploaded chunks
+    const fetchServerUploaded = async (fileId) => {
+        try {
+            const res = await fetch(`${BASE_URL}/upload/status?fileId=${encodeURIComponent(fileId)}`);
+            if (!res.ok) return new Set();
+            const data = await res.json();
+            return new Set((data?.uploaded || []).map(Number));
+        } catch {
+            return new Set();
+        }
+    };
+
     // === Utility: Upload Single Chunk with Retry ===
     const uploadChunkWithRetry = async (chunk, fileId, chunkNumber, totalChunks) => {
 		const formData = new FormData();
@@ -153,15 +204,44 @@ export const UploadingProvider = ({ children }) => {
             }
 
             const totalChunks = Math.ceil(targetFile.size / CHUNK_SIZE);
+
+            // Build resumable context
+            const fp = fileFingerprint(file);
+            // Prefer previous fileId for this file if present (resuming after reload)
+            let fileIdUsed = shareDetails.id;
+            const pending = getPendingByFingerprint(fp);
+            if (pending?.fileId) fileIdUsed = pending.fileId;
+
+            // Ensure resume record and merge with server state
+            ensurePendingRecord(fileIdUsed, fp, totalChunks);
+            const serverUploaded = await fetchServerUploaded(fileIdUsed);
+            const localIdx = loadResumeIndex();
+            const localUploaded = new Set(localIdx.byId?.[fileIdUsed]?.uploadedChunks || []);
+            // Union of server and local
+            const uploadedSet = new Set([...serverUploaded, ...localUploaded]);
+
             for (let chunkNumber = 0; chunkNumber < totalChunks; chunkNumber++) {
+                if (uploadedSet.has(chunkNumber)) {
+                    // Skip already uploaded chunk
+                    const pct = Math.round(((chunkNumber + 1) / totalChunks) * 100);
+                    setUploadProgress(pct);
+                    setFileProgresses(prev => ({ ...prev, [shareDetails.id]: pct }));
+                    continue;
+                }
+
                 const start = chunkNumber * CHUNK_SIZE;
                 const end = Math.min(targetFile.size, start + CHUNK_SIZE);
                 const chunk = targetFile.slice(start, end);
 
-                await uploadChunkWithRetry(chunk, id, chunkNumber, totalChunks);
+                await uploadChunkWithRetry(chunk, fileIdUsed, chunkNumber, totalChunks);
+
+                // Mark chunk complete (persist)
+                uploadedSet.add(chunkNumber);
+                addUploadedChunkLocal(fileIdUsed, chunkNumber);
+
                 const pct = Math.round(((chunkNumber + 1) / totalChunks) * 100);
-                setUploadProgress(pct); // maintain legacy
-                setFileProgresses(prev => ({ ...prev, [id]: pct }));
+                setUploadProgress(pct);
+                setFileProgresses(prev => ({ ...prev, [shareDetails.id]: pct }));
             }
 
             const receiverUserId = userIdForUpload || (user?._id ?? null);
@@ -172,7 +252,7 @@ export const UploadingProvider = ({ children }) => {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     ...shareDetails,
-                    fileId: id,
+                    fileId: fileIdUsed,            // <-- use resumable session id
                     uploadedBy: uploadedByStr,
                     size: targetFile.size,
                     originalSize: file.size,
@@ -197,9 +277,10 @@ export const UploadingProvider = ({ children }) => {
                 throw wrap;
             }
 
-            const { fileUrl, downloadUrl } = await response.json();
-            setFileProgresses(prev => ({ ...prev, [id]: 100 }));
-            return { fileUrl };
+            const { fileUrl, fileId } = await response.json();
+            clearPending(fileIdUsed); // cleanup resume state after success
+            setFileProgresses(prev => ({ ...prev, [shareDetails.id]: 100 }));
+            return { fileUrl, fileId: fileId || fileIdUsed };
         } catch (err) {
 			logger.error('Upload failed:', err);
             notifyUserError(toast,err, 'upload');

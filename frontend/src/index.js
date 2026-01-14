@@ -28,7 +28,6 @@ root.render(
 									<UploadingProvider>
 										<FolderUploadProvider>
 											<App />
-											
 										</FolderUploadProvider>
 									</UploadingProvider>
 								</AuthProvider>

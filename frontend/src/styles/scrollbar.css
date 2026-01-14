@@ -1,0 +1,57 @@
+/* Global scrollbar theme (light/dark aware) */
+:root {
+  --sb-track: #f1f5f9;       /* slate-100 */
+  --sb-thumb: #94a3b8;       /* slate-400 */
+  --sb-thumb-hover: #64748b; /* slate-500 */
+}
+
+.dark {
+  --sb-track: #0f172a;       /* slate-900 */
+  --sb-thumb: #334155;       /* slate-700 */
+  --sb-thumb-hover: #475569; /* slate-600 */
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sb-thumb) var(--sb-track);
+}
+
+/* WebKit (Chrome/Edge/Safari) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--sb-track);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--sb-thumb);
+  border-radius: 999px;
+  border: 2px solid var(--sb-track);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--sb-thumb-hover);
+}
+
+/* Utility: apply to overflow containers for consistent gutters */
+.custom-scroll {
+  scrollbar-gutter: stable both-edges;
+}
+
+/* Accent variant (optional): blue thumb, use on hero panels, etc. */
+.scrollbar-primary {
+  --sb-thumb: #2563eb;       /* blue-600 */
+  --sb-thumb-hover: #1d4ed8; /* blue-700 */
+}
+
+/* Touch devices: hide scrollbars */
+@media (pointer: coarse) {
+  * {
+    scrollbar-width: none;
+  }
+  ::-webkit-scrollbar {
+    display: none;
+  }
+}

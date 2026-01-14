@@ -3,6 +3,7 @@ import { fileURLToPath } from "url";
 import fs from "fs";
 import Busboy from "busboy";
 import logger from "./winston.utils.js";
+import crypto from "crypto"; // <-- ensure randomUUID available in Node
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
