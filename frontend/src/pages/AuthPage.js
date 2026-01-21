@@ -149,12 +149,6 @@ export const LoginPage = () => {
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
-			<SEOManager
-				title={"Log in to OpenBeam"}
-				description={"Log in to your OpenBeam account to access your files and settings."}
-				keywords={"login, OpenBeam, file sharing"}
-				canonical={`${CLIENT_URL}/login`}
-			/>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
@@ -342,12 +336,6 @@ export const SignUpPage = () => {
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
-			<SEOManager
-				title={"Log in to OpenBeam"}
-				description={"Log in to your OpenBeam account to access your files and settings."}
-				keywords={"login, OpenBeam, file sharing"}
-				canonical={`${CLIENT_URL}/signup`}
-			/>
 			
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<motion.div
