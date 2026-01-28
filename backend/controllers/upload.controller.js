@@ -1,6 +1,7 @@
 import fsExtra from 'fs-extra';
 import fs from 'fs';
 import path from 'path';
+import archiver from 'archiver';
 import { UPLOAD_DIR } from '../lib/multer.utils.js';
 import File from '../models/File.model.js';
 import User from '../models/user.model.js';
