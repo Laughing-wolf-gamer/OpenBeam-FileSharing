@@ -9,9 +9,13 @@ import { useSettings } from '../../contexts/SettingContext';
 import { getInitials, openSocial } from '../../config';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
 import logger from '../../utils/logger.utils';
+import { QRCodeScannerModal } from '../QRCodeScannerModal';
+import { useToast } from '../../contexts/ToastingContext';
 
 
 export const Header = () => {
+	const {toast} = useToast();
+	const [qrOpen, setQrOpen] = useState(false);
 	const { open } = useAuthOverlay();
 	const { isDarkMode,mode, toggleTheme,setThemeMode, modes } = useTheme();
 	const { user, logout } = useAuth();
@@ -51,7 +55,7 @@ export const Header = () => {
 					>
 						<Link
 							to="/"
-							className="flex-shrink-0 flex items-center min-w-0" // ensure flex container respects width
+							className="flex-shrink-0 flex items-center min-w-0"
 							onClick={closeMenu}
 						>
 							<img
@@ -70,7 +74,6 @@ export const Header = () => {
 							</h1>
 						</Link>
 
-						{/* Desktop Nav */}
 						<nav className="hidden md:ml-6 md:flex md:space-x-8">
 							{navLinks.map((link) => (
 								<Link
@@ -91,7 +94,6 @@ export const Header = () => {
 						</nav>
 					</motion.div>
 
-					{/* Right Side */}
 					<div className="flex items-center">
 						<div className="lg:flex hidden space-x-4 md:space-x-6">
 							{
@@ -191,9 +193,22 @@ export const Header = () => {
 								}
 								
 							</button>
+							<button 
+								className="md:flex items-center gap-2 px-6 hidden py-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-semibold shadow-lg hover:scale-105 hover:bg-gradient-to-r hover:from-indigo-600 hover:to-blue-500 transition-transform duration-150"
+								onClick={() => setQrOpen(true)}>
+								<span>
+									{/* QR icon (Heroicons or similar) */}
+									<svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+										<rect x="3" y="3" width="5" height="5" stroke="currentColor" strokeWidth="2" rx="1"/>
+										<rect x="16" y="3" width="5" height="5" stroke="currentColor" strokeWidth="2" rx="1"/>
+										<rect x="3" y="16" width="5" height="5" stroke="currentColor" strokeWidth="2" rx="1"/>
+										<path d="M16 16h5v5h-5z" stroke="currentColor" strokeWidth="2" rx="1"/>
+										<path d="M10 10h4v4h-4z" stroke="currentColor" strokeWidth="2" rx="1"/>
+									</svg>
+								</span>
+							</button>
 							{user ? (
 								<>
-									{/* Avatar → toggles hidden profile menu */}
 									<button
 										type="button"
 										onClick={() => setProfileMenuOpen((v) => !v)}
@@ -205,7 +220,6 @@ export const Header = () => {
 										{getInitials(user?.name || user?.email)}
 									</button>
 
-									{/* Hidden profile dropdown */}
 									{profileMenuOpen && (
 										<div
 											className="absolute right-4 top-14 w-48 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg z-50"
@@ -228,7 +242,6 @@ export const Header = () => {
 										</div>
 									)}
 
-									{/* Confirm logout overlay */}
 									{showLogoutConfirm && (
 										<div className="fixed inset-0 z-[1000]">
 											<div className="absolute inset-0 bg-black/50" onClick={() => setShowLogoutConfirm(false)} />
@@ -268,7 +281,6 @@ export const Header = () => {
 							)}
 						</div>
 						
-						{/* Mobile Menu Button */}
 						<div className="flex items-center lg:hidden ml-4">
 							<button
 								onClick={toggleMenu}
@@ -285,11 +297,9 @@ export const Header = () => {
 				</div>
 			</div>
 
-			{/* Mobile Drawer */}
 			<AnimatePresence>
 				{isMenuOpen && (
 					<>
-						{/* Overlay */}
 						<motion.div
 							key="backdrop"
 							initial={{ opacity: 0 }}
@@ -300,7 +310,6 @@ export const Header = () => {
 							className="fixed inset-0 z-40 bg-black backdrop-blur-sm lg:hidden"
 						/>
 
-						{/* Bottom Drawer for mobile */}
 						<motion.div
 							key="drawer"
 							initial={{ y: '100%' }}
@@ -309,7 +318,6 @@ export const Header = () => {
 							transition={{ type: 'spring', stiffness: 300, damping: 30 }}
 							className="fixed bottom-0 left-0 right-0 z-50 w-full max-h-[75vh] bg-white dark:bg-gray-900 shadow-lg lg:hidden rounded-t-2xl overflow-y-auto"
 						>
-							{/* Header */}
 							<div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
 								<span className="text-lg font-bold text-gray-900 dark:text-white">
 									Menu
@@ -322,7 +330,6 @@ export const Header = () => {
 								</button>
 							</div>
 
-							{/* Content */}
 							<div className="flex flex-col">
 								<motion.nav
 									className="p-4 space-y-2"
@@ -397,6 +404,7 @@ export const Header = () => {
 
 												Switch to {mode === 'system' ? 'System' : isDarkMode ? 'Light' : 'Dark'} Mode
 											</Button>
+											
 										</div>
 
 										{user ? (
@@ -445,7 +453,6 @@ export const Header = () => {
 									</div>
 								</div>
 
-								{/* Social links */}
 								<div className="px-4 pt-3">
 									<div className="grid grid-cols-3 gap-3">
 										{Setting?.seo?.linkedin && (
@@ -533,6 +540,28 @@ export const Header = () => {
 					</>
 				)}
 			</AnimatePresence>
+			<QRCodeScannerModal
+				open={qrOpen}
+				onClose={() => setQrOpen(false)}
+				onScan={data => {
+					logger.info("Scanned QR code:", data);
+					if (data) {
+						/* const proceed = window.confirm(`QR Code detected: "${data}". Do you want to proceed?`);
+						if (proceed) {
+							logger.info("Navigating to live share session with ID:", data);
+							window.open(data, '_blank');
+							setQrOpen(false);
+						} else {
+							logger.info("User cancelled QR code action.");
+							setQrOpen(false);
+						} */
+						window.open(data, '_blank');
+					} else {
+						logger.error("Invalid QR code scanned:", data);
+						toast('warning', "Invalid QR code. Please scan a valid OpenBeam live share QR code.");
+					}
+				}}
+			/>
 		</header>
 	);
 };

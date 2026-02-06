@@ -21,10 +21,10 @@ export const createCheckoutSession = async (req, res) => {
 		success_url: successUrl,
 		cancel_url: cancelUrl,
 	});
-	res.status(200).json({ success: true,url: session.url });
+	return res.status(200).json({ success: true,url: session.url });
 }
 
 export const fetchAllPricingPlans = async (req, res) => {
 	const plans = await Payment.find({}).sort({ order: 1 });
-	res.status(200).json({ success: true,message:"Fetch successful!", data: plans });
+	return res.status(200).json({ success: true,message:"Fetch successful!", data: plans });
 }
