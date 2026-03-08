@@ -19,10 +19,9 @@ export function applyMiddlewares(app,UPLOAD_DIR) {
 
     // 2) express-session before any passport middleware
     app.use(session({
-        name: 'connect.sid',
-        secret: process.env.SESSION_SECRET || 'change_me',
+        secret: process.env.SESSION_SECRET,
         resave: false,
-        saveUninitialized: false,
+        saveUninitialized: true,
         cookie: {
             maxAge: 24 * 60 * 60 * 1000,
             httpOnly: true,
