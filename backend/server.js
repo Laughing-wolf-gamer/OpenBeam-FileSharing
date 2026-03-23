@@ -32,7 +32,7 @@ if (process.env.NODE_ENV !== "production") {
 
 	render = require("../frontend/src/serverEntery.jsx").render;
 } else {
-	render = (await import("../frontend/dist-ssr/serverEntry.jsx")).render;
+	render = (await import("../frontend/src/serverEntery.jsx")).render;
 }
 
 import { renderToString } from "react-dom/server";
