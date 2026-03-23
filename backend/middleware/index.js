@@ -1,4 +1,5 @@
 import session from 'express-session';
+import MongoStore from 'connect-mongo';
 import express from 'express';
 import passport from 'passport';
 import helmet from 'helmet';
@@ -15,17 +16,22 @@ export function applyMiddlewares(app,UPLOAD_DIR) {
     }
     app.use(cookieParser());
 
-    app.use(session({
-        secret: process.env.SESSION_SECRET,
-        resave: false,
-        saveUninitialized: true,
-        cookie: {
-            maxAge: 24 * 60 * 60 * 1000,
-            httpOnly: true,
-            sameSite: 'lax',
-            secure: process.env.NODE_ENV === 'production',
-        },
-    }));
+
+	app.use(session({
+		secret: process.env.SESSION_SECRET,
+		resave: false,
+		saveUninitialized: true,
+		store: MongoStore.create({
+			mongoUrl: process.env.MONGO_URI,
+			ttl: 14 * 24 * 60 * 60 // = 14 days
+		}),
+		cookie: {
+			maxAge: 24 * 60 * 60 * 1000,
+			httpOnly: true,
+			sameSite: 'lax',
+			secure: process.env.NODE_ENV === 'production',
+		},
+	}));
 	
     app.use('/api/files', express.static(UPLOAD_DIR, {
         maxAge: '365d',
