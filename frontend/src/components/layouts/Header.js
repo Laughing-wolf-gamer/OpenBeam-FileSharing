@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Moon, Sun, Menu, X, SunMoon } from 'lucide-react';
+import { Moon, Sun, Menu, X, SunMoon, QrCodeIcon, GithubIcon, TwitterIcon, LinkedinIcon, InstagramIcon, FacebookIcon } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -12,8 +12,6 @@ import logger from '../../utils/logger.utils';
 import { QRCodeScannerModal } from '../QRCodeScannerModal';
 import { useToast } from '../../contexts/ToastingContext';
 import { isBrowser } from '../../utils/browser';
-
-
 export const Header = () => {
 	const {toast} = useToast();
 	const [qrOpen, setQrOpen] = useState(false);
@@ -46,253 +44,195 @@ export const Header = () => {
 	return (
 		<header className="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-50">
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-				<div className="flex justify-between h-16">
-					{/* Branding */}
-					<motion.div
-						initial={{ opacity: 0, x: -20 }}
-						animate={{ opacity: 1, x: 0 }}
-						transition={{ duration: 0.6, ease: "easeOut" }}
-						className="flex-shrink-0 flex items-center min-w-0" 
-					>
-						<Link
-							to="/"
-							className="flex-shrink-0 flex items-center min-w-0"
-							onClick={closeMenu}
+				<div className="flex items-center justify-between h-16">
+
+					{/* LEFT: Logo + Nav */}
+					<div className="flex items-center gap-6 min-w-0">
+
+						{/* Brand */}
+						<motion.div
+							initial={{ opacity: 0, x: -20 }}
+							animate={{ opacity: 1, x: 0 }}
+							transition={{ duration: 0.5 }}
+							className="flex items-center gap-2 min-w-0"
 						>
-							<img
-								src={Setting?.branding?.logo || '/logo2.webp'}
-								alt="OpenBeam Logo"
-								width="40"
-								height="40"
-								loading="eager"
-								fetchpriority="high"
-							/>
+							<Link to="/" onClick={closeMenu} className="flex items-center gap-2">
+								<img
+									src={Setting?.branding?.logo || '/logo2.webp'}
+									alt="Logo"
+									className="h-9 w-9"
+								/>
+								<span className="text-sm md:text-lg font-bold truncate max-w-[180px] md:max-w-[300px] text-gray-900 dark:text-white">
+									{Setting?.branding?.headerTitle}
+								</span>
+							</Link>
+						</motion.div>
 
-							<h1
-								className="ml-2 text-sm md:text-lg xl:text-xl font-bold text-gray-900 dark:text-white text-wrap max-w-[180px] sm:max-w-[220px] md:max-w-[300px] lg:max-w-[400px]"
-							>
-								{Setting?.branding?.headerTitle}
-							</h1>
-						</Link>
-
-						<nav className="hidden md:ml-6 md:flex md:space-x-8">
-							{navLinks.map((link) => (
+						{/* Nav */}
+						<nav className="hidden md:flex items-center gap-6">
+							{navLinks.map(link => (
 								<Link
 									key={link.path}
 									to={link.path}
-									className="relative inline-flex items-center px-1 pt-1 text-sm font-medium group dark:text-gray-50"
+									className="relative text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
 								>
 									{link.label}
-									<motion.span
-										layoutId="underline"
-										className={`absolute left-0 -bottom-1 h-0.5 bg-primary-500 ${
+									<span
+										className={`absolute left-0 -bottom-1 h-[2px] bg-primary-500 transition-all duration-300 ${
 											isActive(link.path) ? "w-full" : "w-0 group-hover:w-full"
 										}`}
-										transition={{ duration: 0.3 }}
 									/>
 								</Link>
 							))}
 						</nav>
-					</motion.div>
+					</div>
 
-					<div className="flex items-center">
-						<div className="lg:flex hidden space-x-4 md:space-x-6">
-							{
-								Setting?.seo?.linkedin && (
-									<button onClick={()=> openSocial("linkedin", Setting.seo.linkedin)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white">
-										<span className="sr-only">LinkedIn</span>
-										<svg
-											xmlns="http://www.w3.org/2000/svg"
-											width="20"
-											height="20"
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											strokeWidth="2"
-											strokeLinecap="round"
-											strokeLinejoin="round"
-											className="lucide lucide-linkedin"
-										><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
-									</button>
-								)
-							}
-							{
-								Setting?.seo?.github && (
-									<button onClick={()=> openSocial("github", Setting.seo.github)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white">
-										<span className="sr-only">GitHub</span>
-										<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github-icon lucide-github"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
-									</button>
-								)
-							}
-							{
-								Setting?.seo?.twitter && (
-									<button onClick={()=> openSocial("twitter", Setting.seo.twitter)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white">
-										<span className="sr-only">X</span>
-										<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-twitter-icon lucide-twitter"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>
-									</button>
-								)
-							}
-							{
-								Setting?.seo?.instagram && (
-									<button onClick={()=> openSocial("instagram", Setting.seo.instagram)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white">
-										<span className="sr-only">Instagram</span>
-										<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-instagram-icon lucide-instagram"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
-									</button>
-								)
-							}
-							{
-								Setting?.seo?.facebook && (
-									<button onClick={()=> openSocial("facebook", Setting.seo.facebook)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white">
-										<span className="sr-only">Facebook</span>
-										<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-facebook-icon lucide-facebook"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v10h4V14h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-									</button>
-								)
-							}
-							
+					{/* RIGHT: Actions */}
+					<div className="flex items-center gap-3">
 
-							{
-								Setting?.seo?.reddit && (
-									<button onClick={()=> openSocial("reddit", Setting.seo.reddit)} className="text-gray-500 hover:text-gray-900 dark:hover:text-white">
-										<span className="sr-only">Reddit</span>
-										<svg
-											xmlns="http://www.w3.org/2000/svg"
-											viewBox="0 0 24 24"
-											width="20"
-											height="20"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="2"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-										>
-											<circle cx="12" cy="12" r="10"/>
-											<circle cx="18.5" cy="6.5" r="1.3"/>
-											<path d="M14 9l3.2-1"/>
-											<circle cx="9" cy="12" r="1.2"/>
-											<circle cx="15" cy="12" r="1.2"/>
-											<path d="M8.5 15c1 .9 2.3 1.5 3.5 1.5s2.5-.6 3.5-1.5"/>
-										</svg>
-									</button>
-								)
-							}							
-						</div>
-						<div className="hidden md:ml-4 lg:flex md:items-center gap-2">
-							<button
-								onClick={toggleTheme}
-								className="p-2 rounded-md text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-								aria-label="Toggle dark mode"
-							>
-								{
-									mode === 'system' ? (
-										<SunMoon size={20} />
-									) : (
-										<>
-											{isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
-										</>
-									)
-
-								}
-								
-							</button>
-							<button 
-								className="md:flex items-center gap-2 px-6 hidden py-2 rounded-lg bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-semibold shadow-lg hover:scale-105 hover:bg-gradient-to-r hover:from-indigo-600 hover:to-blue-500 transition-transform duration-150"
-								onClick={() => setQrOpen(true)}>
-								<span>
-									{/* QR icon (Heroicons or similar) */}
-									<svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-										<rect x="3" y="3" width="5" height="5" stroke="currentColor" strokeWidth="2" rx="1"/>
-										<rect x="16" y="3" width="5" height="5" stroke="currentColor" strokeWidth="2" rx="1"/>
-										<rect x="3" y="16" width="5" height="5" stroke="currentColor" strokeWidth="2" rx="1"/>
-										<path d="M16 16h5v5h-5z" stroke="currentColor" strokeWidth="2" rx="1"/>
-										<path d="M10 10h4v4h-4z" stroke="currentColor" strokeWidth="2" rx="1"/>
-									</svg>
-								</span>
-							</button>
-							{user ? (
-								<>
+						{/* Socials */}
+						<div className="hidden lg:flex items-center gap-2">
+							{Object.entries({
+								linkedin: Setting?.seo?.linkedin,
+								github: Setting?.seo?.github,
+								twitter: Setting?.seo?.twitter,
+								instagram: Setting?.seo?.instagram,
+								facebook: Setting?.seo?.facebook,
+								reddit: Setting?.seo?.reddit,
+							}).map(([key, url]) =>
+								url ? (
 									<button
-										type="button"
-										onClick={() => setProfileMenuOpen((v) => !v)}
-										className="text-gray-700 dark:text-white font-bold border border-gray-300 dark:border-gray-600 rounded-full h-10 w-10 flex items-center justify-center bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600"
-										aria-haspopup="menu"
-										aria-expanded={profileMenuOpen}
-										title="Profile menu"
+										key={key}
+										onClick={() => openSocial(key, url)}
+										className="p-2 rounded-full text-gray-500 hover:text-black dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition"
 									>
-										{getInitials(user?.name || user?.email)}
+										
+										{key === 'linkedin' && (
+											<>
+												<span className="sr-only">LinkedIn</span>
+													<svg
+														xmlns="http://www.w3.org/2000/svg"
+														width="20"
+														height="20"
+														viewBox="0 0 24 24"
+														fill="none"
+														stroke="currentColor"
+														strokeWidth="2"
+														strokeLinecap="round"
+														strokeLinejoin="round"
+														className="lucide lucide-linkedin"
+													><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
+												</>
+											)
+										}
+										{
+											key === 'github' && (
+												<>
+													<span className="sr-only">GitHub</span>
+													<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github-icon lucide-github"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+												</>
+											)
+										}
+										{
+											key === 'twitter' && (
+												<>
+													<span className="sr-only">X</span>
+													<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-twitter-icon lucide-twitter"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>
+												</>
+											)
+										}
+										{
+											key === 'instagram' && (
+												<>
+													<span className="sr-only">Instagram</span>
+													<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-instagram-icon lucide-instagram"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+												</>
+											)
+										}
+										{
+											key === 'facebook' && (
+												<>
+													<span className="sr-only">Facebook</span>
+													<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-facebook-icon lucide-facebook"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v10h4V14h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+												</>
+											)
+										}
 									</button>
-
-									{profileMenuOpen && (
-										<div
-											className="absolute right-4 top-14 w-48 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg z-50"
-											role="menu"
-										>
-											<Button
-												variant="ghost"
-												className="w-full text-left px-3 font-bold py-2 text-sm dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700"
-												onClick={() => { navigate('/profile'); setProfileMenuOpen(false); }}
-											>
-												Profile
-											</Button>
-											<Button
-												variant="ghost"
-												className="w-full text-left px-3 py-2 text-sm font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30"
-												onClick={() => { setProfileMenuOpen(false); setShowLogoutConfirm(true); }}
-											>
-												Logout
-											</Button>
-										</div>
-									)}
-
-									{showLogoutConfirm && (
-										<div className="fixed inset-0 z-[1000]">
-											<div className="absolute inset-0 bg-black/50" onClick={() => setShowLogoutConfirm(false)} />
-											<div className="absolute inset-0 flex items-center justify-center p-4">
-												<div className="w-full max-w-sm rounded-lg bg-white dark:bg-gray-800 shadow-xl p-4">
-													<h2 className="text-lg font-semibold text-gray-900 dark:text-white">Confirm logout</h2>
-													<p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-														You are about to log out. Unsaved changes may be lost.
-													</p>
-													<div className="mt-4 flex justify-end gap-2">
-														<Button variant="outline" onClick={() => setShowLogoutConfirm(false)}>
-															Cancel
-														</Button>
-														<Button
-															variant="danger"
-															onClick={() => { setShowLogoutConfirm(false); logout(); }}
-														>
-															Logout
-														</Button>
-													</div>
-												</div>
-											</div>
-										</div>
-									)}
-								</>
-							) : (
-								<>
-									<button onClick={() => open('login')}>
-										<Button variant="ghost" size="sm">
-											Login
-										</Button>
-									</button>
-									<button onClick={() => open('signup')} className="ml-2">
-										<Button size="sm">Start Sharing</Button>
-									</button>
-								</>
+								) : null
 							)}
 						</div>
-						
-						<div className="flex items-center lg:hidden ml-4">
+
+						{/* Theme */}
+						<button
+							onClick={toggleTheme}
+							aria-label="Toggle theme"
+							className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition text-gray-500 dark:text-gray-300"
+						>
+							{mode === 'system' ? <SunMoon size={18} /> : isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
+						</button>
+
+						{/* QR */}
+						<button
+							onClick={() => setQrOpen(true)}
+							className="p-2 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md hover:shadow-lg active:scale-95 transition"
+						>
+							<QrCodeIcon />
+						</button>
+
+						{/* Auth */}
+						{user ? (
+							<div className="relative">
+								<button
+									onClick={() => setProfileMenuOpen(v => !v)}
+									className="h-9 w-9 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-sm font-semibold hover:ring-2 hover:ring-primary-500"
+								>
+									{getInitials(user?.name || user?.email)}
+								</button>
+
+								{/* Dropdown */}
+								{profileMenuOpen && (
+									<div className="absolute right-0 top-12 w-48 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl overflow-hidden">
+										<button
+											onClick={() => {
+												navigate('/profile');
+												setProfileMenuOpen(false);
+											}}
+											className="w-full px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 text-left"
+										>
+											Profile
+										</button>
+
+										<button
+											onClick={() => {
+												setProfileMenuOpen(false);
+												setShowLogoutConfirm(true);
+											}}
+											className="w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 text-left"
+										>
+											Logout
+										</button>
+									</div>
+								)}
+							</div>
+						) : (
+							<div className="flex items-center gap-2">
+								<Button variant="ghost" size="sm" onClick={() => open('login')}>
+									Login
+								</Button>
+								<Button size="sm" className="rounded-full px-5" onClick={() => open('signup')}>
+									Start Sharing
+								</Button>
+							</div>
+						)}
+
+						{/* Mobile Menu */}
+						<div className="lg:hidden ml-2">
 							<button
 								onClick={toggleMenu}
-								className="p-2 rounded-md text-gray-500 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+								className="p-2 rounded-md text-gray-500 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
 							>
-								<span className="sr-only">
-									{isMenuOpen ? 'Close menu' : 'Open menu'}
-								</span>
-								{isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+								{isMenuOpen ? <X size={22} /> : <Menu size={22} />}
 							</button>
-							
 						</div>
 					</div>
 				</div>
@@ -519,7 +459,6 @@ export const Header = () => {
 									</div>
 								</div>
 
-								{/* Footer with copyright */}
 								<div className="mt-auto px-4 py-4 border-t border-gray-200 dark:border-gray-700">
 									<p className="text-xs text-gray-600 dark:text-gray-400">
 										{Setting?.branding?.copyright || '© 2025 OpenBeam. All rights reserved.'}
@@ -547,15 +486,6 @@ export const Header = () => {
 				onScan={data => {
 					logger.info("Scanned QR code:", data);
 					if (data) {
-						/* const proceed = window.confirm(`QR Code detected: "${data}". Do you want to proceed?`);
-						if (proceed) {
-							logger.info("Navigating to live share session with ID:", data);
-							window.open(data, '_blank');
-							setQrOpen(false);
-						} else {
-							logger.info("User cancelled QR code action.");
-							setQrOpen(false);
-						} */
 						if(isBrowser){
 							window.open(data, '_blank');
 						}

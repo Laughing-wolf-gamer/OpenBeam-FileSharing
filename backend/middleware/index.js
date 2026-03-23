@@ -13,7 +13,6 @@ export function applyMiddlewares(app,UPLOAD_DIR) {
     if(process.env.NODE_ENV !== 'production') {
         app.use(requestLogger);
     }
-
     app.use(cookieParser());
 
     app.use(session({
@@ -27,7 +26,7 @@ export function applyMiddlewares(app,UPLOAD_DIR) {
             secure: process.env.NODE_ENV === 'production',
         },
     }));
-
+	
     app.use('/api/files', express.static(UPLOAD_DIR, {
         maxAge: '365d',
         etag: true,
@@ -43,9 +42,8 @@ export function applyMiddlewares(app,UPLOAD_DIR) {
         return trustedProxies.includes(ip);
     });
 
-    // 3) Initialize passport, then enable passport sessions
     app.use(passport.initialize());
-    app.use(passport.session()); // add this line
+    app.use(passport.session());
 
     app.use(express.json({ limit: '50mb' }));
     app.use(express.urlencoded({ limit: '50mb', extended: true }));

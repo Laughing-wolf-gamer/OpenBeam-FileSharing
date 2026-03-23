@@ -22,7 +22,7 @@ const FolderSchema = new mongoose.Schema({
 	unlockTime: { type: Date, default: null },
 
 	// Sharing
-	shareUrl: { type: String },                   // e.g. https://yourapp.com/d/:folderId
+	shareUrl: { type: String },
 	shareWith: { type: Number, default: 0 },   // emails of people it's shared with
 	note: { type: String, default: '' },
 

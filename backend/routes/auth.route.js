@@ -26,20 +26,20 @@ import {
   dropzoneLimiter,
   createLimiter,
 } from '../lib/other.utils.js';
+import { safe } from '../lib/utils/keepAlive.utils.js';
 
 const router = express.Router();
-// router.use(cookieParser());
 
-router.post('/google', loginLimiter, logInUsingGoogle);
-router.post('/register', loginLimiter, registerUser);
-router.post('/login', loginLimiter, logInUser);
-router.post('/refresh', refreshSession);
-router.post('/logout', logout);
+router.post('/google', loginLimiter, safe(logInUsingGoogle));
+router.post('/register', loginLimiter, safe(registerUser));
+router.post('/login', loginLimiter, safe(logInUser));
+router.post('/refresh', safe(refreshSession));
+router.post('/logout', safe(logout));
 
 // Password reset (rate-limited)
-router.post('/forgot-password', oauthLimiter, requestPasswordReset);
-router.post('/verify-reset-otp', oauthLimiter, verifyPasswordResetOtp);
-router.post('/reset-password', oauthLimiter, finalizePasswordReset);
+router.post('/forgot-password', oauthLimiter, safe(requestPasswordReset));
+router.post('/verify-reset-otp', oauthLimiter, safe(verifyPasswordResetOtp));
+router.post('/reset-password', oauthLimiter, safe(finalizePasswordReset));
 
 // GitHub OAuth (rate-limited)
 // router.get('/github', oauthLimiter, passport.authenticate('github', { scope: ['user:email'] }));
@@ -54,28 +54,15 @@ router.get(
 	passport.authenticate('github', { failureRedirect: `${process.env.CLIENT_URL}/login`, session: false }),
 	authenticateGithub
 );
-
-// Logout — no limiter needed
-/* router.get('/logout', (req, res, next) => {
-	req.logout?.(err => {
-		if (err) return next(err);
-		req.session?.destroy(() => {
-			res.clearCookie('connect.sid');
-			// res.redirect(`${process.env.CLIENT_URL}/login`);
-		});
-	});
-});
- */
-// JWT-protected routes (no read/write limiters here)
 router.use(verifyLoginToken);
-router.get('/github/me', getUser);
-router.get('/get-user', requireAuth, getUser);
+router.get('/github/me',verifyLoginToken, safe(getUser));
+router.get('/get-user',verifyLoginToken, requireAuth, safe(getUser));
 
-router.put('/update-user', requireAuth, updateUser);
-router.put('/update-password', requireAuth, updatePassword);
+router.put('/update-user', verifyLoginToken, requireAuth, safe(updateUser));
+router.put('/update-password', verifyLoginToken, requireAuth, safe(updatePassword));
 
 // Needed limiter: dropzone generation can be abused
-router.post('/generate-dropzone', dropzoneLimiter, generateDropZoneId);
-router.put('/update-user-settings', requireAuth, updateUserSettings);
+router.post('/generate-dropzone',verifyLoginToken, dropzoneLimiter, safe(generateDropZoneId));
+router.put('/update-user-settings', verifyLoginToken, requireAuth, safe(updateUserSettings));
 
 export default router;

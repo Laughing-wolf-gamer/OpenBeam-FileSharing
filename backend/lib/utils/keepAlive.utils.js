@@ -48,7 +48,22 @@ export const checkCorsOrigin = (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
     } else {
-        logger.warn(`❌ CORS Blocked Origin: ${origin}`);
+        logger.warn(`CORS Blocked Origin: ${origin}`);
         callback(new Error('Not allowed by CORS'));
     }
 };
+export const safe = (fn) => (req, res, next) => {
+	if (typeof fn !== "function") {
+		logger.error("Invalid handler");
+		return res.status(500).send("Invalid handler");
+	}
+	return fn(req, res, next);
+};
+export function safeUse(path, ...handlers) {
+	handlers.forEach((h, i) => {
+		if (typeof h !== 'function') {
+			throw new Error(`Middleware at index ${i} for path ${path} is not a function`);
+		}
+	});
+	app.use(path, ...handlers);
+}

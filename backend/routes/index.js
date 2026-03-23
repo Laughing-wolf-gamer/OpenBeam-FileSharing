@@ -27,43 +27,49 @@ import paymentRoute from './webhook.payment.route.js';
 import pricingRoute from './pricing.route.js'
 import adminPricingRoute from './admin-routes/admin.pricing.route.js';
 import adminPaymentFeaturesRoute from './admin-routes/admin.payment-features.route.js';
+import logger from '../lib/winston.utils.js';
 export function registerRoutes(app) {
-    /* app.use('/api/files', express.static(UPLOAD_DIR, {
-        maxAge: '365d', // 1 year
-        etag: true,
-        lastModified: true,
-        setHeaders: (res) => {
-            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-        },
-    })); */
+	const routes = [
+		['/api/auth', authRoute],
+		['/api/upload', uploadRoute],
+		['/api/subscription', subscribeRoute],
+		['/api/settings', settingRoute],
+		['/api/homepage', homePageRoute],
+		['/api/legal', legalRoute],
+		['/api/contact-management', contactManagementRoute],
+		['/api/cookie-consent', cookieConsentRoute],
+		['/api/analytics', analyticsRoute],
+		['/api/captcha', captchRoute],
+		['/api/branding', brandingRoute],
+		['/api/upload-attempts', uploadAttemptRoutes],
+		['/api/engagement', engagmentTrackingRoute],
+		['/api/blogs', blogRoutes],
+		['/api/v1/verify-email', emailVerifyRoute],
+		['/api/webhooks', paymentRoute],
+		['/api/pricing', pricingRoute],
+		['/api/admin/payment-features', adminPaymentFeaturesRoute],
+		['/api/admin/pricing', adminPricingRoute],
+		['/api/admin/email', adminEmailRoute],
+		['/api/admin/auth', adminAuthRoute],
+		['/api/admin/dashboard', adminDashboardRoute],
+		['/api/admin/files', adminFilesRoute],
+		['/api/admin/live-share', adminLiveShareRoute],
+		['/api/admin/media', adminMediaRoutes],
+		['/api/downloads', downloadRoute],
+		['/api/admin/uploads-attempts', adminUploadAttemptRoutes],
+		['/api/admin/newsletter', newsletterRoutes],
+	];
 
-    app.use('/api/auth', authRoute);
-    app.use('/api/upload', uploadRoute);
-    app.use('/api/subscription', subscribeRoute);
-    app.use('/api/settings', settingRoute);
-    app.use('/api/homepage', homePageRoute);
-    app.use('/api/legal', legalRoute);
-    app.use('/api/contact-management', contactManagementRoute);
-    app.use('/api/cookie-consent', cookieConsentRoute);
-    app.use('/api/analytics', analyticsRoute);
-    app.use('/api/captcha', captchRoute);
-    app.use('/api/branding', brandingRoute);
-    app.use('/api/upload-attempts', uploadAttemptRoutes);
-    app.use('/api/engagement', engagmentTrackingRoute);
-    app.use('/api/blogs', blogRoutes);
-    app.use('/api/v1/verify-email', emailVerifyRoute);
-	app.use('/api/webhooks',paymentRoute);
-    app.use('/api/pricing', pricingRoute);
-
-	app.use('/api/admin/payment-features', adminPaymentFeaturesRoute);
-	app.use("/api/admin/pricing",adminPricingRoute)
-    app.use('/api/admin/email', adminEmailRoute);
-    app.use('/api/admin/auth', adminAuthRoute);
-    app.use('/api/admin/dashboard', adminDashboardRoute);
-    app.use('/api/admin/files', adminFilesRoute);
-    app.use('/api/admin/live-share', adminLiveShareRoute);
-    app.use('/api/admin/media', adminMediaRoutes);
-    app.use('/api/downloads', downloadRoute);
-    app.use('/api/admin/uploads-attempts', adminUploadAttemptRoutes);
-    app.use('/api/admin/newsletter', newsletterRoutes);
+	for (const [path, route] of routes) {
+		if (!route) {
+			throw new Error(`Route for path ${path} is undefined`);
+		}
+		app.use(path, route);
+	}
+	process.on('unhandledRejection', (reason, promise) => {
+		logger.error('Unhandled Rejection at:', promise, 'reason:', reason);
+	});
+	process.on('uncaughtException', (error) => {
+		logger.error('Uncaught Exception:', error);
+	});
 }

@@ -25,7 +25,7 @@ import {
 	deleteFolderBullkUnique, 
 	mergeFilesIntoZipUniqueId, 
 	getDropZoneUserFiles,
-	getUploadStatus // <-- add import
+	getUploadStatus
 } from '../controllers/upload.controller.js';
 
 import { upload } from '../lib/multer.utils.js';
@@ -34,7 +34,7 @@ import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
 const router = express.Router();
 router.post('/upload-chunk', upload, uploadChunk);
 router.post('/folder-chunk', upload, uploadFolderChunk);
-router.get('/status', getUploadStatus); // <-- probe uploaded chunks
+router.get('/status', getUploadStatus);
 
 router.post('/merge-zip-uniqueId', mergeFilesIntoZipUniqueId);
 
@@ -52,7 +52,6 @@ router.delete('/delete-unique/:id', deleteFileByUniqueId);
 router.delete('/delete-unique-bulk', deleteBulkByUniqueId)
 router.delete('/folders/delete-unique/:folderId', deleteFolderByUniqueId)
 router.delete('/folders/delete-bulk-unique', deleteFolderBullkUnique)
-
 
 router.use(verifyLoginToken);
 

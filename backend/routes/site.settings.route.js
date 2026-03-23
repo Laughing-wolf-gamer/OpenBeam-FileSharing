@@ -19,13 +19,13 @@ router.get('/',getFullSettings);
 router.post('/subscribe-newsletter', subscribeUserToNewsletter);
 
 
-router.use(protectAdminRoute);
+// router.use(protectAdminRoute);
 
-router.put('/update-static',updateStaticSettings);
-router.put('/update-email',updateEmailTemplates);
-router.put('/update-email-settings',updateEmailSettings);
-router.put('/update-branding',updateBrandingSettings);
-router.put('/update-seo',updateSeoSettings);
-router.put('/update-auth',updateAuthSettings);
-router.put('/update-maintenance', updateMaintenanceMode);
+router.put('/update-static',protectAdminRoute,updateStaticSettings);
+router.put('/update-email',protectAdminRoute,updateEmailTemplates);
+router.put('/update-email-settings',protectAdminRoute,updateEmailSettings);
+router.put('/update-branding',protectAdminRoute,updateBrandingSettings);
+router.put('/update-seo',protectAdminRoute,updateSeoSettings);
+router.put('/update-auth',protectAdminRoute,updateAuthSettings);
+router.put('/update-maintenance',protectAdminRoute, updateMaintenanceMode);
 export default router
