@@ -42,7 +42,18 @@ const isSSR = process.env.SSR_ENABLED === "true";
 
 // Schedule cleanup worker
 startCleanupScheduler(__dirname, logger);
-
+app.use(
+	express.static(path.resolve(__dirname, "../frontend/build"), {
+		maxAge: "365d",
+		setHeaders: (res, filePath) => {
+			if (filePath.endsWith(".html")) {
+				res.setHeader("Cache-Control", "no-store");
+			} else {
+				res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+			}
+		},
+	})
+);
 // Apply all middlewares
 applyMiddlewares(app,UPLOAD_DIR);
 
