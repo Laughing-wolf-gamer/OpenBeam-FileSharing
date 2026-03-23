@@ -46,10 +46,7 @@ export const Header = () => {
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<div className="flex items-center justify-between h-16">
 
-					{/* LEFT: Logo + Nav */}
 					<div className="flex items-center gap-6 min-w-0">
-
-						{/* Brand */}
 						<motion.div
 							initial={{ opacity: 0, x: -20 }}
 							animate={{ opacity: 1, x: 0 }}
@@ -89,7 +86,6 @@ export const Header = () => {
 
 					{/* RIGHT: Actions */}
 					<div className="flex items-center gap-3">
-
 						{/* Socials */}
 						<div className="hidden lg:flex items-center gap-2">
 							{Object.entries({
@@ -166,7 +162,7 @@ export const Header = () => {
 						<button
 							onClick={toggleTheme}
 							aria-label="Toggle theme"
-							className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition text-gray-500 dark:text-gray-300"
+							className="p-2 rounded-full hidden lg:block hover:bg-gray-100 dark:hover:bg-gray-800 transition text-gray-500 dark:text-gray-300"
 						>
 							{mode === 'system' ? <SunMoon size={18} /> : isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
 						</button>
@@ -174,7 +170,7 @@ export const Header = () => {
 						{/* QR */}
 						<button
 							onClick={() => setQrOpen(true)}
-							className="p-2 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md hover:shadow-lg active:scale-95 transition"
+							className="p-2 rounded-full hidden lg:block bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md hover:shadow-lg active:scale-95 transition"
 						>
 							<QrCodeIcon />
 						</button>
@@ -215,7 +211,7 @@ export const Header = () => {
 								)}
 							</div>
 						) : (
-							<div className="flex items-center gap-2">
+							<div className="hidden lg:flex items-center gap-2">
 								<Button variant="ghost" size="sm" onClick={() => open('login')}>
 									Login
 								</Button>
