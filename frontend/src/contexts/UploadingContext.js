@@ -423,7 +423,6 @@ export const UploadingProvider = ({ children }) => {
 		if(!isBrowser) return;
 		if(!inProduction) return;
         const shouldFailAttempt = () => {
-            // Only act if there's an active attempt and we were uploading
             const id = attemptIdRef.current;
             if (!id) return false;
             return !!uploading;
@@ -431,23 +430,20 @@ export const UploadingProvider = ({ children }) => {
 
         const handleBeforeUnload = () => {
             if (shouldFailAttempt()) {
-                // Fire-and-forget; best effort before unload
                 try {
                     navigator.sendBeacon?.(
                         `${BASE_URL}/upload-attempts/${attemptIdRef.current}/fail`,
                         new Blob([JSON.stringify({ errorMessage: 'Upload interrupted: page unload' })], { type: 'application/json' })
                     );
                 } catch {
-                    // Fallback to async call (may not complete)
                     markUploadFail({ errorMessage: 'Upload interrupted: page unload' }).catch(() => {});
                 }
             }
         };
 
         const handleVisibilityChange = () => {
-            // If tab goes hidden while still uploading, we mark fail to avoid hanging attempts.
             if (document.visibilityState === 'hidden' && shouldFailAttempt()) {
-                markUploadFail({ errorMessage: 'Upload interrupted: tab hidden' }).catch(() => {});
+                markUploadFail({ errorMessage: 'Upload interrupted: tab hidden' }).catch((err) => {logger.error('Failed to mark upload fail on visibility change', err);});
             }
         };
 

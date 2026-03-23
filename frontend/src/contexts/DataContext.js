@@ -1,138 +1,179 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import {
+	createContext,
+	useContext,
+	useEffect,
+	useMemo,
+	useCallback
+} from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+
 import { fetchLegalSettings } from '../store-slice/legal-slice';
-import logger from '../utils/logger.utils';
 import { fetchCookieConsentStatus, saveCookieConsent } from '../store-slice/cookie-slice';
 import { fetchHomePageContent } from '../store-slice/homepage-slice';
 import { createNewSubmission, fetchContactUsFormData } from '../store-slice/contact-management-slice';
 import { fetchAllBlogs } from '../store-slice/blog-slice';
+
+import logger from '../utils/logger.utils';
+
 const DataContext = createContext(null);
 
 export const DataContextProvider = ({ children }) => {
-    const{
-        isLoading,
-        privacyPolicyMeta,
-        privacyPolicySections,
-        termsMeta,
-        termsSections,
-        cookiePolicy,
+	const dispatch = useDispatch();
+
+	// ✅ Single selector (better performance)
+	const {
+		legalSetting,
+		blogs,
+		contactUs,
+		homePage,
+		cookieConsent
+	} = useSelector(state => ({
+		legalSetting: state.legalSetting,
+		blogs: state.blogs.blogs,
+		contactUs: state.contactUs,
+		homePage: state.homePage.HomePageContent,
+		cookieConsent: state.cookieConsent
+	}));
+
+	const {
+		isLoading,
+		privacyPolicyMeta,
+		privacyPolicySections,
+		termsMeta,
+		termsSections,
+		cookiePolicy,
 		seoSettings,
+		aboutMeta,
+		aboutSections,
+		teamMembers,
+		contactFormMeta
+	} = legalSetting;
 
+	const {
+		ContactForm
+	} = contactUs;
 
-        aboutMeta,
-        aboutSections,
-        teamMembers,
-        contactFormMeta,
-    } = useSelector(state=> state.legalSetting);
-    const {
-        blogs,
-    } = useSelector(state => state.blogs);
-	
-    const [featuredBlogs, setFeaturedBlogs] = useState([]);
-    const [initialLoading, setInitialLoading] = useState(true);
-    const [initialError, setInitialError] = useState(null);
+	const HomePageContent = homePage;
 
-    const { ContactForm } = useSelector(state => state.contactUs);
-    const { HomePageContent } = useSelector(state => state.homePage);
-    const {
-        saving,
-        consent,
-        version,
-        preferences,
-        withdrawProcessing,
-        lastSaved
-    } = useSelector(s => s.cookieConsent);
+	const {
+		saving,
+		consent,
+		version,
+		preferences,
+		withdrawProcessing,
+		lastSaved
+	} = cookieConsent;
 
-    const dispatch = useDispatch();
+	const featuredBlogs = useMemo(() => {
+		if (!blogs) return [];
+		return blogs
+			.filter(b => b.isFeatured)
+			.slice(0, 6);
+	}, [blogs]);
 
-    const loadCookieConcents = useCallback(async () => {
-        try {
-            await dispatch(fetchCookieConsentStatus()).unwrap();
-        } catch (error) {
-            logger.error("Failed to load cookie consent status:", error);
-        }
-    }, [dispatch]);
-    const saveCookieSettings = useCallback(async (cookieSettings, version) => {
-        try {
-            await dispatch(saveCookieConsent({ preferences: cookieSettings, version })).unwrap();
-        } catch (error) {
-            logger.error("Failed to save cookie consent status:", error);
-        }
-    }, [dispatch]);
-    const handleSubmitContactQuery = useCallback(async (data) => {
-        try {
-            await dispatch(createNewSubmission(data)).unwrap();
-        } catch (error) {
-            logger.error("Failed to submit contact query:", error);
-        }
-    }, [dispatch]);
-    useEffect(() => {
-        if (blogs) {
-            setFeaturedBlogs(blogs.filter(b => b.isFeatured).slice(0, 6));
-        }
-    }, [blogs]);
-    useEffect(() => {
-        const fetchAllData = async () => {
-            setInitialLoading(true);
-            setInitialError(null);
-            try {
-                await Promise.all([
-                    dispatch(fetchLegalSettings()),
-                    loadCookieConcents(),
-                    dispatch(fetchHomePageContent()),
-                    dispatch(fetchContactUsFormData()),
-                    dispatch(fetchAllBlogs({ page: 1, limit: 6 }))
-                ]);
-            } catch (error) {
-                setInitialError(error);
-                logger.error("Failed to fetch initial data:", error);
-            } finally {
-                setInitialLoading(false);
-            }
-        };
+	const loadCookieConcents = useCallback(async () => {
+		try {
+			await dispatch(fetchCookieConsentStatus()).unwrap();
+		} catch (error) {
+			logger.error("Failed to load cookie consent status:", error);
+		}
+	}, [dispatch]);
 
-        if (!privacyPolicyMeta || !aboutMeta || !HomePageContent || !blogs || !ContactForm) {
-            fetchAllData();
-        }
-        // eslint-disable-next-line
-    }, []);
-    return (
-        <DataContext.Provider value={{
-            isLoading: isLoading || initialLoading,
-            initialError,
-            aboutMeta,
-            aboutSections,
-            teamMembers,
-            privacyPolicyMeta,
-            privacyPolicySections,
-            termsMeta,
-            termsSections,
-            cookiePolicy,
-            saving,
-            consent,
-            version,
-            preferences,
-            withdrawProcessing,
-            lastSaved,
-            loadCookieConcents,
-            saveCookieSettings,
-            HomePageContent,
-            contactFormMeta,
-            ContactForm,
-            handleSubmitContactQuery,
-            featuredBlogs,
-			
-            seoSettings,
-        }}>
-            {children}
-        </DataContext.Provider>
-    );
+	const saveCookieSettings = useCallback(async (cookieSettings, version) => {
+		try {
+			await dispatch(saveCookieConsent({ preferences: cookieSettings, version })).unwrap();
+		} catch (error) {
+			logger.error("Failed to save cookie consent status:", error);
+		}
+	}, [dispatch]);
+
+	const handleSubmitContactQuery = useCallback(async (data) => {
+		try {
+			await dispatch(createNewSubmission(data)).unwrap();
+		} catch (error) {
+			logger.error("Failed to submit contact query:", error);
+		}
+	}, [dispatch]);
+
+	useEffect(() => {
+		const fetchAllData = async () => {
+			try {
+				await Promise.all([
+					dispatch(fetchLegalSettings()),
+					loadCookieConcents(),
+					dispatch(fetchHomePageContent()),
+					dispatch(fetchContactUsFormData()),
+					dispatch(fetchAllBlogs({ page: 1, limit: 6 }))
+				]);
+			} catch (error) {
+				logger.error("Failed to fetch initial data:", error);
+			}
+		};
+
+		fetchAllData();
+	}, [dispatch, loadCookieConcents]);
+
+	const value = useMemo(() => ({
+		isLoading,
+		aboutMeta,
+		aboutSections,
+		teamMembers,
+		privacyPolicyMeta,
+		privacyPolicySections,
+		termsMeta,
+		termsSections,
+		cookiePolicy,
+		saving,
+		consent,
+		version,
+		preferences,
+		withdrawProcessing,
+		lastSaved,
+		loadCookieConcents,
+		saveCookieSettings,
+		HomePageContent,
+		contactFormMeta,
+		ContactForm,
+		handleSubmitContactQuery,
+		featuredBlogs,
+		seoSettings,
+	}), [
+		isLoading,
+		aboutMeta,
+		aboutSections,
+		teamMembers,
+		privacyPolicyMeta,
+		privacyPolicySections,
+		termsMeta,
+		termsSections,
+		cookiePolicy,
+		saving,
+		consent,
+		version,
+		preferences,
+		withdrawProcessing,
+		lastSaved,
+		loadCookieConcents,
+		saveCookieSettings,
+		HomePageContent,
+		contactFormMeta,
+		ContactForm,
+		handleSubmitContactQuery,
+		featuredBlogs,
+		seoSettings
+	]);
+
+	return (
+		<DataContext.Provider value={value}>
+			{children}
+		</DataContext.Provider>
+	);
 };
 
 export const useData = () => {
-    const context = useContext(DataContext);
-    if (!context) {
-        throw new Error("useData must be used within a DataContextProvider");
-    }
-    return context;
+	const context = useContext(DataContext);
+	if (!context) {
+		throw new Error("useData must be used within a DataContextProvider");
+	}
+	return context;
 };

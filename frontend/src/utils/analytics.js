@@ -55,7 +55,6 @@ async function flush(){
 			await axiosInstance.post('/analytics/event', evt, { withCredentials:true });
 			logger.log("[analytics] event sent", evt);
 		} catch (e){
-			// requeue once (simple retry)
 			if(!evt._retried){ evt._retried = true; queue.push(evt); }
 			logger.error('[analytics] send failed', e.message);
 		}
@@ -75,30 +74,25 @@ export function track(event, data={}){
 	
 	logger.log("[analytics] event queued", event);
 	queue.push({ event, path: getPathname(), meta: data });
-	// Flush aggressively for low volume to help debugging
 	if(queue.length === 1) setTimeout(()=>flush(), 800);
 	else if(queue.length >= 5) flush();
 }
 
-// Automatic pageview tracking (SPA route changes handled outside via hook)
 export function trackPageView(meta={}){
 	const fullPath = getPathname() + getSearch() + getHash();
 	track('pageview', { fullPath, title: document.title, ...meta });
 }
 
-// Click helper
 export function trackClick(name, extra){
   	track('click', { name, ...extra });
 }
 
-// Initialize delegated click tracking using data-analytics-* attributes
 export function initGlobalClickTracking(){
 	if(clickTrackingInitialized) return;
 	const handler = (e)=>{
 		const el = e.target.closest('[data-analytics-click]');
 		if(!el) return;
 		const name = el.getAttribute('data-analytics-click') || el.tagName;
-		// Build metadata
 		const meta = {
 			tag: el.tagName.toLowerCase(),
 		};
@@ -112,7 +106,7 @@ export function initGlobalClickTracking(){
 		if(txt.trim()) meta.text = txt.trim().slice(0,80);
 		trackClick(name, meta);
 	};
-	document.addEventListener('click', handler, true); // capture to catch early
+	document.addEventListener('click', handler, true);
 	clickTrackingInitialized = true;
 }
 export const event = ({ action, params }) => {
@@ -120,7 +114,6 @@ export const event = ({ action, params }) => {
   	window.gtag("event", action, params);
 };
 
-// Expose manual flush (e.g., before unload)
 export function flushNow(){ flush(); }
 
 if(isBrowser) {
