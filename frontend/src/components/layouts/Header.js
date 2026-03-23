@@ -11,6 +11,7 @@ import { useAuthOverlay } from '../overlays/AuthOverlay';
 import logger from '../../utils/logger.utils';
 import { QRCodeScannerModal } from '../QRCodeScannerModal';
 import { useToast } from '../../contexts/ToastingContext';
+import { isBrowser } from '../../utils/browser';
 
 
 export const Header = () => {
@@ -555,7 +556,9 @@ export const Header = () => {
 							logger.info("User cancelled QR code action.");
 							setQrOpen(false);
 						} */
-						window.open(data, '_blank');
+						if(isBrowser){
+							window.open(data, '_blank');
+						}
 					} else {
 						logger.error("Invalid QR code scanned:", data);
 						toast('warning', "Invalid QR code. Please scan a valid OpenBeam live share QR code.");

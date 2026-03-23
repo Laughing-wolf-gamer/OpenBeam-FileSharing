@@ -1,4 +1,5 @@
 import axiosInstance from './axiosInstance';
+import { getHash, getPathname, getSearch, isBrowser } from './browser';
 import logger from './logger.utils';
 
 let consentPreferences = {};
@@ -73,7 +74,7 @@ export function track(event, data={}){
 	}
 	
 	logger.log("[analytics] event queued", event);
-	queue.push({ event, path: window.location.pathname, meta: data });
+	queue.push({ event, path: getPathname(), meta: data });
 	// Flush aggressively for low volume to help debugging
 	if(queue.length === 1) setTimeout(()=>flush(), 800);
 	else if(queue.length >= 5) flush();
@@ -81,7 +82,7 @@ export function track(event, data={}){
 
 // Automatic pageview tracking (SPA route changes handled outside via hook)
 export function trackPageView(meta={}){
-	const fullPath = window.location.pathname + window.location.search + window.location.hash;
+	const fullPath = getPathname() + getSearch() + getHash();
 	track('pageview', { fullPath, title: document.title, ...meta });
 }
 
@@ -115,10 +116,13 @@ export function initGlobalClickTracking(){
 	clickTrackingInitialized = true;
 }
 export const event = ({ action, params }) => {
+	if(!isBrowser) return; 
   	window.gtag("event", action, params);
 };
 
 // Expose manual flush (e.g., before unload)
 export function flushNow(){ flush(); }
 
-window.addEventListener('beforeunload', ()=>{ flushNow(); });
+if(isBrowser) {
+	window.addEventListener('beforeunload', ()=>{ flushNow(); });
+}

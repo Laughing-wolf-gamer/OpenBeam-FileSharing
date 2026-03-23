@@ -11,6 +11,7 @@ import {
 import { useToast } from './ToastingContext';
 import { BASE_URL } from '../config';
 import logger from '../utils/logger.utils';
+import { isBrowser } from '../utils/browser';
 
 const AuthContext = createContext(undefined);
 
@@ -28,7 +29,9 @@ export const AuthProvider = ({ children }) => {
     }, [dispatch]);
 
     const authUsingGithub = useCallback(() => {
-        window.location.href = `${BASE_URL}/auth/github`;
+		if(isBrowser){
+        	window.location.href = `${BASE_URL}/auth/github`;
+		}
     }, []);
 
     const loginWithToken = useCallback(async (token) => {

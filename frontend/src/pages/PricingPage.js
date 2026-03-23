@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Check, Shield, Zap, HardDrive, Clock, Users, Star, Crown } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
+import { isBrowser } from '../utils/browser';
 
 const features = {
 	free: [
@@ -97,7 +98,10 @@ export const PricingPage = () => {
 								variant="outline"
 								fullWidth
 								className="mt-8"
-								onClick={() => window.location.href = '/signup'}
+								onClick={() => {
+									if(!isBrowser) return;
+									window.location.href = '/signup'
+								}}
 							>
 								Get Started
 							</Button>
@@ -148,7 +152,10 @@ export const PricingPage = () => {
 						<Button
 							fullWidth
 							className="mt-8"
-							onClick={() => window.location.href = '/signup?plan=pro'}
+							onClick={() => {
+								if(!isBrowser) return;
+								window.location.href = '/signup?plan=pro'
+							}}
 						>
 							Upgrade to Pro
 						</Button>
@@ -195,7 +202,10 @@ export const PricingPage = () => {
 								variant="outline"
 								fullWidth
 								className="mt-8"
-								onClick={() => window.location.href = '/signup?plan=team'}
+								onClick={() => {
+									if(!isBrowser) return;
+									window.location.href = '/signup?plan=team'
+								}}
 							>
 								Contact Sales
 							</Button>
@@ -337,14 +347,20 @@ export const PricingPage = () => {
 				<div className="flex justify-center space-x-4">
 					<Button
 						size="lg"
-						onClick={() => window.location.href = '/signup'}
+						onClick={() => {
+							if(!isBrowser) return;
+							window.location.href = '/signup'
+						}}
 					>
 						Sign Up Now
 					</Button>
 					<Button
 						variant="outline"
 						size="lg"
-						onClick={() => window.location.href = '/contact'}
+						onClick={() => {
+							if(!isBrowser) return;
+							window.location.href = '/contact'
+						}}
 					>
 						Contact Sales
 					</Button>

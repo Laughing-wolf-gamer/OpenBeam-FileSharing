@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useSettings } from "../contexts/SettingContext";
 import { inProduction } from "../config";
 import logger from "../utils/logger.utils";
+import { isBrowser } from "../utils/browser";
 
 export default function SEOManager({
 	title,
@@ -13,6 +14,7 @@ export default function SEOManager({
 	const { Setting } = useSettings();
 
 	useEffect(() => {
+		if(!isBrowser) return;
 		if(!inProduction){
 			logger.log("SEOManager is not in production mode");
 			return;

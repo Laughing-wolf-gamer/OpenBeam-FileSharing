@@ -165,10 +165,18 @@ export const AdminBlogEditorOverlay = ({blogId,isLoading,singleBlog, onClose, on
 	}, [singleBlog]);
 
 	// ESC close
+	const isBrowser = typeof window !== "undefined";
+
 	useEffect(() => {
-		const onKey = e => { if(e.key === 'Escape') onClose?.(); };
-		window.addEventListener('keydown', onKey);
-		return () => window.removeEventListener('keydown', onKey);
+		if (!isBrowser) return;
+
+		const onKey = (e) => {
+			if (e.key === "Escape") onClose?.();
+		};
+
+		window.addEventListener("keydown", onKey);
+
+		return () => window.removeEventListener("keydown", onKey);
 	}, [onClose]);
 
 	const handleSubmit = async () => {

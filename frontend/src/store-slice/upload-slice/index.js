@@ -171,7 +171,7 @@ export const fetchAllFolders = createAsyncThunk(
     "/uploads/folders/all",
     async ({ page = 1, limit = 5 }, { rejectWithValue }) => {
         try {
-            const url = window.location.href;
+            const url = typeof window !== "undefined" ? window.location.href : "";
             const link = url.includes("?") ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`;
             const response = await axiosInstance.get(`${BASE_URL}/upload/folders/all-folders${link}`);
             return response.data;

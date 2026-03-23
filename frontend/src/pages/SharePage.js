@@ -20,6 +20,7 @@ import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import UploadFeedbackPopup from '../components/feedback/UploadFeedbackPopup';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 import logger from '../utils/logger.utils';
+import { getOrigin, isBrowser } from '../utils/browser';
 
 export const SharePage = () => {
 	const {open} = useAuthOverlay();
@@ -50,7 +51,7 @@ export const SharePage = () => {
     const expirationText = useExpirationCountdown(shareFile?.expiresAt);
 	const dispatch = useDispatch();
 	const{toast} = useToast();
-	const[shareUrl,setShareUrl] = useState(`${window.location.origin}/d/${id}`);
+	const[shareUrl,setShareUrl] = useState(`${getOrigin()}/d/${id}`);
 
 
 	useEffect(()=>{
@@ -75,12 +76,13 @@ export const SharePage = () => {
     },[shareFile]);
 
 	useEffect(()=>{
+		if(!isBrowser) return;
 		if(expirationText === "Expired"){
 			toast("info","Link has expired");
 			dispatch(removeFileById(id));
 			window.location.replace(`${CLIENT_URL}/upload`);
 		}
-	},[expirationText])
+	},[expirationText,isBrowser])
 
     const submitLifecycle = async () => {
         if(!shareFile) return;
@@ -215,7 +217,7 @@ export const SharePage = () => {
         return container.innerHTML;
     };
 	async function handleCopyLink() {
-		await navigator.clipboard.writeText(window.location.origin);
+		await navigator.clipboard.writeText(getOrigin());
 		toast("success", "Referral link copied!");
 	}
 	if (fileLoading) {
@@ -368,6 +370,7 @@ export const SharePage = () => {
 											variant="outline"
 											className="flex items-center justify-center w-full"
 											onClick={() => {
+												if(!isBrowser) return;
 												window.open(
 													`mailto:?subject=Files shared with you&body=I've shared some files with you. Access them here: ${shareUrl}`
 												);
@@ -384,6 +387,7 @@ export const SharePage = () => {
 											variant="outline"
 											className="flex items-center justify-center w-full"
 											onClick={() => {
+												if(!isBrowser) return;
 												window.open(
 													`https://wa.me/?text=I've shared some files with you. Access them here: ${shareUrl}`
 												);
@@ -522,7 +526,10 @@ export const SharePage = () => {
 								>
 									<Button
 										disabled={expirationText === "Expired" || fileLoading || !shareFile}
-										onClick={() => window.open(brandedLink || shareFile?.shareUrl, "_blank")}
+										onClick={() => {
+											if(!isBrowser) return;
+											window.open(brandedLink || shareFile?.shareUrl, "_blank");
+										}}
 										className="relative w-full px-6 py-3 text-lg font-semibold text-white 
 												bg-gradient-to-r from-primary-600 via-purple-600 to-pink-500 
 												rounded-xl shadow-lg overflow-hidden 
@@ -672,7 +679,7 @@ export const SharePage = () => {
                                     {/* Referral Link */}
                                     <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700">
                                         <span className="truncate text-xs text-gray-700 dark:text-gray-300">
-                                            {window.location.origin}
+                                            {getOrigin()}
                                         </span>
                                         <Button
                                             size="sm"
@@ -688,22 +695,24 @@ export const SharePage = () => {
                                         <Button
                                             variant="outline"
                                             className="flex items-center justify-center gap-2"
-                                            onClick={() =>
+                                            onClick={() =>{
+												if(!isBrowser) return;
                                                 window.open(
                                                     `mailto:?subject=Try OpenBeam&body=Check out OpenBeam: ${window.location.origin}`
                                                 )
-                                            }
+											}}
                                         >
                                             <Mail className="h-4 w-4" /> Email
                                         </Button>
                                         <Button
                                             variant="outline"
                                             className="flex items-center justify-center gap-2"
-                                            onClick={() =>
-                                                window.open(
-                                                    `https://wa.me/?text=Try OpenBeam for free file sharing: ${window.location.origin}`
+                                            onClick={() =>{
+												if(!isBrowser) return;
+												window.open(
+                                                    `https://wa.me/?text=Try OpenBeam for free file sharing: ${getOrigin()}`
                                                 )
-                                            }
+											}}
                                         >
                                             <Phone className="h-4 w-4" /> WhatsApp
                                         </Button>
@@ -715,7 +724,7 @@ export const SharePage = () => {
                                                 navigator.share({
                                                     title: "OpenBeam Referral",
                                                     text: "Check out OpenBeam for fast, free file sharing",
-                                                    url: window.location.origin,
+                                                    url: getOrigin(),
                                                 })
                                             }
                                         >

@@ -10,7 +10,6 @@ import { Provider } from 'react-redux'
 import store from './store';
 import { ToastProvider } from './contexts/ToastingContext';
 import { UploadingProvider } from './contexts/UploadingContext';
-import { SocketProvider } from './contexts/SocketContext';
 import { ToastContainer } from "react-fox-toast"
 import { SettingsProvider } from './contexts/SettingContext';
 import { FolderUploadProvider } from './contexts/FolderUploadContext';

@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 import { Button } from "../ui/Button";
 import RecentUploadsWithActions from "./RecentUploadsWithActions";
 import logger from "../../utils/logger.utils";
+import { isBrowser } from "../../utils/browser";
 
 
 
@@ -49,7 +50,9 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 		(fileId) => {
 			const shareUrl = `${CLIENT_URL}/share/${fileId}`;
 			dispatch(setShareFile(fileId));
-			window.open(shareUrl, "_blank", "noopener,noreferrer");
+			if(isBrowser){
+				window.open(shareUrl, "_blank", "noopener,noreferrer");
+			}
 		},
 		[dispatch]
 	);

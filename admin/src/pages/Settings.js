@@ -66,11 +66,11 @@ export const Settings = () => {
 
 
 	const handleSettingChange = useCallback((setting, value) => {
-		setSettings({
-			...settings,
-			[setting]: value
-		});
-	}, [setSettings]);
+			setSettings(prev => ({
+				...prev,
+				[setting]: value
+			}));
+		}, []);
 
 	const handleTemplateChange = useCallback((template, value) => {
 		setEmailTemplates({
@@ -180,7 +180,7 @@ export const Settings = () => {
 									id="defaultExpiration"
 									name="defaultExpiration"
 									value={settings.defaultExpiration}
-									onChange={(e) => handleSettingChange('defaultExpiration', parseInt(e.target.value))}
+									onChange={(e) => handleSettingChange('defaultExpiration', e.target.value)}
 									className="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-md"
 								>
 									{fileExpires.map((option) => (<option key={option.value} value={option.value}>{option.label}</option>))}

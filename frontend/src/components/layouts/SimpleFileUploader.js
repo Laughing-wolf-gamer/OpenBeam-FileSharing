@@ -21,6 +21,7 @@ import UploadLoadingOverlay from './UploadLoadingOverlay';
 import NotesForm from './NotesForm';
 import UploadTotalsBar from './UploadTotalsBar';
 import ResumeUploadBanner from './ResumeUploadBanner';
+import { isBrowser } from '../../utils/browser';
 
 const SimpleFileUploader = () => {
     const {
@@ -166,6 +167,7 @@ const SimpleFileUploader = () => {
 
     // React when resume entries are discarded or changed (from banner)
     useEffect(() => {
+		if(!isBrowser) return;
         const onResumeChanged = () => {
             if (!hasResumePending()) {
                 clearForm();

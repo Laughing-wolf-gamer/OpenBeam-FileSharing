@@ -30,6 +30,7 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
+import { isBrowser } from '../utils/browser';
 
 export const FolderHistoryPage = () => {
 	const{
@@ -134,6 +135,7 @@ export const FolderHistoryPage = () => {
 	};
 
 	const handlePreviewFolder = (folderId) => {
+		if(!isBrowser) return;
 		window.open(`/folder-preview/${folderId}`, "_blank", "noopener,noreferrer");
 	};
 	const hasActiveFilters = () => {

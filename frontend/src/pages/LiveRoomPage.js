@@ -29,7 +29,6 @@ import { useToast } from '../contexts/ToastingContext';
 import { CLIENT_URL, generateRandomRoomId } from '../config';
 import logger from '../utils/logger.utils';
 import { useSettings } from '../contexts/SettingContext';
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';

@@ -18,6 +18,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import DownloadCard from '../components/download/DownloadCard';
 import NotFoundSection from '../components/download/NotFoundSection';
 import PromoBanner from '../components/download/PromoBanner';
+import { isBrowser } from '../utils/browser';
 
 const MAX_RETRIES_PER_CHUNK = 3;
 const RETRY_BASE_DELAY_MS = 500;
@@ -106,6 +107,7 @@ export const DownloadPage = () => {
     }, [id]);
 
     useEffect(() => {
+		if(!isBrowser) return;
         if (downloadingFile) {
             const params = new URLSearchParams(window.location.search);
             const brandToken = params.get('brand');
@@ -114,7 +116,7 @@ export const DownloadPage = () => {
                 dispatch(fetchBrandingPreset(brandId));
             }
         }
-    }, [id, downloadingFile, dispatch]);
+    }, [id, downloadingFile, dispatch,isBrowser]);
 
     useEffect(() => {
         if (preset && downloadingFile) {

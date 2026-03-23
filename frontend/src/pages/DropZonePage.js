@@ -22,6 +22,7 @@ import DropZoneFilesList from '../components/dropzone/DropZoneFilesList';
 import PromoBanner from '../components/download/PromoBanner';
 import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
 import UploadTotalsBar from '../components/layouts/UploadTotalsBar';
+import { getOrigin } from '../utils/browser';
 export const DropZonePage = () => {
 	const { ownerId: ownerIdParam } = useParams();
 	const navigate = useNavigate();
@@ -401,7 +402,7 @@ export const DropZonePage = () => {
 								</div>
 								{user?._id && (
 									<p className="text-xs break-all text-gray-500 dark:text-gray-400 mt-2">
-										{`${window.location.origin}/dropzone/${user._id}`}
+										{`${getOrigin()}/dropzone/${user._id}`}
 									</p>
 								)}
 							</div>

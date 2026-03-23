@@ -9,6 +9,7 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import logger from '../utils/logger.utils';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
+import { isBrowser } from '../utils/browser';
 
 export const GitHubCallbackPage = () => {
 	const {open} = useAuthOverlay();
@@ -50,7 +51,10 @@ export const GitHubCallbackPage = () => {
 			}, 2000);
 		}
 	},[user])
-	const handleRetry = () => window.location.reload();
+	const handleRetry = () => {
+		if(!isBrowser) return;
+		window.location.reload()
+	};
 	const handleGoBack = () => (navigate('/'),open('/login'))
 
 	const renderContent = () => {

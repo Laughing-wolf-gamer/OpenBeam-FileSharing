@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from "react";
+import { isBrowser } from "../../utils/browser";
 
 // Landscape Flappy Bird Game
 function FlappyBirdGame() {
@@ -110,12 +111,20 @@ function FlappyBirdGame() {
 
 	// Add space key control
 	useEffect(() => {
+		if (!isBrowser) return;
+
 		const handleKey = (e) => {
-			if (e.code === "Space") handleJump();
+			if (e.code === "Space" && gameStarted) {
+				handleJump();
+			}
 		};
+
 		window.addEventListener("keydown", handleKey);
-		return () => window.removeEventListener("keydown", handleKey);
-	}, [gameStarted]);
+
+		return () => {
+			window.removeEventListener("keydown", handleKey);
+		};
+	}, [gameStarted, handleJump]);
 
 	const handleCanvasClick = () => {
 		handleJump();

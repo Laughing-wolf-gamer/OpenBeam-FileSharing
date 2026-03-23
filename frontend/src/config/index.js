@@ -1,6 +1,13 @@
-export const BASE_URL = `${process.env.REACT_APP_BASE_API}/api`;
+import { getOrigin, isBrowser } from "../utils/browser.js";
 
-export const CLIENT_URL = process.env.REACT_APP_CLIENT_URL || window.location.origin;
+const API_HOST =
+	process.env.REACT_APP_BASE_API ||
+	process.env.API_URL ||
+	"http://localhost:1020";
+
+export const BASE_URL = `${API_HOST}/api`;
+
+export const CLIENT_URL = process.env.REACT_APP_CLIENT_URL || getOrigin();
 
 export const inProduction = process.env.REACT_APP_NODE_ENV === 'production';
 export const GA_MEASUREMENT_ID = process.env.REACT_APP_G_TAG
@@ -57,7 +64,9 @@ export const openSocial = (platform, link) => {
             url = `https://reddit.com/user/${handle}`;
         }
     }
-    window.open(url, '_blank', 'noopener,noreferrer');
+	if(isBrowser){
+    	window.open(url, '_blank', 'noopener,noreferrer');
+	}
 };
 
 

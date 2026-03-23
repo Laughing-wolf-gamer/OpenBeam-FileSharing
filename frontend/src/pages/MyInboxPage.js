@@ -21,6 +21,7 @@ import FileDropZone from '../components/layouts/FileDropZone';
 import SelectedFilesList from '../components/layouts/SelectedFilesList';
 import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
 import logger from '../utils/logger.utils';
+import { getOrigin, isBrowser } from '../utils/browser';
 
 export const MyInboxPage = () => {
 	const { user } = useAuth();
@@ -170,7 +171,10 @@ export const MyInboxPage = () => {
 						<Button
 							variant="outline"
 							leftIcon={<Settings className="h-5 w-5" />}
-							onClick={() => window.location.href = '/settings'}
+							onClick={() => {
+								if(!isBrowser) return;
+								window.location.href = '/settings'
+							}}
 						>
 							Inbox Settings
 						</Button>
@@ -365,7 +369,7 @@ export const MyInboxPage = () => {
 											Your Inbox URL
 										</h3>
 										<p className="mt-1 text-sm text-gray-900 dark:text-white break-all">
-											{`${window.location.origin}/inbox/${user?._id}`}
+											{`${getOrigin()}/inbox/${user?._id}`}
 										</p>
 									</div>
 									<div>

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { getOrCreateVisitorId, BASE_URL, inProduction } from '../config';
 import { useAuth } from '../contexts/AuthContext';
 import logger from '../utils/logger.utils';
+import { isBrowser } from '../utils/browser';
 
 export const useVisitorEngagement = () => {
     const { user } = useAuth();
@@ -17,16 +18,20 @@ export const useVisitorEngagement = () => {
             const payload = {
                 visitorId,
                 userId: user?._id || null,
-                url: window.location.href,
-                referrer: document.referrer || null,
-                userAgent: navigator.userAgent,
-                language: navigator.language,
-                platform: navigator.platform,
-                screen: {
-                    width: window.screen.width,
-                    height: window.screen.height
-                },
-                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                url: isBrowser ? window.location.href : null,
+				referrer: isBrowser ? document.referrer || null : null,
+				userAgent: isBrowser ? navigator.userAgent : "server",
+				language: isBrowser ? navigator.language : null,
+				platform: isBrowser ? navigator.platform : null,
+
+				screen: isBrowser
+					? {
+							width: window.screen.width,
+							height: window.screen.height,
+					}
+					: null,
+
+				timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, // ✅ safe on server
                 timestamp: new Date().toISOString()
             };
 

@@ -7,6 +7,7 @@ import { fetchDropZoneFiles, fetchRecentUploads, fetchRecentUploadsByUniqueId } 
 import { emitUploadAttempt, emitUploadFail, emitUploadProgress, emitUploadSuccess } from '../utils/uploadEvents';
 import logger from "../utils/logger.utils";
 import { useSettings } from "./SettingContext";
+import { isBrowser } from "../utils/browser";
 
 const postJSON = async (url, body, token) => {
 	const res = await fetch(url, {
@@ -419,6 +420,7 @@ export const UploadingProvider = ({ children }) => {
         }
     }, []);
 	useEffect(() => {
+		if(!isBrowser) return;
 		if(!inProduction) return;
         const shouldFailAttempt = () => {
             // Only act if there's an active attempt and we were uploading

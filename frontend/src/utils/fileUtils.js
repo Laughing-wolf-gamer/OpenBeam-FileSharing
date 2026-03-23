@@ -1,8 +1,8 @@
 import CryptoJS from 'crypto-js';
-import * as pdfjsLib from 'pdfjs-dist';
 import JSZip, { file } from 'jszip';
 import { Zip, ZipPassThrough } from 'fflate';
 import { ZipWriter, BlobWriter, BlobReader } from '@zip.js/zip.js';
+import { isBrowser } from './browser';
 export const formatBytes = (bytes, decimals = 2) => {
 	if (bytes === 0) return '0 Bytes';
 
@@ -25,12 +25,7 @@ export const readFileAsDataURL = (file) => {
 };
 // ====== Thumbnail Generation ======
 // Configure pdf.js worker (avoid repeated setup)
-try {
-	if (pdfjsLib?.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
-		// Use CDN worker as fallback; bundlers can alias this if needed
-		pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
-	}
-} catch (e) { /* ignore worker setup errors */ }
+
 
 export const generateThumbnail = async (file) => {
 	try {
@@ -38,9 +33,6 @@ export const generateThumbnail = async (file) => {
 		if (file.type.startsWith('image/')) {
 			// Return object URL (caller should revoke when done displaying list item, if needed)
 			return URL.createObjectURL(file);
-		}
-		if (file.type === 'application/pdf') {
-			return await generatePdfThumbnail(file);
 		}
 		if (file.type.startsWith('video/')) {
 			return await generateVideoThumbnail(file);
@@ -64,11 +56,6 @@ function _ensureProviders() {
 	registerThumbnailProvider(
 		f => !!f.type && f.type.startsWith('image/'),
 		async (f) => URL.createObjectURL(f)
-	);
-	// PDF provider
-	registerThumbnailProvider(
-		f => f.type === 'application/pdf',
-		async (f) => await generatePdfThumbnail(f)
 	);
 	// Video provider
 	registerThumbnailProvider(
@@ -104,7 +91,7 @@ export async function getOrCreateThumbnail(file) {
 		return undefined;
 	}
 }
-export const generatePdfThumbnail = async (file) => {
+/* export const generatePdfThumbnail = async (file) => {
 	try {
 		const objectUrl = URL.createObjectURL(file);
 		const pdf = await pdfjsLib.getDocument(objectUrl).promise;
@@ -125,7 +112,7 @@ export const generatePdfThumbnail = async (file) => {
 	} catch (err) {
 		return undefined;
 	}
-};
+}; */
 export const generateVideoThumbnail = async (file) => {
 	return new Promise((resolve, reject) => {
 		const video = document.createElement('video');
@@ -361,6 +348,7 @@ export async function streamZipLargeFiles(files, onProgress) {
 }
 
 export async function encryptAESKeyWithRSA(publicKeyPem, aesKeyBuffer) {
+	if(!isBrowser) return null;
 	const encoder = new TextEncoder();
 	const key = await window.crypto.subtle.importKey(
 		'spki',

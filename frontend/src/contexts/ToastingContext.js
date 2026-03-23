@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { popToast } from '../store-slice/toast-slice';
 import { toast as createCheckToast } from "react-fox-toast";
 import { inProduction } from '../config';
+import { isBrowser } from '../utils/browser';
 
 // Create the context
 const ToastContext = createContext();
@@ -38,6 +39,7 @@ export const ToastProvider = ({ children }) => {
 		}
 	}, []);
 	useEffect(() => {
+		if(!isBrowser) return;
 		if(inProduction){
 			const handleKeyPress = (event) => {
 				if (event.key === 'F12' || (event.ctrlKey && event.shiftKey && event.key === 'I')) {

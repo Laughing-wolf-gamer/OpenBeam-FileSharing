@@ -22,6 +22,7 @@ import logger from '../utils/logger.utils';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
+import { getOrigin } from '../utils/browser';
 
 
 export const LiveSharePage = () => {
@@ -138,7 +139,7 @@ export const LiveSharePage = () => {
     
 
 	const copyRoomLink = (room) => {
-		const link = `${window.location.origin}/live-room/${room.roomId}`;
+		const link = `${getOrigin()}/live-room/${room.roomId}`;
 		navigator.clipboard.writeText(link);
 		setCopied(room.roomId);
 		setTimeout(() => setCopied(null), 2000);

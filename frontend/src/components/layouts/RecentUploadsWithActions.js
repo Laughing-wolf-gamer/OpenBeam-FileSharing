@@ -6,13 +6,16 @@ import { useExpirationCountdown } from '../../hooks/useExpirationCountdown';
 import { useDispatch } from 'react-redux';
 import { removeFileById } from '../../store-slice/upload-slice';
 import { getTimeAgo } from '../../config';
+import { isBrowser } from '../../utils/browser';
 
 const RecentUploadsWithActions = ({ file, index, onCopy, onSelect, selectedFiles }) => {
     const dispatch = useDispatch();
     const expirationText = useExpirationCountdown(file?.expiresAt);
 
     const visitDownloadPage = useCallback(() => {
-        window.open(`/d/${file.fileId}`, '_blank');
+		if(isBrowser){
+        	window.open(`/d/${file.fileId}`, '_blank');
+		}
     }, [file.fileId]);
 
     const handleCopy = useCallback((e) => {

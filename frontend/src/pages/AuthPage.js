@@ -14,6 +14,7 @@ import { Input } from '../components/ui/Input';
 import logger from '../utils/logger.utils';
 import SEOManager from '../hooks/SEOManager';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
+import { redirect } from '../utils/browser';
 
 const GoogleIcon = () => (
 	<svg
@@ -180,7 +181,7 @@ export const LoginPage = () => {
 							<SocialAuthButtons
 								allowGit={allowGit}
 								allowGoogle={allowGoogle}
-								onGithub={() => allowGit && (window.location.href = `${BASE_URL}/auth/github`)}
+								onGithub={() => allowGit && redirect(`${BASE_URL}/auth/github`)}
 								onGoogle={(token)=> allowGoogle && loginWithGoogleToken?.(token)}
 								isLoading={isLoading}
 							/>
@@ -368,7 +369,7 @@ export const SignUpPage = () => {
 							<SocialAuthButtons
 								allowGit={allowGit}
 								allowGoogle={allowGoogle}
-								onGithub={() => allowGit && (window.location.href = `${BASE_URL}/auth/github`)}
+								onGithub={() => allowGit && redirect(`${BASE_URL}/auth/github`)}
 								onGoogle={(token)=> allowGoogle && loginWithGoogleToken?.(token)}
 								isLoading={isLoading}
 							/>

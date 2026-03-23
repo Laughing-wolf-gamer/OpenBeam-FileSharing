@@ -14,10 +14,8 @@ export function applyMiddlewares(app,UPLOAD_DIR) {
         app.use(requestLogger);
     }
 
-    // 1) Cookie parser first (optional, but good order)
     app.use(cookieParser());
 
-    // 2) express-session before any passport middleware
     app.use(session({
         secret: process.env.SESSION_SECRET,
         resave: false,

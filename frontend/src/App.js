@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
 import { useEffect, useRef, Suspense, lazy } from 'react';
@@ -48,7 +48,6 @@ const RecentUploadsPage = lazy(()=> import('./pages/RecentUploadsPage').then(m=>
 const ProtectedRoute = ({ children }) => {
     const { user, isLoading } = useAuth();
 
-	const navigate = useNavigate();
 	const {open} = useAuthOverlay();
     if (isLoading) return <LoadingSpinner/>;
 
@@ -106,6 +105,7 @@ function App() {
 
     useUploadEvents({
         [UploadEvents.Attempt]: ({ attempt }) => {
+
         },
         [UploadEvents.Success]: ({ attempt }) => {
             toast('success', 'Upload completed successfully.');
@@ -123,7 +123,6 @@ function App() {
 				<Suspense fallback={<LoadingSpinner />}>
 					<Routes>
 						<Route path="/" element={<HomePage />} />
-						{/* Removed /login and /signup routes; overlay handles them */}
 						<Route path="/upload" element={<UploadPage />} />
 						<Route path="/folder-upload" element={<FolderUploadPage />} />
 						<Route path="/folder-preview/:folderId" element={<FolderPreviewPage />} />
@@ -136,9 +135,6 @@ function App() {
 						<Route path="/blog/:id" element={<BlogDetailsPage />} />
 						<Route path="/cookies" element={<CookieSettingsPage />} />
 						<Route path="/recent-file" element={<RecentUploadsPage />} />
-						
-
-						{/* Protected routes */}
 						<Route path="/profile" element={
 							<ProtectedRoute>
 								<DashboardPage/>
@@ -195,7 +191,6 @@ function App() {
 						<Route path="/c/:slug" element={<CustomLinkDownloadPage />} />
 						<Route path="*" element={<NotFoundPage />} />
 					</Routes>
-
 					<CookieConsentModal />
 				</Suspense>
 			</Layout>

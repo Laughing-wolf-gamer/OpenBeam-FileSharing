@@ -16,6 +16,7 @@ import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import logger from '../utils/logger.utils';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
+import { getOrigin, isBrowser } from '../utils/browser';
 
 const motionFeatures = domAnimation;
 
@@ -108,16 +109,16 @@ export const DashboardPage = () => {
 
 	const handleCopy = useCallback(
 		(fileId) => {
-		const shareUrl = `${window.location.origin}/d/${fileId}`;
-		navigator.clipboard
-			.writeText(shareUrl)
-			.then(() => {
-				toast('success', 'Link Copied!');
-				dispatch(setShareFile(fileId));
-			})
-			.catch(() => toast('error', 'Copy failed'));
+			const shareUrl = `${getOrigin()}/d/${fileId}`;
+			navigator.clipboard
+				.writeText(shareUrl)
+				.then(() => {
+					toast('success', 'Link Copied!');
+					dispatch(setShareFile(fileId));
+				})
+				.catch(() => toast('error', 'Copy failed'));
 		},
-		[dispatch, toast]
+		[dispatch, toast,isBrowser]
 	);
 
 	useEffect(() => {

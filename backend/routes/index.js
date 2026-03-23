@@ -27,7 +27,7 @@ import paymentRoute from './webhook.payment.route.js';
 import pricingRoute from './pricing.route.js'
 import adminPricingRoute from './admin-routes/admin.pricing.route.js';
 import adminPaymentFeaturesRoute from './admin-routes/admin.payment-features.route.js';
-export function registerRoutes(app, UPLOAD_DIR) {
+export function registerRoutes(app) {
     /* app.use('/api/files', express.static(UPLOAD_DIR, {
         maxAge: '365d', // 1 year
         etag: true,

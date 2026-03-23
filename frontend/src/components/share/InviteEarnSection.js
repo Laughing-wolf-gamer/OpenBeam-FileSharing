@@ -1,6 +1,7 @@
 import { Sparkles, Mail, Phone, Share2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 import { Button } from '../ui/Button';
+import { getOrigin, isBrowser } from '../../utils/browser';
 
 export default function InviteEarnSection({ toast }) {
     return (
@@ -19,13 +20,13 @@ export default function InviteEarnSection({ toast }) {
                 </p>
                 <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700">
                     <span className="truncate text-xs text-gray-700 dark:text-gray-300">
-                        {window.location.origin}
+                        {getOrigin()}
                     </span>
                     <Button
                         size="sm"
                         variant="secondary"
                         onClick={async () => {
-                            await navigator.clipboard.writeText(window.location.origin);
+                            await navigator.clipboard.writeText(getOrigin());
                             toast("success", "Referral link copied!");
                         }}
                     >
@@ -37,9 +38,13 @@ export default function InviteEarnSection({ toast }) {
                         variant="outline"
                         className="flex items-center justify-center gap-2"
                         onClick={() =>
-                            window.open(
-                                `mailto:?subject=Try OpenBeam&body=Check out OpenBeam: ${window.location.origin}`
-                            )
+                            {
+								if(isBrowser){
+									window.open(
+										`mailto:?subject=Try OpenBeam&body=Check out OpenBeam: ${getOrigin()}`
+									)
+								}
+							}
                         }
                     >
                         <Mail className="h-4 w-4" /> Email
@@ -47,11 +52,13 @@ export default function InviteEarnSection({ toast }) {
                     <Button
                         variant="outline"
                         className="flex items-center justify-center gap-2"
-                        onClick={() =>
-                            window.open(
-                                `https://wa.me/?text=Try OpenBeam for free file sharing: ${window.location.origin}`
-                            )
-                        }
+                        onClick={() =>{
+							if(isBrowser){
+								window.open(
+									`https://wa.me/?text=Try OpenBeam for free file sharing: ${getOrigin()}`
+								)
+							}
+						}}
                     >
                         <Phone className="h-4 w-4" /> WhatsApp
                     </Button>
@@ -63,7 +70,7 @@ export default function InviteEarnSection({ toast }) {
                             navigator.share({
                                 title: "OpenBeam Referral",
                                 text: "Check out OpenBeam for fast, free file sharing",
-                                url: window.location.origin,
+                                url: getOrigin(),
                             })
                         }
                     >

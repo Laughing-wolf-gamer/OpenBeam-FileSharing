@@ -176,7 +176,11 @@ export const QRCodeScannerModal = ({ open, onClose, onScan }) => {
                                                 <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm z-10">
                                                     <button
                                                         className="px-4 py-2 bg-green-600 text-white rounded shadow-lg font-semibold hover:bg-green-700"
-                                                        onClick={() => window.open(toast.data, '_blank')}
+                                                        onClick={() => {
+															if (typeof window !== "undefined") {
+																window.open(toast.data, "_blank");
+															}}
+														}
                                                     >
                                                         Show Full Page in New Tab
                                                     </button>

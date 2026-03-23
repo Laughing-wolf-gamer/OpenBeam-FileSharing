@@ -1,8 +1,21 @@
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+
+if (typeof require !== "undefined") {
+  	require.extensions[".css"] = () => {};
+}
+require("@babel/register")({
+	presets: ["@babel/preset-env", "@babel/preset-react"],
+	extensions: [".js", ".jsx"],
+	ignore: [/node_modules/, /\.css$/],
+});
+const { render } = require("../frontend/src/serverEntery.jsx");
+import { renderToString } from "react-dom/server";
 import express from 'express';
 import http from 'http';
-import dotenv from 'dotenv';
-dotenv.config();
+import "dotenv/config";
 
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -20,10 +33,12 @@ import { startCleanupScheduler } from './lib/cleanupScheduler.js';
 
 const app = express();
 const server = http.createServer(app);
-const PORT = process.env.PORT || 1020;
+const PORT = process.env.PORT;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+const isSSR = process.env.SSR_ENABLED === "true";
 
 // Schedule cleanup worker
 startCleanupScheduler(__dirname, logger);
@@ -32,11 +47,37 @@ startCleanupScheduler(__dirname, logger);
 applyMiddlewares(app,UPLOAD_DIR);
 
 
-
 // Register all routes
-registerRoutes(app, UPLOAD_DIR);
+registerRoutes(app);
+// IMPORTANT: place this AFTER routes if you want APIs to work correctly
+app.use(async (req, res) => {
+	try {
+		const isProduction = process.env.NODE_ENV === 'production';
+		const indexFile = isProduction
+			? path.resolve(__dirname, '../frontend/build/index.html')
+			: path.resolve(__dirname, "../frontend/public/index.html");
+		const htmlData = fs.readFileSync(indexFile, "utf8");
 
-// Health check and error logging
+		if (!isSSR) {
+			return res.send(htmlData);
+		}
+
+		const context = {};
+		const appHtml = renderToString(render(req.url, context));
+
+		const html = htmlData.replace(
+			'<div id="root"></div>',
+			`<div id="root">${appHtml}</div>`
+		);
+
+		res.send(html);
+
+	} catch (err) {
+		logger.error("SSR Error:", err.message);
+		res.status(500).send("SSR Error");
+	}
+});
+
 app.get('/api/health-check', (req, res) => {
     res.status(200).json({ message: "Server is running" });
 });
@@ -47,10 +88,6 @@ app.post('/api/v1/log-client-error', (req, res) => {
     res.sendStatus(200);
 });
 
-/* app.use((err, req, res, next) => {
-    logger.error("❗Server Error:" + err.message);
-    res.status(500).json({ success: false, message: err.message || 'Internal Server Error' });
-}); */
 app.use((err, req, res, next) => {
     const path = req.originalUrl || req.url;
     const method = req.method;

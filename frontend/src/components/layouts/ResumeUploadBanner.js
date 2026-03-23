@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '../../contexts/ToastingContext';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 import { BASE_URL } from '../../config';
+import { isBrowser } from '../../utils/browser';
 
 const RESUME_NS = 'ob:resume:v1';
 
@@ -120,8 +121,10 @@ export default function ResumeUploadBanner({ onResume }) {
             // Always clear local pending, even if server cleanup failed
             clearPendingLocal(fileId);
             refresh();
-			// Notify page to clear saved form/merge settings if no pending remains
-			window.dispatchEvent(new CustomEvent('resume:changed'));
+			if(isBrowser){
+				// Notify page to clear saved form/merge settings if no pending remains
+				window.dispatchEvent(new CustomEvent('resume:changed'));
+			}
         }
     };
 

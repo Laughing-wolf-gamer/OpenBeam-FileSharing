@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
+import { isBrowser } from "../utils/browser";
 
 function useEngagementTracker() {
 	const startTime = useRef(Date.now());
 
 	useEffect(() => {
+		if(!isBrowser) return;
 		// send custom event to GA4
 		const sendEngagement = () => {
 		const engagementTime = Math.round((Date.now() - startTime.current) / 1000);

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { editorInputTool, fontType, postWritingFontSize } from '../../config';
 import { useTheme } from '../../contexts/ThemeContext';
+import { isBrowser } from '../../utils/browser';
 
 const NotesForm = ({ onChangeNotes }) => {
 	const{isDarkMode} = useTheme();
@@ -19,17 +20,21 @@ const NotesForm = ({ onChangeNotes }) => {
 	const savedSelection = useRef(null); // Save selection here
 
 	const saveSelection = () => {
-		const selection = window.getSelection();
-		if (selection.rangeCount > 0) {
-			savedSelection.current = selection.getRangeAt(0);
+		if(isBrowser){
+			const selection = window.getSelection();
+			if (selection.rangeCount > 0) {
+				savedSelection.current = selection.getRangeAt(0);
+			}
 		}
 	};
 
 	const restoreSelection = () => {
-		const selection = window.getSelection();
-		if (savedSelection.current) {
-			selection.removeAllRanges();
-			selection.addRange(savedSelection.current);
+		if(isBrowser){
+			const selection = window.getSelection();
+			if (savedSelection.current) {
+				selection.removeAllRanges();
+				selection.addRange(savedSelection.current);
+			}
 		}
 	};
 

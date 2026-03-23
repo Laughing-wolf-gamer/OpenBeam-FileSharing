@@ -19,7 +19,9 @@ export const AuthorBioCard = memo(function AuthorBioCard({ author }) {
                 else url = `https://www.linkedin.com/in/${raw}`;
             }
         }
-        window.open(url, '_blank', 'noopener,noreferrer');
+		if(typeof window !== "undefined"){
+        	window.open(url, '_blank', 'noopener,noreferrer');
+		}
     }, [author?.socialLinks]);
 
     return (

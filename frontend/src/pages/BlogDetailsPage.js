@@ -21,6 +21,7 @@ import { RelatedPostsGrid } from '../components/blog/RelatedPostsGrid';
 import { FloatingActions } from '../components/blog/FloatingActions';
 import { Button } from '../components/ui/Button';
 import { ArrowLeft, Share2, Heart, Bookmark } from 'lucide-react';
+import { isBrowser } from '../utils/browser';
 
 // Helper: inject Cloudinary transformations after `/upload/`
 const cld = (url, { w, q = 'auto', fmt = 'auto', dpr = 'auto' } = {}) => {
@@ -104,6 +105,7 @@ export const BlogDetailsPage = () => {
 
     // Scroll spy
     useEffect(() => {
+		if(!isBrowser) return;
         const onScroll = () => {
             const headings = Array.from(document.querySelectorAll('#article-content h2, #article-content h3'));
             let current = null;
@@ -185,6 +187,7 @@ export const BlogDetailsPage = () => {
     }, [dispatch, post]);
 
     const handleShare = useCallback(async (platform) => {
+		if(!isBrowser) return;
         if (!post) return;
         const url = window.location.href;
         const title = post.title;
@@ -208,7 +211,7 @@ export const BlogDetailsPage = () => {
         } catch {
             logger.error('Share cancelled');
         }
-    }, [dispatch, post]);
+    }, [dispatch, post,isBrowser]);
 
     // Comments handlers
     const handleCommentSubmit = useCallback(() => {

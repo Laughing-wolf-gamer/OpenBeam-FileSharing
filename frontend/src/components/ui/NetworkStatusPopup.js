@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
+import { isBrowser } from '../../utils/browser';
 
 const NetworkStatusPopup = () => {
 	const [networkStatus, setNetworkStatus] = useState('connected'); // connected | low | offline
 	const lastCheck = useRef(Date.now());
 
 	useEffect(() => {
+		if(!isBrowser) return;
 		function updateStatus() {
 		if (!navigator.onLine) {
 			setNetworkStatus('offline');

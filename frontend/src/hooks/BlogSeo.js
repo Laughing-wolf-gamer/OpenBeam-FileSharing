@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import { isBrowser } from "../utils/browser";
 
 export const BlogSEO = ({ post }) => {
     useEffect(() => {
+		if(!isBrowser) return;
         if (!post) return;
         const { seo} = post;
 		if(!seo) return;

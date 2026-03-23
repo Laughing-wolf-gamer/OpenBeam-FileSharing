@@ -21,6 +21,7 @@ import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
 import UploadTotalsBar from '../components/layouts/UploadTotalsBar';
 import ResumeUploadBanner from '../components/layouts/ResumeUploadBanner';
 import '../styles/scrollbar.css';
+import { isBrowser } from '../utils/browser';
 
 const FileDropZone = lazy(() => import('../components/layouts/FileDropZone'));
 const SelectedFilesList = lazy(() => import('../components/layouts/SelectedFilesList'));
@@ -192,6 +193,7 @@ export const UploadPage = () => {
 
 	// React when resume entries are discarded or changed (from banner)
 	useEffect(() => {
+		if(!isBrowser) return;
 		const onResumeChanged = () => {
 			if (!hasResumePending()) {
 				// No resumable uploads → discard saved data and reset form to defaults

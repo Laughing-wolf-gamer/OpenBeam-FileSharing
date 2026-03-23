@@ -14,6 +14,7 @@ import { motion } from "framer-motion";
 import { formatBytes } from "../../utils/fileUtils";
 import { useExpirationCountdown } from "../../hooks/useExpirationCountdown";
 import { useUnlockCountdown } from "../../hooks/useUnlockCountdown";
+import { isBrowser } from "../../utils/browser";
 
 const FolderCard = memo(
 	({ folder, index, toggleFolderSelection, handlePreviewFolder, selectedFolders }) => {
@@ -114,7 +115,9 @@ const RecentFolderCard = ({ folderTree = [] }) => {
 	}, []);
 
 	const handlePreviewFolder = useCallback((folderId) => {
-		window.open(`/folder-preview/${folderId}`, "_blank", "noopener,noreferrer");
+		if(isBrowser){
+			window.open(`/folder-preview/${folderId}`, "_blank", "noopener,noreferrer");
+		}
 	}, []);
 
 	const handleDeleteFolders = useCallback(() => {

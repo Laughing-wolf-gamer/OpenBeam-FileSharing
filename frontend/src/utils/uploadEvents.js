@@ -1,3 +1,5 @@
+import { isBrowser } from "./browser";
+
 export const UploadEvents = {
 	Attempt: 'upload:attempt',
 	Progress: 'upload:progress',
@@ -7,6 +9,7 @@ export const UploadEvents = {
 
 const emit = (type, detail) => {
 	try {
+		if(!isBrowser) return;
 		window.dispatchEvent(new CustomEvent(type, { detail }));
 	} catch {}
 };

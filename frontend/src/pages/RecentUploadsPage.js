@@ -27,6 +27,7 @@ import { useNavigate } from "react-router-dom";
 import SEOManager from "../hooks/SEOManager";
 import { useData } from "../contexts/DataContext";
 import { useExpirationCountdown } from "../hooks/useExpirationCountdown";
+import { isBrowser } from "../utils/browser";
 
 // ✅ Import SeoManager
 
@@ -99,17 +100,19 @@ export const RecentUploadsPage = () => {
 
 	const handleShare = useCallback(
 		(fileId) => {
+			if(!isBrowser) return;
 			const shareUrl = `${CLIENT_URL}/share/${fileId}`;
 			dispatch(setShareFile(fileId));
 			window.open(shareUrl, "_blank");
 		},
-		[dispatch]
+		[dispatch,isBrowser]
 	);
 
 	const handleDownload = useCallback((file) => {
+		if(!isBrowser) return;
 		const downloadUrl = `${CLIENT_URL}/d/${file.fileId}`;
 		window.open(downloadUrl, "_blank");
-	}, []);
+	}, [isBrowser]);
 
 	return (
 		<div className="bg-gray-50 dark:bg-gray-900 min-h-screen">

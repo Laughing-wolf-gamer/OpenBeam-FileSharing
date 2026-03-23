@@ -43,6 +43,7 @@ import { useToast } from '../contexts/ToastingContext';
 import SEOManager from '../hooks/SEOManager';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useAuth } from '../contexts/AuthContext';
+import { isBrowser } from '../utils/browser';
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
@@ -152,6 +153,7 @@ export const FolderPreviewPage = () => {
 	};
 	
 	const handleDownloadAll = async () => {
+		if(!isBrowser) return;
 		const getFileIds = (nodes) => {
 			let ids = [];
 			for (const node of nodes) {
@@ -197,6 +199,7 @@ export const FolderPreviewPage = () => {
 		}
 	};
 	const handleDownFileByFolderId = async (fileId) => {
+		if(!isBrowser) return;
 		try {
 			const res = await axios.get(
 				`${BASE_URL}/downloads/folders/download-by-id/${folderId}/${fileId}`,

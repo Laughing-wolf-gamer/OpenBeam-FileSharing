@@ -3,6 +3,7 @@ import { Link2, Copy, Check, Mail, Phone, Share2, File, Download, Clock } from '
 import { formatBytes } from '../../utils/fileUtils';
 import { motion } from 'framer-motion';
 import { Button } from '../ui/Button';
+import { isBrowser } from '../../utils/browser';
 
 export default function ShareLinkSection({
     shareUrl, copied, handleCopy, shareFile,
@@ -45,7 +46,11 @@ export default function ShareLinkSection({
                 >
                     <Button
                         disabled={expirationText === "Expired" || fileLoading || !shareFile}
-                        onClick={() => window.open(brandedLink || shareFile?.shareUrl, "_blank")}
+                        onClick={() => {
+							if(isBrowser){
+								window.open(brandedLink || shareFile?.shareUrl, "_blank")
+							}
+						}}
                         className="relative w-full px-6 py-3 text-lg font-semibold text-white 
                                 bg-gradient-to-r from-primary-600 via-purple-600 to-pink-500 
                                 rounded-xl shadow-lg overflow-hidden 

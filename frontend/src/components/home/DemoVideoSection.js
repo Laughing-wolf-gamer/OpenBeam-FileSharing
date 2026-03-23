@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Play, Pause } from "lucide-react"; // fancy icons
+import { isBrowser } from "../../utils/browser";
 
 function DemoVideoSection({ video }) {
 	const videoRef = useRef(null);
@@ -12,12 +13,21 @@ function DemoVideoSection({ video }) {
 
 	// Auto play/pause on viewport
 	useEffect(() => {
-		const observer = new window.IntersectionObserver(
-		([entry]) => setIsPlaying(entry.isIntersecting),
+		if (!isBrowser || !("IntersectionObserver" in window)) return;
+
+		const observer = new IntersectionObserver(
+			([entry]) => setIsPlaying(entry.isIntersecting),
 			{ threshold: 0.5 }
 		);
-		if (videoRef.current) observer.observe(videoRef.current);
-		return () => videoRef.current && observer.unobserve(videoRef.current);
+
+		const el = videoRef.current;
+
+		if (el) observer.observe(el);
+
+		return () => {
+			if (el) observer.unobserve(el);
+			observer.disconnect();
+		};
 	}, []);
 
 	useEffect(() => {

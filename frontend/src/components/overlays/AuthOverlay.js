@@ -6,6 +6,7 @@ import { X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocation } from 'react-router-dom';
 import { useUploading } from '../../contexts/UploadingContext';
+import { isBrowser } from '../../utils/browser';
 
 export const AuthOverlayContext = React.createContext({ open: () => {}, close: () => {} });
 
@@ -61,6 +62,7 @@ export const AuthOverlayProvider = ({ children }) => {
 
 	// Esc to close
 	useEffect(() => {
+		if(!isBrowser) return;
 		const onEsc = (e) => { if (e.key === 'Escape') close(); };
 		if (openState.open) window.addEventListener('keydown', onEsc);
 		return () => window.removeEventListener('keydown', onEsc);

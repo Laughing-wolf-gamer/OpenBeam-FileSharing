@@ -5,6 +5,7 @@ import { useExpirationCountdown } from '../../hooks/useExpirationCountdown';
 import { useDispatch } from 'react-redux';
 import { deleteUploads } from '../../store-slice/upload-slice';
 import logger from '../../utils/logger.utils';
+import { isBrowser } from '../../utils/browser';
 
 const getExt = (name = '') => (name.split('.').pop() || '').toLowerCase();
 const isImageExt = (ext) => ['png','jpg','jpeg','gif','webp','bmp','svg','tif','tiff','ico','avif'].includes(ext);
@@ -23,13 +24,14 @@ const openPrintView = (fileUrl, { filename }) => {
         const isImg = isImageExt(ext);
         const isPdf = isPdfExt(ext);
         const src = isImg ? fileUrl : (isPdf ? buildPdfUrl(fileUrl) : buildDocsViewerUrl(fileUrl));
-
-        const w = window.open('', '_blank', 'noopener,noreferrer');
-        if (!w) {
-            // Popup blocked: fallback to opening the file directly
-            window.open(fileUrl, '_blank', 'noopener,noreferrer');
-            return;
-        }
+		if(!isBrowser) {
+			return;
+		}
+		const w = window.open('', '_blank', 'noopener,noreferrer');
+		if (!w) {
+			window.open(fileUrl, '_blank', 'noopener,noreferrer');
+			return;
+		}
 
         const content = `
             <!doctype html>

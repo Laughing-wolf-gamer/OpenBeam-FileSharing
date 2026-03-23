@@ -5,10 +5,12 @@ const ScrollToTop = () => {
 	const { pathname } = useLocation();
 
 	useEffect(() => {
-		window.scrollTo({
-			top: 0,
-			behavior: 'smooth' // or 'auto' if you want instant scroll
-		});
+		if(typeof window !== "undefined") {
+			window.scrollTo({
+				top: 0,
+				behavior: 'smooth' // or 'auto' if you want instant scroll
+			});
+		}
 	}, [pathname]);
 
 	return null;
