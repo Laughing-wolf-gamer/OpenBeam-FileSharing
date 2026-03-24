@@ -1,18 +1,19 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import { LoginPage, SignUpPage } from '../../pages/AuthPage';
 import { X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocation } from 'react-router-dom';
 import { useUploading } from '../../contexts/UploadingContext';
 import { isBrowser } from '../../utils/browser';
+import { LoginAuth } from '../layouts/LoginAuth';
+import SignupAuth from '../layouts/SignupAuth';
 
 export const AuthOverlayContext = React.createContext({ open: () => {}, close: () => {} });
 
 export const AuthOverlayProvider = ({ children }) => {
 	const { user } = useAuth();
-	const { uploading } = useUploading(); // true when any upload in progress
+	const { uploading } = useUploading();
 	const location = useLocation();
 
 	const [openState, setOpenState] = useState({ open: false, mode: 'login' });
@@ -24,34 +25,27 @@ export const AuthOverlayProvider = ({ children }) => {
 
 	const close = useCallback(() => setOpenState({ open: false, mode: 'login' }), []);
 
-	// Auto-close when user logs in
 	useEffect(() => {
 		if (user && openState.open) close();
 	}, [user, openState.open, close]);
 
-	// Helper: should we allow auto prompt on this route?
 	const canPromptOnRoute = useCallback(() => {
 		const pathname = location.pathname.toLowerCase();
 
-		// Block on download/share pages
 		if (pathname.startsWith('/d/') || pathname.startsWith('/share/')) return false;
 
-		// On upload page, only if no upload in progress
 		if (pathname.startsWith('/upload')) return !uploading;
 
-		// On home page, only if no upload in progress
 		if (pathname === '/' || pathname === '/home') return !uploading;
 
-		// Allow elsewhere
 		return true;
 	}, [location.pathname, uploading]);
 
-	// Random timer to prompt auth if not logged in and allowed by route
 	useEffect(() => {
 		let timerId;
 		if (!user && !openState.open && canPromptOnRoute()) {
-			const minMs = 20_000; // 20s
-			const maxMs = 60_000; // 60s
+			const minMs = 20_000;
+			const maxMs = 60_000;
 			const delay = Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
 			timerId = setTimeout(() => {
 				if (!user && !openState.open && canPromptOnRoute()) open('login');
@@ -60,7 +54,6 @@ export const AuthOverlayProvider = ({ children }) => {
 		return () => { if (timerId) clearTimeout(timerId); };
 	}, [user, openState.open, canPromptOnRoute, open]);
 
-	// Esc to close
 	useEffect(() => {
 		if(!isBrowser) return;
 		const onEsc = (e) => { if (e.key === 'Escape') close(); };
@@ -81,10 +74,10 @@ export const AuthOverlayProvider = ({ children }) => {
 								onClick={close}
 								className="absolute -top-0 right-0 p-2 text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
 							>
-								<X className='w-4 h-4'/>
+								<X className='w-5 h-5 hover:text-blue-300'/>
 							</button>
 							<GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
-								{openState.mode === 'login' ? <LoginPage /> : <SignUpPage />}
+								{openState.mode === 'login' ? <LoginAuth /> : <SignupAuth />}
 							</GoogleOAuthProvider>
 						</div>
 					</div>

@@ -33,7 +33,7 @@ const StatisticCard = ({ stat, index }) => {
 			whileInView={{ opacity: 1, y: 0 }}
 			transition={{ duration: 0.5, delay: index * 0.1 }}
 			viewport={{ once: true }}
-			className="bg-gray-50 dark:bg-gray-900 rounded-lg shadow p-6 text-center"
+			className="bg-gray-50 dark:bg-gray-900 rounded-lg shadow p-6 text-center w-full sm:w-1/2 lg:w-1/4"
 		>
 			{IconComponent && (
 				<div className="flex justify-center mb-4">

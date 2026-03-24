@@ -16,7 +16,6 @@ import logger from './utils/logger.utils';
 import useEngagementTracker from './hooks/useEngagementTracker';
 import { SocketProvider } from './contexts/SocketContext';
 import { AuthOverlayProvider, useAuthOverlay } from './components/overlays/AuthOverlay';
-import CustomLinkDownloadPage from './pages/CustomLinkDownloadPage';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const CookieConsentModal = lazy(() => import('./components/cookie/CookieConsentModal'));
@@ -28,7 +27,7 @@ const DownloadPage = lazy(()=> import('./pages/DownloadPage').then(m=>({ default
 const DashboardPage = lazy(()=> import('./pages/DashboardPage').then(m=>({ default: m.DashboardPage })));
 const MyFilesPage = lazy(()=> import('./pages/MyFilesPage').then(m=>({ default: m.MyFilesPage })));
 const SettingsPage = lazy(()=> import('./pages/SettingsPage').then(m=>({ default: m.SettingsPage })));
-const PricingPage = lazy(()=> import('./pages/PricingPage').then(m=>({ default: m.PricingPage })));
+// const PricingPage = lazy(()=> import('./pages/PricingPage').then(m=>({ default: m.PricingPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 const LiveSharePage = lazy(()=> import('./pages/LiveSharePage').then(m=>({ default: m.LiveSharePage })));
@@ -81,8 +80,13 @@ function RouteChangeTracker(){
 		const meta = { prevPath: prev, ts: Date.now() };
 		trackPageView(meta);
 		prevRef.current.path = location.pathname + location.search + location.hash;
-	}, [location.pathname, location.search, location.hash]);
-	useEffect(()=>{ if(!prevRef.current.path){ prevRef.current.path = location.pathname + location.search + location.hash; trackPageView({ initial:true }); } }, []);
+	}, [location,prevRef]);
+	useEffect(()=>{ 
+		if(!prevRef.current.path){ 
+			prevRef.current.path = location.pathname + location.search + location.hash; 
+			trackPageView({ initial:true }); 
+		} 
+	}, [location,prevRef]);
 	return null;
 }
 

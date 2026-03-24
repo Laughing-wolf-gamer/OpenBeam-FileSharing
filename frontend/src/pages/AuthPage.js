@@ -1,18 +1,17 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { useEffect, useState, useCallback } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { LogIn, UserPlus, Mail, Lock, User, ArrowRight, ChevronDown } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import {useGoogleLogin} from '@react-oauth/google'
 import { useToast } from '../contexts/ToastingContext';
 import CaptchaInput from '../components/layouts/CaptchaInput';
-import { BASE_URL, CLIENT_URL } from '../config';
+import { BASE_URL } from '../config';
 import { Button } from '../components/ui/Button';
 import { useSettings } from '../contexts/SettingContext';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import logger from '../utils/logger.utils';
-import SEOManager from '../hooks/SEOManager';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 import { redirect } from '../utils/browser';
 
@@ -150,12 +149,11 @@ export const LoginPage = () => {
 
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
-			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+			<div className="p-6 max-w-7xl mx-auto">
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ duration: 0.5 }}
-					className="max-w-md mx-auto"
 				>
 					<Card>
 						<CardHeader>
@@ -210,7 +208,7 @@ export const LoginPage = () => {
 							</button>
 
 							{showEmailForm && allowEmailPassword && (
-								<form onSubmit={handleSubmit} aria-disabled={isLoading || !captchaVerified} className="space-y-4 mt-4">
+								<form onSubmit={handleSubmit}  className="space-y-4 mt-4">
 									<Input
 										label="Email"
 										type="email"
@@ -338,12 +336,12 @@ export const SignUpPage = () => {
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			
-			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+			<div className="p-6 w-full mx-auto">
 				<motion.div
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ duration: 0.5 }}
-					className="max-w-md mx-auto"
+					className="mx-auto"
 				>
 					<Card>
 						<CardHeader>
@@ -396,7 +394,7 @@ export const SignUpPage = () => {
 							</button>
 
 							{showEmailForm && allowEmailPassword && (
-								<form onSubmit={handleSubmit} aria-disabled={isLoading || !captchaVerified} className="space-y-4 mt-4">
+								<form onSubmit={handleSubmit} className="space-y-4 mt-4">
 									<Input
 										label="Name"
 										type="text"

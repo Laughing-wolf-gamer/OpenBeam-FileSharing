@@ -315,6 +315,9 @@ const uploadsSlice = createSlice({
         clearSelectedFolder: (state) => {
             state.selectedFolderTree = null;
         },
+		clearRecentUploads: (state) => {
+			state.RecentUploads = [];
+		},
         removeFileById: (state, action) => {
             const fileId = action.payload;
             state.files = state.files.filter((file) => file.fileId !== fileId);
@@ -414,12 +417,11 @@ const uploadsSlice = createSlice({
             })
             .addCase(mergeFileToZipUniqueId.fulfilled, (state, action) => {
                 state.message = action.payload?.message;
-            }).
-			addCase(fetchDropZoneFiles.fulfilled, (state, action) => {
+            })
+			.addCase(fetchDropZoneFiles.fulfilled, (state, action) => {
 				state.dropZoneFiles = action.payload?.files;
 			});
 
-        // Generic handlers to reduce boilerplate
         builder.addMatcher(isUploadsPending, (state) => {
             state.isLoading = true;
             state.error = null;
@@ -443,7 +445,8 @@ export const {
     clearMessage,
     clearDownloadingFile,
     clearSelectedFolder,
-    removeFileById
+    removeFileById,
+	clearRecentUploads
 } = uploadsSlice.actions;
 
 export const selectUploadsState = (state) => state.uploads;

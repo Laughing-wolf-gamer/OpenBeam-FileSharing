@@ -1,4 +1,4 @@
-import { Upload } from "lucide-react";
+import { FaCloudUploadAlt } from "react-icons/fa";
 import { Button } from "../ui/Button";
 import TotalProgressView from "./TotalProgressView";
 
@@ -6,8 +6,7 @@ export default function UploadButtonWithProgress({ handleSubmit, totalProgress, 
     const filesCount = Array.isArray(files) ? files.length : 0;
     const pct = Math.max(0, Math.min(100, Number(totalProgress) || 0));
     return (
-        <div className={`${className} relative gap-4`}>
-			{/* Dedicated total progress view */}
+        <div className={`${className} relative`}>
             {pct > 0 && pct < 100 && (
 				<div className="my-3">
 					<TotalProgressView
@@ -18,7 +17,6 @@ export default function UploadButtonWithProgress({ handleSubmit, totalProgress, 
 				</div>
             )}
 
-            {/* When complete show a thin success bar */}
             {pct >= 100 && (
 				<div className="my-3">
 					<TotalProgressView value={100}
@@ -34,8 +32,8 @@ export default function UploadButtonWithProgress({ handleSubmit, totalProgress, 
 					fullWidth
 					size="lg"
 					isLoading={uploading}
-					disabled={filesCount === 0 || uploading}
-					leftIcon={<Upload className="h-5 w-5" />}
+					disabled={filesCount <= 0 || uploading}
+					leftIcon={<FaCloudUploadAlt className="h-5 w-5" />}
 				>
 					Upload & Generate Link
 				</Button>

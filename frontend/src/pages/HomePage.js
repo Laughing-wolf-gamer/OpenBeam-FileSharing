@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useEffect, useState, Suspense, lazy, useCallback } from 'react';
-import { Upload, ArrowRight, Bookmark, File, Cloud } from 'lucide-react';
+import { Upload, ArrowRight, Bookmark, File, Cloud, CloudUploadIcon } from 'lucide-react';
 
 import { Button } from '../components/ui/Button';
 import { useData } from '../contexts/DataContext';
@@ -15,7 +15,6 @@ import { CLIENT_URL, FEATURE_TRAIN_ITEMS } from '../config';
 
 import NewsletterSignup from '../components/common/NewsletterSignup';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
-import AdComponent from '../components/ads/AdComponent';
 
 const FeatureCard = lazy(() => import("../components/home/FeatureCard"));
 const StatisticCard = lazy(() => import("../components/home/StatisticCard"));
@@ -101,7 +100,7 @@ export const HomePage = () => {
 						<motion.div style={{ y: icon2Y }} className="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-gradient-to-r from-gray-200 to-gray-100 rounded-full blur-2xl opacity-30" />
 
 						<motion.span style={{ y: icon1Y }} className="absolute">
-							<Upload className="floating-icon left-[10%] top-[22%] text-blue-500 opacity-40 drop-shadow-sm" size={52} />
+							<CloudUploadIcon className="floating-icon left-[10%] top-[22%] text-blue-500 opacity-40 drop-shadow-sm" size={52} />
 						</motion.span>
 						<motion.span style={{ y: icon2Y }} className="absolute">
 							<File className="floating-icon right-[15%] top-[30%] text-teal-500 opacity-40 drop-shadow-sm" size={48} />
@@ -112,12 +111,12 @@ export const HomePage = () => {
 					</>
 				)}
 
-				<div className="relative z-10 w-full max-w-7xl mx-auto px-6 flex justify-center">
+				<div className="relative z-10 w-full h-max max-w-7xl mx-auto px-6 flex justify-center">
 					<motion.div
 						initial={{ opacity: 0, x: 30 }}
 						animate={{ opacity: 1, x: 0 }}
 						transition={{ duration: 1 }}
-						className="w-full max-w-sm sm:max-w-md mt-20 md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700"
+						className="w-full max-w-[30rem] sm:max-w-md mt-20 md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700"
 					>
 						<div
 							role="tablist"
@@ -164,7 +163,7 @@ export const HomePage = () => {
 								<div
 									role="tabpanel"
 									aria-labelledby="file-tab"
-									className="px-4 pb-6 pt-4"
+									className="px-2 pb-6 pt-2"
 								>
 									<SimpleFileUploader />
 								</div>
@@ -173,7 +172,7 @@ export const HomePage = () => {
 								<div
 									role="tabpanel"
 									aria-labelledby="folder-tab"
-									className="px-4 pb-6 pt-4"
+									className="px-2 pb-6 pt-2"
 								>
 									<SimpleFolderUploader />
 								</div>
@@ -336,7 +335,7 @@ export const HomePage = () => {
 										Real-time insights into how OpenBeam is helping people share files every day.
 									</p>
 								</div>
-								<div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-center">
+								<div className="mt-8 flex flex-wrap lg:flex-row justify-between items-center gap-8 text-center">
 									<Suspense fallback={<div>Loading Stats...</div>}>
 										{[...statistics].sort((a, b) => a.order - b.order).map((stat, index) => (
 											<StatisticCard key={index} stat={stat} index={index} />

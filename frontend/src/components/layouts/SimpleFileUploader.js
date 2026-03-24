@@ -32,7 +32,7 @@ const SimpleFileUploader = () => {
 		createUploadAttempt,
 		markUploadSuccess,
 		markUploadFail,
-		runAsUploading, // use helper to mark merge as uploading
+		runAsUploading,
 	} = useUploading();
     
     
@@ -42,7 +42,6 @@ const SimpleFileUploader = () => {
     const { toast } = useToast();
     const navigate = useNavigate();
     
-	// ==== Persisted Merge + Form (same as UploadPage) ====
 	const MERGE_NS = 'ob:merge:v1';
 	const readMerge = () => {
 		try { return JSON.parse(localStorage.getItem(MERGE_NS) || '{"fileIds":[],"name":""}'); }
@@ -72,7 +71,7 @@ const SimpleFileUploader = () => {
     const [sendingEmails, setSendingEmails] = useState([]);
 	const[mergeFileNames,setMergeFileNames] = useState("");
     const [isExpanded, setIsExpanded] = useState(true);
-    const [expiration, setExpiration] = useState(user?.fileSettings?.defaultExpiry || '60m');
+    const [expiration, setExpiration] = useState("1m");
     const [maxUploadingSize, setMaxUploadingSize] = useState(50);
     const [isLocked, setIsLocked] = useState(false);
     const [unlockTime, setUnlockTime] = useState('');
@@ -88,8 +87,7 @@ const SimpleFileUploader = () => {
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
     const [requiredAccess, setRequiredAccess] = useState(false);
     const dispatch = useDispatch();
-
-    // Auto-fill form if any resumable uploads exist; else discard saved settings
+	
     useEffect(() => {
         const pending = hasResumePending();
         if (pending) {
@@ -111,7 +109,6 @@ const SimpleFileUploader = () => {
                 Number.isFinite(Number(form.autoExtendThreshold)) ? Number(form.autoExtendThreshold) : 5
             );
             setAutoExtendBy(form.autoExtendBy ?? '1d');
-            // Restore merge selection
             const mergeState = readMerge();
             if (Array.isArray(mergeState.fileIds) && mergeState.fileIds.length > 0) {
                 setMergingFileIds(mergeState.fileIds);
@@ -121,10 +118,8 @@ const SimpleFileUploader = () => {
             clearForm();
             clearMerge();
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [user]);
 
-    // Persist current form settings whenever they change
     useEffect(() => {
         saveForm({
             note,
@@ -195,7 +190,6 @@ const SimpleFileUploader = () => {
         return () => window.removeEventListener('resume:changed', onResumeChanged);
     }, [user]);
 
-    // Restore pending ZIP merge selection after reload
     useEffect(() => {
         const state = readMerge();
         if (Array.isArray(state.fileIds) && state.fileIds.length > 0) {
@@ -203,12 +197,10 @@ const SimpleFileUploader = () => {
         }
         if (state.name) setMergeFileNames(state.name);
     }, []);
-    // Persist merge selection
     useEffect(() => {
         saveMerge({ fileIds: mergingFileIds, name: mergeFileNames });
     }, [mergingFileIds, mergeFileNames]);
 
-    // Dropzone
     const onDrop = useCallback((acceptedFiles) => {
         const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
         setFiles(prev => [...prev, ...newFiles]);
@@ -225,10 +217,10 @@ const SimpleFileUploader = () => {
 
     const toggleEncryption = useCallback(() => {
         setIsEncrypted(prev => {
-            if (!prev && !password) setPassword(generateRandomPassword());
+            if (!prev && !password) setPassword(generateRandomPassword(5));
             return !prev;
         });
-    }, [generateRandomPassword,password]);
+    }, [password]);
 
     const uploadAndMergeToZip = useCallback(async (options) => {
         toast('info', 'Merging files to zip and uploading. Please wait...');
@@ -237,7 +229,6 @@ const SimpleFileUploader = () => {
             return;
         }
         if (!files.length) return;
-        // Validate unlock time
         if (isLocked && unlockTime) {
             const unlockDate = new Date(unlockTime);
             const expiresAt = getExpiresTime(expiration);
@@ -247,35 +238,12 @@ const SimpleFileUploader = () => {
                 return;
             }
         }
-        // Emails
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!sendingEmails.every(e => emailRegex.test(e))) {
             toast('error', 'Invalid email addresses');
 			logger.error('Invalid email addresses for merging zip upload', sendingEmails);
             return;
         }
-        /* try {
-			const mergingData = {
-				fileIds: mergingFileIds,
-				// send the optional zip file name
-				mergeFileName: mergeFileNames?.trim() || undefined,
-				...options,
-			};
-            if(user){
-				logger.error('Zip upload and merge successful');
-                await dispatch(mergeFileToZip(mergingData)).unwrap();
-            }else{
-                await dispatch(mergeFileToZipUniqueId(mergingData)).unwrap();
-            }
-			markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
-        } catch (err) {
-            logger.error('Zip upload failed', err);
-            toast('error', err.message || 'Upload failed');
-			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
-        }finally{
-            setMergingFileIds([]);
-            navigate(`/recent-file`);
-        } */
 		try {
             const mergingData = {
                 fileIds: mergingFileIds,
@@ -299,24 +267,26 @@ const SimpleFileUploader = () => {
         } finally {
             setMergingFileIds([]);
             setMergeFileNames('');
-            clearMerge(); // clear persisted merge session on success
+            clearMerge();
             navigate(`/recent-file`);
         }
     },[
-		note,
         dispatch,
-        mergingFileIds,
-        navigate,
-        files,
-        isLocked,
-        unlockTime,
-        expiration,
-        sendingEmails,
-        toast,
-        user,
-        setMergingFileIds,
-        mergeFileNames,
-		runAsUploading
+		mergingFileIds,
+		mergeFileNames,
+		navigate,
+		files,
+		isLocked,
+		unlockTime,
+		expiration,
+		sendingEmails,
+		toast,
+		user,
+		setMergingFileIds,
+		markUploadSuccess,
+		runAsUploading,
+		markUploadFail,
+		shareIds
     ])
     const handleSubmit = useCallback(async (guestEmail) => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
@@ -474,33 +444,35 @@ const SimpleFileUploader = () => {
             markUploadFail({ errorMessage: err?.message || 'Upload failed' });
         }
 	}, [
+		markUploadFail,
 		files,
-		note,
-		sendingEmails,
-		isEncrypted,
-		password,
-		isLocked,
-		unlockTime,
-		expiration,
-		uploadFile,
-		toast,
-		navigate,
-		deleteAfterDownload,
-		deleteAfterFirstView,
-		maxAccesses,
-		inactivityDays,
-		autoExtend,
-		autoExtendThreshold,
-		autoExtendBy,
+        sendingEmails,
+        note,
+        isEncrypted,
+        password,
+        isLocked,
+        unlockTime,
+        expiration,
+        uploadFile,
+        toast,
+        deleteAfterDownload,
+        deleteAfterFirstView,
+        maxAccesses,
+        inactivityDays,
+        autoExtend,
+        autoExtendThreshold,
+        autoExtendBy,
+		requiredAccess,
+        navigate,
 		mergingFileIds,
 		uploadAndMergeToZip,
-		isFullLoading,
 		setIsFullLoading,
-		markUploadSuccess,
-		markUploadFail,
 		Setting,
-       mergeFileNames,
-       requiredAccess,
+		user,
+		createUploadAttempt,
+		markUploadSuccess,
+		mergeFileNames,
+		shareIds,
     ]);
 
     const totalProgress = (() => {
@@ -514,11 +486,9 @@ const SimpleFileUploader = () => {
         return 0;
     })();
 
-    // Totals and limit
     const totalBytes = useMemo(() => files.reduce((s, f) => s + (f?.size || 0), 0), [files]);
     const maxBytes = useMemo(() => Math.max(0, (maxUploadingSize || 0) * 1024 * 1024 * 1024), [maxUploadingSize]);
 
-    // Toast if total size exceeds the max allowed bytes (only once per crossing)
     const didToastOverLimitRef = useRef(false);
     useEffect(() => {
         if (!maxBytes) return;
@@ -532,10 +502,8 @@ const SimpleFileUploader = () => {
     }, [totalBytes, maxBytes, toast]);
 
     return (
-        <div className='rounded-xl relative border border-separate p-4 max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-visible'>
-			{/* Stable height wrapper (was min-h-min) */}
+        <div className='rounded-xl relative border border-separate p-2 sm:p-4 max-w-full sm:max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-visible'>
 			<div className="w-full overflow-y-auto max-h-[60vh] overflow-auto custom-scroll">
-				{/* Always show resume banner above content */}
 				<div className="mb-4">
 					<ResumeUploadBanner
 						onResume={(file, fileId) => {
@@ -552,7 +520,7 @@ const SimpleFileUploader = () => {
 								animate={{ opacity: 1 }}
 								exit={{ opacity: 0 }}
 								transition={{ duration: 0.25 }}
-							className="h-full w-full md:w-auto flex flex-col gap-4"
+								className="h-full w-full md:w-auto flex flex-col gap-4"
 							>
 								<FileDropZone
 									className='rounded-2xl flex-1'
@@ -579,7 +547,7 @@ const SimpleFileUploader = () => {
 									<Button
 										variant="ghost"
 										size="sm"
-										className="flex items-center gap-2"
+										className="flex items-center gap-2 text-sm sm:text-base"
 										onClick={() => setFiles([])}
 									>
 										<ChevronLeft className="h-5 w-5" />
@@ -598,7 +566,7 @@ const SimpleFileUploader = () => {
 										<Suspense
 											fallback={
 												<div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-													<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-3" />
+													<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded" />
 													<div className="space-y-2">
 														{[...Array(3)].map((_, i) => (
 															<div key={i} className="h-10 bg-gray-100 dark:bg-gray-800 rounded" />
@@ -612,7 +580,10 @@ const SimpleFileUploader = () => {
 												isExpanded={isExpanded}
 												toggleExpand={() => setIsExpanded(!isExpanded)}
 												removeFile={removeFile}
-												clearAllFiles={() => (setFiles([]), setMergingFileIds([]))}
+												clearAllFiles={() => {
+													setFiles([]);
+													setMergingFileIds([]);
+												}}
 												shareIds={shareIds}
 												mergeTozipFileIds={mergingFileIds}
 												setMergeToZip={setMergingFileIds}
@@ -620,7 +591,6 @@ const SimpleFileUploader = () => {
 										</Suspense>
 									)
 								}
-								{/* Merge ZIP filename input (shown if there are selected files to zip) */}
 								{Array.isArray(mergingFileIds) && mergingFileIds.length > 0 && (
 									<div className="mt-4">
 										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -633,15 +603,15 @@ const SimpleFileUploader = () => {
 											placeholder="e.g., project-assets.zip"
 											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
 										/>
-										<p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+										<p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
 											Leave blank to use a default name. Avoid special characters.
 										</p>
 									</div>
 								)}
 
-								<div className="mt-6 space-y-4">
+								<div className="mt-2 space-y-4">
 									<div>
-										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+										<label className="block text-sm sm:text-base font-medium text-gray-700 dark:text-gray-300 mb-1">
 											Add a Message (Optional)
 										</label>
 										<Suspense fallback={<div className="h-24 rounded-md bg-gray-100 dark:bg-gray-800 animate-pulse" />}>
@@ -655,19 +625,19 @@ const SimpleFileUploader = () => {
 										<TagInputForm
 											isEditing
 											placeholder="Add the recipient email..."
-											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
+											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 text-sm sm:text-base"
 											onChange={(value) => setSendingEmails(value)}
 										/>
 									</div>
 									<div>
-										<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+										<label className="flex items-center text-sm sm:text-base font-medium text-gray-700 dark:text-gray-300 mb-1">
 											<Clock className="h-4 w-4 mr-1" />
 											Set Expiration
 										</label>
 										<select
 											value={expiration}
 											onChange={(e) => setExpiration(e.target.value)}
-											className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+											className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white text-sm sm:text-base"
 										>
 											{Setting?.fileExpiresTime?.map((expire, index) => {
 												const locked = expire?.requiredLogin && !user;

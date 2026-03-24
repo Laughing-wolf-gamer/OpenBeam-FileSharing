@@ -15,7 +15,7 @@ export default function FileDropZone({
 				role: "button",
 				tabIndex: 0,
 			})}
-			className={`relative overflow-hidden p-6 sm:p-8 lg:p-10 text-center cursor-pointer transition-all
+			className={`relative overflow-hidden p-2 sm:p-4 lg:p-6 text-center cursor-pointer transition-all
 				bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-800 dark:via-gray-900 dark:to-gray-950
 				border-2 border-dashed rounded-2xl shadow-xl
 				${isDragActive

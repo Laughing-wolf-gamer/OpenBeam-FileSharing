@@ -379,7 +379,7 @@ export const FAQPage = () => {
                                     <div className="grid grid-cols-1 gap-3">
                                         <a
                                             href="/contact"
-                                            className="inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-800"
+                                            className="inline-flex items-center justify-center gap-2 rounded-md border px-3 dark:text-blue-200 py-2 hover:bg-gray-50 dark:hover:bg-gray-800"
                                         >
                                             <Mail className="h-4 w-4" /> Contact support
                                             <ArrowUpRight className="h-4 w-4" />

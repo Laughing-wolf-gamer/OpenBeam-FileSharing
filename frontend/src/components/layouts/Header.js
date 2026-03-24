@@ -1,7 +1,7 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '../ui/Button';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Moon, Sun, Menu, X, SunMoon, QrCodeIcon, GithubIcon, TwitterIcon, LinkedinIcon, InstagramIcon, FacebookIcon } from 'lucide-react';
+import { Moon, Sun, Menu, X, SunMoon, QrCodeIcon } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -166,8 +166,6 @@ export const Header = () => {
 						>
 							{mode === 'system' ? <SunMoon size={18} /> : isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
 						</button>
-
-						{/* QR */}
 						<button
 							onClick={() => setQrOpen(true)}
 							className="p-2 rounded-full hidden lg:block bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md hover:shadow-lg active:scale-95 transition"
@@ -175,17 +173,15 @@ export const Header = () => {
 							<QrCodeIcon />
 						</button>
 
-						{/* Auth */}
 						{user ? (
 							<div className="relative">
 								<button
 									onClick={() => setProfileMenuOpen(v => !v)}
-									className="h-9 w-9 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-sm font-semibold hover:ring-2 hover:ring-primary-500"
+									className="h-9 w-9 rounded-full bg-gray-200 dark:bg-gray-700 dark:text-slate-50 p-1 flex items-center justify-center text-sm font-bold hover:ring-2 hover:ring-primary-500"
 								>
 									{getInitials(user?.name || user?.email)}
 								</button>
 
-								{/* Dropdown */}
 								{profileMenuOpen && (
 									<div className="absolute right-0 top-12 w-48 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl overflow-hidden">
 										<button
@@ -193,7 +189,7 @@ export const Header = () => {
 												navigate('/profile');
 												setProfileMenuOpen(false);
 											}}
-											className="w-full px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 text-left"
+											className="w-full px-4 py-2 text-sm dark:text-slate-50 hover:bg-gray-100 dark:hover:bg-gray-800 text-left"
 										>
 											Profile
 										</button>
@@ -373,14 +369,20 @@ export const Header = () => {
 												<Button
 													variant="ghost"
 													replace
-													onClick={() => (closeMenu?.(), open('login'))}
+													onClick={() => {
+														closeMenu?.();
+														open('login');
+													}}
 													className="block px-3 py-2 text-center rounded-md text-base font-medium w-full"
 												>
 													Login
 												</Button>
 												<Button
 													replace
-													onClick={() => (closeMenu?.(), open('signup'))}
+													onClick={() => {
+														closeMenu?.();
+														open('signup');
+													}}
 													className="block px-3 py-2 rounded-md text-base font-medium w-full"
 												>
 													Sign Up
