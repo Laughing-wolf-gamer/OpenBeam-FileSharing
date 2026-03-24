@@ -54,13 +54,10 @@ app.use(
 		},
 	})
 );
-// Apply all middlewares
 applyMiddlewares(app,UPLOAD_DIR);
 
 
-// Register all routes
 registerRoutes(app, UPLOAD_DIR);
-// IMPORTANT: place this AFTER routes if you want APIs to work correctly
 app.use(async (req, res) => {
 	try {
 		const isProduction = process.env.NODE_ENV === 'production';
