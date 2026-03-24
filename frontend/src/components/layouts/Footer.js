@@ -189,14 +189,9 @@ export const Footer = () => {
 											FAQ
 										</a>
 									</li>
-									{/* <li>
-										<Link to="/pricing" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-											Pricing Plans
-										</Link>
-									</li> */}
 									<li>
 										<a href="/contact" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-											Help Center
+											Contact Us
 										</a>
 									</li>
 								</ul>

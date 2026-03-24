@@ -459,13 +459,6 @@ export const HomePage = () => {
 							</div>
 						</div>
 					</section>
-
-					{/* Newsletter Section */}
-					<section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
-						<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-							<AdComponent/>
-						</div>
-					</section>
 					<section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
 						<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
 							<NewsletterSignup

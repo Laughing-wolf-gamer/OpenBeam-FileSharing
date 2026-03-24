@@ -130,7 +130,6 @@ function App() {
 						<Route path="/d/:id" element={<DownloadPage />} />
 						<Route path="/forgot-password" element={<ForgotPasswordPage />} />
 						<Route path="/github/callback" element={<GitHubCallbackPage />} />
-						<Route path="/pricing" element={<PricingPage />} />
 						<Route path="/blog" element={<BlogPage />} />
 						<Route path="/blog/:id" element={<BlogDetailsPage />} />
 						<Route path="/cookies" element={<CookieSettingsPage />} />
@@ -188,7 +187,7 @@ function App() {
 						<Route path="/contact" element={<ContactUsPage />} />
 						<Route path="/terms" element={<TermsPage />} />
 						<Route path="/privacy" element={<PrivacyPolicyPage />} />
-						<Route path="/c/:slug" element={<CustomLinkDownloadPage />} />
+						{/* <Route path="/c/:slug" element={<CustomLinkDownloadPage />} /> */}
 						<Route path="*" element={<NotFoundPage />} />
 					</Routes>
 					<CookieConsentModal />
