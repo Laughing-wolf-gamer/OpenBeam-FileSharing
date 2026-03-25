@@ -20,7 +20,6 @@ const DataContext = createContext(null);
 export const DataContextProvider = ({ children }) => {
 	const dispatch = useDispatch();
 
-	// ✅ Single selector (better performance)
 	const {
 		legalSetting,
 		blogs,
