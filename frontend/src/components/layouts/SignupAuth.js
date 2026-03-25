@@ -44,7 +44,7 @@ export const SignupAuth = () => {
 				return;
 			}
 
-			register({ email, password, displayName });
+			register({ email, password, name: displayName });
 		},
 		[email, password, displayName, captchaVerified, register, toast]
 	);

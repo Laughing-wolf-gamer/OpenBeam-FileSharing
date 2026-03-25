@@ -30,6 +30,7 @@ require("@babel/register")({
 });
 const { render } = require("../frontend/src/serverEntery.jsx");
 import { renderToString } from "react-dom/server";
+import './lib/connectRed.js';
 
 const app = express();
 const server = http.createServer(app);

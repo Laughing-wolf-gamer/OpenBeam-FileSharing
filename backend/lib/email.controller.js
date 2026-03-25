@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 import { promisify } from 'util';
 import logger from './winston.utils.js';
 import Settings from '../models/site.settings.model.js';
-
+import { emailQueue } from '../lib/emailQueue.js';
 let cachedTransportSignature = null;
 let cachedTransporter = null;
 
@@ -120,12 +120,6 @@ export const sendVerificationEmail = async (email, otp) => {
     const html = `<p>Your OTP for email verification is: <strong>${otp}</strong></p>`;
     return await sendEmail(email, subject, text, html);
 };
-
-/* // Utility to generate and copy shareable link for a file
-export const generateShareableLink = (fileId) => {
-    const link = `${process.env.BASE_URL || 'https://yourdomain.com'}/share/file/${fileId}`;
-    if (typeof window !== 'undefined' && window.navigator?.clipboard) {
-        window.navigator.clipboard.writeText(link);
-    }
-    return link;
-}; */
+export const trySendingEmail = async (to, subject, text, html = '', options = {}) => {
+	await emailQueue.add('send', { to, subject, text, html, options });
+};

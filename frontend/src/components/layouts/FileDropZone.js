@@ -1,11 +1,9 @@
-import { UploadCloud, File, FolderOpen, Sparkles, Plus } from "lucide-react";
-
+import { FaCloudDownloadAlt, FaCloudUploadAlt, FaFileImport, FaFolderOpen, FaHandSparkles } from "react-icons/fa";
+import { CiCirclePlus } from "react-icons/ci";
 export default function FileDropZone({
 	getRootProps,
 	getInputProps,
 	isDragActive,
-	user,
-	Setting,
 	maximumUploadSize = 50,
 	className = "rounded-2xl",
 }) {
@@ -25,10 +23,10 @@ export default function FileDropZone({
 				${className}`}
 		>
 			<div className="absolute inset-0 pointer-events-none">
-				<File className="hidden sm:block floating-icon left-6 sm:left-10 top-6 sm:top-10 text-blue-400 opacity-25 sm:opacity-30 h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10" />
-				<FolderOpen className="hidden sm:block floating-icon right-6 sm:right-12 top-14 sm:top-20 text-green-400 opacity-25 sm:opacity-30 h-7 w-7 sm:h-9 sm:w-9 md:h-10 md:w-10" />
-				<Sparkles className="hidden sm:block floating-icon left-1/3 bottom-10 text-yellow-400 opacity-30 h-5 w-5 sm:h-7 sm:w-7" />
-				<UploadCloud className="hidden md:block floating-icon right-1/4 bottom-14 text-blue-300 opacity-25 h-7 w-7 md:h-9 md:w-9" />
+				<FaFileImport className="hidden sm:block floating-icon left-6 sm:left-10 top-6 sm:top-10 text-blue-400 opacity-25 sm:opacity-30 h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10" />
+				<FaFolderOpen className="hidden sm:block floating-icon right-6 sm:right-12 top-14 sm:top-20 text-green-400 opacity-25 sm:opacity-30 h-7 w-7 sm:h-9 sm:w-9 md:h-10 md:w-10" />
+				<FaHandSparkles className="hidden sm:block floating-icon left-1/3 bottom-10 text-yellow-400 opacity-30 h-5 w-5 sm:h-7 sm:w-7" />
+				<FaCloudDownloadAlt className="hidden md:block floating-icon right-1/4 bottom-14 text-blue-300 opacity-25 h-7 w-7 md:h-9 md:w-9" />
 			</div>
 
 			<style>
@@ -58,7 +56,7 @@ export default function FileDropZone({
 
 			{/* Main content */}
 			<div className="relative z-10 flex flex-col items-center justify-center">
-				<UploadCloud
+				<FaCloudUploadAlt
 					className={`text-primary-500 mb-4 sm:mb-6 transition-transform duration-300 
 						${isDragActive ? "animate-bounce scale-105" : "animate-pulse group-hover:scale-105 group-hover:rotate-3"}
 						h-12 w-12 sm:h-16 sm:w-16 md:h-20 md:w-20`}
@@ -78,7 +76,7 @@ export default function FileDropZone({
 					shadow-lg hover:bg-primary-600 hover:scale-105 active:scale-95 transition-all duration-200"
 					aria-hidden="true"
 				>
-					<Plus className="h-7 w-7 sm:h-9 sm:w-9 md:h-10 md:w-10" strokeWidth={2.5} />
+					<CiCirclePlus className="h-7 w-7 sm:h-9 sm:w-9 md:h-10 md:w-10" strokeWidth={2.5} />
 				</div>
 
 				{!isDragActive && (

@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid';
-import { sendEmail } from "../lib/email.controller.js";
+import { trySendingEmail } from "../lib/email.controller.js";
 import { generateOTP } from "../lib/utils/keepAlive.utils.js";
 import File from "../models/File.model.js";
 import mime from 'mime-types';
@@ -12,7 +12,7 @@ import { createDecipheriv } from 'crypto';
 import archiver from 'archiver';
 import path from 'path';
 import { UPLOAD_DIR } from '../lib/multer.utils.js';
-const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex'); // Must be 32 bytes
+const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex');
 
 
 
@@ -66,7 +66,7 @@ export const requestAccess = async(req,res)=>{
 		</div>
 	`;
 
-	await sendEmail(
+	trySendingEmail(
 		file.userId.email,
 		'File Access Request Notification',
 		`Hi ${file.userId.name || 'Pal'},\n\nSomeone has requested access to your file: ${file.filename}.\n\nIf this was you, please verify the request using the OTP: ${otp}.\n\nIf not, you can ignore this email.\n\nFor your security, do not share your OTP with anyone.\n\nThank you,\nOpenBeam Team`,
@@ -82,19 +82,16 @@ export const markDownloadComplete = async (req,res) => {
 	if(!id) return res.status(400).json({ message:'Missing id' });
 	const file = await File.findOne({ fileId: id });
 	if(!file) return res.status(404).json({ message:'Not found'});
-	// Safety net: if delete-after-first-view was set but not already handled (e.g., direct download without metadata route)
 	if(file.deleteAfterFirstView && (file.downloadCount + file.shareCount) > 0){
 		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after first-view fallback '+e.message); }
 		await File.deleteOne({ _id: file._id });
 		return res.json({ success:true, deleted:true, reason:'deleteAfterFirstView' });
 	}
-	// If delete-after-download regardless of counts (user requested single-use after full download assembly)
 	if(file.deleteAfterDownload){
 		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file '+e.message); }
 		await File.deleteOne({ _id: file._id });
 		return res.json({ success:true, deleted:true, reason:'deleteAfterDownload' });
 	}
-	// Max accesses enforcement (downloads + shares)
 	if(file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
 		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after maxAccesses '+e.message); }
 		await File.deleteOne({ _id: file._id });
@@ -103,7 +100,6 @@ export const markDownloadComplete = async (req,res) => {
 	res.status(200).json({ success:true, deleted:false });
 };
 
-// Return reliable metadata for chunked download (avoids trusting stale DB size/client-size)
 export const getChunkMetadata = async (req, res) => {
 	const { id } = req.params;
 	if (!id) return res.status(404).json({ message: 'Missing id' });
@@ -119,7 +115,7 @@ export const getChunkMetadata = async (req, res) => {
 	} catch (e) {
 		return res.status(500).json({ message: 'Failed to stat file' });
 	}
-	const CHUNK_SIZE = 1024 * 1024; // keep in sync with downloadChunkFiles
+	const CHUNK_SIZE = 1024 * 1024;
 	const totalChunks = Math.ceil(statSize / CHUNK_SIZE);
 	return res.status(200).json({
 		fileId: file.fileId,

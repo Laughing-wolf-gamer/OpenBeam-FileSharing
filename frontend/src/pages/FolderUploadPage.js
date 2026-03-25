@@ -1,7 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState, memo } from 'react';
 import {
-	FolderOpen,
-	File as FileIcon,
 	Folder,
 	Clock,
 	ChevronRight,
@@ -12,7 +10,6 @@ import { CardContent } from '../components/ui/Card';
 import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { useNavigate} from 'react-router-dom';
-// Lazy-load heavy components
 import { useAuth } from '../contexts/AuthContext';
 import { useSettings } from '../contexts/SettingContext';
 import { useToast } from '../contexts/ToastingContext';
@@ -20,12 +17,15 @@ import logger from '../utils/logger.utils';
 import { CLIENT_URL, getExpiresTime } from '../config';
 import SEOManager from '../hooks/SEOManager';
 import { useData } from '../contexts/DataContext';
+import { FaFileAlt, FaFolderOpen } from 'react-icons/fa';
+import { CiTrash } from 'react-icons/ci';
 
 const NotesForm = lazy(() => import('../components/layouts/NotesForm'));
 const TagInputForm = lazy(() => import('../components/layouts/TagInputForm'));
 const AdvanceSettings = lazy(() => import('../components/layouts/AdvanceSettings'));
 const RecentFolderCard = lazy(() => import('../components/layouts/RecentFolderCard'));
 const VISIBLE_LIMIT = 5;
+
 export const FolderUploadPage = () => {
 	const{
 		seoSettings
@@ -471,91 +471,129 @@ export const FolderUploadPage = () => {
 		toggleShowAll,
 		handleRemoveNode,
 		formatBytes,
-		VISIBLE_LIMIT
-	}) {
+		VISIBLE_LIMIT,
+		level = 0
+		}) {
 		return (
-			<ul className="ml-4 border-l border-gray-300">
-				{nodes.map((node, index) => {
-					const key = node.path || `${node.name}-${index}`;
-					if (node.type === 'folder') {
-						const expandedNow = isExpanded(node.path);
-						const children = node.children || [];
-						const showAllNow = isShowAll(node.path);
-						const visible = expandedNow ? (showAllNow ? children : children.slice(0, VISIBLE_LIMIT)) : [];
-						const hasOverflow = children.length > VISIBLE_LIMIT;
-						return (
-							<li key={key} className="py-1 pl-2 relative">
-								<button
-									type="button"
-									onClick={() => toggleExpand(node.path)}
-									className="flex items-center gap-2 font-semibold text-blue-700 hover:text-blue-800"
-								>
-									{expandedNow ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-									<Folder className="w-4 h-4" />
-									<span>{node.name}</span>
-									<span className="text-xs text-gray-500 ml-1">
-										{children.length} item{children.length !== 1 ? 's' : ''}
-									</span>
-								</button>
-								<button
-									type="button"
-									title="Remove folder"
-									onClick={() => handleRemoveNode(rootIndex, node)}
-									className="ml-2 inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
-								>
-									<Trash2 className="w-3 h-3" /> Del
-								</button>
-								{expandedNow && (
-									<div className="mt-1">
-										<FileTree
-											nodes={visible}
-											rootIndex={rootIndex}
-											isExpanded={isExpanded}
-											isShowAll={isShowAll}
-											toggleExpand={toggleExpand}
-											toggleShowAll={toggleShowAll}
-											handleRemoveNode={handleRemoveNode}
-											formatBytes={formatBytes}
-											VISIBLE_LIMIT={VISIBLE_LIMIT}
-										/>
-										{hasOverflow && (
-											<button
-												type="button"
-												onClick={() => toggleShowAll(node.path)}
-												className="mt-1 ml-6 text-xs text-gray-600 hover:text-gray-800 underline"
-											>
-												{showAllNow ? 'Show less' : `Show more (${children.length - VISIBLE_LIMIT} more)`}
-											</button>
-										)}
-									</div>
-								)}
-							</li>
-						);
-					}
-					// file
-					return (
-						<li key={key} className="py-1 pl-2 relative">
-							<div className="flex items-center gap-1 text-sm text-gray-700">
-								<FileIcon className="w-4 h-4 text-gray-600" />
-								<span className="truncate">{node.name}</span>
-								<span className="text-xs text-gray-500 ml-1">• {formatBytes(node.size)}</span>
-								<button
-									type="button"
-									title="Remove file"
-									onClick={() => handleRemoveNode(rootIndex, node)}
-									className="ml-2 inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
-								>
-									<Trash2 className="w-3 h-3" /> Del
-								</button>
-							</div>
-						</li>
-					);
-				})}
+			<ul className="space-y-1">
+			{nodes.map((node, index) => {
+				const key = node.path || `${node.name}-${index}`;
+
+				const basePadding = `pl-${Math.min(level * 3, 10)}`;
+
+				if (node.type === "folder") {
+				const expandedNow = isExpanded(node.path);
+				const children = node.children || [];
+				const showAllNow = isShowAll(node.path);
+
+				const visible = expandedNow
+					? showAllNow
+					? children
+					: children.slice(0, VISIBLE_LIMIT)
+					: [];
+
+				const hasOverflow = children.length > VISIBLE_LIMIT;
+
+				return (
+					<li key={key}>
+					<div
+						className={`group flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 transition ${basePadding}`}
+					>
+						{/* LEFT */}
+						<button
+						onClick={() => toggleExpand(node.path)}
+						className="flex items-center gap-2 min-w-0"
+						>
+						{expandedNow ? (
+							<ChevronDown className="w-4 h-4 text-gray-500" />
+						) : (
+							<ChevronRight className="w-4 h-4 text-gray-500" />
+						)}
+
+						<Folder className="w-4 h-4 text-blue-500 shrink-0" />
+
+						<span className="truncate font-medium text-gray-800 dark:text-gray-200">
+							{node.name}
+						</span>
+
+						<span className="hidden sm:inline text-xs text-gray-500 ml-1">
+							({children.length})
+						</span>
+						</button>
+
+						{/* RIGHT ACTION */}
+						<button
+						onClick={() => handleRemoveNode(rootIndex, node)}
+						className="opacity-0 group-hover:opacity-100 transition text-red-500 hover:text-red-600"
+						>
+						<Trash2 className="w-4 h-4" />
+						</button>
+					</div>
+
+					{/* CHILDREN */}
+					{expandedNow && (
+						<div className="mt-1">
+						<FileTree
+							nodes={visible}
+							rootIndex={rootIndex}
+							isExpanded={isExpanded}
+							isShowAll={isShowAll}
+							toggleExpand={toggleExpand}
+							toggleShowAll={toggleShowAll}
+							handleRemoveNode={handleRemoveNode}
+							formatBytes={formatBytes}
+							VISIBLE_LIMIT={VISIBLE_LIMIT}
+							level={level + 1}
+						/>
+
+						{hasOverflow && (
+							<button
+							onClick={() => toggleShowAll(node.path)}
+							className="ml-6 text-xs text-blue-500 hover:underline"
+							>
+							{showAllNow
+								? "Show less"
+								: `+${children.length - VISIBLE_LIMIT} more`}
+							</button>
+						)}
+						</div>
+					)}
+					</li>
+				);
+				}
+
+				// FILE UI
+				return (
+				<li key={key}>
+					<div
+					className={`group flex items-center justify-between gap-2 px-2 py-1.5 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800 transition ${basePadding}`}
+					>
+					<div className="flex items-center gap-2 min-w-0">
+						<FaFileAlt className="w-4 h-4 text-gray-400 shrink-0" />
+
+						<span className="truncate text-sm text-gray-700 dark:text-gray-300">
+						{node.name}
+						</span>
+
+						<span className="hidden sm:inline text-xs text-gray-400">
+						{formatBytes(node.size)}
+						</span>
+					</div>
+
+					<button
+						onClick={() => handleRemoveNode(rootIndex, node)}
+						className="opacity-0 group-hover:opacity-100 transition text-red-500 hover:text-red-600"
+					>
+						<CiTrash className="w-4 h-4" />
+					</button>
+					</div>
+				</li>
+				);
+			})}
 			</ul>
 		);
-	});
+		});
 
-	// Memoized Folder panel to isolate re-renders per folder
 	const FolderPanel = memo(function FolderPanel({
 		folder,
 		index,
@@ -566,43 +604,59 @@ export const FolderUploadPage = () => {
 		toggleExpand,
 		toggleShowAll,
 		VISIBLE_LIMIT
-	}) {
+		}) {
+		const progress =
+			(folder.uploadedFiles / folder.totalFiles) * 100 || 0;
+
 		return (
-			<CardContent>
-				<div className="flex items-center justify-between mb-1">
-					<div className="font-semibold">{folder.name}</div>
-					<button
-						type="button"
-						title="Remove entire folder selection"
-						onClick={() => handleRemoveRootFolder(index)}
-						className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
-					>
-						<Trash2 className="w-3 h-3" /> Remove folder
-					</button>
+			<CardContent className="rounded-xl border bg-white dark:bg-gray-900 shadow-sm p-4 space-y-3">
+			
+			{/* Header */}
+			<div className="flex items-center justify-between">
+				<h3 className="font-semibold text-gray-900 dark:text-white truncate">
+				{folder.name}
+				</h3>
+
+				<button
+				onClick={() => handleRemoveRootFolder(index)}
+				className="text-xs text-red-500 hover:text-red-600 flex items-center gap-1"
+				>
+				<Trash2 className="w-4 h-4" />
+				</button>
+			</div>
+
+			{/* Progress */}
+			<div>
+				<div className="flex justify-between text-xs text-gray-500 mb-1">
+				<span>{folder.uploadedFiles} uploaded</span>
+				<span>{folder.totalFiles} total</span>
 				</div>
-				<div className="mb-2 text-sm text-gray-600">
-					{folder.uploadedFiles} of {folder.totalFiles} uploaded
-				</div>
-				<div className="w-full bg-gray-200 rounded-full h-2 mb-3">
-					<div
-						className="bg-blue-500 h-2 rounded-full"
-						style={{ width: `${(folder.uploadedFiles / folder.totalFiles) * 100}%` }}
-					/>
-				</div>
-				<FileTree
-					nodes={folder.tree}
-					rootIndex={index}
-					isExpanded={isExpanded}
-					isShowAll={isShowAll}
-					toggleExpand={toggleExpand}
-					toggleShowAll={toggleShowAll}
-					handleRemoveNode={handleRemoveNode}
-					formatBytes={formatBytes}
-					VISIBLE_LIMIT={VISIBLE_LIMIT}
+
+				<div className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+				<div
+					className="h-full bg-blue-500 transition-all duration-300"
+					style={{ width: `${progress}%` }}
 				/>
+				</div>
+			</div>
+
+			{/* Tree */}
+			<div className="max-h-[300px] overflow-auto pr-1">
+				<FileTree
+				nodes={folder.tree}
+				rootIndex={index}
+				isExpanded={isExpanded}
+				isShowAll={isShowAll}
+				toggleExpand={toggleExpand}
+				toggleShowAll={toggleShowAll}
+				handleRemoveNode={handleRemoveNode}
+				formatBytes={formatBytes}
+				VISIBLE_LIMIT={VISIBLE_LIMIT}
+				/>
+			</div>
 			</CardContent>
 		);
-	});
+		});
  
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
@@ -661,9 +715,18 @@ export const FolderUploadPage = () => {
 								id="folderUploadInput"
 							/>
 							<label htmlFor="folderUploadInput" className="cursor-pointer">
-								<FolderOpen className="mx-auto h-12 w-12 text-yellow-500 mb-2" />
-								<p className="text-lg dark:text-white font-semibold">Click to Select Folder to Upload</p>
-								<p className="text-sm text-gray-500">Folder structure preserved.</p>
+								<div className="group relative border-2 border-dashed rounded-xl p-6 sm:p-10 text-center cursor-pointer hover:border-blue-500 transition bg-white dark:bg-gray-900">
+  
+									<FaFolderOpen className="mx-auto h-10 w-10 text-yellow-500 mb-3 group-hover:scale-110 transition" />
+
+									<p className="text-base sm:text-lg font-semibold text-gray-800 dark:text-white">
+										Drag & Drop Folder
+									</p>
+
+									<p className="text-xs sm:text-sm text-gray-500 mt-1">
+										or click to browse (structure preserved)
+									</p>
+								</div>
 							</label>
 						</div>
 						{folders.map((folder, index) => (
@@ -682,25 +745,25 @@ export const FolderUploadPage = () => {
 						))}
 						<div className="mt-6 space-y-4">
 							<div>
-							<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-								Add a Message (Optional)
-							</label>
-							<Suspense fallback={<div className="h-24 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
-								<NotesForm onChangeNotes={setNote} />
-							</Suspense>
+								<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+									Add a Message (Optional)
+								</label>
+								<Suspense fallback={<div className="h-24 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
+									<NotesForm onChangeNotes={setNote} />
+								</Suspense>
 							</div>
 							<div>
-							<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-								Add Recipient Email (Optional)
-							</label>
-							<Suspense fallback={<div className="h-12 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
-								<TagInputForm
-									isEditing
-									placeholder="Add the recipient email..."
-									className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
-									onChange={setSendingEmails}
-								/>
-							</Suspense>
+								<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+									Add Recipient Email (Optional)
+								</label>
+								<Suspense fallback={<div className="h-12 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
+									<TagInputForm
+										isEditing
+										placeholder="Add the recipient email..."
+										className="w-full rounded-md border-gray-300 p-2 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 "
+										onChange={setSendingEmails}
+									/>
+								</Suspense>
 							</div>
 
 							<div className="mt-6 space-y-4">
@@ -782,6 +845,6 @@ export const FolderUploadPage = () => {
                  </div>
              </div>
          </div>
-     );
+	);
 };
 

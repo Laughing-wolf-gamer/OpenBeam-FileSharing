@@ -2,10 +2,7 @@ import { useState, useCallback, useEffect, useMemo, lazy, Suspense, useRef } fro
 import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import { useDispatch } from 'react-redux';
-
-import { Clock } from 'lucide-react';
-import { FolderOpen, Share2 } from 'lucide-react';
-
+import { FaFolder, FaShare } from "react-icons/fa";
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastingContext';
@@ -556,282 +553,202 @@ export const UploadPage = () => {
 		}
 	}, [totalBytes, maxBytes, toast]);
     return (
-        <div className="bg-gray-50 dark:bg-gray-900 py-12">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                {/* Header */}
-                <header className="text-center mb-10">
-                    <SEOManager
-                        title={seoSettings?.UploadPageSeo?.title || "Upload Files - Openbeam"}
-                        description={
-                            seoSettings?.UploadPageSeo?.description ||
-                            "Upload files securely with Openbeam. Enjoy fast, encrypted, and reliable file transfers with full control over privacy and sharing options."
-                        }
-                        keywords={
-                            seoSettings?.UploadPageSeo?.keywords ||
-                            "upload files, secure file upload, encrypted file transfer, fast file sharing, private file uploads, Openbeam"
-                        }
-                        canonical={
-                            seoSettings?.UploadPageSeo?.cannonical || `${CLIENT_URL}/upload`
-                        }
-                    />
-                    <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white">
-                        Upload & Share Files
-                    </h1>
-                    <h3 className="mt-3 max-w-2xl mx-auto text-lg sm:text-xl text-gray-600 dark:text-gray-300">
-                        Securely share files with anyone, anywhere.
-                    </h3>
-                </header>
+		<div className="bg-gray-50 dark:bg-gray-900 py-8 sm:py-10 lg:py-12">
+			<div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">			
+				<div className="text-center space-y-3 mb-8 sm:mb-10">
+					<SEOManager
+						title={seoSettings?.UploadPageSeo?.title || "Upload Files - Openbeam"}
+						description={
+							seoSettings?.UploadPageSeo?.description ||
+							"Upload files securely with Openbeam."
+						}
+						keywords={seoSettings?.UploadPageSeo?.keywords}
+						canonical={seoSettings?.UploadPageSeo?.cannonical || `${CLIENT_URL}/upload`}
+					/>
+
+					<h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 dark:text-white">
+						Upload & Share Files
+					</h1>
+
+					<p className="text-sm sm:text-base lg:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+						Securely share files with anyone, anywhere.
+					</p>
+				</div>
 
 				{/* Quick Navigation */}
-				<div className="mb-8">
+				<div className="mb-6 sm:mb-8">
 					<Card>
 						<CardHeader>
 							<CardTitle>Quick navigation</CardTitle>
 						</CardHeader>
+
 						<CardContent>
-							<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-								<button
-									type="button"
-									onClick={() => navigate('/folder-upload')}
-									className="group flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 hover:border-primary-500 hover:shadow-md transition"
-									aria-label="Go to Folders"
-								>
-									<span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-100 text-primary-600 group-hover:bg-primary-600 group-hover:text-white transition">
-										<FolderOpen className="h-5 w-5" />
-									</span>
-									<div className="text-left">
-										<div className="font-semibold text-gray-900 dark:text-white">Folders</div>
-										<div className="text-xs text-gray-500 dark:text-gray-400">Browse and manage your folders</div>
-									</div>
-								</button>
-								<button
-									type="button"
-									onClick={() => navigate('/live-share')}
-									className="group flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 hover:border-primary-500 hover:shadow-md transition"
-									aria-label="Go to Live Share"
-								>
-									<span className="flex h-10 w-10 items-center justify-center rounded-lg bg-pink-100 text-blue-600 group-hover:bg-green-600 group-hover:text-white transition">
-										<Share2 className="h-5 w-5" />
-									</span>
-									<div className="text-left">
-										<div className="font-semibold text-gray-900 dark:text-white">Real‑time Share</div>
-										<div className="text-xs text-gray-500 dark:text-gray-400">Create a live sharing room</div>
-									</div>
-								</button>
+							<div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+							<button
+								onClick={() => navigate("/folder-upload")}
+								className="group flex items-center gap-3 p-3 sm:p-4 rounded-xl border bg-white dark:bg-gray-800 hover:shadow-md transition"
+							>
+								<span className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-primary-100 text-primary-600 group-hover:bg-primary-600 group-hover:text-white transition">
+									<FaFolder className="h-4 w-4 sm:h-5 sm:w-5" />
+								</span>
+								<div className="text-left">
+									<p className="font-medium sm:font-semibold text-gray-900 dark:text-white">
+										Folders
+									</p>
+									<p className="text-xs text-gray-500">
+										Manage your folders
+									</p>
+								</div>
+							</button>
+
+							{/* Live Share */}
+							<button
+								onClick={() => navigate("/live-share")}
+								className="group flex items-center gap-3 p-3 sm:p-4 rounded-xl border bg-white dark:bg-gray-800 hover:shadow-md transition"
+							>
+								<span className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-pink-100 text-blue-600 group-hover:bg-green-600 group-hover:text-white transition">
+									<FaShare className="h-4 w-4 sm:h-5 sm:w-5" />
+								</span>
+								<div className="text-left">
+									<p className="font-medium sm:font-semibold text-gray-900 dark:text-white">
+										Real-time Share
+									</p>
+									<p className="text-xs text-gray-500">
+										Create live sharing room
+									</p>
+								</div>
+							</button>
+
 							</div>
 						</CardContent>
 					</Card>
 				</div>
 
-                {/* Content Layout */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Upload Card */}
-                    <div className="lg:col-span-2">
-                        <Card className="h-full">
-                            <CardHeader>
-                                <CardTitle>Select Files</CardTitle>
-                            </CardHeader>
-                            <CardContent className="relative">
-                                <UploadLoadingOverlay
-                                    uploading={uploading}
-                                    isFullLoading={isFullLoading}
-                                    totalProgress={totalProgress}
-                                />
-                                <Suspense fallback={<div className="h-40 w-full rounded-xl border-2 border-dashed border-gray-300 dark:border-gray-700 animate-pulse" />}>
-                                    <FileDropZone
-                                        getRootProps={getRootProps}
-                                        getInputProps={getInputProps}
-                                        isDragActive={isDragActive}
-                                        user={user}
-                                        Setting={Setting}
-                                        maximumUploadSize={`${user
-                                            ? (Setting?.maximumUploadSizeRegistered ?? 1)
-                                            : (Setting?.maximumUploadSizeOffline ?? 1)} GB`}
-                                    />
-                                </Suspense>
-								<ResumeUploadBanner
-									onResume={(file, fileId) => {
-										// Re-add with the stored resumable id so uploadFile can resume.
-										const withId = Object.assign(file, { id: fileId });
-										setFiles(prev => [...prev, withId]);
-									}}
+				<div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6">
+					
+					<div className="lg:col-span-2 space-y-6">
+						<Card>
+							<CardHeader>
+								<CardTitle>Select Files</CardTitle>
+							</CardHeader>
+
+							<CardContent className="relative space-y-6">
+							
+								<UploadLoadingOverlay
+									uploading={uploading}
+									isFullLoading={isFullLoading}
+									totalProgress={totalProgress}
 								/>
-                                {/* Totals & Limit summary */}
-                                <UploadTotalsBar
-                                    filesCount={files.length}
-                                    totalBytes={totalBytes}
-                                    maxBytes={maxBytes}
-                                    barBaseColor="emerald"
-                                />
+
+								<Suspense
+									fallback={
+										<div className="h-32 sm:h-40 rounded-xl border-2 border-dashed animate-pulse" />
+									}
+								>
+									<FileDropZone {...{ getRootProps, getInputProps, isDragActive }} />
+								</Suspense>
+
+								<ResumeUploadBanner onResume={(file, fileId) => {
+									const withId = Object.assign(file, { id: fileId });
+									setFiles(prev => [...prev, withId]);
+								}} />
+
+								<UploadTotalsBar
+									filesCount={files.length}
+									totalBytes={totalBytes}
+									maxBytes={maxBytes}
+								/>
+
 								{files.length > 0 && (
-									<Suspense
-										fallback={
-											<div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-												<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-3" />
-												<div className="space-y-2">
-													{[...Array(3)].map((_, i) => (
-														<div key={i} className="h-10 bg-gray-100 dark:bg-gray-800 rounded" />
-													))}
-												</div>
-											</div>
-										}
-									>
-										<SelectedFilesList
-											files={files}
-											isExpanded={isExpanded}
-											toggleExpand={() => setIsExpanded(!isExpanded)}
-											removeFile={removeFile}
-											clearAllFiles={() => setFiles([])}
-											shareIds={shareIds}
-											disabledFiles={disabledFiles}
-											onCrossRemove={handleCrossRemove}
-											mergeTozipFileIds={mergeingFileIds}
-											setMergeToZip={setMergeingFileIds}
-										/>
+									<Suspense fallback={<div className="h-40 animate-pulse rounded-xl" />}>
+										<SelectedFilesList {...{
+											files,
+												isExpanded,
+												toggleExpand: () => setIsExpanded(!isExpanded),
+												removeFile,
+												clearAllFiles: () => setFiles([]),
+												shareIds,
+												disabledFiles,
+												onCrossRemove: handleCrossRemove,
+												mergeTozipFileIds: mergeingFileIds,
+												setMergeToZip: setMergeingFileIds
+										}} />
 									</Suspense>
 								)}
-								{Array.isArray(mergeingFileIds) && mergeingFileIds.length > 0 && (
-									<div className="mt-4">
-										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-											ZIP file name (optional)
-										</label>
-										<input
-											type="text"
-											value={mergeFileNames}
-											onChange={(e) => setMergeFileNames(e.target.value)}
-											placeholder="e.g., project-assets.zip"
-											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-										/>
-										<p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-											Leave blank to use a default name. Avoid special characters.
-										</p>
+
+								{mergeingFileIds?.length > 0 && (
+									<div className="space-y-1">
+									<label className="text-sm font-medium">ZIP file name</label>
+									<input
+										value={mergeFileNames}
+										onChange={(e) => setMergeFileNames(e.target.value)}
+										className="w-full rounded-md border p-2 text-sm"
+										placeholder="project-assets.zip"
+									/>
 									</div>
-                                )}
+								)}
 
 								{/* Forms */}
-								<div className="mt-8 space-y-6">
-									{/* Message */}
-									<div>
-										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-											Add a Message (Optional)
-										</label>
-										<Suspense fallback={<div className="h-24 rounded-md bg-gray-100 dark:bg-gray-800 animate-pulse" />}>
-										  	<NotesForm onChangeNotes={(value) => setNote(value)} />
-										</Suspense>
-									</div>
-
-									{/* Recipient */}
-									<div>
-										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-											Add Recipient Email (Optional)
-										</label>
-										<Suspense fallback={<div className="h-10 rounded-md bg-gray-100 dark:bg-gray-800 animate-pulse" />}>
-											<TagInputForm
-												isEditing
-												placeholder="Add the recipient email..."
-												className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500"
-												onChange={(value) => setSendingEmails(value)}
-											/>
-										</Suspense>
-									</div>
-
-									{/* Expiration */}
-									<div>
-										<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-											<Clock className="h-4 w-4 mr-1" />
-											Set Expiration
-										</label>
-										<select
-											value={expiration}
-											onChange={(e) => setExpiration(e.target.value)}
-											className="w-full border-2 border-dashed rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-										>
-											{Setting?.fileExpiresTime?.map((expire, index) => {
-												let locked = expire?.requiredLogin && !user;
-												return (
-													<option
-														disabled={locked}
-														key={index}
-														value={expire.value}
-													>
-														{expire.label} {locked && "(Locked for Guest)"}
-													</option>
-												);
-											})}
-										</select>
-									</div>
-
-									{/* Advanced Settings */}
-									<Suspense
-										fallback={
-											<div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-											<div className="h-5 w-48 bg-gray-200 dark:bg-gray-800 rounded mb-3" />
-												<div className="space-y-2">
-													{[...Array(5)].map((_, i) => (
-														<div key={i} className="h-9 bg-gray-100 dark:bg-gray-800 rounded" />
-													))}
-												</div>
-											</div>
-										}
-									>
-										<AdvanceSettings
-											unlockTime={unlockTime}
-											setUnlockTime={setUnlockTime}
-											isLocked={isLocked}
-											setIsLocked={setIsLocked}
-											isEncrypted={isEncrypted}
-											toggleEncryption={toggleEncryption}
-											password={password}
-											setPassword={setPassword}
-											deleteAfterDownload={deleteAfterDownload}
-											setDeleteAfterDownload={setDeleteAfterDownload}
-											deleteAfterFirstView={deleteAfterFirstView}
-											setDeleteAfterFirstView={setDeleteAfterFirstView}
-											maxAccesses={maxAccesses}
-											setMaxAccesses={setMaxAccesses}
-											autoExtend={autoExtend}
-											setAutoExtend={setAutoExtend}
-											autoExtendThreshold={autoExtendThreshold}
-											setAutoExtendThreshold={setAutoExtendThreshold}
-											autoExtendBy={autoExtendBy}
-											setAutoExtendBy={setAutoExtendBy}
-											inactivityDays={inactivityDays}
-											setInactivityDays={setInactivityDays}
-											requiredAccess={requiredAccess}
-											setRequiredAccess={setRequiredAccess}
-											handleSubmit={handleSubmit}
-											uploading={uploading || isFullLoading}
-											files={files}
-											progresses={progresses}
-											totalProgress={totalProgress}
-										/>
+								<div className="space-y-5">
+									
+									<Suspense fallback={<div className="h-20 bg-gray-100 rounded" />}>
+										<NotesForm onChangeNotes={setNote} />
 									</Suspense>
+
+									<Suspense fallback={<div className="h-10 bg-gray-100 rounded" />}>
+										<TagInputForm onChange={setSendingEmails} />
+									</Suspense>
+
+									<select
+										value={expiration}
+										onChange={(e) => setExpiration(e.target.value)}
+										className="w-full rounded-md border p-2 text-sm"
+									>
+										{Setting?.fileExpiresTime?.map((expire, i) => (
+											<option key={i} value={expire.value}>
+												{expire.label}
+											</option>
+										))}
+									</select>
+
+									{/* Advanced */}
+									<Suspense fallback={<div className="h-40 animate-pulse" />}>
+										<AdvanceSettings {...{
+											unlockTime, setUnlockTime,
+											isLocked, setIsLocked,
+											isEncrypted, toggleEncryption,
+											password, setPassword,
+											deleteAfterDownload, setDeleteAfterDownload,
+											deleteAfterFirstView, setDeleteAfterFirstView,
+											maxAccesses, setMaxAccesses,
+											autoExtend, setAutoExtend,
+											autoExtendThreshold, setAutoExtendThreshold,
+											autoExtendBy, setAutoExtendBy,
+											inactivityDays, setInactivityDays,
+											requiredAccess, setRequiredAccess,
+											handleSubmit,
+											uploading: uploading || isFullLoading,
+											files,
+											progresses,
+											totalProgress
+										}} />
+									</Suspense>
+
 								</div>
 							</CardContent>
 						</Card>
 					</div>
-					
 
-					{/* Recent Uploads */}
 					<div className="lg:col-span-1">
-						<Suspense
-							fallback={
-								<div className="rounded-2xl border border-gray-200 dark:border-gray-700 shadow-md p-4">
-									<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded mb-4" />
-									<div className="space-y-3">
-										{[...Array(6)].map((_, i) => (
-											<div key={i} className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse" />
-										))}
-									</div>
-								</div>
-							}
-						>
-							<RecentFilesUploadsCardView RecentUploads={RecentUploads} />
-						</Suspense>
+						<div className="lg:sticky lg:top-24">
+							<Suspense fallback={<div className="h-60 animate-pulse rounded-xl" />}>
+								<RecentFilesUploadsCardView RecentUploads={RecentUploads} />
+							</Suspense>
+						</div>
 					</div>
+
 				</div>
 			</div>
-			
 		</div>
 	);
 };

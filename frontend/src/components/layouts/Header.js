@@ -56,8 +56,8 @@ export const Header = () => {
 							<Link to="/" onClick={closeMenu} className="flex items-center gap-2">
 								<img
 									src={Setting?.branding?.logo || '/logo2.webp'}
-									alt="Logo"
-									className="h-9 w-9"
+									alt="OpenBeam-Logo"
+									className="h-9 w-9 bg-contain"
 								/>
 								<span className="text-sm md:text-lg font-bold truncate max-w-[180px] md:max-w-[300px] text-gray-900 dark:text-white">
 									{Setting?.branding?.headerTitle}

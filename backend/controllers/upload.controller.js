@@ -10,6 +10,8 @@ import { hashFileStream } from '../lib/crypto.utils.js';
 import { createHash } from 'node:crypto';
 import logger from '../lib/winston.utils.js';
 import { fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizeFilename, sanitizePath } from '../lib/other.utils.js';
+import redis from '../lib/connectRed.js';
+import { mergeQueue } from '../lib/mergeQueue.js';
 
 
 const { ensureDir, readdir, createWriteStream, remove } = fsExtra;
@@ -76,6 +78,7 @@ export const uploadChunk = async (req, res) => {
     }
 	const fileId = req.headers['file-id'];
 	const chunkNumber = req.headers['chunk-number'];
+	const totalChunks = req.headers['total-chunks'];
 	const canceled = req.headers['x-cancel'] === 'true';
 	const headerChunkSize = req.headers['x-chunk-size'] ? Number(req.headers['x-chunk-size']) : null;
 
@@ -97,17 +100,14 @@ export const uploadChunk = async (req, res) => {
 	const outPath = path.join(chunkDir, String(chunkNumber));
 
 	try {
-		// --- ✔ Busboy version: check req.files.chunk ---
 		const incoming = req.files?.chunk;
 
 		if (!incoming || !incoming.path) {
 			return res.status(400).json({ message: 'No chunk data received' });
 		}
 
-		// Move streamed temp file → final chunk location
 		await fsExtra.move(incoming.path, outPath, { overwrite: true });
 
-		// Optional chunk size validation
 		if (headerChunkSize !== null) {
 			const st = await fsExtra.stat(outPath);
 			if (st.size !== headerChunkSize) {
@@ -117,7 +117,18 @@ export const uploadChunk = async (req, res) => {
 				});
 			}
 		}
+		await redis.sadd(`upload:${fileId}:chunks`, chunkNumber);
+		const metaUpdates = {};
+		if (totalChunks) metaUpdates.totalChunks = totalChunks;
+		if (req.headers['x-filename']) metaUpdates.filename = req.headers['x-filename'];
+		if (req.user?.id) metaUpdates.userId = req.user.id;
+		await redis.hset(`upload:${fileId}:meta`, metaUpdates);
 
+		const uploadedChunks = await redis.scard(`upload:${fileId}:chunks`);
+		if (uploadedChunks === Number(totalChunks)) {
+			const meta = await redis.hgetall(`upload:${fileId}:meta`);
+			await mergeQueue.add('merge', { fileId, meta });
+		}
 		return res.sendStatus(200);
 
 	} catch (e) {
@@ -127,7 +138,6 @@ export const uploadChunk = async (req, res) => {
 };
 
 
-// === mergeChunks ===
 export const mergeChunks = async (req, res) => {
 	const { settings } = await getSettingsFull();
     if (settings?.maintainanceMode?.isInMaintainance) {
@@ -172,7 +182,6 @@ export const mergeChunks = async (req, res) => {
 	}
 	const writeStream = createWriteStream(finalFilePath);
 	writeStream.setMaxListeners(0);
-	// const hash = crypto.createHash('sha256');
 	const hash = createHash('sha256')
 
 	let mergeError = null;
@@ -187,8 +196,6 @@ export const mergeChunks = async (req, res) => {
 				readStream.pipe(writeStream, { end: false });
 			});
 			if (mergeError) break;
-			// Optional: delete chunk now to free disk early
-			// await fsExtra.remove(chunkPath).catch(()=>{});
 		}
 		await new Promise((resolve, reject) => {
 			writeStream.on('error', (err) => { mergeError = err; reject(err); });
@@ -1861,11 +1868,10 @@ export const updateFileLifecycle = async (req, res) => {
 	res.status(200).json({ success:true,message:"File updated successfully", deleted:false, file });
 };
 
-// New: probe uploaded chunks to support resume on client
-export const getUploadStatus = async (req, res) => {
+/* export const getUploadStatus = async (req, res) => {
     try {
         const fileId = req.query.fileId;
-        const filePathHeader = req.query.filePath; // optional (for folder uploads)
+        const filePathHeader = req.query.filePath;
         if (!fileId) return res.status(400).json({ message: 'fileId is required' });
 
         let chunkDir = path.join(UPLOAD_DIR, fileId);
@@ -1891,7 +1897,9 @@ export const getUploadStatus = async (req, res) => {
             try {
                 const st = await fsExtra.stat(path.join(chunkDir, name));
                 receivedBytes += st.size;
-            } catch { /* ignore */ }
+            } catch (error) {
+				logger.warn(`Failed to stat chunk file ${name} for upload status: ${error.message}`);
+			}
         }
         const uploaded = chunkFiles.map(n => Number(n));
 
@@ -1903,6 +1911,12 @@ export const getUploadStatus = async (req, res) => {
         logger.error('getUploadStatus failed: ' + e.message);
         return res.status(500).json({ message: 'Failed to get upload status' });
     }
+}; */
+export const getUploadStatus = async (req, res) => {
+	const { fileId } = req.query;
+	if (!fileId) return res.status(400).json({ error: 'Missing fileId' });
+	const uploadedChunks = await redis.smembers(`upload:${fileId}:chunks`);
+	const meta = await redis.hgetall(`upload:${fileId}:meta`);
+	res.json({ uploadedChunks: uploadedChunks.map(Number), meta });
 };
-
 

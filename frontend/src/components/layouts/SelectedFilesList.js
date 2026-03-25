@@ -3,10 +3,10 @@ import { FileIcon, X, Trash2, Link as LinkIcon, ChevronUp } from "lucide-react";
 import { formatBytes } from "../../utils/fileUtils";
 import { ProgressBar } from "../ui/ProgressBar";
 import { useUploading } from "../../contexts/UploadingContext";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import ToggleSwitch from "../common/ToggleSwitch";
 
-export default function SelectedFilesList({
+export default memo(function SelectedFilesList({
 	files,
 	isExpanded,
 	toggleExpand,
@@ -214,4 +214,4 @@ export default function SelectedFilesList({
 			</AnimatePresence>
 		</div>
 	);
-}
+});

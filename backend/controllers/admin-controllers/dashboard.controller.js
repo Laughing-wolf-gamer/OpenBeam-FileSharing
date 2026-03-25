@@ -3,6 +3,7 @@ import File from "../../models/File.model.js";
 import User from "../../models/user.model.js";
 import Engagement from "../../models/engagement.model.js";
 import { sendEmail } from "../../lib/email.controller.js";
+import redis from "../../lib/connectRed.js";
 
 // Helpers
 const parseIntQ = (v, d) => {
@@ -495,8 +496,23 @@ export const getTotalUploadsPerDay = async (req, res) => {
 
 export const getUserGrowthRate = async (req, res) => {
     const days = parseIntQ(req.query.days, 7);
-    const data = await svcUserGrowthRate(days);
-    res.status(200).json({ success: true, message: "User growth rate fetched successfully", data });
+    const cacheKey = `dashboard:userGrowthRate:${days}`;
+    try {
+        const data = await cacheWithRedis(cacheKey, () => svcUserGrowthRate(days), 60);
+        res.status(200).json({ success: true, message: "User growth rate fetched successfully", data });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+};
+export const getBlockedFilesStats = async (req, res) => {
+    const days = parseIntQ(req.query.days, 7);
+    const cacheKey = `dashboard:blockedFilesStats:${days}`;
+    try {
+        const data = await cacheWithRedis(cacheKey, () => svcBlockedFilesStats(days), 60);
+        res.status(200).json({ success: true, message: "Blocked files stats fetched successfully", data });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
 };
 
 export const getVisitorEngament = async (req, res) => {
@@ -505,117 +521,128 @@ export const getVisitorEngament = async (req, res) => {
     const startDate = new Date();
     startDate.setDate(now.getDate() - days + 2);
     startDate.setHours(0, 0, 0, 0);
+    
 
-    const agg = await Engagement.aggregate([
-        {
-            $match: {
-                $or: [
-                    { "sessions.startedAt": { $gte: startDate, $lt: now } },
-                    { firstVisit: { $gte: startDate, $lt: now } }
-                ]
-            }
-        },
-        { $unwind: "$sessions" },
-        { $match: { "sessions.startedAt": { $gte: startDate, $lt: now } } },
-        {
-            $project: {
-                visitorId: 1,
-                day: { $dateToString: { format: "%Y-%m-%d", date: "$sessions.startedAt" } },
-                firstVisitDay: { $dateToString: { format: "%Y-%m-%d", date: "$firstVisit" } },
-                duration: { $ifNull: ["$sessions.duration", 0] },
-                pagesCount: { $cond: [{ $isArray: "$sessions.pages" }, { $size: "$sessions.pages" }, 0] },
-                device: "$sessions.device"
-            }
-        },
-        {
-            $group: {
-                _id: "$day",
-                visitors: { $addToSet: { visitorId: "$visitorId", firstVisitDay: "$firstVisitDay" } },
-                totalSessions: { $sum: 1 },
-                totalDuration: { $sum: "$duration" },
-                totalPages: { $sum: "$pagesCount" },
-                desktop: { $sum: { $cond: [{ $eq: ["$device", "desktop"] }, 1, 0] } },
-                mobile: { $sum: { $cond: [{ $eq: ["$device", "mobile"] }, 1, 0] } },
-                tablet: { $sum: { $cond: [{ $eq: ["$device", "tablet"] }, 1, 0] } },
-                other: { $sum: { $cond: [{ $eq: ["$device", "other"] }, 1, 0] } }
-            }
-        },
-        {
-            $project: {
-                _id: 0,
-                day: "$_id",
-                uniqueVisitors: { $size: "$visitors" },
-                firstTime: {
-                    $size: {
-                        $filter: {
-                            input: "$visitors",
-                            as: "v",
-                            cond: { $eq: ["$$v.firstVisitDay", "$_id"] }
-                        }
-                    }
-                },
-                repeat: {
-                    $subtract: [
-                        { $size: "$visitors" },
-                        {
-                            $size: {
-                                $filter: {
-                                    input: "$visitors",
-                                    as: "v",
-                                    cond: { $eq: ["$$v.firstVisitDay", "$_id"] }
-                                }
-                            }
-                        }
-                    ]
-                },
-                totalSessions: 1,
-                totalDuration: 1,
-                totalPages: 1,
-                deviceBreakdown: {
-                    desktop: "$desktop",
-                    mobile: "$mobile",
-                    tablet: "$tablet",
-                    other: "$other"
-                }
-            }
-        },
-        { $sort: { day: 1 } }
-    ]).allowDiskUse(true);
+    const data = await cacheWithRedis(cacheKey, async () => {
+		// Your original aggregation logic here
+		const now = new Date();
+		const startDate = new Date();
+		startDate.setDate(now.getDate() - days + 2);
+		startDate.setHours(0, 0, 0, 0);
 
-    const byDay = new Map(agg.map(d => [d.day, d]));
-    const result = [];
-    for (let i = 0; i < days; i++) {
-        const d = new Date(startDate);
-        d.setDate(startDate.getDate() + i);
-        const label = d.toISOString().slice(0, 10);
-        const row = byDay.get(label);
-        if (row) {
-            result.push({
-                date: label,
-                uniqueVisitors: row.uniqueVisitors,
-                firstTime: row.firstTime,
-                repeat: row.repeat,
-                sessions: row.totalSessions,
-                totalDurationSec: row.totalDuration,
-                avgSessionDurationSec: row.totalSessions > 0 ? Math.round(row.totalDuration / row.totalSessions) : 0,
-                totalPages: row.totalPages,
-                devices: row.deviceBreakdown
-            });
-        } else {
-            result.push({
-                date: label,
-                uniqueVisitors: 0,
-                firstTime: 0,
-                repeat: 0,
-                sessions: 0,
-                totalDurationSec: 0,
-                avgSessionDurationSec: 0,
-                totalPages: 0,
-                devices: { desktop: 0, mobile: 0, tablet: 0, other: 0 }
-            });
-        }
-    }
-    res.status(200).json({ success: true, message: "Visitor engagement data fetched successfully", data: result });
+		const agg = await Engagement.aggregate([
+			{
+				$match: {
+					$or: [
+						{ "sessions.startedAt": { $gte: startDate, $lt: now } },
+						{ firstVisit: { $gte: startDate, $lt: now } }
+					]
+				}
+			},
+			{ $unwind: "$sessions" },
+			{ $match: { "sessions.startedAt": { $gte: startDate, $lt: now } } },
+			{
+				$project: {
+					visitorId: 1,
+					day: { $dateToString: { format: "%Y-%m-%d", date: "$sessions.startedAt" } },
+					firstVisitDay: { $dateToString: { format: "%Y-%m-%d", date: "$firstVisit" } },
+					duration: { $ifNull: ["$sessions.duration", 0] },
+					pagesCount: { $cond: [{ $isArray: "$sessions.pages" }, { $size: "$sessions.pages" }, 0] },
+					device: "$sessions.device"
+				}
+			},
+			{
+				$group: {
+					_id: "$day",
+					visitors: { $addToSet: { visitorId: "$visitorId", firstVisitDay: "$firstVisitDay" } },
+					totalSessions: { $sum: 1 },
+					totalDuration: { $sum: "$duration" },
+					totalPages: { $sum: "$pagesCount" },
+					desktop: { $sum: { $cond: [{ $eq: ["$device", "desktop"] }, 1, 0] } },
+					mobile: { $sum: { $cond: [{ $eq: ["$device", "mobile"] }, 1, 0] } },
+					tablet: { $sum: { $cond: [{ $eq: ["$device", "tablet"] }, 1, 0] } },
+					other: { $sum: { $cond: [{ $eq: ["$device", "other"] }, 1, 0] } }
+				}
+			},
+			{
+				$project: {
+					_id: 0,
+					day: "$_id",
+					uniqueVisitors: { $size: "$visitors" },
+					firstTime: {
+						$size: {
+							$filter: {
+								input: "$visitors",
+								as: "v",
+								cond: { $eq: ["$$v.firstVisitDay", "$_id"] }
+							}
+						}
+					},
+					repeat: {
+						$subtract: [
+							{ $size: "$visitors" },
+							{
+								$size: {
+									$filter: {
+										input: "$visitors",
+										as: "v",
+										cond: { $eq: ["$$v.firstVisitDay", "$_id"] }
+									}
+								}
+							}
+						]
+					},
+					totalSessions: 1,
+					totalDuration: 1,
+					totalPages: 1,
+					deviceBreakdown: {
+						desktop: "$desktop",
+						mobile: "$mobile",
+						tablet: "$tablet",
+						other: "$other"
+					}
+				}
+			},
+			{ $sort: { day: 1 } }
+		]).allowDiskUse(true);
+
+		const byDay = new Map(agg.map(d => [d.day, d]));
+		const result = [];
+		for (let i = 0; i < days; i++) {
+			const d = new Date(startDate);
+			d.setDate(startDate.getDate() + i);
+			const label = d.toISOString().slice(0, 10);
+			const row = byDay.get(label);
+			if (row) {
+				result.push({
+					date: label,
+					uniqueVisitors: row.uniqueVisitors,
+					firstTime: row.firstTime,
+					repeat: row.repeat,
+					sessions: row.totalSessions,
+					totalDurationSec: row.totalDuration,
+					avgSessionDurationSec: row.totalSessions > 0 ? Math.round(row.totalDuration / row.totalSessions) : 0,
+					totalPages: row.totalPages,
+					devices: row.deviceBreakdown
+				});
+			} else {
+				result.push({
+					date: label,
+					uniqueVisitors: 0,
+					firstTime: 0,
+					repeat: 0,
+					sessions: 0,
+					totalDurationSec: 0,
+					avgSessionDurationSec: 0,
+					totalPages: 0,
+					devices: { desktop: 0, mobile: 0, tablet: 0, other: 0 }
+				});
+			}
+		}
+		return result;
+	}, 60); // cache for 60 seconds
+
+	res.status(200).json({ success: true, message: "Visitor engagement data fetched successfully", data });
 };
 
 export const getMostActiveFileSharers = async (req, res) => {
@@ -635,17 +662,17 @@ export const getFolderUploadFrequency = async (req, res) => {
     });
 };
 
-// NEW: Single summary endpoint to reduce round-trips
-export const getDashboardSummary = async (req, res) => {
-    const days = parseIntQ(req.query.days, 7);
-    const chartType = (req.query.chartType || 'last7days');
-    const sharersLimit = parseIntQ(req.query.sharersLimit, 10);
-    const avgExpireDays = parseIntQ(req.query.avgExpireDays, 30);
+async function computeDashboardSummary(userId) {
+    const days = 7;
+    const chartType = 'last7days';
+    const sharersLimit = 10;
+    const avgExpireDays = 30;
 
     const now = new Date();
     const currentStart = new Date(now); currentStart.setDate(now.getDate() - avgExpireDays);
     const previousStart = new Date(currentStart); previousStart.setDate(previousStart.getDate() - avgExpireDays);
 
+    // Run all dashboard queries in parallel
     const [
         averageUser,
         averageFiles,
@@ -672,8 +699,6 @@ export const getDashboardSummary = async (req, res) => {
         svcFolderUploadFrequency(days),
         calcAvgExpireDaysAgg(currentStart, now),
         calcAvgExpireDaysAgg(previousStart, currentStart),
-
-        // new additions
         svcStorageStats(days),
         svcUploadsByHour(days),
         svcEngagementOverall(days),
@@ -691,23 +716,35 @@ export const getDashboardSummary = async (req, res) => {
         percentageChange: `${percentageChange}%`,
     };
 
-    res.status(200).json({
-        success: true,
-        message: 'Dashboard summary loaded',
+    // Compose the summary object
+    return {
         averageUser,
         averageFiles,
-        averageExpiresTime,
         dashboardChart,
         newUsersPerDay,
         totalUploadsPerDay,
         userGrowthRate,
         activeFileSharers,
         folderUploadFrequency,
-
-        // new summary fields
+        averageExpiresTime,
         storageStats,
         uploadsByHour,
         engagementSummary,
         blockedFiles
-    });
+    };
+}
+export const getDashboardSummary = async (req, res) => {
+	const userId = req.user?._id?.toString() || 'guest';
+	const cacheKey = `dashboard:summary:${userId}`;
+	// Try to get cached data
+	const cached = await redis.get(cacheKey);
+	if (cached) {
+		return res.status(200).json(JSON.parse(cached));
+	}
+    const summary = await computeDashboardSummary(userId);
+
+	// Cache the result for 60 seconds
+	await redis.set(cacheKey, JSON.stringify(summary), 'EX', 60);
+
+	return res.status(200).json(summary);
 };

@@ -1,13 +1,12 @@
 import { Server } from 'socket.io';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
-import { InMemoryDB } from './inMemoryDB.js';
+import * as roomDB from './redisRoomDB.js';
 import LiveShare from '../models/liveShare.model.js';
 import logger from './winston.utils.js';
 dotenv.config();
 
 
-const db = new InMemoryDB();
 
 
 export const initSocketServer = (httpServer, allowedOrigins) => {
@@ -20,21 +19,21 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		transports: ['websocket', 'polling'],
 	});
 
-	io.on('connection', (socket) => {
+	io.on('connection', async (socket) => {
 
-		function emitRoomUsers(roomId) {
-			io.to(roomId).emit('room-users', db.getUsersInRoom(roomId));
+		async function emitRoomUsers(roomId) {
+			io.to(roomId).emit('room-users', await roomDB.getUsersInRoom(roomId));
 		}
-		function emitRoomList() {
-			io.emit('room-list', db.getRoomList());
+		async function emitRoomList() {
+			io.emit('room-list', await roomDB.getRoomList());
 		}
 		socket.on('join-room', async (data) => {
 			const {
 				roomId, name, isPasswordProtected, password,
 				maxUsers, createdAt, expiresAt, isActive, createdBy
 			} = data;
-			db.createRoom(roomId, { name, isPasswordProtected, password: isPasswordProtected ? password : null, maxUsers, createdAt, expiresAt, isActive, createdBy });
-			db.addUserToRoom(roomId, socket.id);
+			await roomDB.createRoom(roomId, { name, isPasswordProtected, password: isPasswordProtected ? password : null, maxUsers, createdAt, expiresAt, isActive, createdBy });
+			await roomDB.addUserToRoom(roomId, socket.id);
 			try {
 				let createdById = null;
 				if (createdBy && typeof createdBy === 'string' && /^[a-fA-F0-9]{24}$/.test(createdBy)) {
@@ -54,17 +53,17 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			}
 			socket.join(roomId);
 
-			emitRoomUsers(roomId);
-			const r = db.getRoom(roomId);
+			await emitRoomUsers(roomId);
+			const r = await roomDB.getRoom(roomId);
 			if(r){
 				const meta = r.meta
 				io.to(roomId).emit('room-meta', meta);
 			}
-			emitRoomList();
+			await emitRoomList();
 		});
 
-		socket.on('get-room-data', ({ roomId }) => {
-			const room = db.getRoom(roomId);
+		socket.on('get-room-data', async ({ roomId }) => {
+			const room = await roomDB.getRoom(roomId);
 			if (room) {
 				socket.emit('room-data', {
 					...room.meta,
@@ -75,12 +74,12 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 
 		socket.on('leave-room', async ({ roomId }) => {
 			socket.leave(roomId);
-			db.removeUserFromRoom(roomId, socket.id);
-			emitRoomUsers(roomId);
+			await roomDB.removeUserFromRoom(roomId, socket.id);
+			await emitRoomUsers(roomId);
 			socket.emit('leave-room', { roomId });
-			emitRoomList();
+			await emitRoomList();
 			try {
-				const room = db.getRoom(roomId);
+				const room = await roomDB.getRoom(roomId);
 				if (!room) {
 					await LiveShare.findOneAndUpdate({ roomId }, { $set: { isActive: false } });
 				}
@@ -90,7 +89,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		});
         
 		socket.on('file-meta', async ({ roomId, fileId, ...meta }) => {
-			const room = db.getRoom(roomId);
+			const room = await roomDB.getRoom(roomId);
 			if (!room) return;
 			// If E2E is enabled in room, meta should be flagged as encrypted (clients enforce)
 			const e2e = room.meta.e2e;
@@ -110,7 +109,6 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			}
 			// Broadcast to everyone else (exclude sender) to avoid duplicate reconstruction
 			socket.to(roomId).emit('file-meta', { fileId, ...meta });
-			logger.info(`📁 Meta received: ${JSON.stringify({ roomId, fileId, ...meta })}`);
 			// Update persistence: add first sharer/time if needed
 			try {
 				const update = {
@@ -132,8 +130,8 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			}
 		});
 
-		socket.on('file-chunk', ({ roomId, fileId, chunk, isBase64, encrypted }, ack) => {
-			const room = db.getRoom(roomId);
+		socket.on('file-chunk', async ({ roomId, fileId, chunk, isBase64, encrypted }, ack) => {
+			const room = await roomDB.getRoom(roomId);
 			if (room) {
 				const currentUsers = room.users.length;
 				const requiredUsers = room.meta.maxUsers || 0;
@@ -143,7 +141,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 				}
 			}
 			// Enforce encryption only once at least one peer marked ready (prevents premature rejection)
-			const enforce = db.isEncryptionEnforced(roomId);
+			const enforce = await roomDB.isEncryptionEnforced(roomId);
 			const normalizedIsBase64 = typeof isBase64 === 'boolean' ? isBase64 : false;
 			if (enforce && !encrypted) {
 				if (typeof ack === 'function') ack({ error: 'unencrypted', detail: 'Room requires encrypted chunks (ready)', encryption: { enforced: true }, isBase64: normalizedIsBase64 });
@@ -154,8 +152,8 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			if (typeof ack === 'function') ack({ status: 'next', encryption: { enforced: enforce }, isBase64: normalizedIsBase64 });
 		});
 
-		socket.on('file-end', ({ roomId, platform, fileId }) => {
-			const room = db.getRoom(roomId);
+		socket.on('file-end', async ({ roomId, platform, fileId }) => {
+			const room = await roomDB.getRoom(roomId);
 			if (room) {
 				const currentUsers = room.users.length;
 				const requiredUsers = room.meta.maxUsers || 0;
@@ -167,13 +165,13 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			logger.info(`✅ File transfer complete: ${JSON.stringify({ roomId, platform, fileId })}`);
 		});
 
-		socket.on('room-list', () => {
-			io.emit('room-list', db.getRoomList());
+		socket.on('room-list', async () => {
+			io.emit('room-list', await roomDB.getRoomList());
 		});
 
-		socket.on('verify-password', (data) => {
+		socket.on('verify-password', async (data) => {
 			const { roomId, password } = data;
-			const room = db.getRoom(roomId)?.meta;
+			const room = (await roomDB.getRoom(roomId))?.meta;
 			logger.info(`DB Room: ${JSON.stringify({ ...room, roomId })} + Password: ${password}`);
 			if (room) {
 				if (room.isPasswordProtected) {
@@ -190,19 +188,19 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			}
 		});
 
-		socket.on('chat-message', ({ roomId, message }) => {
-			db.addMessageToRoom(roomId, message);
+		socket.on('chat-message', async ({ roomId, message }) => {
+			await roomDB.addMessageToRoom(roomId, message);
 			io.to(roomId).emit('chat-message', { roomId, message });
 		});
 
-		socket.on('all-messages', ({ roomId }) => {
-			io.to(roomId).emit('all-chat', db.getAllMessages());
+		socket.on('all-messages', async ({ roomId }) => {
+			io.to(roomId).emit('all-chat', await roomDB.getAllMessages());
 		});
 
 		socket.on('disconnect', async () => {
-			const roomsList = db.getRoomList();
-			roomsList.forEach(({ roomId }) => {
-				db.removeUserFromRoom(roomId, socket.id);
+			const roomsList = await roomDB.getRoomList();
+			roomsList.forEach(async ({ roomId }) => {
+				await roomDB.removeUserFromRoom(roomId, socket.id);
 				emitRoomUsers(roomId);
 			});
 			emitRoomList();
@@ -211,7 +209,7 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 				// mark inactive rooms that got emptied
 				await LiveShare.updateMany({ isActive: true }, [
 					{ $set: { isActive: {
-						$cond: [ { $in: [ '$roomId', db.getRoomList().map(r => r.roomId) ] }, true, false ]
+						$cond: [ { $in: [ '$roomId', (await roomDB.getRoomList()).map(r => r.roomId) ] }, true, false ]
 					} } }
 				]);
 			} catch (err) {
@@ -219,35 +217,33 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			}
 		});
 
-		logger.info(`🟢 User connected: ${socket.id} , ${db.getRoomList().length} rooms in DB`);
+		logger.info(`🟢 User connected: ${socket.id} , ${(await roomDB.getRoomList()).length} rooms in DB`);
 		emitRoomList();
 
 		/* ===== End-to-End Encryption Handshake Events ===== */
-		socket.on('e2e-init', ({ roomId, salt, version }, ack) => {
-			const room = db.getRoom(roomId);
-			if(!room){
-				if(typeof ack ==='function') ack({ error:'room_not_found' });
-				return;
-			}
-			// Only first initiator sets parameters; ignore if already enabled
-			if(room.meta.e2e?.enabled){
-				if(typeof ack==='function') ack({ status:'already-enabled', e2e: room.meta.e2e });
-				return;
-			}
-			db.enableE2E(roomId, { salt, version });
-			io.to(roomId).emit('e2e-status', { enabled:true, salt, version: version || 'v1' });
-			if(typeof ack==='function') ack({ status:'enabled', e2e: { enabled:true, salt, version: version || 'v1' } });
+		socket.on('e2e-init', async ({ roomId, salt, version }, ack) => {
+		const room = await roomDB.getRoom(roomId);
+		if (!room) {
+			if (typeof ack === 'function') ack({ error: 'room_not_found' });
+			return;
+		}
+		if (room.meta.e2e?.enabled) {
+			if (typeof ack === 'function') ack({ status: 'already-enabled', e2e: room.meta.e2e });
+			return;
+		}
+		await roomDB.enableE2E(roomId, { salt, version });
+		io.to(roomId).emit('e2e-status', { enabled: true, salt, version: version || 'v1' });
+		if (typeof ack === 'function') ack({ status: 'enabled', e2e: { enabled: true, salt, version: version || 'v1' } });
 		});
 
-		socket.on('e2e-status', ({ roomId }, ack) => {
-			const e2e = db.getE2E(roomId);
-			if(typeof ack==='function') ack({ e2e });
+		socket.on('e2e-status', async ({ roomId }, ack) => {
+		const e2e = await roomDB.getE2E(roomId);
+		if (typeof ack === 'function') ack({ e2e });
 		});
 
-			socket.on('e2e-ready', ({ roomId, peerId }) => {
-				db.markPeerReady(roomId, peerId);
-				// Inform others that a peer is ready (clients can start sending encrypted data)
-				socket.to(roomId).emit('e2e-peer-ready', { peerId });
-			});
+		socket.on('e2e-ready', async ({ roomId, peerId }) => {
+		await roomDB.markPeerReady(roomId, peerId);
+		socket.to(roomId).emit('e2e-peer-ready', { peerId });
+		});
 	});
 };
