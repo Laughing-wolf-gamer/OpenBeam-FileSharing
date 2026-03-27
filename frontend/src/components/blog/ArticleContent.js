@@ -61,12 +61,23 @@ export const ArticleContent = memo(function ArticleContent({ html }) {
         Array.from(wrapper.childNodes).forEach(walk);
         return wrapper.innerHTML;
     }, [html]);
+	const hasImage = useMemo(() => {
+        if (!html) return false;
+        return /<img\s/i.test(html);
+    }, [html]);
 
     return (
-        <div
-            id="article-content"
-            className="prose prose-base sm:prose-lg prose-gray dark:prose-invert max-w-none dark:text-white mb-12 break-words"
-            dangerouslySetInnerHTML={{ __html: processedContent }}
-        />
+		<div>
+			{hasImage && (
+                <div className="mb-4 p-2 bg-blue-50 text-blue-700 rounded">
+                    This article contains images.
+                </div>
+            )}
+			<div
+				id="article-content"
+				className="prose prose-base sm:prose-lg prose-gray dark:prose-invert max-w-none dark:text-white mb-12 break-words"
+				dangerouslySetInnerHTML={{ __html: processedContent }}
+			/>
+		</div>
     );
 });

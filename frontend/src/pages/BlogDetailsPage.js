@@ -283,6 +283,9 @@ export const BlogDetailsPage = () => {
     const avifSrcSet = widths.map(w => `${cld(cover, { w, fmt: 'avif', q: 'auto' })} ${w}w`).join(', ');
     const webpSrcSet = widths.map(w => `${cld(cover, { w, fmt: 'webp', q: 'auto' })} ${w}w`).join(', ');
     const jpegFallback = cld(cover, { w: 1280, fmt: 'jpg', q: 'auto' });
+	const pngFallback = cld(cover, { w: 1280, fmt: 'png', q: 'auto' });
+	const finalFallback = cover.endsWith('.png') ? pngFallback : jpegFallback;
+	logger.info("Cover image URLs", post?.content);
 
     return (
         <div className="bg-gray-50 dark:bg-gray-900 relative min-h-screen">

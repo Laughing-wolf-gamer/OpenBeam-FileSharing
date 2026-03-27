@@ -4,7 +4,7 @@ import User from "../../models/user.model.js";
 import Engagement from "../../models/engagement.model.js";
 import { sendEmail } from "../../lib/email.controller.js";
 import redis from "../../lib/connectRed.js";
-
+import { cacheWithRedis } from "../../lib/connectRed.js";
 // Helpers
 const parseIntQ = (v, d) => {
     const n = parseInt(v, 10);
@@ -522,8 +522,7 @@ export const getVisitorEngament = async (req, res) => {
     startDate.setDate(now.getDate() - days + 2);
     startDate.setHours(0, 0, 0, 0);
     
-
-    const data = await cacheWithRedis(cacheKey, async () => {
+    const data = await cacheWithRedis(`dashboard:visitorEngagement:${days}`, async () => {
 		// Your original aggregation logic here
 		const now = new Date();
 		const startDate = new Date();
