@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '../ui/Button';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Moon, Sun, Menu, X, SunMoon, QrCodeIcon } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -15,7 +15,7 @@ import { useToast } from '../../hooks/use-toast';
 
 export const Header = () => {
 	const {toast} = useToast();
-	const [qrOpen, setQrOpen] = useState(false);
+	const[searchParams] = useSearchParams();
 	const { open } = useAuthOverlay();
 	const { isDarkMode,mode, toggleTheme,setThemeMode, modes } = useTheme();
 	const { user, logout } = useAuth();
@@ -29,20 +29,33 @@ export const Header = () => {
 	const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 	const closeMenu = () => setIsMenuOpen(false);
 
-	const isActive = (path) => location.pathname === path;
-
-	const navLinks = [
-		{ path: '/upload', label: 'Upload Files' },
-		{ path: '/folder-upload', label: 'Upload Folders' },
-		{ path: '/live-share', label: 'Real-Time' },
-		{ path: '/blog', label: 'Blogs' },
-		...(user
-			? [
-				{ path: '/files', label: 'Files' },
-				{ path: '/drop-zone', label: 'Drop Zone' },
-			]
-		: [])
-	];
+	const isActive = useMemo(() => (path) => location.pathname === path, [location.pathname]);
+	const qrOpen = useMemo(()=>{
+		return searchParams.get('qr');
+	},[searchParams])
+	const toggleQrScanner = () => {
+		const param = new URLSearchParams(searchParams);
+		if(qrOpen){
+			param.delete('qr');
+		}else{
+			param.set('qr', 'true');
+		}
+		navigate(`?${param.toString()}`, { replace: true });
+	}
+	const navLinks = useMemo(()=>{
+		return [
+			{ path: '/upload', label: 'Upload Files' },
+			{ path: '/folder-upload', label: 'Upload Folders' },
+			{ path: '/live-share', label: 'Real-Time' },
+			{ path: '/blog', label: 'Blogs' },
+			...(user
+				? [
+					{ path: '/files', label: 'Files' },
+					{ path: '/drop-zone', label: 'Drop Zone' },
+				]
+			: [])
+		]
+	},[user]);
 	return (
 		<header className="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-50">
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -70,9 +83,9 @@ export const Header = () => {
 						{/* Nav */}
 						<nav className="hidden md:flex items-center gap-6">
 							{navLinks.map((link,index) => (
-								<a
+								<Link
 									key={index}
-									href={link.path}
+									to={link.path}
 									className="relative text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
 								>
 									{link.label}
@@ -81,14 +94,12 @@ export const Header = () => {
 											isActive(link.path) ? "w-full" : "w-0 group-hover:w-full"
 										}`}
 									/>
-								</a>
+								</Link>
 							))}
 						</nav>
 					</div>
 
-					{/* RIGHT: Actions */}
 					<div className="flex items-center gap-3">
-						{/* Socials */}
 						<div className="hidden lg:flex items-center gap-2">
 							{Object.entries({
 								linkedin: Setting?.seo?.linkedin,
@@ -169,7 +180,7 @@ export const Header = () => {
 							{mode === 'system' ? <SunMoon size={18} /> : isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
 						</button>
 						<button
-							onClick={() => setQrOpen(true)}
+							onClick={() => toggleQrScanner()}
 							className="p-2 rounded-full hidden lg:block bg-gradient-to-r from-blue-500 to-indigo-600 text-white shadow-md hover:shadow-lg active:scale-95 transition"
 						>
 							<QrCodeIcon />
@@ -482,7 +493,7 @@ export const Header = () => {
 			</AnimatePresence>
 			<QRCodeScannerModal
 				open={qrOpen}
-				onClose={() => setQrOpen(false)}
+				onClose={() => toggleQrScanner(false)}
 				onScan={data => {
 					logger.info("Scanned QR code:", data);
 					if (data) {

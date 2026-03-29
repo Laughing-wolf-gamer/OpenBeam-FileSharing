@@ -48,6 +48,7 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 
 	const handleSelectFile = useCallback(
 		(id) => {
+			logger.info("Toggling selection for file ID:", id);
 			setSelectedFiles((prev) =>
 				prev.includes(id) ? prev.filter((fileId) => fileId !== id) : [...prev, id]
 			);
@@ -66,7 +67,8 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 	);
 
 	const uploadCount = useMemo(() => deferredUploads.length, [deferredUploads]);
-	const hasSelection = selectedFiles.length > 0;
+	const hasSelection = useMemo(()=> selectedFiles.length > 0, [selectedFiles]);
+	logger.info("Rendering RecentFilesUploadsCardView with upload count:", RecentUploads, "and selected files:", selectedFiles);
 
 	return (
 		<Card className="shadow-md rounded-2xl border border-gray-200 dark:border-gray-700 min-w-full md:min-w-[400px]">

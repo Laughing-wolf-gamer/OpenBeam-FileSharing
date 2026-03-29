@@ -1,4 +1,4 @@
-import { useEffect, useCallback, memo } from 'react'
+import { useEffect, useCallback, memo, useMemo } from 'react'
 import { motion } from 'framer-motion';
 import { Download, FileUp, Share2 } from 'lucide-react';
 import { Button } from '../ui/Button';
@@ -32,15 +32,15 @@ const RecentUploadsWithActions = ({ file, index, onCopy, onSelect, selectedFiles
         onSelect?.(file.fileId);
     }, [file.fileId, onSelect]);
 
-    const isSelected = selectedFiles.includes(file.fileId);
-    const isExpired = expirationText === "Expired";
+    const isSelected = useMemo(() => selectedFiles?.includes(file.fileId), [selectedFiles, file.fileId]);
+    const isExpired = useMemo(() => expirationText === 'Expired', [expirationText]);
 
     useEffect(() => {
         if (isExpired) {
             onSelect?.(file.fileId);
             dispatch(removeFileById(file.fileId));
         }
-    }, [expirationText, dispatch, file.fileId, onSelect, isExpired]);
+    }, [isExpired, dispatch, file.fileId, onSelect]);
 
     return (
         <motion.div

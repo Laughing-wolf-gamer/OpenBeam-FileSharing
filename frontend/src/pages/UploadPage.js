@@ -2,7 +2,6 @@ import { useState, useCallback, useEffect, useMemo, lazy, Suspense, useRef } fro
 import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import { useDispatch } from 'react-redux';
-import { FaFolder, FaShare } from "react-icons/fa";
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
 import { useSettings } from '../contexts/SettingContext';
@@ -13,21 +12,21 @@ import { mergeFileToZip, mergeFileToZipUniqueId } from '../store-slice/upload-sl
 import { useData } from '../contexts/DataContext';
 import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
-import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
-import UploadTotalsBar from '../components/layouts/UploadTotalsBar';
-import ResumeUploadBanner from '../components/layouts/ResumeUploadBanner';
 import '../styles/scrollbar.css';
 import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 
+const UploadTotalsBar = lazy(() => import('../components/layouts/UploadTotalsBar'));
+const ResumeUploadBanner = lazy(() => import('../components/layouts/ResumeUploadBanner'));
+const UploadLoadingOverlay = lazy(() => import('../components/layouts/UploadLoadingOverlay'));
 const FileDropZone = lazy(() => import('../components/layouts/FileDropZone'));
 const SelectedFilesList = lazy(() => import('../components/layouts/SelectedFilesList'));
 const NotesForm = lazy(() => import('../components/layouts/NotesForm'));
 const TagInputForm = lazy(() => import('../components/layouts/TagInputForm'));
-
+const QuickNavButton = lazy(() => import('../components/common/QuickNavButton'));
 const RecentFilesUploadsCardView = lazy(() =>import('../components/layouts/RecentFilesUploadsCardView').then(m => ({ default: m.RecentFilesUploadsCardView })));
 const AdvanceSettings = lazy(() => import('../components/layouts/AdvanceSettings'));
-
+const SKELETON_ITEMS = Array.from({ length: 5 });
 
 const MERGE_NS = 'ob:merge:v1';
 // New: persist upload form settings tied to resume state
@@ -72,7 +71,7 @@ export const UploadPage = () => {
     const { 
 		uploadFile, 
 		uploading, 
-		progresses,
+		fileProgresses,
 		getFileProgress, 
 		RecentUploads, 
 		createUploadAttempt,
@@ -247,8 +246,8 @@ export const UploadPage = () => {
 	
 
     const isFileUploading = useCallback((id) => {
-        return uploading && progresses && progresses[id] && progresses[id].status === 'uploading';
-    }, [uploading, progresses]);
+        return uploading && fileProgresses && fileProgresses[id] && fileProgresses[id].status === 'uploading';
+    }, [uploading, fileProgresses]);
 
     const removeFile = useCallback((id) => {
         if (isFileUploading(id)) {
@@ -448,15 +447,16 @@ export const UploadPage = () => {
 					uploadedIds.push(finalId);
 					setShareIds(prev => ({ ...prev, [tempId]: finalId }));
 					// Persist progress for pending merge across reloads
-						if (Array.isArray(mergeingFileIds) && mergeingFileIds.includes(finalId)) {
-							const state = readMerge();
-							const uploaded = new Set([...(state.uploaded || []), finalId]);
-							saveMerge({ fileIds: mergeingFileIds, name: mergeFileNames, uploaded: Array.from(uploaded) });
-						}
-						} else {
-							break;
-						}
+					if (Array.isArray(mergeingFileIds) && mergeingFileIds.includes(finalId)) {
+						const state = readMerge();
+						const uploaded = new Set([...(state.uploaded || []), finalId]);
+						saveMerge({ fileIds: mergeingFileIds, name: mergeFileNames, uploaded: Array.from(uploaded) });
+					}
+					} else {
+					break;
 				}
+			}
+			logger.info('Uploaded files, checking for merge...', { uploadedIds, mergeingFileIds });
 			if(mergeingFileIds.length > 0){
 				// Check whether all selected files have been uploaded, using persisted progress
 				const state = readMerge();
@@ -537,7 +537,7 @@ export const UploadPage = () => {
 			return Math.round(values.reduce((s, v) => s + v, 0) / values.length);
 		}
 		return 0;
-	}, [files, getFileProgress, progresses]);
+	}, [files, getFileProgress, fileProgresses]);
 	
     const totalBytes = useMemo(() => files.reduce((s, f) => s + (f?.size || 0), 0), [files]);
     const maxBytes = useMemo(() => Math.max(0, (maxUploadingSize || 0) * 1024 * 1024 * 1024), [maxUploadingSize]);
@@ -575,58 +575,9 @@ export const UploadPage = () => {
 					</p>
 				</div>
 
-				{/* Quick Navigation */}
-				<div className="mb-6 sm:mb-8">
-					<Card>
-						<CardHeader>
-							<CardTitle>Quick navigation</CardTitle>
-						</CardHeader>
-
-						<CardContent>
-							<div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-							<button
-								onClick={() => navigate("/folder-upload")}
-								className="group flex items-center gap-3 p-3 sm:p-4 rounded-xl border bg-white dark:bg-gray-800 hover:shadow-md transition"
-							>
-								<span className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-primary-100 text-primary-600 group-hover:bg-primary-600 group-hover:text-white transition">
-									<FaFolder className="h-4 w-4 sm:h-5 sm:w-5" />
-								</span>
-								<div className="text-left">
-									<p className="font-medium sm:font-semibold text-gray-900 dark:text-white">
-										Folders
-									</p>
-									<p className="text-xs text-gray-500">
-										Manage your folders
-									</p>
-								</div>
-							</button>
-
-							{/* Live Share */}
-							<button
-								onClick={() => navigate("/live-share")}
-								className="group flex items-center gap-3 p-3 sm:p-4 rounded-xl border bg-white dark:bg-gray-800 hover:shadow-md transition"
-							>
-								<span className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-pink-100 text-blue-600 group-hover:bg-green-600 group-hover:text-white transition">
-									<FaShare className="h-4 w-4 sm:h-5 sm:w-5" />
-								</span>
-								<div className="text-left">
-									<p className="font-medium sm:font-semibold text-gray-900 dark:text-white">
-										Real-time Share
-									</p>
-									<p className="text-xs text-gray-500">
-										Create live sharing room
-									</p>
-								</div>
-							</button>
-
-							</div>
-						</CardContent>
-					</Card>
-				</div>
-
-				<div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6">
-					
-					<div className="lg:col-span-2 space-y-6">
+				<div className="py-12 flex flex-col relative md:flex-row gap-8">
+					{/* Quick Navigation */}
+					<main className="mx-auto max-w-7xl w-full">
 						<Card>
 							<CardHeader>
 								<CardTitle>Select Files</CardTitle>
@@ -729,7 +680,7 @@ export const UploadPage = () => {
 											handleSubmit,
 											uploading: uploading || isFullLoading,
 											files,
-											progresses,
+											progresses:fileProgresses,
 											totalProgress
 										}} />
 									</Suspense>
@@ -737,15 +688,29 @@ export const UploadPage = () => {
 								</div>
 							</CardContent>
 						</Card>
-					</div>
+					</main>
 
-					<div className="lg:col-span-1">
-						<div className="lg:sticky lg:top-24">
-							<Suspense fallback={<div className="h-60 animate-pulse rounded-xl" />}>
-								<RecentFilesUploadsCardView RecentUploads={RecentUploads} />
-							</Suspense>
-						</div>
-					</div>
+					<aside className="md:min-w-[10vw] sticky self-start top-10 w-full">
+						<Suspense
+							fallback={
+								<div className="rounded-2xl border p-4">
+									<div className="space-y-3">
+										{SKELETON_ITEMS.map(
+											(_, i) => (
+												<div
+												key={i}
+												className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse"
+												/>
+											)
+										)}
+									</div>
+								</div>
+							}
+						>
+							<RecentFilesUploadsCardView RecentUploads={RecentUploads} />
+						</Suspense>
+						<QuickNavButton/>
+					</aside>
 
 				</div>
 			</div>

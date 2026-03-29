@@ -1,11 +1,8 @@
 
 import { motion } from 'framer-motion';
-// import { BarChart3, CheckCircle, Clock, Download, Edit3, Eye, FolderPlus, Globe, HardDrive, Lock, Palette, Plus, Quote, Save, Shield, Star, Trash2, Upload, Zap } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { memo } from 'react';
 
-
-// Memoized Feature Card
 const FeatureCard = ({ feature, index }) => {
 	const IconComponent = Icons[feature.icon?.trim()] || null;
 	return (

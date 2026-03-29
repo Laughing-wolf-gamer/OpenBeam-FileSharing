@@ -5,7 +5,11 @@
   "scripts": {
     "build": "cd frontend && npm install && npm run build",
     "dev": "nodemon server.js",
-    "start": "node server.js"
+    "start": "node server.js",
+	"local-file-dryrun":"node file-cleaners/LocalOrphanFileCleaner.js --dry-run",
+	"local-file-cleanup":"node file-cleaners/LocalOrphanFileCleaner.js",
+	"folder-file-dryrun":"node file-cleaners/simpleFolderCleanup.js --dry-run",
+	"folder-file-cleanup":"node file-cleaners/simpleFolderCleanup.js"
   },
   "keywords": [],
   "type": "module",

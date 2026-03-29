@@ -1,6 +1,7 @@
 import { FaCloudDownloadAlt, FaCloudUploadAlt, FaFileImport, FaFolderOpen, FaHandSparkles } from "react-icons/fa";
 import { CiCirclePlus } from "react-icons/ci";
-export default function FileDropZone({
+import { memo } from "react";
+export default memo(function FileDropZone({
 	getRootProps,
 	getInputProps,
 	isDragActive,
@@ -88,4 +89,4 @@ export default function FileDropZone({
 			</div>
 		</div>
 	);
-}
+});

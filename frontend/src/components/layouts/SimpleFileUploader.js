@@ -602,7 +602,7 @@ const SimpleFileUploader = () => {
 										<span>Back</span>
 									</Button>
 								</div>
-								<div className="flex-1 overflow-auto pr-1 max-h-[60vh] overflow-y-auto custom-scroll">
+								<div className="flex-1 pr-1 custom-scroll">
 									<UploadTotalsBar
 										filesCount={files.length}
 										totalBytes={totalBytes}
@@ -728,7 +728,7 @@ const SimpleFileUploader = () => {
 										progresses={progresses}
 										totalProgress={totalProgress}
 										handleSubmit={handleSubmit}
-										uploadButtonClassName='sticky bottom-0 z-30'
+										uploadButtonClassName='sticky bottom-2 z-30'
 									/>
 								</div>
 							</div>

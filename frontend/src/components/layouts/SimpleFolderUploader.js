@@ -17,11 +17,14 @@ import { useSettings } from '../../contexts/SettingContext';
 import { getExpiresTime } from '../../config';
 import logger from '../../utils/logger.utils';
 import { useToast } from '../../hooks/use-toast';
-
+import FolderSkeleton from '../folder-upload/FolderSkeleton';
+import TextAreaSkeleton from '../folder-upload/TextAreaSkeleton';
+import AdvanceSkeleton from '../folder-upload/AdvanceSkeleton';
+const FolderPanel = lazy(() => import('../folder-upload/FolderPanel'));
+const FileTree = lazy(() => import('../folder-upload/FileTree'));
 const NotesForm = lazy(() => import('./NotesForm'));
 const TagInputForm = lazy(() => import('./TagInputForm'));
 const AdvanceSettings = lazy(() => import('./AdvanceSettings'));
-
 const SimpleFolderUploader = () => {
 	const navigate = useNavigate();
 	const { Setting } = useSettings();
@@ -407,151 +410,36 @@ const SimpleFolderUploader = () => {
 		requiredAccess,
 		toast
 	]);
-
-	// Inner FileTree component (memoized)
-	const FileTree = memo(function FileTree({
-		nodes,
-		rootIndex,
-		isExpanded,
-		isShowAll,
-		toggleExpand,
-		toggleShowAll,
-		handleRemoveNode,
-		VISIBLE_LIMIT
-	}) {
-		return (
-			<ul className="ml-4 border-l border-gray-300">
-				{nodes.map((node, index) => {
-					const key = node.path || `${node.name}-${index}`;
-					if (node.type === 'folder') {
-						const expandedNow = isExpanded(node.path);
-						const children = node.children || [];
-						const showAllNow = isShowAll(node.path);
-						const visible = expandedNow ? (showAllNow ? children : children.slice(0, VISIBLE_LIMIT)) : [];
-						const hasOverflow = children.length > VISIBLE_LIMIT;
-						return (
-							<li key={key} className="py-1 pl-2 relative">
-								<button
-									type="button"
-									onClick={() => toggleExpand(node.path)}
-									className="flex items-center gap-2 font-semibold text-blue-700 hover:text-blue-800"
-								>
-									{expandedNow ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-									<Folder className="w-4 h-4" />
-									<span>{node.name}</span>
-									<span className="text-xs text-gray-500 ml-1">
-										{children.length} item{children.length !== 1 ? 's' : ''}
-									</span>
-								</button>
-								<button
-									type="button"
-									title="Remove folder"
-									onClick={() => handleRemoveNode(rootIndex, node)}
-									className="ml-2 inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
-								>
-									<Trash2 className="w-3 h-3" /> Del
-								</button>
-								{expandedNow && (
-									<div className="mt-1">
-										<FileTree
-											nodes={visible}
-											rootIndex={rootIndex}
-											isExpanded={isExpanded}
-											isShowAll={isShowAll}
-											toggleExpand={toggleExpand}
-											toggleShowAll={toggleShowAll}
-											handleRemoveNode={handleRemoveNode}
-											// formatBytes={formatBytes}
-											VISIBLE_LIMIT={VISIBLE_LIMIT}
-										/>
-										{hasOverflow && (
-											<button
-												type="button"
-												onClick={() => toggleShowAll(node.path)}
-												className="mt-1 ml-6 text-xs text-gray-600 hover:text-gray-800 underline"
-											>
-												{showAllNow ? 'Show less' : `Show more (${children.length - VISIBLE_LIMIT} more)`}
-											</button>
-										)}
-									</div>
-								)}
-							</li>
-						);
-					}
-					// file
-					return (
-						<li key={key} className="py-1 pl-2 relative">
-							<div className="flex items-center gap-1 text-sm text-gray-700">
-								<FileIcon className="w-4 h-4 text-gray-600" />
-								<span className="truncate">{node.name}</span>
-								<span className="text-xs text-gray-500 ml-1">• {formatBytes(node.size)}</span>
-								<button
-									type="button"
-									title="Remove file"
-									onClick={() => handleRemoveNode(rootIndex, node)}
-									className="ml-2 inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
-								>
-									<Trash2 className="w-3 h-3" /> Del
-								</button>
-							</div>
-						</li>
-					);
-				})}
-			</ul>
-		);
-	});
-
-	const FolderPanel = memo(function FolderPanel({
-		folder,
-		index,
+	const renderedFolders = useMemo(() => {
+		return folders.map((folder) => (
+			<FolderPanel
+				key={folder.id}
+				folder={folder}
+				handleRemoveRootFolder={
+					handleRemoveRootFolder
+				}
+				handleRemoveNode={handleRemoveNode}
+				isExpanded={isExpanded}
+				isShowAll={isShowAll}
+				toggleExpand={toggleExpand}
+				toggleShowAll={toggleShowAll}
+				VISIBLE_LIMIT={VISIBLE_LIMIT}
+			/>
+		));
+	}, [
+		folders,
 		handleRemoveRootFolder,
 		handleRemoveNode,
 		isExpanded,
 		isShowAll,
 		toggleExpand,
 		toggleShowAll,
-		VISIBLE_LIMIT
-	}) {
-		const pct = useMemo(() => {
-		if (!folder.totalFiles) return 0;
-			return Math.min(100, Math.round((folder.uploadedFiles / folder.totalFiles) * 100));
-		}, [folder.totalFiles, folder.uploadedFiles]);
-
-		return (
-			<CardContent>
-				<div className="flex items-center justify-between mb-1">
-				<div className="font-semibold">{folder.name}</div>
-					<button
-						type="button"
-						title="Remove entire folder selection"
-						onClick={() => handleRemoveRootFolder(index)}
-						className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
-					>
-						<Trash2 className="w-3 h-3" /> Remove folder
-					</button>
-				</div>
-				<div className="mb-2 text-sm text-gray-600">
-					{folder.uploadedFiles} of {folder.totalFiles} uploaded • {formatBytes(folder.totalSize)}
-				</div>
-				<div className="w-full bg-gray-200 rounded-full h-2 mb-3">
-					<div className="bg-blue-500 h-2 rounded-full" style={{ width: `${pct}%` }} />
-				</div>
-				<FileTree
-					nodes={folder.tree}
-					rootIndex={index}
-					isExpanded={isExpanded}
-					isShowAll={isShowAll}
-					toggleExpand={toggleExpand}
-					toggleShowAll={toggleShowAll}
-					handleRemoveNode={handleRemoveNode}
-					VISIBLE_LIMIT={VISIBLE_LIMIT}
-				/>
-			</CardContent>
-		);
-	});
+		VISIBLE_LIMIT,
+	]);
+	
 
 	return (
-		<div className="rounded-xl relative border p-4 max-w-5xl mx-auto bg-white dark:bg-gray-800 overflow-hidden max-h-[60vh] overflow-y-auto">
+		<div className="rounded-xl relative border p-4 max-w-5xl mx-auto bg-white dark:bg-gray-800 max-h-[60vh] overflow-y-auto custom-scroll">
 			{/* Drop area */}
 			<div
 				className={`
@@ -604,26 +492,15 @@ const SimpleFolderUploader = () => {
 
 
 			<div className={`${folders.length > 0 ? '' : 'hidden'}`}>
-				{folders.map((folder, index) => (
-					<FolderPanel
-						key={folder.id || index}
-						folder={folder}
-						index={index}
-						handleRemoveRootFolder={handleRemoveRootFolder}
-						handleRemoveNode={handleRemoveNode}
-						isExpanded={isExpanded}
-						isShowAll={isShowAll}
-						toggleExpand={toggleExpand}
-						toggleShowAll={toggleShowAll}
-						VISIBLE_LIMIT={VISIBLE_LIMIT}
-					/>
-				))}
+				<Suspense fallback={<FolderSkeleton />}>
+					{renderedFolders}
+				</Suspense>
 				<div className="mt-6 space-y-4">
 					<div>
 						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 							Add a Message (Optional)
 						</label>
-						<Suspense fallback={<div className="h-24 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
+						<Suspense fallback={<TextAreaSkeleton />}>
 							<NotesForm onChangeNotes={setNote} />
 						</Suspense>
 					</div>
@@ -633,7 +510,7 @@ const SimpleFolderUploader = () => {
 						<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 							Add Recipient Email (Optional)
 						</label>
-						<Suspense fallback={<div className="h-12 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
+						<Suspense fallback={<TextAreaSkeleton />}>
 							<TagInputForm
 								isEditing
 								placeholder="Add the recipient email..."
@@ -666,7 +543,7 @@ const SimpleFolderUploader = () => {
 							</select>
 						</div>
 
-						<Suspense fallback={<div className="h-40 bg-gray-100 dark:bg-gray-800 rounded-md animate-pulse" />}>
+						<Suspense fallback={<AdvanceSkeleton />}>
 							<AdvanceSettings
 								unlockTime={unlockTime}
 								setUnlockTime={setUnlockTime}

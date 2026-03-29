@@ -119,3 +119,4 @@ export function flushNow(){ flush(); }
 if(isBrowser) {
 	window.addEventListener('beforeunload', ()=>{ flushNow(); });
 }
+

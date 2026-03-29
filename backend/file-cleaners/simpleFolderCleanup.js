@@ -2,16 +2,12 @@ import mongoose from 'mongoose';
 import fs from 'fs/promises';
 import path from 'path';
 import 'dotenv/config';
-
 import File from '../models/File.model.js';
-import { UPLOAD_DIR } from './multer.utils.js';
+import { UPLOAD_DIR } from '../lib/multer.utils.js';
+
 
 // Prefer env var, fallback to existing value
 const MONGO_URI = process.env.MONGO_URI || `mongodb+srv://laughingwolfgamer:Amsp99@cluster0.zydvape.mongodb.net/beam-drop?retryWrites=true&w=majority&appName=Cluster0`;
-
-/**
- * Normalize a path for consistent comparison (Windows safe).
- */
 function normalizePath(p) {
   return path.normalize(p).replace(/\\/g, '/').toLowerCase();
 }

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useEffect, useState, Suspense, lazy, useCallback, useMemo } from 'react';
 import { Upload, ArrowRight, Bookmark, File, Cloud, CloudUploadIcon } from 'lucide-react';
@@ -30,12 +30,12 @@ const containerVariants = {
 export const HomePage = () => {
 	const dispatch = useDispatch();
 	const navigate = useNavigate();
+	const [searchParams] = useSearchParams();
 	const { isLoading, HomePageContent, featuredBlogs } = useData();
 	const { subscribeToNewsletter } = useSettings();
 
 	const [HeroContent, setHeroContent] = useState({});
 	const [mounted, setMounted] = useState(false);
-	const [activeTab, setActiveTab] = useState('file');
 
 	const toggleBookmark = id => dispatch(updateBookMark(id));
 
@@ -51,7 +51,16 @@ export const HomePage = () => {
 	const icon3Y = useTransform(scrollY, [0, 600], [0, 120]);
 
 
-
+	const updateActiveTabs = useCallback((type) => {
+		const params = new URLSearchParams(searchParams);
+		params.set('tab', type);
+		navigate(`?${params.toString()}`, { replace: true });
+	},[]);
+	const activeTabs = useMemo(()=>{
+		return searchParams.get('tab') || 'file';
+	},[searchParams])
+	useEffect(() => {
+	}, []);
 	useEffect(() => {
 		setMounted(true);
 		if (HomePageContent) {
@@ -77,15 +86,15 @@ export const HomePage = () => {
 
 	const onTabKeyDown = useCallback((e) => {
 		const order = ['file','folder'];
-		const idx = order.indexOf(activeTab);
+		const idx = order.indexOf(searchParams.get('tab') || 'file');
 		if (e.key === 'ArrowRight') {
 			e.preventDefault();
-			setActiveTab(order[(idx + 1) % order.length]);
+			updateActiveTabs(order[(idx + 1) % order.length]);
 		} else if (e.key === 'ArrowLeft') {
 			e.preventDefault();
-			setActiveTab(order[(idx - 1 + order.length) % order.length]);
+			updateActiveTabs(order[(idx - 1 + order.length) % order.length]);
 		}
-	}, [activeTab]);
+	}, [activeTabs, searchParams, updateActiveTabs]);
 	if (isLoading || !HomePageContent) {
 		return <LoadingSpinner />;
 	}
@@ -132,11 +141,11 @@ export const HomePage = () => {
 						>
 								<button
 									role="tab"
-									aria-selected={activeTab === 'file'}
-									tabIndex={activeTab === 'file' ? 0 : -1}
-									onClick={() => setActiveTab('file')}
+									aria-selected={activeTabs === 'file'}
+									tabIndex={activeTabs === 'file' ? 0 : -1}
+									onClick={() => updateActiveTabs('file')}
 									className={`text-xs sm:text-sm font-medium px-3 sm:px-4 py-2 rounded-full transition
-										${activeTab === 'file'
+										${activeTabs === 'file'
 										? 'bg-blue-600 text-white shadow'
 										: 'bg-white/60 dark:bg-gray-700/50 text-gray-700 dark:text-gray-200 hover:bg-blue-100 dark:hover:bg-gray-600'}`}
 								>
@@ -144,11 +153,11 @@ export const HomePage = () => {
 								</button>
 								<button
 									role="tab"
-									aria-selected={activeTab === 'folder'}
-									tabIndex={activeTab === 'folder' ? 0 : -1}
-									onClick={() => setActiveTab('folder')}
+									aria-selected={activeTabs === 'folder'}
+									tabIndex={activeTabs === 'folder' ? 0 : -1}
+									onClick={() => updateActiveTabs('folder')}
 									className={`text-xs sm:text-sm font-medium px-3 sm:px-4 py-2 rounded-full transition
-										${activeTab === 'folder'
+										${activeTabs === 'folder'
 										? 'bg-green-600 text-white shadow'
 										: 'bg-white/60 dark:bg-gray-700/50 text-gray-700 dark:text-gray-200 hover:bg-green-100 dark:hover:bg-gray-600'}`}
 								>
@@ -165,7 +174,7 @@ export const HomePage = () => {
 								</div>
 							}
 						>
-							{activeTab === 'file' && (
+							{activeTabs === 'file' && (
 								<div
 									role="tabpanel"
 									aria-labelledby="file-tab"
@@ -174,7 +183,7 @@ export const HomePage = () => {
 									<SimpleFileUploader />
 								</div>
 							)}
-							{activeTab === 'folder' && (
+							{activeTabs === 'folder' && (
 								<div
 									role="tabpanel"
 									aria-labelledby="folder-tab"
