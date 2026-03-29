@@ -94,11 +94,16 @@ const settingsSchema = new mongoose.Schema({
 		siteTitle: { type: String, default: "My Site" },
 		siteDescription: { type: String, default: "My Site Description" },
 		siteKeywords: { type: [String], default: ["keyword1", "keyword2"] },
+		metaTitle: { type: String },
+		metaDescription: { type: String },
+		metaKeywords: { type: [String] },
+		metaImage: { type: String },
+		structuredData: { type: Object }, // For JSON-LD structured data
 		facebook: { type: String },
 		twitter: { type: String },
 		instagram: { type: String },
 		linkedin: { type: String },
-		github:{type:String,},
+		github:{type:String},
 		reddit:{type:String,},
 		googleAnalyticsId: { type: String },
 		metaPixelId: { type: String }, // Facebook Pixel

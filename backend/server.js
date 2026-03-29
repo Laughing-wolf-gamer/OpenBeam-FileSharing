@@ -41,7 +41,6 @@ const __dirname = path.dirname(__filename);
 
 const isSSR = process.env.SSR_ENABLED === "true";
 
-// Schedule cleanup worker
 startCleanupScheduler(__dirname, logger);
 app.use(
 	express.static(path.resolve(__dirname, "../frontend/build"), {
@@ -59,6 +58,7 @@ applyMiddlewares(app,UPLOAD_DIR);
 
 
 registerRoutes(app, UPLOAD_DIR);
+
 app.use(async (req, res) => {
 	try {
 		const isProduction = process.env.NODE_ENV === 'production';
@@ -86,7 +86,6 @@ app.use(async (req, res) => {
 	}
 });
 
-// Health check and error logging
 app.get('/api/health-check', (req, res) => {
     res.status(200).json({ message: "Server is running" });
 });

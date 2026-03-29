@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
 	Settings,
@@ -22,11 +22,11 @@ import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { useToast } from '../contexts/ToastingContext';
-import { CLIENT_URL, fileExpires } from '../config';
+import { CLIENT_URL } from '../config';
 import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
 import { useSettings } from '../contexts/SettingContext';
+import { useToast } from '../hooks/use-toast';
 
 export const SettingsPage = () => {
 	const { Setting } = useSettings();
@@ -94,7 +94,11 @@ export const SettingsPage = () => {
 
 	useEffect(()=>{
 		if(error){
-			toast('error',error)
+			toast({
+				title: "Error",
+				description: error,
+				variant: "destructive",
+			});
 		}
 	},[error,message])
 

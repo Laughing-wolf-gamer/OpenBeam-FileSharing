@@ -76,7 +76,6 @@ const authSlice = createSlice({
 				}else{
 					sessionStorage.removeItem('token')
 				}
-				logger.error('Get user rejected, removing token.',state.isLoading, action.payload);
 			})
 			.addCase(getUser.fulfilled, (state,action) => {
 				state.isAuthenticated = true

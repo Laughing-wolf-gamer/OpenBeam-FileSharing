@@ -5,7 +5,6 @@ import { useDispatch } from 'react-redux';
 import { FaFolder, FaShare } from "react-icons/fa";
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
-import { useToast } from '../contexts/ToastingContext';
 import { useSettings } from '../contexts/SettingContext';
 import { useUploading } from '../contexts/UploadingContext';
 import { generateRandomPassword } from '../utils/fileUtils';
@@ -19,6 +18,7 @@ import UploadTotalsBar from '../components/layouts/UploadTotalsBar';
 import ResumeUploadBanner from '../components/layouts/ResumeUploadBanner';
 import '../styles/scrollbar.css';
 import { isBrowser } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 
 const FileDropZone = lazy(() => import('../components/layouts/FileDropZone'));
 const SelectedFilesList = lazy(() => import('../components/layouts/SelectedFilesList'));

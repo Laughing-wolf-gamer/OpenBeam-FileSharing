@@ -112,7 +112,7 @@ export const logInUsingGoogle = async(req,res)=>{
 	if(!token){
 		return res.status(400).json({ success:false, message:'Token required' });
 	}
-	const ticket = await oAuthGoogleClient.getTokenInfo(token);
+	// const ticket = await oAuthGoogleClient.getTokenInfo(token);
 	oAuthGoogleClient.setCredentials({ access_token: token });
 	const userInfo = await oauth2.userinfo.get({
 		auth: oAuthGoogleClient,

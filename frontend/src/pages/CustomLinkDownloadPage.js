@@ -4,7 +4,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
-import { useToast } from '../contexts/ToastingContext';
 import { BASE_URL, CLIENT_URL } from '../config';
 import SEOManager from '../hooks/SEOManager';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
@@ -12,6 +11,7 @@ import NetworkStatusPopup from '../components/ui/NetworkStatusPopup';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import DownloadCard from '../components/download/DownloadCard';
 import NotFoundSection from '../components/download/NotFoundSection';
+import { useToast } from '../hooks/use-toast';
 
 export default function CustomLinkDownloadPage() {
   const { slug } = useParams();
@@ -35,7 +35,11 @@ export default function CustomLinkDownloadPage() {
           dispatch(tryDownloadFile(data.fileId));
         }
       } catch (e) {
-        toast('error', 'Invalid or expired custom link');
+        toast({
+          title: "Error",
+          description: "Invalid or expired custom link",
+          variant: "destructive",
+        });
         navigate('/upload', { replace: true });
       }
     }
@@ -71,14 +75,26 @@ export default function CustomLinkDownloadPage() {
       const response = await dispatch(tryDecryptFile({ id: resolvedId, password })).unwrap();
       if (response?.data?.unlocked) {
         setIsPasswordCorrect(true);
-        toast('success', 'File unlocked successfully!');
+        toast({
+          title: "Success",
+          description: "File unlocked successfully!",
+          variant: "success",
+        });
       } else {
         setIsPasswordCorrect(false);
-        toast('warning', 'Invalid Password!');
+        toast({
+          title: "Warning",
+          description: "Invalid Password!",
+          variant: "destructive",
+        });
       }
     } catch {
       setIsPasswordCorrect(downloadingFile?.encrypted ? false : true);
-      toast('error', 'Failed to decrypt file');
+      toast({
+        title: "Error",
+        description: "Failed to decrypt file",
+        variant: "destructive",
+      });
     }
   }, [share, isPasswordCorrect, dispatch, resolvedId, password, downloadingFile, toast]);
 

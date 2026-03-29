@@ -6,10 +6,10 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
-import { useToast } from '../contexts/ToastingContext';
 import { useData } from '../contexts/DataContext';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
+import { useToast } from '../hooks/use-toast';
 
 export const ContactUsPage = () => {
 	const{user} = useAuth();
@@ -124,9 +124,18 @@ export const ContactUsPage = () => {
 				}
 			});
 			setFormData(resetFormData);
-			toast('success', "Message Sent!");
+			toast({
+				title: "Success",
+				description: "Message Sent!",
+				variant: "success",
+			});
 		} catch (error) {
 			setSubmitStatus('error');
+			toast({
+				title: "Error",
+				description: "Failed to send message. Please try again.",
+				variant: "destructive",
+			});
 		} finally {
 			setIsSubmitting(false);
 		}

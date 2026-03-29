@@ -10,8 +10,9 @@ import { getInitials, openSocial } from '../../config';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
 import logger from '../../utils/logger.utils';
 import { QRCodeScannerModal } from '../QRCodeScannerModal';
-import { useToast } from '../../contexts/ToastingContext';
 import { isBrowser } from '../../utils/browser';
+import { useToast } from '../../hooks/use-toast';
+
 export const Header = () => {
 	const {toast} = useToast();
 	const [qrOpen, setQrOpen] = useState(false);
@@ -34,6 +35,7 @@ export const Header = () => {
 		{ path: '/upload', label: 'Upload Files' },
 		{ path: '/folder-upload', label: 'Upload Folders' },
 		{ path: '/live-share', label: 'Real-Time' },
+		{ path: '/blog', label: 'Blogs' },
 		...(user
 			? [
 				{ path: '/files', label: 'Files' },
@@ -57,7 +59,7 @@ export const Header = () => {
 								<img
 									src={Setting?.branding?.logo || '/logo2.webp'}
 									alt="OpenBeam-Logo"
-									className="h-9 w-9 bg-contain"
+									className="h-9 w-auto object-contain"
 								/>
 								<span className="text-sm md:text-lg font-bold truncate max-w-[180px] md:max-w-[300px] text-gray-900 dark:text-white">
 									{Setting?.branding?.headerTitle}
@@ -67,10 +69,10 @@ export const Header = () => {
 
 						{/* Nav */}
 						<nav className="hidden md:flex items-center gap-6">
-							{navLinks.map(link => (
-								<Link
-									key={link.path}
-									to={link.path}
+							{navLinks.map((link,index) => (
+								<a
+									key={index}
+									href={link.path}
 									className="relative text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
 								>
 									{link.label}
@@ -79,7 +81,7 @@ export const Header = () => {
 											isActive(link.path) ? "w-full" : "w-0 group-hover:w-full"
 										}`}
 									/>
-								</Link>
+								</a>
 							))}
 						</nav>
 					</div>
@@ -489,7 +491,11 @@ export const Header = () => {
 						}
 					} else {
 						logger.error("Invalid QR code scanned:", data);
-						toast('warning', "Invalid QR code. Please scan a valid OpenBeam live share QR code.");
+						toast({
+							title: 'Invalid QR Code',
+							description: 'Please scan a valid OpenBeam live share QR code.',
+							variant: 'warning',
+						});
 					}
 				}}
 			/>

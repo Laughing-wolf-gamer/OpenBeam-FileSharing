@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -17,11 +17,10 @@ import { Card, CardContent } from '../components/ui/Card';
 import { trackClick, trackPageView } from '../utils/analytics';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchAllBlogs, incrementMetric, updateBookMark } from '../store-slice/blog-slice';
-import { LazyLoadImage } from 'react-lazy-load-image-component';
-import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { useData } from '../contexts/DataContext';
+
 const CATEGORY_META = [
 	{ id: 'use-cases', name: 'Use Cases', icon: Layers, color: 'indigo' },
 	{ id: 'encryption', name: 'Encryption', icon: Lock, color: 'red' },
@@ -60,8 +59,8 @@ export const BlogPage = () => {
 	const initializedRef = useRef(false);
 
 	// State (URL-synced)
-	const [featured, setFeatured] = useState([]);
 	const [search, setSearch] = useState('');
+	const [searchInput, setSearchInput] = useState('');
 	const [category, setCategory] = useState('all');
 	const [viewMode, setViewMode] = useState('grid');
 	const [showFilters, setShowFilters] = useState(false);
@@ -103,7 +102,7 @@ export const BlogPage = () => {
 	}, [searchParams]);
 
 	// Build & sync URL query (all filters go into browser URL only)
-	const syncQuery = () => {
+	/* const syncQuery = () => {
         const qp = {};
         if (search) qp.q = search;
         if (category !== 'all') qp.cat = category;
@@ -118,13 +117,33 @@ export const BlogPage = () => {
         if (filters.dateRange.end) qp.de = filters.dateRange.end;
         if (filters.contentTypes.length) qp.cts = filters.contentTypes.join(',');
         setSearchParams(qp, { replace: true });
-    };
+    }; */
+	const syncQuery = useCallback(() => {
 
-	// Sync URL whenever any filter / view state changes
+		const qp = {};
+
+		if (search) qp.q = search;
+		if (category !== 'all') qp.cat = category;
+
+		const newQuery =
+			new URLSearchParams(qp).toString();
+
+		const currentQuery =
+			searchParams.toString();
+
+		if (newQuery !== currentQuery) {
+			setSearchParams(qp, { replace: true });
+		}
+
+	}, [
+		search,
+		category,
+		searchParams,
+		setSearchParams
+	]);
 	useEffect(() => {
 		if (!initializedRef.current) return;
 		syncQuery();
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
 		search,
 		category,
@@ -140,18 +159,43 @@ export const BlogPage = () => {
 		filters.contentTypes
 	]);
 
-	// Fetch ONLY with page & limit (backend expected to read other filters from URL or ignored)
-	useEffect(() => {
+	/* useEffect(() => {
 		if (!initializedRef.current) return;
 		dispatch(fetchAllBlogs({ page: currentPage, limit: pageSize }));
-	}, [dispatch, currentPage, pageSize,searchParams]);
-
-	// Featured (server already filtered list; we still derive featured subset)
+	}, [dispatch, currentPage, pageSize,searchParams]); */
 	useEffect(() => {
-		if (items) {
-			setFeatured(items.filter(p => p.isFeatured).slice(0, 6));
-			trackPageView({ section: 'knowledge-center' });
-		}
+		if (!initializedRef.current) return;
+
+		dispatch(
+			fetchAllBlogs({
+				page: currentPage,
+				limit: pageSize,
+				search,
+				category,
+				sortBy,
+				filters
+			})
+		);
+	}, [
+		dispatch,
+		currentPage,
+		pageSize,
+		search,
+		category,
+		sortBy,
+		filters
+	]);
+
+	useEffect(() => {
+		trackPageView({ section: 'knowledge-center' });
+	}, []);
+	const featured = useMemo(() => {
+		if (!items) return [];
+
+		return items
+			.filter(p => p.isFeatured)
+			.slice(0, 6);
+
 	}, [items]);
 
 	const setFilter = (k, v) => setFilters(p => ({ ...p, [k]: v }));
@@ -163,40 +207,87 @@ export const BlogPage = () => {
 		setSortBy('latest');
 		setCurrentPage(1);
 	};
+	useEffect(() => {
+		const timer = setTimeout(() => {
+			setSearch(searchInput);
+			setCurrentPage(1);
+		}, 400);
 
-	const hasActiveFilters = () =>
-		category !== 'all' ||
-		search ||
-		filters.dateRange.start ||
-		filters.dateRange.end ||
-		filters.author ||
-		filters.contentTypes.length ||
-		filters.minRead ||
-		filters.maxRead ||
-		sortBy !== 'latest';
+		return () => clearTimeout(timer);
+
+	}, [searchInput]);
+
+	const hasActiveFilters = useMemo(() => {
+		return (
+			category !== 'all' ||
+			search ||
+			filters.dateRange.start ||
+			filters.dateRange.end ||
+			filters.author ||
+			filters.contentTypes.length ||
+			filters.minRead ||
+			filters.maxRead ||
+			sortBy !== 'latest'
+		);
+	}, [category, search, filters, sortBy]);
 
 	// Use server-provided items directly
-	const data = items || [];
+	const data = useMemo(()=>{return items || []},[items]);
 
-	const toggleBookmark = id => dispatch(updateBookMark(id));
-	const like = id => {
-		dispatch(incrementMetric({ id, field: 'likes' }));
-		trackClick('content.like', { id });
-	};
+	const toggleBookmark = useCallback(
+		id => dispatch(updateBookMark(id)),
+		[dispatch]
+	);
+	const like = useCallback(
+		id => {
+			dispatch(
+				incrementMetric({
+					id,
+					field: 'likes'
+				})
+			);
 
-	const categoryColor = id => {
-		const meta = CATEGORY_META.find(c => c.id === id);
-		return meta ? COLOR_MAP[meta.color] : COLOR_MAP.indigo;
-	};
+			trackClick('content.like', { id });
+		},
+		[dispatch]
+	);
+
+	const categoryColorMap = useMemo(() => {
+		const map = {};
+
+		CATEGORY_META.forEach(cat => {
+			map[cat.id] = COLOR_MAP[cat.color];
+		});
+
+		return map;
+
+	}, []);
+	const categoryColor = id => categoryColorMap[id] || COLOR_MAP.indigo;
 
 	// Pagination strictly from server response
-	const total = pagination?.total ?? data.length;
-	const totalPages = pagination?.pages ?? Math.max(1, Math.ceil(total / pageSize));
+	const { total, totalPages } = useMemo(() => {
 
-	const changePage = p => {
-		if (p < 1 || p > totalPages) return;
-		setCurrentPage(p);
-	};
+		const total =
+			pagination?.total ?? data.length;
+
+		const totalPages =
+			pagination?.pages ??
+			Math.max(1, Math.ceil(total / pageSize));
+
+		return {
+			total,
+			totalPages
+		};
+
+	}, [pagination, data.length, pageSize]);
+
+	const changePage = useCallback(
+		p => {
+			if (p < 1 || p > totalPages) return;
+			setCurrentPage(p);
+		},
+		[totalPages]
+	);
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
 			<div className="py-10 max-w-full md:max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 w-full">
@@ -240,7 +331,6 @@ export const BlogPage = () => {
 					</h3>
 				</section>
 
-				{/* Featured */}
 				{featured.length > 0 && (
 					<div className="mb-12">
 						<h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-6">Featured</h2>
@@ -257,8 +347,10 @@ export const BlogPage = () => {
 								>
 									<Card className="overflow-hidden hover:shadow-lg transition-shadow">
 										<div className="relative aspect-video">
-											<LazyLoadImage src={post.coverImage} alt={post.title}
-												effect='blur'
+											<img
+												loading='lazy' 
+												src={post.coverImage} 
+												alt={post.title}
 												className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
 											<div className="absolute top-3 left-3">
 												<span className="bg-primary-600 text-white px-2 py-1 rounded-full text-xs font-medium">
@@ -346,8 +438,8 @@ export const BlogPage = () => {
 							<div className="flex-1">
 								<Input
 									placeholder="Search topics (e.g. encryption, chunk, expiry)…"
-									value={search}
-									onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
+									value={searchInput}
+									onChange={e => setSearchInput(e.target.value)}
 									leftIcon={<Search className="h-5 w-5" />}
 									fullWidth
 								/>
@@ -375,7 +467,7 @@ export const BlogPage = () => {
 									leftIcon={<Filter className="h-5 w-5" />}
 								>
 									Filters
-									{hasActiveFilters() && (
+									{hasActiveFilters && (
 										<span className="ml-1 bg-primary-500 text-white text-[10px] rounded-full h-5 w-5 flex items-center justify-center">
 											!
 										</span>
@@ -485,7 +577,7 @@ export const BlogPage = () => {
 									<Button
 										variant="outline"
 										onClick={clearFilters}
-										disabled={!hasActiveFilters()}
+										disabled={!hasActiveFilters}
 										leftIcon={<X className="h-4 w-4" />}
 									>
 										Clear Filters
@@ -497,7 +589,7 @@ export const BlogPage = () => {
 				</Card>
 
 				{/* Active Filters tags */}
-				{hasActiveFilters() && (
+				{hasActiveFilters && (
 					<div className="mb-6 flex flex-wrap gap-2 text-xs">
 						<span className="text-gray-500 dark:text-gray-400">Active:</span>
 						{category !== 'all' && (
@@ -555,7 +647,7 @@ export const BlogPage = () => {
 								<p className="text-sm text-gray-500 dark:text-gray-400">
 									Adjust search, filters, or category to broaden your results.
 								</p>
-								{hasActiveFilters() && (
+								{hasActiveFilters && (
 									<Button variant="outline" className="mt-4" onClick={clearFilters}>
 										Clear All
 									</Button>
@@ -578,11 +670,11 @@ export const BlogPage = () => {
 								>
 									<Card className="overflow-hidden hover:shadow-lg transition-shadow">
 										<div className="relative aspect-video">
-											<LazyLoadImage
+											<img
 												src={post.coverImage}
 												alt={post.title}
 												className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-												effect='blur'
+												loading='lazy'
 											/>
 											<div className="absolute top-3 right-3">
 												<button
@@ -640,11 +732,11 @@ export const BlogPage = () => {
 											<div className="md:w-1/3 h-full">
 												<div className="relative h-full w-full flex items-center justify-center">
 													<div className="w-full h-full aspect-square overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-														<LazyLoadImage
+														<img
 															src={post.coverImage}
 															alt={post.title}
 															className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-															effect='blur'
+															loading='lazy'
 														/>
 													</div>
 												</div>
@@ -711,7 +803,6 @@ export const BlogPage = () => {
 							>Prev</button>
 							{[...Array(totalPages)].map((_, i) => {
 								const p = i + 1;
-								// Condensed display
 								const show =
 									p === 1 ||
 									p === totalPages ||

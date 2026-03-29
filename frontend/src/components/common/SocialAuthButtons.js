@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import { useToast } from "../../contexts/ToastingContext";
 import useGoogleAuth from "../../hooks/useGoogleAuth";
 import { Button } from "../ui/Button";
 import logger from "../../utils/logger.utils";
+import { useToast } from "../../hooks/use-toast";
 
 const GoogleIcon = () => (
 	<svg
@@ -28,7 +28,11 @@ const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle,isLoading
 			}
 		} catch (error) {
 			logger.error("Google login error:", error);
-			toast('error', 'Google login failed. Please try again.');
+			toast({
+				title: 'Google login failed',
+				description: 'An error occurred during Google authentication. Please try again.',
+				variant: 'destructive',
+			});
 		}
 	}, [onGoogle, toast,]);
 	const googleLogin = useGoogleAuth(responseGoogle);

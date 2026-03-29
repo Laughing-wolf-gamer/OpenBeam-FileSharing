@@ -1,45 +1,67 @@
-import { createContext, useContext, useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { clearError, clearMessage, fetchFullSettings, subscribeToNewsLetter } from '../store-slice/setting-slice';
-import { useToast } from './ToastingContext';
+import { createContext, useContext, useEffect, useCallback } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import {
+	clearError,
+	clearMessage,
+	fetchFullSettings,
+	subscribeToNewsLetter,
+} from "../store-slice/setting-slice";
+import { useToast } from "../hooks/use-toast";
+
 const SettingContext = createContext(undefined);
 
 export const SettingsProvider = ({ children }) => {
-	const{Setting,isLoading,error,message} = useSelector((state) => state.setting);
-	const {toast} = useToast();
 	const dispatch = useDispatch();
-	const subscribeToNewsletter = async (email) => {
-		dispatch(subscribeToNewsLetter(email));
-	}
-	useEffect(()=>{
+	const { toast } = useToast();
+
+	const {
+		Setting,
+		isLoading,
+		error,
+		message,
+	} = useSelector((state) => state.setting);
+
+	const subscribeToNewsletterHandler = useCallback(
+		(email) => {
+			dispatch(subscribeToNewsLetter(email));
+		},
+		[dispatch]
+	);
+
+	useEffect(() => {
 		dispatch(fetchFullSettings());
-	},[])
+	}, [dispatch]);
+
+	useEffect(() => {
+		if (!error && !message) return;
+
+		const isError = Boolean(error);
+
+		toast({
+			title: isError ? "Error" : "Success",
+			description: error || message,
+			variant: isError ? "destructive" : "success",
+		});
+
+		const timer = setTimeout(() => {
+			dispatch(isError ? clearError() : clearMessage());
+		}, 3000);
+
+		return () => clearTimeout(timer);
+	}, [error, message, dispatch, toast]);
+
 	const authFlags = Setting?.authSettings || {};
-	useEffect(()=>{
-		if(error){
-			toast('error', error);
-			const timer = setTimeout(() => {
-				dispatch(clearError());
-			},3000)
-			return () => clearTimeout(timer);
-		}
-	},[error])
-	useEffect(()=>{
-		if(message){
-			toast('success', message);
-			const timer = setTimeout(() => {
-				dispatch(clearMessage());
-			},3000)
-			return () => clearTimeout(timer);
-		}
-	},[message])
+
 	return (
-		<SettingContext.Provider value={{
-			Setting,
-			isLoading,
-			authFlags,
-			subscribeToNewsletter,
-		}}>
+		<SettingContext.Provider
+			value={{
+				Setting,
+				isLoading,
+				authFlags,
+				subscribeToNewsletter:
+				subscribeToNewsletterHandler,
+			}}
+		>
 			{children}
 		</SettingContext.Provider>
 	);
@@ -47,8 +69,12 @@ export const SettingsProvider = ({ children }) => {
 
 export const useSettings = () => {
 	const context = useContext(SettingContext);
-	if (context === undefined) {
-		throw new Error('Settings must be used within a SettingProvider');
+
+	if (!context) {
+		throw new Error(
+			"useSettings must be used within SettingsProvider"
+		);
 	}
+
 	return context;
 };

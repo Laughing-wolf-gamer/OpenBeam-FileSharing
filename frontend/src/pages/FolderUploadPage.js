@@ -12,13 +12,13 @@ import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { useNavigate} from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSettings } from '../contexts/SettingContext';
-import { useToast } from '../contexts/ToastingContext';
 import logger from '../utils/logger.utils';
 import { CLIENT_URL, getExpiresTime } from '../config';
 import SEOManager from '../hooks/SEOManager';
 import { useData } from '../contexts/DataContext';
 import { FaFileAlt, FaFolderOpen } from 'react-icons/fa';
 import { CiTrash } from 'react-icons/ci';
+import { useToast } from '../hooks/use-toast';
 
 const NotesForm = lazy(() => import('../components/layouts/NotesForm'));
 const TagInputForm = lazy(() => import('../components/layouts/TagInputForm'));
@@ -132,7 +132,11 @@ export const FolderUploadPage = () => {
 	const processFiles = (acceptedFiles) => {
 		const totalSize = acceptedFiles.reduce((acc, file) => acc + file.size, 0);
 		if (totalSize > maxUploadingSize) {
-			toast('error', `Total upload size- ${formatBytes(totalSize)} exceeds the maximum allowed (${formatBytes(maxUploadingSize)}).`);
+			toast({
+				title: "Error",
+				description: `Total upload size- ${formatBytes(totalSize)} exceeds the maximum allowed (${formatBytes(maxUploadingSize)}).`,
+				variant: "destructive",
+			});
 			return;
 		}
 
@@ -237,7 +241,11 @@ export const FolderUploadPage = () => {
 		if (acceptedFiles.length === 0) return;
 		const totalSize = acceptedFiles.reduce((acc, file) => acc + file.size, 0);
 		if (totalSize > maxUploadingSize) {
-			toast('error', `Total upload size exceeds the maximum allowed (${formatBytes(maxUploadingSize)}).`);
+			toast({
+				title: "Error",
+				description: `Total upload size exceeds the maximum allowed (${formatBytes(maxUploadingSize)}).`,
+				variant: "destructive",
+			});
 			return;
 		}
 
@@ -286,7 +294,11 @@ export const FolderUploadPage = () => {
 
 	const handleStartUpload = useCallback(async (guestEmail)=>{
 		if (Setting?.maintainanceMode?.isInMaintainance) {
-			toast("warning", "Uploads are disabled during maintenance. Sorry for the inconvenience.");
+			toast({
+				title: "Warning",
+				description: "Uploads are disabled during maintenance. Sorry for the inconvenience.",
+				variant: "warning",
+			});
 			return;
 		}
 		// Validate unlock time
@@ -294,7 +306,11 @@ export const FolderUploadPage = () => {
 			const unlockDate = new Date(unlockTime);
 			const expiresAt = getExpiresTime(expiration);
 			if (expiresAt.getTime() <= unlockDate.getTime()) {
-				toast('error', 'Expiration time must be later than the unlock time.');
+				toast({
+					title: "Error",
+					description: "Expiration time must be later than the unlock time.",
+					variant: "destructive",
+				});
 				return;
 			}
 		}
@@ -302,7 +318,11 @@ export const FolderUploadPage = () => {
 		// Emails
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 		if (!sendingEmails.every(e => emailRegex.test(e))) {
-			toast('error', 'Invalid email addresses');
+			toast({
+				title: "Error",
+				description: "Invalid email addresses",
+				variant: "destructive",
+			});
 			return;
 		}
 
@@ -332,8 +352,11 @@ export const FolderUploadPage = () => {
 			});
 		} catch (error) {
 			logger.error("Folder upload failed", error);
-			toast('error', 'Folder upload failed. Please try again.');
-			
+			toast({
+				title: "Error",
+				description: "Folder upload failed. Please try again.",
+				variant: "destructive",
+			});
 		}
 	}, [
 		uploadingFolder,

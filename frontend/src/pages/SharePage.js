@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File, Sparkles } from 'lucide-react';
 import { Button } from '../components/ui/Button';
@@ -8,7 +8,6 @@ import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearError, clearMessage, fetchShareFile, removeFileById, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
 import { BrandingCustomizer } from '../components/BrandingCustomizer';
-import { useToast } from '../contexts/ToastingContext';
 import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import SEOManager from '../hooks/SEOManager';
@@ -21,6 +20,7 @@ import UploadFeedbackPopup from '../components/feedback/UploadFeedbackPopup';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 import logger from '../utils/logger.utils';
 import { getOrigin, isBrowser } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 
 export const SharePage = () => {
 	const {open} = useAuthOverlay();
@@ -51,8 +51,6 @@ export const SharePage = () => {
     const expirationText = useExpirationCountdown(shareFile?.expiresAt);
 	const dispatch = useDispatch();
 	const{toast} = useToast();
-	const[shareUrl,setShareUrl] = useState(`${getOrigin()}/d/${id}`);
-
 
 	useEffect(()=>{
         if(shareFile){
@@ -71,14 +69,23 @@ export const SharePage = () => {
 			}else{
 				setBrandedLink(null);
 			}
-			setShareUrl(shareFile?.shareUrl);
         }
     },[shareFile]);
+	const shareUrl = useMemo(()=>{
+		if(shareFile){
+			return shareFile.shareUrl;
+		}
+		return `${getOrigin()}/d/${id}`
+	},[id,shareFile]);
 
 	useEffect(()=>{
 		if(!isBrowser) return;
 		if(expirationText === "Expired"){
-			toast("info","Link has expired");
+			toast({
+				title: "Link Expired",
+				description: "This share link has expired and the file has been deleted. ",
+				variant: "destructive",
+			});
 			dispatch(removeFileById(id));
 			window.location.replace(`${CLIENT_URL}/upload`);
 		}
@@ -95,10 +102,18 @@ export const SharePage = () => {
         };
         try {
             await dispatch(updateLifecycle({ id: shareFile.fileId, data: payload})).unwrap();
-            toast('success','Lifecycle updated');
+            toast({
+                title: "Lifecycle updated",
+                description: "The lifecycle settings for this file have been successfully updated.",
+                variant: "success",
+            });
             dispatch(fetchShareFile(shareFile.fileId));
         }catch(e){
-            toast('error', e?.message || 'Update failed');
+            toast({
+                title: "Error",
+                description: e?.message || 'Update failed',
+                variant: "destructive",
+            });
         }
     };
     useEffect(() => {
@@ -107,7 +122,11 @@ export const SharePage = () => {
         // If fetch is complete and shareFile is still null
         if (shareFile === null || shareFile === undefined) {
             const timer = setTimeout(() => {
-            	toast("error", "Share file not found or expired");
+            	toast({
+            		title: "Error",
+            		description: "Share file not found or expired",
+            		variant: "destructive",
+            	});
                 navigate('/upload');
             }, 3000);
             return () => clearTimeout(timer);
@@ -122,7 +141,11 @@ export const SharePage = () => {
 	},[id])
     useEffect(()=>{
         if(error){
-            toast("error",error);
+            toast({
+                title: "Error",
+                description: error,
+                variant: "destructive",
+            });
             const timer = setTimeout(() => {
                 dispatch(clearError());
             }, 3000);
@@ -131,7 +154,11 @@ export const SharePage = () => {
     },[error])
     useEffect(()=>{
         if(message){
-            toast("info",message);
+            toast({
+                title: "Info",
+                description: message,
+                variant: "info",
+            });
             const timer = setTimeout(() => {
                 dispatch(clearMessage());
             }, 3000);
@@ -143,7 +170,11 @@ export const SharePage = () => {
 		try {
 			setCopied(true);
 			await navigator.clipboard.writeText(url);
-			toast('success',"Link Copied!");
+			toast({
+				title: "Success",
+				description: "Link Copied!",
+				variant: "success",
+			});
 			const userId = user?._id ?? '';
 			dispatch(setShareFile({id:shareFile?.fileId,userId}));
 		} catch (error) {

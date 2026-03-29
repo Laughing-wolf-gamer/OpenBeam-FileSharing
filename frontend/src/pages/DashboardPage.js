@@ -8,7 +8,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { deleteUploads, fetchAllUploads, fetchAllFolders, setShareFile, deleteBulk } from '../store-slice/upload-slice';
-import { useToast } from '../contexts/ToastingContext';
 import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { useUploading } from '../contexts/UploadingContext';
@@ -17,6 +16,7 @@ import { CLIENT_URL } from '../config';
 import logger from '../utils/logger.utils';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 import { getOrigin, isBrowser } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 
 const motionFeatures = domAnimation;
 
@@ -100,7 +100,11 @@ export const DashboardPage = () => {
 			]);
 		} catch (error) {
 			logger.error('Error deleting files:', error);
-			toast('error', 'Failed to delete files. Please try again.');
+			toast({
+				title: "Error",
+				description: "Failed to delete files. Please try again.",
+				variant: "destructive",
+			});
 			return;
 		}
 
@@ -113,10 +117,20 @@ export const DashboardPage = () => {
 			navigator.clipboard
 				.writeText(shareUrl)
 				.then(() => {
-					toast('success', 'Link Copied!');
+					toast({
+						title: "Success",
+						description: "Link Copied!",
+						variant: "success",
+					});
 					dispatch(setShareFile(fileId));
 				})
-				.catch(() => toast('error', 'Copy failed'));
+				.catch(() => {
+					toast({
+						title: "Error",
+						description: "Copy failed",
+						variant: "destructive",
+					});
+				});
 		},
 		[dispatch, toast,isBrowser]
 	);

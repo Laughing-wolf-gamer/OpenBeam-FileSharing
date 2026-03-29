@@ -27,7 +27,11 @@ export default function InviteEarnSection({ toast }) {
                         variant="secondary"
                         onClick={async () => {
                             await navigator.clipboard.writeText(getOrigin());
-                            toast("success", "Referral link copied!");
+                            toast({
+                                title: 'Success',
+                                description: 'Referral link copied!',
+                                variant: 'success',
+                            });
                         }}
                     >
                         Copy

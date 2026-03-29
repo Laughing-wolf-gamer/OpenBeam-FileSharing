@@ -3,9 +3,9 @@ import { X, Loader2, CheckCircle, AlertCircle, MessageCircle } from 'lucide-reac
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
-import { useToast } from '../../contexts/ToastingContext';
 import { Input } from '../ui/Input';
 import { getPathname } from '../../utils/browser';
+import { useToast } from '../../hooks/use-toast';
 
 const getIcon = (iconName) => {
 	const icons = { MessageCircle };
@@ -26,7 +26,7 @@ export default function UploadFeedbackPopup({ open, onClose, attempt }) {
 		const next = {};
 		(ContactForm || []).forEach((field) => {
 		if (!field?.visible) return;
-		next[field.name] = field.type === 'checkbox' ? false : '';
+			next[field.name] = field.type === 'checkbox' ? false : '';
 		});
 		next.context = 'upload-feedback';
 		if (attempt?._id) next.attemptId = attempt._id;
@@ -38,20 +38,20 @@ export default function UploadFeedbackPopup({ open, onClose, attempt }) {
 	const validateField = useCallback((field, value) => {
 		if (field.required && (!value || (typeof value === 'string' && !value.trim()))) return `${field.label} is required`;
 		if (field.validation && value) {
-		const { minLength, maxLength, pattern, min, max } = field.validation;
-		if (minLength && String(value).length < minLength) return `${field.label} must be at least ${minLength} characters`;
-		if (maxLength && String(value).length > maxLength) return `${field.label} must be no more than ${maxLength} characters`;
-		if (pattern && !new RegExp(pattern).test(String(value))) {
-			if (field.type === 'email') return 'Please enter a valid email';
-			if (field.type === 'url') return 'Please enter a valid URL';
-			if (field.type === 'tel') return 'Please enter a valid phone number';
-			return `${field.label} format is invalid`;
-		}
-		if (field.type === 'number') {
-			const numValue = Number(value);
-			if (min !== undefined && numValue < min) return `${field.label} must be at least ${min}`;
-			if (max !== undefined && numValue > max) return `${field.label} must be no more than ${max}`;
-		}
+			const { minLength, maxLength, pattern, min, max } = field.validation;
+			if (minLength && String(value).length < minLength) return `${field.label} must be at least ${minLength} characters`;
+			if (maxLength && String(value).length > maxLength) return `${field.label} must be no more than ${maxLength} characters`;
+			if (pattern && !new RegExp(pattern).test(String(value))) {
+				if (field.type === 'email') return 'Please enter a valid email';
+				if (field.type === 'url') return 'Please enter a valid URL';
+				if (field.type === 'tel') return 'Please enter a valid phone number';
+				return `${field.label} format is invalid`;
+			}
+			if (field.type === 'number') {
+				const numValue = Number(value);
+				if (min !== undefined && numValue < min) return `${field.label} must be at least ${min}`;
+				if (max !== undefined && numValue > max) return `${field.label} must be no more than ${max}`;
+			}
 		}
 		return '';
 	}, []);
@@ -120,7 +120,11 @@ export default function UploadFeedbackPopup({ open, onClose, attempt }) {
 			const payload = { ...formData, userId: user?._id ?? '', page: getPathname() };
 			await handleSubmitContactQuery(payload);
 			setStatus('success');
-			toast('success', 'Thanks for your feedback!');
+			toast({
+				title: 'Feedback submitted',
+				description: 'Thank you for your feedback! We will review it shortly.',
+				variant: 'success',
+			});
 			setTimeout(() => onClose?.('submitted'), 900);
 		} catch {
 			setStatus('error');

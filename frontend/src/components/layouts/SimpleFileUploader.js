@@ -2,7 +2,6 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useUploading } from '../../contexts/UploadingContext';
 import { useSettings } from '../../contexts/SettingContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { useToast } from '../../contexts/ToastingContext';
 import { useNavigate } from 'react-router-dom';
 import { Clock, ChevronLeft } from 'lucide-react';
 import SelectedFilesList from './SelectedFilesList';
@@ -22,6 +21,7 @@ import NotesForm from './NotesForm';
 import UploadTotalsBar from './UploadTotalsBar';
 import ResumeUploadBanner from './ResumeUploadBanner';
 import { isBrowser } from '../../utils/browser';
+import { useToast } from '../../hooks/use-toast';
 
 const SimpleFileUploader = () => {
     const {
@@ -223,9 +223,17 @@ const SimpleFileUploader = () => {
     }, [password]);
 
     const uploadAndMergeToZip = useCallback(async (options) => {
-        toast('info', 'Merging files to zip and uploading. Please wait...');
+        toast({
+            title: 'Info',
+            description: 'Merging files to zip and uploading. Please wait...',
+            variant: 'info',
+        });
         if (!Array.isArray(mergingFileIds) || mergingFileIds.length < 2) {
-            toast('info', 'Please select at least 2 files to merge.');
+            toast({
+                title: 'Info',
+                description: 'Please select at least 2 files to merge.',
+                variant: 'info',
+            });
             return;
         }
         if (!files.length) return;
@@ -233,14 +241,22 @@ const SimpleFileUploader = () => {
             const unlockDate = new Date(unlockTime);
             const expiresAt = getExpiresTime(expiration);
             if (expiresAt.getTime() <= unlockDate.getTime()) {
-                toast('error', 'Expiration time must be later than the unlock time.');
+                toast({
+                    title: 'Error',
+                    description: 'Expiration time must be later than the unlock time.',
+                    variant: 'error',
+                });
 				logger.error('Expiration time must be later than the unlock time for merging zip upload');
                 return;
             }
         }
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!sendingEmails.every(e => emailRegex.test(e))) {
-            toast('error', 'Invalid email addresses');
+            toast({
+                title: 'Error',
+                description: 'Invalid email addresses',
+                variant: 'error',
+            });
 			logger.error('Invalid email addresses for merging zip upload', sendingEmails);
             return;
         }
@@ -262,7 +278,11 @@ const SimpleFileUploader = () => {
             markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
         } catch (err) {
             logger.error('Zip upload failed', err);
-            toast('error', err.message || 'Upload failed');
+            toast({
+                title: 'Error',
+                description: err.message || 'Upload failed',
+                variant: 'error',
+            });
             markUploadFail({ errorMessage: err?.message || 'Upload failed' });
         } finally {
             setMergingFileIds([]);
@@ -290,7 +310,11 @@ const SimpleFileUploader = () => {
     ])
     const handleSubmit = useCallback(async (guestEmail) => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
-			toast("warning", "Uploads are disabled during maintenance. Sorry for the inconvenience.");
+			toast({
+				title: 'Warning',
+				description: 'Uploads are disabled during maintenance. Sorry for the inconvenience.',
+				variant: 'warning',
+			});
 			return;
 		}
         if (!files.length) return;
@@ -299,18 +323,30 @@ const SimpleFileUploader = () => {
             const unlockDate = new Date(unlockTime);
             const expiresAt = getExpiresTime(expiration);
             if (expiresAt.getTime() <= unlockDate.getTime()) {
-                toast('error', 'Expiration time must be later than the unlock time.');
+                toast({
+                    title: 'Error',
+                    description: 'Expiration time must be later than the unlock time.',
+                    variant: 'error',
+                });
                 return;
             }
         }
 
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!sendingEmails.every(e => emailRegex.test(e))) {
-            toast('error', 'Invalid email addresses');
+            toast({
+                title: 'Error',
+                description: 'Invalid email addresses',
+                variant: 'error',
+            });
             return;
         }
 
-        toast('info', files.length > 1 ? 'Uploading files sequentially...' : 'Uploading file...');
+        toast({
+            title: 'Info',
+            description: files.length > 1 ? 'Uploading files sequentially...' : 'Uploading file...',
+            variant: 'info',
+        });
 		setIsFullLoading(true);
         try {
 			createUploadAttempt({
@@ -410,7 +446,11 @@ const SimpleFileUploader = () => {
                const uploadedSet = new Set(state.uploaded || uploadedIds);
                const allReady = mergingFileIds.every(fid => uploadedSet.has(fid));
                if (!allReady) {
-                   toast('info', 'ZIP merge pending. Upload remaining selected files to finish.');
+                   toast({
+                       title: 'Info',
+                       description: 'ZIP merge pending. Upload remaining selected files to finish.',
+                       variant: 'info',
+                   });
                    setIsFullLoading(false);
                    return;
                }
@@ -440,7 +480,11 @@ const SimpleFileUploader = () => {
            }
         } catch (err) {
             logger.error('Sequential upload failed', err);
-            toast('error', err.message || 'Upload failed');
+            toast({
+                title: 'Error',
+                description: err.message || 'Upload failed',
+                variant: 'error',
+            });
             markUploadFail({ errorMessage: err?.message || 'Upload failed' });
         }
 	}, [
@@ -494,7 +538,11 @@ const SimpleFileUploader = () => {
         if (!maxBytes) return;
         const isOver = totalBytes > maxBytes;
         if (isOver && !didToastOverLimitRef.current) {
-            toast('error', `Total selected size ${formatBytes(totalBytes)} exceeds limit ${formatBytes(maxBytes)}. Remove files to proceed.`);
+            toast({
+                title: 'Error',
+                description: `Total selected size ${formatBytes(totalBytes)} exceeds limit ${formatBytes(maxBytes)}. Remove files to proceed.`,
+                variant: 'error',
+            });
             didToastOverLimitRef.current = true;
         } else if (!isOver && didToastOverLimitRef.current) {
             didToastOverLimitRef.current = false;

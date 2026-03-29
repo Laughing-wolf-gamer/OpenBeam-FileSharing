@@ -14,9 +14,9 @@ import { useFolderUpload } from '../../contexts/FolderUploadContext';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingContext';
-import { useToast } from '../../contexts/ToastingContext';
 import { getExpiresTime } from '../../config';
 import logger from '../../utils/logger.utils';
+import { useToast } from '../../hooks/use-toast';
 
 const NotesForm = lazy(() => import('./NotesForm'));
 const TagInputForm = lazy(() => import('./TagInputForm'));
@@ -196,7 +196,11 @@ const SimpleFolderUploader = () => {
 	const processFiles = useCallback((acceptedFiles) => {
 		const totalSize = acceptedFiles.reduce((acc, file) => acc + file.size, 0);
 		if (totalSize > maxUploadingSize) {
-			toast('error', `Total upload size (${formatBytes(totalSize)}) exceeds the maximum allowed (${formatBytes(maxUploadingSize)}).`);
+			toast({
+				title: 'Error',
+				description: `Total upload size (${formatBytes(totalSize)}) exceeds the maximum allowed (${formatBytes(maxUploadingSize)}).`,
+				variant: 'error',
+			});
 			return;
 		}
 
@@ -316,7 +320,11 @@ const SimpleFolderUploader = () => {
 
 	const handleStartUpload = useCallback(async (guestEmail) => {
 		if (!uploadingFolder.length) {
-			toast('info', 'Please select a folder first.');
+			toast({
+				title: 'Info',
+				description: 'Please select a folder first.',
+				variant: 'info',
+			});
 			return;
 		}
 
@@ -325,7 +333,11 @@ const SimpleFolderUploader = () => {
 			const unlockDate = new Date(unlockTime);
 			const expiresAt = getExpiresTime(expiration);
 			if (expiresAt.getTime() <= unlockDate.getTime()) {
-				toast('error', 'Expiration time must be later than the unlock time.');
+				toast({
+					title: 'Error',
+					description: 'Expiration time must be later than the unlock time.',
+					variant: 'error',
+				});
 				return;
 			}
 		}
@@ -333,7 +345,11 @@ const SimpleFolderUploader = () => {
 		// Emails validation
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 		if (!sendingEmails.every(e => emailRegex.test(e))) {
-			toast('error', 'Invalid email addresses');
+			toast({
+				title: 'Error',
+				description: 'Invalid email addresses',
+				variant: 'error',
+			});
 			return;
 		}
 
@@ -364,7 +380,11 @@ const SimpleFolderUploader = () => {
 			});
 		} catch (error) {
 			logger.error('Folder upload failed', error);
-			toast('error', 'Folder upload failed. Please try again.');
+			toast({
+				title: 'Error',
+				description: 'Folder upload failed. Please try again.',
+				variant: 'error',
+			});
 		}
 	}, [
 		uploadFolder,

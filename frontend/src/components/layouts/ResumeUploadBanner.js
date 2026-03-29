@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useToast } from '../../contexts/ToastingContext';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 import { BASE_URL } from '../../config';
 import { isBrowser } from '../../utils/browser';
+import { useToast } from '../../hooks/use-toast';
 
 const RESUME_NS = 'ob:resume:v1';
 
@@ -29,7 +29,7 @@ export default function ResumeUploadBanner({ onResume }) {
 	const { toast } = useToast();
 	const [pending, setPending] = useState([]);
 	const fileInputRef = useRef(null);
-	const [resumeTarget, setResumeTarget] = useState(null); // { fileId, fingerprint }
+	const [resumeTarget, setResumeTarget] = useState(null);
 
 	// New: allow multi-pick to resume many pending uploads at once
 	const multiInputRef = useRef(null);
@@ -69,11 +69,19 @@ export default function ResumeUploadBanner({ onResume }) {
 
 		const fp = fingerprint(file);
 		if (fp !== resumeTarget.fingerprint) {
-			toast('error', 'Selected file does not match the pending upload. Please pick the original file.');
+			toast({
+				title: 'File Mismatch',
+				description: `Selected file does not match pending upload "${resumeTarget.fingerprint}". Please select the correct file.`,
+				variant: 'error',
+			});
 			return;
 		}
 		onResume?.(file, resumeTarget.fileId);
-		toast('info', `Added "${file.name}" back to the queue. Click Upload to resume.`);
+		toast({
+			title: 'File Added',
+			description: `Added "${file.name}" back to the queue. Click Upload to resume.`,
+			variant: 'info',
+		});
 		setResumeTarget(null);
 	};
 
@@ -95,9 +103,17 @@ export default function ResumeUploadBanner({ onResume }) {
 			onResume?.(f, fileId);
 		}
 		if (matched === 0) {
-			toast('warning', 'None of the selected files matched pending uploads.');
+			toast({
+				title: 'No Matches',
+				description: 'None of the selected files match pending uploads. Please select the correct files.',
+				variant: 'error',
+			});
 		} else {
-			toast('success', `Queued ${matched} pending file(s). Click Upload to resume.`);
+			toast({
+				title: 'Files Queued',
+				description: `Queued ${matched} pending file(s). Click Upload to resume.`,
+				variant: 'success',
+			});
 		}
 	};
 
@@ -114,9 +130,17 @@ export default function ResumeUploadBanner({ onResume }) {
                 throw new Error(data?.message || 'Server failed to discard chunks');
             }
             const data = await res.json();
-            toast('success', data?.removed ? 'Removed server chunks and pending entry.' : 'No server chunks found. Removed pending entry.');
+            toast( {
+				title: 'Upload Discarded',
+				description: data?.removed ? 'Removed server chunks and pending entry.' : 'No server chunks found. Removed pending entry.',
+				variant: 'success',
+			});
         } catch (e) {
-            toast('error', `Failed to remove server chunks: ${e.message}`);
+            toast({
+				title: 'Error',
+				description: `Failed to remove server chunks: ${e.message}`,
+				variant: 'error',
+			});
         } finally {
             // Always clear local pending, even if server cleanup failed
             clearPendingLocal(fileId);

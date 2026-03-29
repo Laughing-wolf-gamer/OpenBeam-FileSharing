@@ -17,12 +17,12 @@ import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
-import { useToast } from '../contexts/ToastingContext';
 import logger from '../utils/logger.utils';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 import { getOrigin } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 
 
 export const LiveSharePage = () => {
@@ -64,7 +64,11 @@ export const LiveSharePage = () => {
 					});
 				}else{
 					setPasswordError('Incorrect password. Please try again.');
-					toast('error','Incorrect password. Please try again.');
+					toast({
+						title: "Error",
+						description: "Incorrect password. Please try again.",
+						variant: "destructive",
+					});
 				}
 			});
             return ()=>{
@@ -118,22 +122,38 @@ export const LiveSharePage = () => {
 			if(activeRooms.length === 0) return;
 			const room = activeRooms.find(r => r.roomId === joinCode.toUpperCase());
 			if(!room){
-				toast('warning','Room not found');
+				toast({
+					title: "Warning",
+					description: "Room not found",
+					variant: "warning",
+				});
 				return;
 			}
 			if(room.isPasswordProtected && !roomPassword.trim()){
-				toast('warning','Please enter the room password');
+				toast({
+					title: "Warning",
+					description: "Please enter the room password",
+					variant: "warning",
+				});
 				return;
 			}
 			setSelectedRoom({...room,userId:user._id});
 			if(socket){
 				socket.emit('verify-password', { roomId: room.roomId, password: roomPassword });
 			}else{
-				toast("warning","Socket Not connected!");
+				toast({
+					title: "Warning",
+					description: "Socket Not connected!",
+					variant: "warning",
+				});
 			}
 		} catch (error) {
 			logger.error("❌ Error in handleJoinRoom:", error);
-			toast('error',error.message);
+			toast({
+				title: "Error",
+				description: error.message,
+				variant: "destructive",
+			});
 		}
 	};
     

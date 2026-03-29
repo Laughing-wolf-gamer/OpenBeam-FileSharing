@@ -3,7 +3,7 @@ import { Newspaper } from 'lucide-react';
 import { useSettings } from '../../contexts/SettingContext';
 
 export default function NewsletterSignup({
-	onSubscribe,           // async (email) => Promise<void>
+	onSubscribe,
 	title = 'Newsletter',
 	description = 'Get product updates, tips, and occasional promos.',
 	placeholder = 'Your email address',
@@ -11,8 +11,8 @@ export default function NewsletterSignup({
 	successMessage = 'Thanks for subscribing!',
 	errorMessage = 'Please enter a valid email address.',
 	includeName = false,
-	variant = 'inline',    // 'inline' | 'card'
-	size = 'md',           // 'sm' | 'md' | 'lg'
+	variant = 'inline',
+	size = 'md',
 	centered = true,
 	className = '',
 }) {

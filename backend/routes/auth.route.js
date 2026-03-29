@@ -1,5 +1,4 @@
 import express from 'express';
-// import cookieParser from 'cookie-parser';
 import passport from 'passport';
 import {
 	authenticateGithub,

@@ -39,11 +39,11 @@ import logger from '../utils/logger.utils';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { useToast } from '../contexts/ToastingContext';
 import SEOManager from '../hooks/SEOManager';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useAuth } from '../contexts/AuthContext';
 import { isBrowser } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
@@ -146,7 +146,11 @@ export const FolderPreviewPage = () => {
 	const copyToClipboard = (text) => {
 		navigator.clipboard.writeText(text).then(() => {
 			logger.info('Copied to clipboard');
-			toast("success", "Text copied to clipboard");
+			toast({
+				title: "Success",
+				description: "Folder link copied to clipboard.",
+				variant: "success",
+			});
 		}).catch(err => {
 			logger.error('Failed to copy: ', err);
 		});
@@ -194,7 +198,11 @@ export const FolderPreviewPage = () => {
 				setTimeout(() => window.URL.revokeObjectURL(url), 5000);
 			} catch (err) {
 				logger.error(`Download failed for chunk ${chunkIndex + 1}`, err);
-				toast("error", `Download failed for chunk ${chunkIndex + 1}`);
+				toast({
+					title: "Error",
+					description: `Download failed for chunk ${chunkIndex + 1}`,
+					variant: "destructive",
+				});
 			}
 		}
 	};
@@ -230,6 +238,11 @@ export const FolderPreviewPage = () => {
 			setTimeout(() => window.URL.revokeObjectURL(url), 5000);
 		} catch (err) {
 			logger.error('Download failed:', err);
+			toast({
+				title: "Error",
+				description: "Download failed.",
+				variant: "destructive",
+			});
 		}
 	};
 

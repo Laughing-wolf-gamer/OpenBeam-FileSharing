@@ -154,27 +154,27 @@ export const Footer = () => {
 								<h3 className="text-lg font-semibold text-gray-500 dark:text-gray-300 tracking-wider">FEATURES</h3>
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
-										<Link to="/" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+										<a href="/" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Home
-										</Link>
+										</a>
 									</li>
 									<li>
-										<Link to="/upload" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+										<a href="/upload" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Upload Files
-										</Link>
+										</a>
 									</li>
 									<li>
-										<Link to="/folder-upload" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+										<a href="/folder-upload" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Upload Folders
-										</Link>
+										</a>
 									</li>
 									{
 										user && (
 											<>
 												<li>
-													<Link to="/live-share" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+													<a href="/live-share" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 														Real-Time Share
-													</Link>
+													</a>
 												</li>
 											</>
 										)

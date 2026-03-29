@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { useToast } from "./ToastingContext";
 import { useAuth } from "./AuthContext";
 import { useDispatch, useSelector } from "react-redux";
 import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, inProduction, MAX_RETRIES } from "../config";
@@ -8,6 +7,7 @@ import { emitUploadAttempt, emitUploadFail, emitUploadProgress, emitUploadSucces
 import logger from "../utils/logger.utils";
 import { useSettings } from "./SettingContext";
 import { isBrowser } from "../utils/browser";
+import { useToast } from "../hooks/use-toast";
 
 const postJSON = async (url, body, token) => {
 	const res = await fetch(url, {
@@ -47,7 +47,7 @@ export const UploadingProvider = ({ children }) => {
     const { user } = useAuth();
     const [error, setError] = useState(null);
     const [attemptId, setAttemptId] = useState(null);
-    const attemptIdRef = useRef(null); // always-current id
+    const attemptIdRef = useRef(null); 
     
     const [uploading, setUploading] = useState(false);
     const [mergeProgress, setMergeProgress] = useState(0);
@@ -535,7 +535,11 @@ const formatUserError = (err, context = 'upload') => {
 const notifyUserError = (toast,err, context) => {
 	const info = formatUserError(err, context);
 	// User-facing toast
-	toast('error', `${info.title}. ${info.tip} [${info.code}]`);
+	toast({
+		title: info.title,
+		description: info.tip,
+		variant: "destructive",
+	});
 	// Dev log with raw error for debugging
 	logger.error(`[${info.code}]`, err?.message || err, { name: err?.name });
 };

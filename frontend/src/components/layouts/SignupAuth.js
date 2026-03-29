@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSettings } from "../../contexts/SettingContext";
-import { useToast } from "../../contexts/ToastingContext";
 import { useAuthOverlay } from "../overlays/AuthOverlay";
 import useRememberMe from "../../hooks/useRememberMe";
 import useAuthRedirect from "../../hooks/useAuthRedirect";
@@ -13,6 +12,7 @@ import AuthFooter from "../auth/AuthFooter";
 import EmailAuthForm from "../auth/EmailAuthForm";
 import { redirect } from "react-router-dom";
 import { BASE_URL } from "../../config";
+import { useToast } from "../../hooks/use-toast";
 
 export const SignupAuth = () => {
 	const { open } = useAuthOverlay();
@@ -35,12 +35,20 @@ export const SignupAuth = () => {
 			e.preventDefault();
 
 			if (!email || !password || !displayName) {
-				toast("warning", "Enter name, email & password");
+				toast({
+					title: 'Warning',
+					description: 'Enter name, email & password',
+					variant: 'warning',
+				});
 				return;
 			}
 
 			if (!captchaVerified) {
-				toast("warning", "Verify CAPTCHA");
+				toast({
+					title: 'Warning',
+					description: 'Verify CAPTCHA',
+					variant: 'warning',
+				});
 				return;
 			}
 

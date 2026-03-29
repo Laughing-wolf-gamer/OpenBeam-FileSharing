@@ -25,7 +25,6 @@ import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
 import { formatBytes, getOrCreateThumbnail } from '../utils/fileUtils';
 import { useSocket } from '../contexts/SocketContext';
-import { useToast } from '../contexts/ToastingContext';
 import { CLIENT_URL, generateRandomRoomId } from '../config';
 import logger from '../utils/logger.utils';
 import { useSettings } from '../contexts/SettingContext';
@@ -35,6 +34,7 @@ import SEOManager from '../hooks/SEOManager';
 import streamSaver from 'streamsaver';
 import { useData } from '../contexts/DataContext';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
+import { useToast } from '../hooks/use-toast';
 const EFFECTIVE_CHUNK_SIZE = 64 * 1024;
 
 export const LiveRoomPage = () => {
@@ -96,7 +96,11 @@ export const LiveRoomPage = () => {
 
         socket.on('file-blocked', ({ fileId, reason }) => {
             setSharingLockedMsg(reason);
-            toast('error', reason);
+            toast({
+                title: "Error",
+                description: reason,
+                variant: "destructive",
+            });
         });
 
     	socket.on('file-chunk', async ({ fileId, chunk, isBase64, encrypted }, ack) => {
@@ -199,7 +203,11 @@ export const LiveRoomPage = () => {
                     deriveKey(passphrase, status.salt).then(key=>{
 						cryptoKeyRef.current = key;
 						setHasDerivedKey(true);
-						toast('success','E2E key derived');
+						toast({
+							title: "Success",
+							description: "E2E key derived",
+							variant: "success",
+						});
 						socket.emit('e2e-ready', { roomId: room.roomId, peerId: socket.id });
 						flushPendingEncrypted();
 					}).catch(()=> setE2eError('Failed to derive key'));
@@ -251,13 +259,25 @@ export const LiveRoomPage = () => {
                     const key = await deriveKey(passphrase, e2eStatus.salt);
                     cryptoKeyRef.current = key;
                     setHasDerivedKey(true);
-                    toast('success','Derived key');
+                    toast({
+                        title: "Success",
+                        description: "E2E key derived",
+                        variant: "success",
+                    });
                 } catch {
-                    toast('error','Unlock E2E with correct passphrase');
+                    toast({
+                        title: "Error",
+                        description: "Unlock E2E with correct passphrase",
+                        variant: "destructive",
+                    });
                     throw new Error('E2E key not derived');
                 }
             } else {
-                toast('error', 'Unlock E2E with passphrase before uploading');
+                toast({
+                    title: "Error",
+                    description: "Unlock E2E with passphrase before uploading",
+                    variant: "destructive",
+                });
                 throw new Error('E2E key not derived');
             }
         }
@@ -446,7 +466,11 @@ export const LiveRoomPage = () => {
     useEffect(() => {
         if (fileRejections.length > 0) {
             fileRejections.forEach(({ file }) => {
-                toast('error', `Upload Error: ${file.name}`);
+                toast({
+                    title: "Error",
+                    description: `Upload Error: ${file.name}`,
+                    variant: "destructive",
+                });
             });
         }
     }, [fileRejections]);
@@ -550,12 +574,20 @@ export const LiveRoomPage = () => {
             // Unlock path (already enabled but not unlocked locally)
             if(e2eStatus.enabled){
                 if(!e2eStatus.salt){ setE2eError('Missing salt from host'); return; }
-                if(cryptoKeyRef.current){ toast('info','Already unlocked'); return; }
+                if(cryptoKeyRef.current){ toast({
+                    title: "Info",
+                    description: "Already unlocked",
+                    variant: "info",
+                }); return; }
                 try {
                     const key = await deriveKey(passphrase, e2eStatus.salt);
                     cryptoKeyRef.current = key;
                     setHasDerivedKey(true);
-                    toast('success','Key unlocked');
+                    toast({
+                        title: "Success",
+                        description: "Key unlocked",
+                        variant: "success",
+                    });
                     socket.emit('e2e-ready', { roomId: room.roomId, peerId: socket.id });
                     // Auto-resume any paused uploads waiting for encryption
                     uploadingFiles.filter(f=>f.status==='paused').forEach(f=>{
@@ -567,7 +599,11 @@ export const LiveRoomPage = () => {
                     flushPendingEncrypted();
                 } catch(err){
                     setE2eError('Unlock failed');
-                    toast('error','Invalid passphrase');
+                    toast({
+                        title: "Error",
+                        description: "Invalid passphrase",
+                        variant: "destructive",
+                    });
                 }
                 return;
             }
@@ -583,12 +619,20 @@ export const LiveRoomPage = () => {
                         const key = await deriveKey(passphrase, effectiveSalt);
                         cryptoKeyRef.current = key;
                         setHasDerivedKey(true);
-                        toast('success','E2E enabled');
+                        toast({
+                            title: "Success",
+                            description: "E2E enabled",
+                            variant: "success",
+                        });
                         socket.emit('e2e-ready', { roomId: room.roomId, peerId: socket.id });
                         flushPendingEncrypted();
                     } catch(err){
                         setE2eError('Key derive failed');
-                        toast('error','Key derive failed');
+                        toast({
+                            title: "Error",
+                            description: "Key derive failed",
+                            variant: "destructive",
+                        });
                     }
                 }
             });

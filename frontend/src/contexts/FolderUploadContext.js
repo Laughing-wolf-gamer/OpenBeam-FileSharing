@@ -5,9 +5,9 @@ import { useAuth } from './AuthContext';
 import logger from '../utils/logger.utils';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearError, clearMessage, fetchAllFolders, fetchRecentFoldersByUniqueId } from '../store-slice/upload-slice';
-import { useToast } from './ToastingContext';
 import { emitUploadAttempt, emitUploadFail, emitUploadProgress, emitUploadSuccess } from '../utils/uploadEvents';
 import { useSettings } from './SettingContext';
+import { useToast } from '../hooks/use-toast';
 
 
 const postJSON = async (url, body, token) => {
@@ -43,7 +43,7 @@ const patchJSON = async (url, body, token) => {
 const FolderUploadContext = createContext();
 export const useFolderUpload = () => useContext(FolderUploadContext);
 
-const CHUNK_SIZE = 1 * 1024 * 1024; // 1MB
+const CHUNK_SIZE = 1 * 1024 * 1024;
 
 export const FolderUploadProvider = ({ children }) => {
     const dispatch = useDispatch();
@@ -51,14 +51,17 @@ export const FolderUploadProvider = ({ children }) => {
     const { folderTree, error, message } = useSelector(state => state.uploads);
 
 	const [attemptId, setAttemptId] = useState(null);
-	const attemptIdRef = useRef(null); // always-current id
+	const attemptIdRef = useRef(null);
     const { toast } = useToast();
     const [uploads, setUploads] = useState(null);
     const { user } = useAuth();
-	// Create an attempt at the start of a user-triggered upload
 	const createUploadAttempt = useCallback(async ({ userId, guestEmail, recipientEmails, files, note, zipMerged }) => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
-			toast("error", "Uploads are disabled during maintenance.");
+			toast({
+				title: 'Error',
+				description: 'Uploads are disabled during maintenance.',
+				variant: 'error',
+			});
 			return null;
 		}
 		if(!inProduction) return;
@@ -81,7 +84,11 @@ export const FolderUploadProvider = ({ children }) => {
 	
 	const reportUploadProgress = useCallback(async (progress, overrideAttemptId) => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
-			toast("error", "Uploads are disabled during maintenance.");
+			toast({
+				title: 'Error',
+				description: 'Uploads are disabled during maintenance.',
+				variant: 'error',
+			});
 			return null;
 		}
 		if(!inProduction) return;
@@ -97,7 +104,11 @@ export const FolderUploadProvider = ({ children }) => {
 	
 	const markUploadSuccess = useCallback(async ({ shareIds = [], attemptId: overrideAttemptId } = {}) => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
-			toast("error", "Uploads are disabled during maintenance.");
+			toast({
+				title: 'Error',
+				description: 'Uploads are disabled during maintenance.',
+				variant: 'error',
+			});
 			return null;
 		}
 		if(!inProduction) return;
@@ -113,7 +124,11 @@ export const FolderUploadProvider = ({ children }) => {
 	
 	const markUploadFail = useCallback(async ({ errorMessage, attemptId: overrideAttemptId }) => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
-			toast("error", "Uploads are disabled during maintenance.");
+			toast({
+				title: 'Error',
+				description: 'Uploads are disabled during maintenance.',
+				variant: 'error',
+			});
 			return null;
 		}
 		if(!inProduction) return;
@@ -128,7 +143,11 @@ export const FolderUploadProvider = ({ children }) => {
     // Optimized folder upload
     const uploadFolder = useCallback(async (files, options = {}, onProgress) => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
-			toast("error", "Uploads are disabled during maintenance.");
+			toast({
+				title: 'Error',
+				description: 'Uploads are disabled during maintenance.',
+				variant: 'error',
+			});
 			return null;
 		}
         const folderId = uuidv4();
@@ -266,7 +285,11 @@ export const FolderUploadProvider = ({ children }) => {
             markUploadSuccess({ shareIds, attemptId: attemptIdLocal });
         } catch(errorData) {
 			logger.error('Failed to mark upload success' + errorData.message);
-			toast("error", "Failed to finalize upload attempt");
+			toast({
+				title: 'Error',
+				description: 'Failed to finalize upload attempt',
+				variant: 'distructive',
+			});
             try { markUploadFail({ errorMessage: errorData.message || "Finalization failed", attemptId: attemptIdLocal }); } catch(error) {logger.error('Failed to mark upload failure');}
 		}
     }, [user,createUploadAttempt,attemptId,reportUploadProgress,markUploadSuccess,markUploadFail]);
@@ -291,7 +314,11 @@ export const FolderUploadProvider = ({ children }) => {
 
     useEffect(() => {
         if (error) {
-            toast("error", error);
+            toast({
+                title: 'Error',
+                description: error,
+                variant: 'distructive',
+            });
             const timer = setTimeout(() => {
                 dispatch(clearError());
             }, 3000);
@@ -301,7 +328,11 @@ export const FolderUploadProvider = ({ children }) => {
 
     useEffect(() => {
         if (message) {
-            toast("success", message);
+            toast({
+                title: 'Success',
+                description: message,
+                variant: 'success',
+            });
             const timer = setTimeout(() => {
                 dispatch(clearMessage());
             }, 3000);

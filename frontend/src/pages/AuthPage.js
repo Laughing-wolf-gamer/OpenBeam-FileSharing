@@ -4,7 +4,6 @@ import { LogIn, UserPlus, Mail, Lock, User, ArrowRight, ChevronDown } from 'luci
 import { motion } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import {useGoogleLogin} from '@react-oauth/google'
-import { useToast } from '../contexts/ToastingContext';
 import CaptchaInput from '../components/layouts/CaptchaInput';
 import { BASE_URL } from '../config';
 import { Button } from '../components/ui/Button';
@@ -14,6 +13,7 @@ import { Input } from '../components/ui/Input';
 import logger from '../utils/logger.utils';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 import { redirect } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 
 const GoogleIcon = () => (
 	<svg
@@ -39,7 +39,11 @@ const SocialAuthButtons = ({ allowGit, allowGoogle, onGithub, onGoogle,isLoading
 			}
 		} catch (error) {
 			logger.error("Google login error:", error);
-			toast('error', 'Google login failed. Please try again.');
+			toast({
+				title: "Error",
+				description: "Google login failed. Please try again.",
+				variant: "destructive",
+			});
 		}
 	}, [onGoogle, toast,]);
 	const googleLogin = useGoogleLogin({
@@ -113,11 +117,19 @@ export const LoginPage = () => {
 		e.preventDefault();
 		if (!allowEmailPassword) return;
 		if (!email || !password) {
-			toast('warning', 'Please enter both email and password');
+			toast({
+				title: "Warning",
+				description: "Please enter both email and password",
+				variant: "destructive",
+			});
 			return;
 		}
 		if (!captchaVerified) {
-			toast('warning', 'Please verify CAPTCHA');
+			toast({
+				title: "Warning",
+				description: "Please verify CAPTCHA",
+				variant: "destructive",
+			});
 			return;
 		}
 		login({ email, password });
@@ -305,7 +317,7 @@ export const SignUpPage = () => {
 		e.preventDefault();
 		if (!allowEmailPassword) return;
 		if (!email || !password || !displayName) return;
-		if (!captchaVerified) { toast('warning', 'Please verify CAPTCHA'); return; }
+		if (!captchaVerified) { toast({ title: "Warning", description: "Please verify CAPTCHA", variant: "destructive" }); return; }
 		register({ email, password, name: displayName });
 	}, [allowEmailPassword, email, password, displayName, captchaVerified, register, toast]);
 

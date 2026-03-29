@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { useToast } from '../contexts/ToastingContext';
 import { useNavigate } from 'react-router-dom';
 import axiosInstance from '../utils/axiosInstance';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
+import { useToast } from '../hooks/use-toast';
 
 export const ForgotPasswordPage = () => {
 	const { open } = useAuthOverlay();
@@ -18,25 +18,49 @@ export const ForgotPasswordPage = () => {
 	const requestOtp = async ()=>{
 		try {
 			await axiosInstance.post(`auth/forgot-password`, { email });
-			toast('success','If account exists, OTP sent');
+			toast({
+				title: "Success",
+				description: "If account exists, OTP sent",
+				variant: "success",
+			});
 			setStep(2);
-		} catch (e){ toast('error', e.response?.data?.message || 'Error'); }
+		} catch (e){ toast({
+			title: "Error",
+			description: e.response?.data?.message || 'Error',
+			variant: "destructive",
+		}); }
 	};
 	const verifyOtp = async ()=>{
 		try {
 			const res = await axiosInstance.post(`auth/verify-reset-otp`, { email, otp });
-			toast('success','OTP verified');
+			toast({
+				title: "Success",
+				description: "OTP verified",
+				variant: "success",
+			});
 			setResetToken(res.data.resetToken);
 			setStep(3);
-		} catch(e){ toast('error', e.response?.data?.message || 'Invalid OTP'); }
+		} catch(e){ toast({
+			title: "Error",
+			description: e.response?.data?.message || 'Invalid OTP',
+			variant: "destructive",
+		}); }
 	};
 	const finalize = async ()=>{
 		try {
 			await axiosInstance.post(`auth/reset-password`, { email, resetToken, newPassword });
-			toast('success','Password reset, please login');
+			toast({
+				title: "Success",
+				description: "Password reset, please login",
+				variant: "success",
+			});
 			navigate('/');
 			open('/login');
-		} catch(e){ toast('error', e.response?.data?.message || 'Reset failed'); }
+		} catch(e){ toast({
+			title: "Error",
+			description: e.response?.data?.message || 'Reset failed',
+			variant: "destructive",
+		}); }
 	};
 
 	return (

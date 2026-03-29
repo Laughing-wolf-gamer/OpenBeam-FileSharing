@@ -15,12 +15,12 @@ import {
 	logInWithGoogle,
 	logOutbackend
 } from '../store-slice/auth-slice';
-import { useToast } from './ToastingContext';
 import { BASE_URL } from '../config';
 import logger from '../utils/logger.utils';
 import { isBrowser } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 
-const AuthContext = createContext(undefined);
+const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
 	const dispatch = useDispatch();
@@ -81,9 +81,18 @@ export const AuthProvider = ({ children }) => {
 
 			await dispatch(logInWithTokenGithub()).unwrap();
 
-			toast('success', 'Logged in successfully!');
+			toast({
+				title: 'Success',
+				description: 'Logged in successfully!',
+				variant: 'success',
+			});
 		} catch (error) {
 			logger.error('GitHub login failed:', error);
+			toast({
+				title: 'Error',
+				description: 'GitHub login failed. Please try again.',
+				variant: 'distructive',
+			})
 		}
 	}, [dispatch, toast]);
 
@@ -97,7 +106,11 @@ export const AuthProvider = ({ children }) => {
 		const type = error ? 'error' : 'success';
 		const text = error || message;
 
-		toast(type, text);
+		toast({
+			title: type === 'error' ? 'Error' : 'Success',
+			description: text,
+			variant: type,
+		});
 
 		const timer = setTimeout(() => {
 			if (error) dispatch(clearError());

@@ -7,7 +7,6 @@ import { formatBytes } from '../utils/fileUtils';
 
 import { useUploading } from '../contexts/UploadingContext';
 import { useSettings } from '../contexts/SettingContext';
-import { useToast } from '../contexts/ToastingContext';
 
 import FileDropZone from '../components/layouts/FileDropZone';
 import SelectedFilesList from '../components/layouts/SelectedFilesList';
@@ -23,6 +22,7 @@ import PromoBanner from '../components/download/PromoBanner';
 import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
 import UploadTotalsBar from '../components/layouts/UploadTotalsBar';
 import { getOrigin } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 export const DropZonePage = () => {
 	const { ownerId: ownerIdParam } = useParams();
 	const navigate = useNavigate();
@@ -106,7 +106,11 @@ export const DropZonePage = () => {
 		fileRejections.forEach(({ errors }) => {
 			errors.forEach((err) => {
 				if (err.code === "total-size-exceeded") {
-					toast("error",err.message);
+					toast({
+						title: "Error",
+						description: err.message,
+						variant: "destructive",
+					});
 				}
 			});
 		});
@@ -127,16 +131,28 @@ export const DropZonePage = () => {
 
 	const validate = () => {
 		if (!ownerId || ownerId.trim().length === 0) {
-			toast('error', 'Owner userId is required.');
+			toast({
+				title: "Error",
+				description: "Owner userId is required.",
+				variant: "destructive",
+			});
 			return false;
 		}
 		if (ownerId && !/^[a-f\d]{24}$/i.test(ownerId)) {
-			toast('info', 'Owner userId is not a 24-char ObjectId. Proceeding anyway.');
+			toast({
+				title: "Info",
+				description: "Owner userId is not a 24-char ObjectId. Proceeding anyway.",
+				variant: "info",
+			});
 		}
 		const maxGb = user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1);
 		const MAX_TOTAL_BYTES = maxGb * 1024 * 1024 * 1024;
 		if (totalBytes > MAX_TOTAL_BYTES) {
-			toast('error', `Selected files exceed ${maxGb}GB total limit.`);
+			toast({
+				title: "Error",
+				description: `Selected files exceed ${maxGb}GB total limit.`,
+				variant: "destructive",
+			});
 			return false;
 		}
 		return true;
@@ -176,7 +192,11 @@ export const DropZonePage = () => {
 			});
 			if (uploadedIds.length) {
 				setFiles([]);
-				toast('success', 'Files sent to receiver successfully.');
+				toast({
+					title: "Success",
+					description: "Files sent to receiver successfully.",
+					variant: "success",
+				});
 			}
 		} catch (err) {
 			logger.error('DropZone upload failed', err);

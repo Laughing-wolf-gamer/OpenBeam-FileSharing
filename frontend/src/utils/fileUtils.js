@@ -1,5 +1,5 @@
 import CryptoJS from 'crypto-js';
-import JSZip, { file } from 'jszip';
+import JSZip from 'jszip';
 import { Zip, ZipPassThrough } from 'fflate';
 import { ZipWriter, BlobWriter, BlobReader } from '@zip.js/zip.js';
 import { isBrowser } from './browser';

@@ -23,7 +23,7 @@ const store = configureStore({
 		blogs:blogSlice,
 		branding:brandingSlice,
 		pricing:pricingSlice,
-		toasts: toastsSlice, // added
+		// toasts: toastsSlice, // added
 	},
 	// middleware: (getDefault) => getDefault().concat(feedbackListener.middleware),
 })

@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Upload, Settings, AlertCircle, FileIcon, X, Clock, Shield, Lock } from 'lucide-react';
+import { Upload, Settings, AlertCircle, Clock, Shield, Lock } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { useAuth } from '../contexts/AuthContext';
-import { useDispatch, useSelector } from 'react-redux';
-import { fetchRecentUploads } from '../store-slice/upload-slice';
 import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
-import { useToast } from '../contexts/ToastingContext';
 import { useNavigate } from 'react-router-dom';
 import { fileExpires, generateId, getExpiresTime } from '../config';
 import { useDropzone } from 'react-dropzone';
@@ -22,10 +18,10 @@ import SelectedFilesList from '../components/layouts/SelectedFilesList';
 import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
 import logger from '../utils/logger.utils';
 import { getOrigin, isBrowser } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 
 export const MyInboxPage = () => {
 	const { user } = useAuth();
-	const dispatch = useDispatch();
     const { Setting } = useSettings();
 	const [isExpanded, setIsExpanded] = useState(true);
 	const [files, setFiles] = useState([]);
@@ -74,7 +70,11 @@ export const MyInboxPage = () => {
 
 	const toggleEncryption = useCallback(() => {
         if (!user) {
-            toast("You must be logged in to encrypt files");
+            toast({
+                title: "Error",
+                description: "You must be logged in to encrypt files",
+                variant: "destructive",
+            });
             return; // early exit without toggling
         }
         setIsEncrypted((prev) => {
@@ -96,7 +96,11 @@ export const MyInboxPage = () => {
                 const expiresAt = getExpiresTime(expiration);
 
                 if (expiresAt.getTime() <= unlockDate.getTime()) {
-                    toast("error", "Expiration time must be later than the unlock time.");
+                    toast({
+                        title: "Error",
+                        description: "Expiration time must be later than the unlock time.",
+                        variant: "destructive",
+                    });
                     return;
                 }
             }
@@ -107,11 +111,19 @@ export const MyInboxPage = () => {
                 const allEmailsValid = sendingEmails.every(isValidEmail);
                 if (!allEmailsValid) {
                     logger.error('All Emails Are Valid:',allEmailsValid);
-                    toast("error", "Invalid email addresses");
+                    toast({
+                        title: "Error",
+                        description: "Invalid email addresses",
+                        variant: "destructive",
+                    });
                     return;
                 }
                 if (sendingEmails.length && !allEmailsValid) {
-                    toast("error", "Invalid email addresses");
+                    toast({
+                        title: "Error",
+                        description: "Invalid email addresses",
+                        variant: "destructive",
+                    });
                     return;
                 }
                 const shareDetails = {
@@ -135,7 +147,11 @@ export const MyInboxPage = () => {
                 }
             } catch (error) {
                 logger.error('Error processing files:', error);
-                toast('error', error.message || 'Upload failed');
+                toast({
+                    title: "Error",
+                    description: error.message || 'Upload failed',
+                    variant: "destructive",
+                });
             }
         },
         [

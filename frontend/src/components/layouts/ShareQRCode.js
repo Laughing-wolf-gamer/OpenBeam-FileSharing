@@ -2,7 +2,7 @@ import { QRCodeCanvas } from "qrcode.react";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 import { Button } from "../ui/Button";
-import { useToast } from "../../contexts/ToastingContext";
+import { useToast } from "../../hooks/use-toast";
 
 export default function ShareQRCode({ shareUrl, shareText = "Scan to download files from OpenBeam", fileName = "qr-code.png" }) {
 	const {toast} = useToast();
@@ -32,7 +32,11 @@ export default function ShareQRCode({ shareUrl, shareText = "Scan to download fi
 							if (canvas && canvas.toBlob) {
 								canvas.toBlob(async (blob) => {
 									if (!blob) {
-										toast("error", "QR code export failed");
+										toast({
+											title: 'Error',
+											description: 'QR code export failed',
+											variant: 'error',
+										});
 										return;
 									}
 
@@ -50,9 +54,17 @@ export default function ShareQRCode({ shareUrl, shareText = "Scan to download fi
 												title,
 												text,
 											});
-											toast("success", "QR shared!");
+											toast({
+												title: 'Success',
+												description: 'QR shared!',
+												variant: 'success',
+											});
 										} catch {
-											toast("error", "Share failed");
+											toast({
+												title: 'Error',
+												description: 'Share failed',
+												variant: 'error',
+											});
 										}
 									} else {
 										// Fallback: download image and copy text to clipboard
@@ -65,14 +77,26 @@ export default function ShareQRCode({ shareUrl, shareText = "Scan to download fi
 
 										try {
 											await navigator.clipboard.writeText(text);
-											toast("success", "QR code downloaded and share text copied!");
+											toast({
+												title: 'Success',
+												description: 'QR code downloaded and share text copied!',
+												variant: 'success',
+											});
 										} catch {
-											toast("success", "QR code downloaded!");
+											toast({
+												title: 'Success',
+												description: 'QR code downloaded!',
+												variant: 'success',
+											});
 										}
 									}
 								});
 							} else {
-								toast("error", "QR code not found");
+								toast({
+									title: 'Error',
+									description: 'QR code not found',
+									variant: 'error',
+								});
 							}
 						}}
 					>

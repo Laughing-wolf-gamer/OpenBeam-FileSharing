@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import logger from "../utils/logger.utils";
+import { isBrowser } from "../utils/browser";
 
 export const QRCodeScanner = ({ onScan, onError, active }) => {
     const containerRef = useRef(null);
@@ -177,7 +178,7 @@ export const QRCodeScannerModal = ({ open, onClose, onScan }) => {
                                                     <button
                                                         className="px-4 py-2 bg-green-600 text-white rounded shadow-lg font-semibold hover:bg-green-700"
                                                         onClick={() => {
-															if (typeof window !== "undefined") {
+															if (isBrowser) {
 																window.open(toast.data, "_blank");
 															}}
 														}

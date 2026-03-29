@@ -4,7 +4,6 @@ import { motion } from 'framer-motion';
 import { Clock } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
-import { useToast } from '../contexts/ToastingContext';
 import { BASE_URL, CLIENT_URL } from '../config';
 import logger from '../utils/logger.utils';
 
@@ -19,6 +18,7 @@ import DownloadCard from '../components/download/DownloadCard';
 import NotFoundSection from '../components/download/NotFoundSection';
 import PromoBanner from '../components/download/PromoBanner';
 import { isBrowser } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 
 const MAX_RETRIES_PER_CHUNK = 3;
 const RETRY_BASE_DELAY_MS = 500;
@@ -185,30 +185,54 @@ export const DownloadPage = () => {
 			if(response?.data.unlocked){
 				logger.log("File unlock status",response);
 				setIsPasswordCorrect(true);
-				toast('success', 'File unlocked successfully!');
+				toast({
+					title: "Success",
+					description: "File unlocked successfully!",
+					variant: "success",
+				});
 			}else{
 				logger.log("File unlock status",response);
 				setIsPasswordCorrect(false);
-				toast('warning', 'Invalid Password!');
+				toast({
+					title: "Warning",
+					description: "Invalid Password!",
+					variant: "destructive",
+				});
 			}
 		} catch (error) {
 			logger.log("Failed to decrypt file:", error)
 			setIsPasswordCorrect(downloadingFile?.encrypted ? false : true);
-			toast('error', 'Failed to decrypt file');
+			toast({
+				title: "Error",
+				description: "Failed to decrypt file",
+				variant: "destructive",
+			});
 		}
     }, [share, isPasswordCorrect, dispatch, id, password, downloadingFile, toast]);
 
     const downloadInChunk = useCallback(async () => {
 		if (!share) {
-			toast('error', 'File is not found!');
+			toast({
+				title: "Error",
+				description: "File is not found!",
+				variant: "destructive",
+			});
 			return;
 		}
 		if (!share.fileUrl) {
-			toast('error', 'File URL not found!');
+			toast({
+				title: "Error",
+				description: "File URL not found!",
+				variant: "destructive",
+			});
 			return;
 		}
 		if (unlockTime && unlockCountdown !== 'Unlocked!') {
-			toast('error', 'File is Locked!');
+			toast({
+				title: "Error",
+				description: "File is Locked!",
+				variant: "destructive",
+			});
 			return;
 		}
 
@@ -229,11 +253,19 @@ export const DownloadPage = () => {
 				logger.info(`Using authoritative metadata: totalChunks=${authoritativeTotalChunks} size=${authoritativeSize}`);
 			} else {
 				logger.error('Metadata fetch failed status=' + metaRes.status);
-				toast('warning', 'Failed to fetch file metadata.');
+				toast({
+					title: "Warning",
+					description: "Failed to fetch file metadata.",
+					variant: "destructive",
+				});
 			}
 		} catch (e) {
 			logger.error('Metadata fetch error: ' + e.message);
-			toast('warning', 'Failed to fetch file metadata.');
+			toast({
+				title: "Warning",
+				description: "Failed to fetch file metadata.",
+				variant: "destructive",
+			});
 		}
 
 		let serverReportedTotalChunks = authoritativeTotalChunks;
@@ -324,9 +356,17 @@ export const DownloadPage = () => {
 				}
 
 				await writer.close();
-				toast('success', 'Download complete!');
+				toast({
+					title: "Success",
+					description: "Download complete!",
+					variant: "success",
+				});
 			} catch (err) {
-				toast('error', `Download failed: ${err.message}`);
+				toast({
+					title: "Error",
+					description: `Download failed: ${err.message}`,
+					variant: "destructive",
+				});
 				logger.error(`Streaming download failed: ${err.message}`);
 				await writer.abort(err);
 			} finally {
@@ -348,7 +388,11 @@ export const DownloadPage = () => {
 					if (done) break;
 					if (!buffer) {
 						failed = true;
-						toast('error', `Chunk ${index + 1} missing.`);
+						toast({
+							title: "Error",
+							description: `Chunk ${index + 1} missing.`,
+							variant: "destructive",
+						});
 						break;
 					}
 
@@ -362,7 +406,11 @@ export const DownloadPage = () => {
 					setDownloadProgress(progress);
 				} catch (err) {
 					failed = true;
-					toast('error', `Download failed at chunk ${index + 1}.`);
+					toast({
+						title: "Error",
+						description: `Download failed at chunk ${index + 1}.`,
+						variant: "destructive",
+					});
 					logger.error(`Failed at chunk ${index}: ${err.message}`);
 					break;
 				}
@@ -388,9 +436,17 @@ export const DownloadPage = () => {
 				document.body.removeChild(link);
 				URL.revokeObjectURL(link.href);
 
-				toast('success', 'Download complete!');
+				toast({
+					title: "Success",
+					description: "Download complete!",
+					variant: "success",
+				});
 			} catch (err) {
-				toast('error', 'Failed to assemble file');
+				toast({
+					title: "Error",
+					description: "Failed to assemble file",
+					variant: "destructive",
+				});
 				logger.error('Failed merging chunks: ' + err.message);
 			} finally {
 				setDownloadProgress(0);
@@ -401,7 +457,11 @@ export const DownloadPage = () => {
 			if (resp.ok) {
 				const json = await resp.json();
 				if (json.deleted) {
-					toast('info', 'File deleted after download');
+					toast({
+						title: "Info",
+						description: "File deleted after download",
+						variant: "info",
+					});
 					setTimeout(() => navigate('/upload'), 1500);
 				}
 			}
@@ -436,11 +496,19 @@ export const DownloadPage = () => {
 				if (json.otpSent) {
 					setOtpSentAccess(true);
 					setOtp(json.otp);
-					toast('success', 'Request access Sent');
+					toast({
+						title: "Success",
+						description: "Request access Sent",
+						variant: "success",
+					});
 				}
 			}
 		} catch (error) {
-			toast('error', 'Failed to request access');
+			toast({
+				title: "Error",
+				description: "Failed to request access",
+				variant: "destructive",
+			});
 		} finally {
 			setRequestAccessLoading(false);
 		}
@@ -460,8 +528,11 @@ export const DownloadPage = () => {
 		setRequiredAccess(false);
 		setOtp('');
 		setOtpSentAccess(false);
-		
-		toast('success', 'Access granted');
+		toast({
+			title: "Success",
+			description: "Access granted",
+			variant: "success",
+		});
 	}, [accessOtp, otp, toast]);
 
 	// Compute background style based on brand image presence and theme

@@ -11,11 +11,11 @@ import LoadingSpinner from './components/overlays/LoadingSpinner';
 import { useVisitorEngagement } from './hooks/useVisitorEngagement';
 import { useUploadEvents } from './hooks/useUploadEvents';
 import { UploadEvents } from './utils/uploadEvents';
-import { useToast } from './contexts/ToastingContext';
 import logger from './utils/logger.utils';
 import useEngagementTracker from './hooks/useEngagementTracker';
 import { SocketProvider } from './contexts/SocketContext';
 import { AuthOverlayProvider, useAuthOverlay } from './components/overlays/AuthOverlay';
+import { useToast } from './hooks/use-toast';
 
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const CookieConsentModal = lazy(() => import('./components/cookie/CookieConsentModal'));
@@ -112,7 +112,11 @@ function App() {
 
         },
         [UploadEvents.Success]: ({ attempt }) => {
-            toast('success', 'Upload completed successfully.');
+            toast({
+                title: 'Upload completed',
+                description: 'Your upload was successful!',
+                variant: 'success',
+            });
         },
         [UploadEvents.Fail]: ({ attempt }) => {
 			logger.error('Upload failed:', attempt?.errorMessage || 'Unknown error');

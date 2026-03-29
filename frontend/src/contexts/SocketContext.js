@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { inProduction } from '../config';
 import logger from '../utils/logger.utils';
-import { useToast } from './ToastingContext';
+import { useToast } from '../hooks/use-toast';
 
 const SocketContext = createContext(null);
 
@@ -21,12 +21,20 @@ export const SocketProvider = ({ children }) => {
 
 		newSocket.on('connect_error', (err) => {
 			logger.error('Socket connect_error:', err);
-			toast("error","Socket Connect Error!")
+			toast({
+				title: "Error",
+				description: "Failed to connect to the socket server. Please try again later.",
+				variant: "destructive",
+			})
 			setSocket(null);
 		});
 		newSocket.on('error', (err) => {
 			logger.error('Socket error:', err);
-			toast("error","Socket Undefined Error Occured!")
+			toast({
+				title: "Error",
+				description: "An undefined socket error occurred. Please try again later.",
+				variant: "destructive",
+			})
 			setSocket(null);
 		});
 		newSocket.on('disconnect', (reason) => {

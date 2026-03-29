@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { useEffect, useState, Suspense, lazy, useCallback } from 'react';
+import { useEffect, useState, Suspense, lazy, useCallback, useMemo } from 'react';
 import { Upload, ArrowRight, Bookmark, File, Cloud, CloudUploadIcon } from 'lucide-react';
 
 import { Button } from '../components/ui/Button';
@@ -34,11 +34,6 @@ export const HomePage = () => {
 	const { subscribeToNewsletter } = useSettings();
 
 	const [HeroContent, setHeroContent] = useState({});
-	const [Testimonials, setTestimonials] = useState([]);
-	const [whyChooseUs, setWhyChooseUs] = useState([]);
-	const [statistics, setStatistics] = useState([]);
-	const [howItWorks, setHowItWorks] = useState([]);
-	const [howDemoVideos, setHowDemoVideos] = useState(null);
 	const [mounted, setMounted] = useState(false);
 	const [activeTab, setActiveTab] = useState('file');
 
@@ -61,13 +56,24 @@ export const HomePage = () => {
 		setMounted(true);
 		if (HomePageContent) {
 			setHeroContent(HomePageContent?.HeroContent);
-			setTestimonials(HomePageContent?.Testimonials.filter(t => t.enable));
-			setWhyChooseUs(HomePageContent?.whyChooseUs.filter(f => f.enable));
-			setStatistics(HomePageContent?.statistics.filter(s => s.enable));
-			setHowItWorks(HomePageContent?.howItWorks.filter(h => h.enable));
-			setHowDemoVideos(HomePageContent?.DemoVideos?.enable ? HomePageContent?.DemoVideos : null);
 		}
 	}, [HomePageContent]);
+	const testimonials = useMemo(()=>{
+		return HomePageContent?.Testimonials.filter(t => t.enable) || [];
+	},[HomePageContent]);
+
+	const statistics = useMemo(()=>{
+		return HomePageContent?.statistics.filter(s => s.enable) || [];
+	},[HomePageContent])
+	const howItWorks = useMemo(()=>{
+		return HomePageContent?.howItWorks.filter(h => h.enable) || [];
+	},[HomePageContent]);
+	const whyChooseUs = useMemo(()=>{
+		return HomePageContent?.whyChooseUs.filter(f => f.enable) || [];
+	},[HomePageContent]);
+	const howDemoVideos = useMemo(()=>{
+		return HomePageContent?.DemoVideos?.enable ? HomePageContent?.DemoVideos : null;
+	},[HomePageContent]);
 
 	const onTabKeyDown = useCallback((e) => {
 		const order = ['file','folder'];
@@ -234,7 +240,7 @@ export const HomePage = () => {
 									Simple, secure, and lightning-fast file sharing without compromises.
 								</p>
 							</div>
-							<div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
+							<div className="flex pt-4 flex-wrap items-center justify-center gap-6">
 								<Suspense fallback={
 									<div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
 										{[...Array(4)].map((_, i) => (
@@ -270,7 +276,7 @@ export const HomePage = () => {
 										Sharing files has never been easier. Just four simple steps.
 									</p>
 								</div>
-								<div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-5">
+								<div className="flex pt-4 flex-wrap items-center justify-center gap-6">
 									{howItWorks.map((step, index) => (
 										<motion.div
 											key={index}
@@ -279,7 +285,7 @@ export const HomePage = () => {
 											whileHover={{ scale: 1.04, boxShadow: '0 8px 32px rgba(99,102,241,0.12)' }}
 											transition={{ duration: 0.5, delay: index * 0.1 }}
 											viewport={{ once: true }}
-											className="flex flex-col rounded-lg shadow-lg overflow-hidden bg-white dark:bg-gray-800 cursor-pointer"
+											className="flex w-max flex-col rounded-lg shadow-lg overflow-hidden bg-white dark:bg-gray-800 cursor-pointer"
 										>
 											<div className="flex-1 p-6 flex flex-col justify-between">
 												<div className="flex-1">
@@ -332,7 +338,7 @@ export const HomePage = () => {
 										Platform Statistics
 									</h2>
 									<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
-										Real-time insights into how OpenBeam is helping people share files every day.
+										Thousands of users rely on OpenBeam every day to transfer files securely. Our system is built to deliver consistent performance and dependable service.
 									</p>
 								</div>
 								<div className="mt-8 flex flex-wrap lg:flex-row justify-between items-center gap-8 text-center">
@@ -347,20 +353,20 @@ export const HomePage = () => {
 					)}
 
 					{/* Testimonials Section */}
-					{Testimonials.length > 0 && (
+					{testimonials.length > 0 && (
 						<section className="py-12 sm:py-16 bg-white dark:bg-gray-800 overflow-hidden">
 							<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
 								<div className="text-center">
 									<h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
-										Trusted by Manny
+										Trusted by Many Users Worldwide
 									</h2>
 									<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
-										See what our users have to say about OpenBeam.
+										People choose OpenBeam because it saves time and makes file sharing simple. From students to professionals, our users depend on us for secure and reliable transfers.
 									</p>
 								</div>
 								<div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
 									<Suspense fallback={<div>Loading testimonials...</div>}>
-										{Testimonials.map((testimonial, index) => (
+										{testimonials.map((testimonial, index) => (
 											<TestimonialCard key={index} testimonial={testimonial} index={index} />
 										))}
 									</Suspense>
@@ -420,11 +426,11 @@ export const HomePage = () => {
 													</div>
 												</div>
 												<button onClick={() => navigate(`/blog/${blog.slug}`)}>
-													<h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2 hover:text-primary-600 transition-colors">
+													<h2 className="text-sm sm:text-base md:text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2 hover:text-primary-600 transition-colors">
 														{blog.title}
 													</h2>
 												</button>
-												<p className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm mb-4 line-clamp-3">
+												<p className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm md:text-base mb-4 line-clamp-3">
 													{blog.excerpt}
 												</p>
 												<div className="flex items-center justify-between mt-auto">
@@ -434,9 +440,9 @@ export const HomePage = () => {
 															alt={blog.author.name || "Author-Avatar"}
 															className="h-6 w-6 sm:h-7 sm:w-7 rounded-full"
 														/>
-														<span className="text-xs text-gray-500 dark:text-gray-400">{blog.author.name}</span>
+														<span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{blog.author.name}</span>
 													</div>
-													<span className="text-xs text-gray-400 dark:text-gray-500">
+													<span className="text-xs sm:text-sm text-gray-400 dark:text-gray-500">
 														{new Date(blog.createdAt).toLocaleDateString()}
 													</span>
 												</div>
@@ -451,7 +457,7 @@ export const HomePage = () => {
 							</div>
 							<div className="mt-8 flex justify-center">
 								<Link to="/blog">
-									<Button variant="primary" size="lg" leftIcon={<ArrowRight className="h-5 w-5" />}>
+									<Button variant="primary" size="lg" className="text-base sm:text-lg md:text-xl" leftIcon={<ArrowRight className="h-5 w-5" />}>
 										View All Blogs
 									</Button>
 								</Link>
@@ -459,25 +465,35 @@ export const HomePage = () => {
 						</div>
 					</section>
 					<section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
-						<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-							<NewsletterSignup
-								variant="card"
-								size="lg"
-								centered
-								onSubscribe={subscribeToNewsletter}
-								title="Subscribe to our Newsletter"
-								description="Get product updates, tips, and occasional promos. No spam, unsubscribe anytime."
-							/>
+						<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+							<div className="text-center mb-8">
+								<h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white">
+									Get Updates and Helpful Tips
+								</h2>
+								<p className="mt-4 max-w-2xl text-sm sm:text-base md:text-lg text-gray-600 dark:text-gray-300 mx-auto">
+									Subscribe to receive useful articles, feature announcements, and practical advice about file management and online security. We respect your privacy and never send spam.
+								</p>
+							</div>
+							<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+								<NewsletterSignup
+									variant="card"
+									size="lg"
+									centered
+									onSubscribe={subscribeToNewsletter}
+									title="Subscribe to our Newsletter"
+									description="Get product updates, tips, and occasional promos. No spam, unsubscribe anytime."
+								/>
+							</div>
 						</div>
 					</section>
 
 					{/* CTA Section (moved last) */}
 					<section className="bg-primary-700 dark:bg-primary-900">
 						<div className="max-w-7xl mx-auto py-8 px-2 sm:px-4 lg:py-12 lg:px-8 flex flex-col lg:flex-row lg:items-center lg:justify-between">
-							<h2 className="font-extrabold tracking-tight text-white text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-snug mb-6 lg:mb-0">
-								<span className="block">Ready to get started?</span>
-								<span className="block text-primary-300">
-									Share your first file today.
+							<h2 className="font-extrabold tracking-tight text-white text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-snug mb-6 lg:mb-0">
+								<span className="block">Ready to Share Files Faster?</span>
+								<span className="block text-primary-300 text-base sm:text-lg md:text-xl">
+									Upload your first file today and experience a simple, secure way to send data online.
 								</span>
 							</h2>
 							<div className="flex flex-col gap-3 sm:flex-row">
@@ -485,7 +501,7 @@ export const HomePage = () => {
 									<Link to={HeroContent?.ctaLink || "/upload"}>
 										<Button
 											size="lg"
-											className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
+											className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto hover:scale-105 transition-transform duration-300 text-base sm:text-lg md:text-xl"
 											leftIcon={<Upload size={20} />}
 										>
 											{HeroContent?.ctaText}
@@ -497,9 +513,9 @@ export const HomePage = () => {
 										<Button
 											variant="outline"
 											size="lg"
-											className="border-white text-white flex flex-col items-center text-center hover:bg-primary-600 w-full sm:w-auto hover:scale-105 transition-transform duration-300"
+											className="border-white text-white flex flex-col items-center text-center hover:bg-primary-600 w-full sm:w-auto hover:scale-105 transition-transform duration-300 text-base sm:text-lg md:text-xl"
 										>
-											SignUp/Login into Your Free OpenBeam Account
+											Create Your Free Account
 										</Button>
 									</Link>
 								</div>

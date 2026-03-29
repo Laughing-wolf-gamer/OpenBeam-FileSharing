@@ -21,8 +21,20 @@ export default function SEOManager({
 		}
 		if (!Setting?.branding && !Setting?.seo) return;
 
-		const { logo, favicon, lang, canonicalUrl, primaryColor, secondaryColor, darkPrimaryColor, darkSecondaryColor } = Setting.branding;
-		const { ogType = 'website', siteTitle, siteDescription, siteKeywords, metaImage, googleAnalyticsId, metaPixelId, structuredData } = Setting.seo || {};
+		const { lang, canonicalUrl, primaryColor, secondaryColor, darkPrimaryColor, darkSecondaryColor } = Setting.branding;
+		const {
+			ogType = 'website',
+			siteTitle,
+			siteDescription,
+			siteKeywords,
+			metaImage, 
+			googleAnalyticsId, 
+			metaPixelId, 
+			metaTitle,
+			metaDescription,
+			metaKeywords,
+			structuredData, // For JSON-LD structured data 
+		} = Setting.seo || {};
 
 		// -------- Title --------
 		const finalTitle = title || siteTitle;
@@ -56,20 +68,6 @@ export default function SEOManager({
 			linkTag.href = url;
 		}
 
-
-		// -------- Favicon / Logo --------
-		/* if (logo || favicon) {
-			const href = logo || favicon;
-			let link = document.querySelector("link[rel='icon']");
-			if (!link) {
-				link = document.createElement("link");
-				link.rel = "icon";
-				link.type = "image/x-icon";
-				document.head.appendChild(link);
-			}
-			link.href = `${href}?v=${Date.now()}`;
-		} */
-
 		// -------- Structured Data --------
 		if (structuredData) {
 			let script = document.querySelector("#structured-data");
@@ -80,6 +78,11 @@ export default function SEOManager({
 				document.head.appendChild(script);
 			}
 			script.innerHTML = JSON.stringify(structuredData);
+		}
+		if(metaTitle || metaDescription || metaKeywords){
+			updateMetaTag("title", metaTitle || finalTitle || '');
+			updateMetaTag("description", metaDescription || finalDescription || '');
+			if(metaKeywords) updateMetaTag("keywords", Array.isArray(metaKeywords) ? metaKeywords.join(", ") : metaKeywords);
 		}
 
 		// -------- Brand Colors (CSS Variables) --------

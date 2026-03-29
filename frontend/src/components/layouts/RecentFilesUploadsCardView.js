@@ -3,13 +3,13 @@ import { memo, useCallback, useMemo, useState, useDeferredValue } from "react";
 import { useDispatch } from "react-redux";
 import { CLIENT_URL } from "../../config";
 import { useAuth } from "../../contexts/AuthContext";
-import { useToast } from "../../contexts/ToastingContext";
 import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, setShareFile } from "../../store-slice/upload-slice";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 import { Button } from "../ui/Button";
 import RecentUploadsWithActions from "./RecentUploadsWithActions";
 import logger from "../../utils/logger.utils";
 import { isBrowser } from "../../utils/browser";
+import { useToast } from "../../hooks/use-toast";
 
 
 
@@ -30,11 +30,19 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 			} else {
 				await dispatch(isBulk ? deleteUploadUniqueBulk(selectedFiles) : deleteUploadUnique(selectedFiles[0])).unwrap();
 			}
-			toast('success', `${selectedFiles.length} file(s) deleted successfully.`);
+			toast({
+				title: 'Files Deleted',
+				description: `${selectedFiles.length} file(s) deleted successfully.`,
+				variant: 'success',
+			});
 			setSelectedFiles([]);
 		} catch (error) {
 			logger.error("Error deleting files:", error);
-			toast('error', 'An error occurred while deleting files.');
+			toast({
+				title: 'Error',
+				description: 'An error occurred while deleting files.',
+				variant: 'error',
+			});
 		}
 	}, [dispatch, selectedFiles, user]);
 

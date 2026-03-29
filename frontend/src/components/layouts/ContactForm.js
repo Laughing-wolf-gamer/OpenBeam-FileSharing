@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { createNewSubmission, fetchContactUsFormData } from '../../store-slice/contact-management-slice';
-import { useToast } from '../../contexts/ToastingContext';
 import { useAuth } from '../../contexts/AuthContext';
 import logger from '../../config/logger.utils';
+import { useToast } from '../../hooks/use-toast';
 
 const ContactForm = () => {
     const{user} = useAuth();
@@ -37,11 +37,19 @@ const ContactForm = () => {
             e.preventDefault();
             const userId = user?._id ?? '';
             await dispatch(createNewSubmission({ ...form, userId })).unwrap(); // ⬅️ ensure error can be caught
-            toast('success', "Message Sent!");
+            toast({
+                title: 'Message Sent',
+                description: 'Your message has been successfully sent.',
+                variant: 'success',
+            });
             setForm({});
         } catch (error) {
             logger.error("Submission failed:", error);
-		    toast('error', "Failed to send message. Please try again.");
+		    toast({
+                title: 'Message Failed',
+                description: 'Failed to send message. Please try again.',
+                variant: 'destructive',
+            });
         }
 	};
     useEffect(()=>{

@@ -4,9 +4,8 @@ import { FileText, Shield, Database, Settings, Share2, ShieldCheck, Clock, Check
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useData } from '../contexts/DataContext';
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { useNavigate } from 'react-router-dom'
-import jsPDF from 'jspdf'; // Add this import at the top
+import html2pdf from "html2pdf.js";
 import SEOManager from '../hooks/SEOManager';
 
 const getIcon = (iconName) => {
@@ -56,55 +55,24 @@ export const TermsPage = () => {
 			setTermsOfService(termsSections);
 		}
 	},[termsMeta,termsSections])
-	
-
-	// PDF generation handler
 	const handleDownloadPdf = () => {
-		const doc = new jsPDF({
-			unit: 'pt',
-			format: 'a4',
-			putOnlyUsedFonts: true
-		});
-		let y = 40;
-		doc.setFontSize(22);
-		doc.text('Open Beam | Terms of Service', 40, y);
-		y += 30;
-		doc.setFontSize(12);
-		doc.text(`Last Updated: ${termsOfServiceMeta?.lastUpdated ? new Date(termsOfServiceMeta.lastUpdated).toLocaleDateString() : ''}`, 40, y);
-		y += 30;
+		const element = document.getElementById("terms-content");
 
-		if (termsOfService && termsOfService.length > 0) {
-			termsOfService.forEach((section, idx) => {
-				doc.setFontSize(16);
-				doc.text(`${idx + 1}. ${section.title}`, 40, y);
-				y += 20;
-				doc.setFontSize(11);
-				const splitContent = doc.splitTextToSize(section.content || '', 500);
-				splitContent.forEach(line => {
-					if (y > 780) { doc.addPage(); y = 40; }
-					doc.text(line, 50, y);
-					y += 15;
-				});
-				if (section.subsections) {
-					section.subsections.forEach((sub, subIdx) => {
-						if (y > 780) { doc.addPage(); y = 40; }
-						doc.setFontSize(13);
-						doc.text(`- ${sub.title}`, 60, y);
-						y += 15;
-						doc.setFontSize(11);
-						const subSplit = doc.splitTextToSize(sub.content || '', 480);
-						subSplit.forEach(line => {
-							if (y > 780) { doc.addPage(); y = 40; }
-							doc.text(line, 70, y);
-							y += 13;
-						});
-					});
-				}
-				y += 10;
-			});
-		}
+		const options = {
+			margin: 20,
+			filename: "Terms_of_Service.pdf",
+			image: { type: "jpeg", quality: 0.98 },
+			html2canvas: {
+				scale: 2
+			},
+			jsPDF: {
+				unit: "pt",
+				format: "a4",
+				orientation: "portrait"
+			}
+		};
 
-		doc.save('Terms_of_Service.pdf');
+		html2pdf().set(options).from(element).save();
 	};
 	if (!termsOfServiceMeta) {
 		return (

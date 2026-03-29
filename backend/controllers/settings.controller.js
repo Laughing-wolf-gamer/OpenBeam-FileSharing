@@ -1,8 +1,8 @@
 import NewsletterSubscriber from "../models/newsLetter.model.js";
 import Settings from "../models/site.settings.model.js";
 import CryptoJS from 'crypto-js';
+import { cacheWithRedis } from "../lib/connectRed.js";
 
-// Helper to get or create singleton settings
 async function getOrCreateSettings() {
     let settings = await Settings.findOne();
     if (!settings) {
@@ -55,7 +55,12 @@ export const updateEmailTemplates = async(req,res)=>{
 }
 
 export const getFullSettings = async(req,res)=>{
-    const settings = await Settings.findOne({}).select("-__v -_id");
+    // Use Redis cache for settings
+    const settings = await cacheWithRedis(
+        'full_settings',
+        async () => await Settings.findOne({}).select("-__v -_id"),
+        60 // cache for 60 seconds
+    );
     res.status(200).json({success:true,settings});
 }
 
@@ -111,7 +116,22 @@ export const updateBrandingSettings = async (req,res)=>{
 }
 
 export const updateSeoSettings = async (req,res)=>{
-    const { siteTitle, siteDescription, siteKeywords, facebook, twitter, instagram, linkedin, github, reddit } = req.body;
+    const {
+		siteTitle,
+		siteDescription,
+		siteKeywords,
+		facebook, 
+		twitter, 
+		instagram, 
+		linkedin, 
+		github, 
+		reddit,
+		metaTitle,
+		metaDescription,
+		metaKeywords,
+		metaImage,
+		structuredData,
+	} = req.body;
     let settings = await getOrCreateSettings();
     settings.seo = settings.seo || {};
     const parsedKeywords = Array.isArray(siteKeywords)
@@ -119,7 +139,16 @@ export const updateSeoSettings = async (req,res)=>{
         : (typeof siteKeywords === 'string'
             ? siteKeywords.split(',').map(k=>k.trim()).filter(Boolean)
             : undefined);
-    const updates = { siteTitle, siteDescription, facebook, twitter, instagram, linkedin, github, reddit };
+    const updates = { 
+		siteTitle,
+		siteDescription,
+		facebook,
+		twitter,
+		instagram,
+		linkedin,
+		github,
+		reddit,
+		metaTitle, metaDescription, metaKeywords, metaImage, structuredData };
     Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.seo[k] = v; });
     if(parsedKeywords !== undefined) settings.seo.siteKeywords = parsedKeywords;
     const updatedSettings = await settings.save();
