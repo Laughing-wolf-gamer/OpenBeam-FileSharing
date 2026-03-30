@@ -130,9 +130,9 @@ export const AuthProvider = ({ children }) => {
 		authUsingGithub,
 		logout,
 		loginWithToken,
-		updatePassword: updatePasswordData,
-		updateUser: updateUserData,
-		generateDropZone: generateDropZone,
+		UpdatePassword: updatePasswordData,
+		UpdateUser: updateUserData,
+		GenerateDropZoneId: generateDropZone,
 		updateUserSettings: updateSettings,
 		loginWithGoogleToken,
 	}), [
