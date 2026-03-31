@@ -35,7 +35,7 @@ export default function ShareQRCode({ shareUrl, shareText = "Scan to download fi
 										toast({
 											title: 'Error',
 											description: 'QR code export failed',
-											variant: 'error',
+											variant: 'destructive',
 										});
 										return;
 									}
@@ -63,7 +63,7 @@ export default function ShareQRCode({ shareUrl, shareText = "Scan to download fi
 											toast({
 												title: 'Error',
 												description: 'Share failed',
-												variant: 'error',
+												variant: 'destructive',
 											});
 										}
 									} else {
@@ -95,7 +95,7 @@ export default function ShareQRCode({ shareUrl, shareText = "Scan to download fi
 								toast({
 									title: 'Error',
 									description: 'QR code not found',
-									variant: 'error',
+									variant: 'destructive',
 								});
 							}
 						}}

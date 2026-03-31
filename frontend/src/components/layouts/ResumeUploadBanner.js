@@ -72,7 +72,7 @@ export default function ResumeUploadBanner({ onResume }) {
 			toast({
 				title: 'File Mismatch',
 				description: `Selected file does not match pending upload "${resumeTarget.fingerprint}". Please select the correct file.`,
-				variant: 'error',
+				variant: 'destructive',
 			});
 			return;
 		}
@@ -106,7 +106,7 @@ export default function ResumeUploadBanner({ onResume }) {
 			toast({
 				title: 'No Matches',
 				description: 'None of the selected files match pending uploads. Please select the correct files.',
-				variant: 'error',
+				variant: 'destructive',
 			});
 		} else {
 			toast({
@@ -139,7 +139,7 @@ export default function ResumeUploadBanner({ onResume }) {
             toast({
 				title: 'Error',
 				description: `Failed to remove server chunks: ${e.message}`,
-				variant: 'error',
+				variant: 'destructive',
 			});
         } finally {
             // Always clear local pending, even if server cleanup failed

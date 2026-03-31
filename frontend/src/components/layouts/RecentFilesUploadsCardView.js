@@ -41,7 +41,7 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 			toast({
 				title: 'Error',
 				description: 'An error occurred while deleting files.',
-				variant: 'error',
+				variant: 'destructive',
 			});
 		}
 	}, [dispatch, selectedFiles, user]);

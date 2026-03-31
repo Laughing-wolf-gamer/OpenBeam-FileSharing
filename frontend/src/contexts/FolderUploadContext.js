@@ -131,9 +131,9 @@ export const FolderUploadProvider = ({ children }) => {
 
 	const showMaintenanceToast = useCallback(() => {
 		toast({
-		title: "Error",
-		description: "Uploads are disabled during maintenance.",
-		variant: "error"
+			title: "Error",
+			description: "Uploads are disabled during maintenance.",
+			variant: "destructive"
 		});
 	}, [toast]);
 

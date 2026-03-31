@@ -202,7 +202,7 @@ const SimpleFolderUploader = () => {
 			toast({
 				title: 'Error',
 				description: `Total upload size (${formatBytes(totalSize)}) exceeds the maximum allowed (${formatBytes(maxUploadingSize)}).`,
-				variant: 'error',
+				variant: 'destructive',
 			});
 			return;
 		}
@@ -339,7 +339,7 @@ const SimpleFolderUploader = () => {
 				toast({
 					title: 'Error',
 					description: 'Expiration time must be later than the unlock time.',
-					variant: 'error',
+					variant: 'destructive',
 				});
 				return;
 			}
@@ -351,7 +351,7 @@ const SimpleFolderUploader = () => {
 			toast({
 				title: 'Error',
 				description: 'Invalid email addresses',
-				variant: 'error',
+				variant: 'destructive',
 			});
 			return;
 		}
@@ -386,7 +386,7 @@ const SimpleFolderUploader = () => {
 			toast({
 				title: 'Error',
 				description: 'Folder upload failed. Please try again.',
-				variant: 'error',
+				variant: 'destructive',
 			});
 		}
 	}, [

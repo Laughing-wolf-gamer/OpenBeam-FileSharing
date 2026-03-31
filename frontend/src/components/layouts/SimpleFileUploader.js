@@ -245,7 +245,7 @@ const SimpleFileUploader = () => {
                 toast({
                     title: 'Error',
                     description: 'Expiration time must be later than the unlock time.',
-                    variant: 'error',
+                    variant: 'destructive',
                 });
 				logger.error('Expiration time must be later than the unlock time for merging zip upload');
                 return;
@@ -256,7 +256,7 @@ const SimpleFileUploader = () => {
             toast({
                 title: 'Error',
                 description: 'Invalid email addresses',
-                variant: 'error',
+                variant: 'destructive',
             });
 			logger.error('Invalid email addresses for merging zip upload', sendingEmails);
             return;
@@ -282,7 +282,7 @@ const SimpleFileUploader = () => {
             toast({
                 title: 'Error',
                 description: err.message || 'Upload failed',
-                variant: 'error',
+                variant: 'destructive',
             });
             markUploadFail({ errorMessage: err?.message || 'Upload failed' });
         } finally {
@@ -327,7 +327,7 @@ const SimpleFileUploader = () => {
                 toast({
                     title: 'Error',
                     description: 'Expiration time must be later than the unlock time.',
-                    variant: 'error',
+                    variant: 'destructive',
                 });
                 return;
             }
@@ -338,7 +338,7 @@ const SimpleFileUploader = () => {
             toast({
                 title: 'Error',
                 description: 'Invalid email addresses',
-                variant: 'error',
+                variant: 'destructive',
             });
             return;
         }
@@ -484,7 +484,7 @@ const SimpleFileUploader = () => {
             toast({
                 title: 'Error',
                 description: err.message || 'Upload failed',
-                variant: 'error',
+                variant: 'destructive',
             });
             markUploadFail({ errorMessage: err?.message || 'Upload failed' });
         }
@@ -542,7 +542,7 @@ const SimpleFileUploader = () => {
             toast({
                 title: 'Error',
                 description: `Total selected size ${formatBytes(totalBytes)} exceeds limit ${formatBytes(maxBytes)}. Remove files to proceed.`,
-                variant: 'error',
+                variant: 'destructive',
             });
             didToastOverLimitRef.current = true;
         } else if (!isOver && didToastOverLimitRef.current) {
