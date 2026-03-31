@@ -144,11 +144,12 @@ export const mergeChunks = async (req, res) => {
         return res.status(503).json({ message: 'Uploads are disabled during maintenance.' });
     }
 	const userId = req.user?.id;
+	logger.info(`Received merge request from userId: ${userId}`);
 	const { 
 		fileId, 
 		filename, 
 		size, 
-		// userId, 
+		// userId,
 		uniqueId, 
 		encrypted, 
 		requiredAccess, 
@@ -156,7 +157,14 @@ export const mergeChunks = async (req, res) => {
 		canceled,
 		dropzoneFile,
 		dropZoneProxyUserId,
-	} = req.body;
+		deleteAfterDownload = false,
+		inactivityDays = null,
+		autoExtend = false,
+		autoExtendThreshold = 5,
+		autoExtendBy = '1d',
+		deleteAfterFirstView = false,
+		maxAccesses = null
+	} = req.body || {};
 	
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
 	const lockPath = path.join(UPLOAD_DIR, fileId, '.upload.lock');
@@ -241,15 +249,6 @@ export const mergeChunks = async (req, res) => {
     ? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
     : '';
 
-	const {
-		deleteAfterDownload = false,
-		inactivityDays = null,
-		autoExtend = false,
-		autoExtendThreshold = 5,
-		autoExtendBy = '1d',
-		deleteAfterFirstView = false,
-		maxAccesses = null
-	} = req.body || {};
 	/* const requestedSlug = normalizeCustomLink(req.body.customLink);
     let customLink = null;
     if (requestedSlug) {

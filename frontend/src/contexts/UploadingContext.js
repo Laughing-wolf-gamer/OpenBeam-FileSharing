@@ -37,6 +37,11 @@ const UploadingContext = createContext();
 /* =========================
    🔹 API HELPER
 ========================= */
+const formatElapsed = (seconds) => {
+    const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const s = (seconds % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+};
 const apiRequest = async (url, method = "GET", body = null) => {
 	const token =
     localStorage.getItem("token") ||
@@ -168,6 +173,10 @@ const uploadChunk = async ({ chunk, fileId, chunkNumber, totalChunks }) => {
    🔹 MAIN PROVIDER
 ========================= */
 export const UploadingProvider = ({ children }) => {
+	const [uploadElapsedTime, setUploadElapsedTime] = useState(0);
+	const [currentTime, setCurrentTime] = useState(new Date());
+	const timerRef = useRef(null);
+	const uploadStartTimeRef = useRef(null);
 	const { Setting } = useSettings();
 	const { user } = useAuth();
 	const dispatch = useDispatch();
@@ -208,6 +217,7 @@ export const UploadingProvider = ({ children }) => {
 	========================= */
 	const uploadFile = async (shareDetails) => {
 		if (guardMaintenance()) return null;
+		if (!timerRef.current) startUploadTimer(); // Only start if not already running
 
 		setUploading(true);
 		setError(null);
@@ -236,22 +246,19 @@ export const UploadingProvider = ({ children }) => {
 					i * CHUNK_SIZE,
 					(i + 1) * CHUNK_SIZE
 				);
-				const start = Date.now(); // 🔥 start timing
+				const start = Date.now();
 				await uploadChunk({
 					chunk,
 					fileId,
 					chunkNumber: i,
 					totalChunks,
 				});
-				const duration = (Date.now() - start) / 1000; // seconds
-				// ⚡ SPEED CALC (Mbps)
+				const duration = (Date.now() - start) / 1000;
 				const currentSpeed = (chunk.size * 8) / (duration * 1024 * 1024);
 
-				// ⚡ SMOOTHING (VERY IMPORTANT)
-				uploadSpeedRef.current =
-					uploadSpeedRef.current * 0.7 + currentSpeed * 0.3;
+				uploadSpeedRef.current = uploadSpeedRef.current * 0.7 + currentSpeed * 0.3;
 
-				setUploadSpeed(uploadSpeedRef.current); // optional UI update
+				setUploadSpeed(uploadSpeedRef.current);
 
 				ResumeManager.addChunk(fileId, i);
 
@@ -278,6 +285,7 @@ export const UploadingProvider = ({ children }) => {
 			setUploading(false);
 			setUploadProgress(0);
 			setUploadSpeed(0);
+			stopUploadTimer();
 			dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
 		}
 	};
@@ -331,9 +339,8 @@ export const UploadingProvider = ({ children }) => {
 		if (user) dispatch(fetchDropZoneFiles());
 	}, [user]);
 	useEffect(()=>{
-		// fetchRecentFiles?.();
-		dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
-	},[dispatch, user]);
+		fetchRecentFiles?.();
+	},[]);
 	const runAsUploading = useCallback(async (task) => {
         setUploading(true);
         try {
@@ -342,6 +349,22 @@ export const UploadingProvider = ({ children }) => {
             setUploading(false);
         }
     }, []);
+	const startUploadTimer = () => {
+		uploadStartTimeRef.current = Date.now();
+		setUploadElapsedTime(0);
+		setCurrentTime(new Date());
+		timerRef.current = setInterval(() => {
+			setUploadElapsedTime(Math.floor((Date.now() - uploadStartTimeRef.current) / 1000));
+			setCurrentTime(new Date());
+		}, 1000);
+	};
+	
+	const stopUploadTimer = () => {
+		if (timerRef.current) {
+			clearInterval(timerRef.current);
+			timerRef.current = null;
+		}
+	};
 	const getFileProgress = useMemo(() => (id) => fileProgresses[id] ?? 0, [fileProgresses]);
 	const value = useMemo(
 		() => ({
@@ -359,7 +382,9 @@ export const UploadingProvider = ({ children }) => {
 			markUploadSuccess,
 			markUploadFail,
 			runAsUploading,
-			Speed: `${uploadSpeed.toFixed(2)} Mbps`
+			Speed: `${uploadSpeed.toFixed(2)} Mbps`,
+			Elapsed: formatElapsed(uploadElapsedTime),
+			CurrentTime: currentTime.toLocaleTimeString(),
 		}),
 		[
 			uploading,
@@ -371,7 +396,9 @@ export const UploadingProvider = ({ children }) => {
 			runAsUploading,
 			getFileProgress,
 			uploadSpeed,
-
+			uploadElapsedTime,
+			currentTime,
+			formatElapsed
 		]
 	);
 

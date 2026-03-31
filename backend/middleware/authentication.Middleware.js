@@ -1,6 +1,6 @@
+import"dotenv/config.js";
 import jwt from 'jsonwebtoken'
 import logger from '../lib/winston.utils.js';
-
 function getBearerToken(req) {
     const auth = req.headers?.authorization;
     if (!auth || typeof auth !== 'string') return null;
@@ -24,6 +24,7 @@ function decodeAccess(req) {
 export const checkTokenPresent = (req, res, next) => {
 	const decoded = decodeAccess(req);
 	req.user = decoded ? { id: decoded.userId, role: decoded.role } : null;
+	logger.info("Token present: ", decoded);
 	next();
 }
 

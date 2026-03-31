@@ -1,15 +1,15 @@
 import React from 'react';
 import TotalProgressView from './TotalProgressView';
+import { useUploading } from '../../contexts/UploadingContext';
 
 const UploadLoadingOverlay = ({
-	uploadSpeed = `0.00 Mbps`,
     uploading,
     isFullLoading,
     totalProgress,
     className
 }) => {
+	const{ Elapsed,Speed} = useUploading();
     if (!(uploading || isFullLoading)) return null;
-
     return (
         <div
             className={`absolute inset-0 z-20 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm pointer-events-auto overflow-y-auto ${className}`}
@@ -41,9 +41,14 @@ const UploadLoadingOverlay = ({
                             Uploading – Please wait
                         </span>
                     </div>
-					{uploadSpeed && (
+					{Speed && (
 						<div className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-							Speed: {uploadSpeed}
+							Speed: {Speed}
+						</div>
+					)}
+					{Elapsed && (
+						<div className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+							Elapsed Time: {Elapsed}
 						</div>
 					)}
 

@@ -69,7 +69,6 @@ export const UploadPage = () => {
 		seoSettings,
 	} = useData();
     const {
-		Speed:uploadSpeed,
 		uploadFile, 
 		uploading, 
 		fileProgresses,
@@ -586,12 +585,6 @@ export const UploadPage = () => {
 
 							<CardContent className="relative space-y-6">
 							
-								<UploadLoadingOverlay
-									uploadSpeed={uploadSpeed}
-									uploading={uploading}
-									isFullLoading={isFullLoading}
-									totalProgress={totalProgress}
-								/>
 
 								<Suspense
 									fallback={
@@ -688,6 +681,11 @@ export const UploadPage = () => {
 									</Suspense>
 
 								</div>
+								<UploadLoadingOverlay
+									uploading={uploading}
+									isFullLoading={isFullLoading}
+									totalProgress={totalProgress}
+								/>
 							</CardContent>
 						</Card>
 					</main>
