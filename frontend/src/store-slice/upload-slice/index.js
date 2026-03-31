@@ -81,7 +81,8 @@ export const fetchRecentUploadsByUniqueId = createAsyncThunk(
 
 export const deleteUploads = createAsyncThunk("/uploads/delete", async (id, { rejectWithValue }) => {
     try {
-        const response = await axiosInstance.delete(`${BASE_URL}/upload/delete/${id}`);
+        const response = await axiosInstance.delete(`${BASE_URL}/upload/delete/${id}?uniqueId=${getOrCreateVisitorId()}`
+		);
         return response.data;
     } catch (error) {
         const errMsg = error.response?.data?.message || error.message || "An error occurred";

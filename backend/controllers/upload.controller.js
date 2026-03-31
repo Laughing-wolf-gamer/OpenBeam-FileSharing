@@ -1062,6 +1062,11 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		}
 		// Find all files by IDs
 		const files = await File.find({ fileId: { $in: fileIds }});
+
+		// Set Redis lock for all files being merged
+		logger.info(`Setting Redis lock for zip merge with uniqueId: ${uniqueId} and fileIds: ${fileIds.join(',')}`);
+		const zipLockKey = `zipmerge:${fileIds.sort().join(',')}`;
+		await redis.set(zipLockKey, 'locked', 'EX', 60 * 60); // 1 hour expiry (adjust as needed)
 		if (!files || files.length <= 0) {
 			logger.warn('mergeFilesIntoZipUniqueId: No files found for provided Unique IDs');
 			return res.status(404).json({ message: 'No files found for provided for Unique IDs' });
@@ -1142,6 +1147,9 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 				logger.error(`Failed to remove file: ${file.filePath} - ${err.message}`);
 			}
 		}
+
+		// Clear Redis lock after merge
+		await redis.del(zipLockKey);
 
 		// Hash password if provided
 		const hashedPassword = password ? bcrypt.hashSync(password, bcrypt.genSaltSync(10)) : '';
@@ -1496,11 +1504,11 @@ export const deleteFile = async (req, res) => {
 		
 		const userId = req.user.id;
 		const fileId = req.params.id;
+		const uniqueId = req.query.uniqueId;
 		if(!fileId) return res.status(404).json({ message: 'File not found' });
 		let file = await File.findOneAndDelete({fileId,userId});
 		if(!file){
-			const user = await User.findById(userId);
-			file = await File.findOneAndDelete({fileId,uploadedBy:user.email});
+			file = await File.findOneAndDelete({fileId,uniqueId:uniqueId});
 		}
 		if(!file){
 			return res.status(404).json({ message: 'File not found' });
@@ -1797,7 +1805,14 @@ export const getUsersShareFiles = async(req,res)=>{
 export const getRecentUploadsByUniqueId = async(req,res)=>{
 	const {uniqueId} = req.query;
 	if(!uniqueId) return res.status(404).json({success:true, message: 'Unique ID is required' });
-	const files = await File.find({uniqueId}).sort({createdAt:-1}).limit(20);
+	let files = await File.find({uniqueId}).sort({createdAt:-1}).limit(20);
+	const filterZippingfilesFromRedis = await redis.get(`zipmerge:${files.map(f=>f.fileId).sort().join(',')}`);
+	if(files.length > 0 && filterZippingfilesFromRedis){
+		logger.info(`Filtering out files for uniqueId ${uniqueId} due to active zip merge lock in Redis`);
+	}
+	if(filterZippingfilesFromRedis){
+		return res.status(200).json({success:true, files:[]});
+	}
     res.status(200).json({success:true, files});
 }
 
@@ -1810,8 +1825,14 @@ export const getRecentUploads = async(req,res)=>{
 	if(files.length <= 0){
 		files = await File.find({uploadedBy:user.email}).sort({createdAt:-1}).limit(15);
 	}
+	if(files.length > 0){
+		const filterZippingfilesFromRedis = await redis.get(`zipmerge:${files.map(f=>f.fileId).sort().join(',')}`);
+		if(filterZippingfilesFromRedis){
+			return res.status(200).json({success:true, files:[]});
+		}
+	}
 
-    res.status(200).json({success:true,message:"", files});
+    return res.status(200).json({success:true,message:"", files});
 }
 
 export const updateFileLifecycle = async (req, res) => {

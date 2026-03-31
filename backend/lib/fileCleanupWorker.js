@@ -8,6 +8,7 @@ import File from '../models/File.model.js';
 import User from '../models/user.model.js';
 import logger from './winston.utils.js';
 import 'dotenv/config';
+import redis from './connectRed.js';
 
 const { remove, pathExists } = fsExtra;
 
@@ -83,8 +84,24 @@ const cleanupExpiredFiles = async () => {
         const touchedFolderIds = new Set();
 
         // Batch file deletions
+        // const redis = (await import('./connectRed.js')).default;
         await Promise.all(expiredFiles.map(async (file) => {
             try {
+                // Check if file is part of an active zip merge (Redis lock)
+                const lockKey = `zipmerge:${file.fileId}`;
+                const keys = await redis.keys('zipmerge:*');
+                let locked = false;
+                for (const key of keys) {
+                    const ids = key.replace('zipmerge:', '').split(',');
+                    if (ids.includes(file.fileId)) {
+                        locked = true;
+                        break;
+                    }
+                }
+                if (locked) {
+                    logger.info(`[WORKER][SKIP] File ${file.fileId} is locked for zip merge, skipping cleanup.`);
+                    return;
+                }
                 if (file.filePath && (await pathExists(file.filePath))) {
                     await remove(file.filePath);
                     logger.info(`[WORKER][DELETED] File: ${file.filename || file.filePath}`);
