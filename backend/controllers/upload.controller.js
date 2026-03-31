@@ -1495,7 +1495,11 @@ export const deleteFile = async (req, res) => {
 		const userId = req.user.id;
 		const fileId = req.params.id;
 		if(!fileId) return res.status(404).json({ message: 'File not found' });
-		const file = await File.findOneAndDelete({fileId,userId});
+		let file = await File.findOneAndDelete({fileId,userId});
+		if(!file){
+			const user = await User.findById(userId);
+			file = await File.findOneAndDelete({fileId,uniqueId:user.email});
+		}
 		if(!file){
 			return res.status(404).json({ message: 'File not found' });
 		}

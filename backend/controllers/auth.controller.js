@@ -36,7 +36,7 @@ export const registerUser = async(req,res)=>{
 	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
 		return res.status(403).json({ success:false, message:'Email/password registration disabled' });
 	}
-	let user = await User.findOne({email})
+	let user = await User.findOne({email,provider:'email',authType:'email'});
 	if(user){
 		return res.status(400).json({
 			success:false,
@@ -121,7 +121,7 @@ export const logInUsingGoogle = async(req,res)=>{
 		return res.status(400).json({ success:false, message:'Failed to fetch user info' });
 	}
 	const {email,picture,name} = userInfo.data;
-	let user = await User.findOne({ email: email,authType:'google'});
+	let user = await User.findOne({ email: email,authType:'google',provider:'google' });
 	if(user){
 		user.lastLogIn = Date.now();
 		
@@ -175,7 +175,7 @@ export const authenticateGithub = async (req, res) => {
         return res.redirect(`${process.env.CLIENT_URL}/github/callback?error=EmailNotFound`);
     }
 
-    let user = await User.findOne({ email: req.user._json.email });
+    let user = await User.findOne({ email: req.user._json.email, authType: 'github', provider: 'github' });
 
     if (!user) {
         const { publicKey, privateKey } = generateUserKeyPair();

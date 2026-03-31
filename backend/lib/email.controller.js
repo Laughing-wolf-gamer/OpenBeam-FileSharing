@@ -48,32 +48,9 @@ const createTransporterFromConfig = (cfg) => {
 };
 
 const getActiveEmailConfig = async () => {
-    /* const settings = await Settings.findOne({}).lean();
-    const emailSettings = settings?.emailSettings || {};
-    return {
-        smtpService: emailSettings.smtpService || 'gmail',
-		smtpHost: emailSettings.smtpHost || '',
-        smtpPort: emailSettings.smtpPort || 8000,
-        smtpUser: emailSettings.smtpUser || process.env.ADMIN_EMAIL,
-        smtpSecure: typeof emailSettings.smtpSecure === 'boolean' ? emailSettings.smtpSecure : true,
-        smtpPass: emailSettings.smtpPass || process.env.ADMIN_PASSWORD,
-        fromEmail: emailSettings.fromEmail || process.env.ADMIN_EMAIL,
-        fromName: emailSettings.fromName || process.env.FROM_NAME || 'FileShare'
-    }; */
 	const settings = await Settings.findOne({}).lean();
     const emailSettings = settings?.emailSettings || {};
-    let smtpPass = emailSettings.smtpPass || process.env.ADMIN_PASSWORD;
-
-    // Decrypt smtpPass if present and not default
-    if (smtpPass && smtpPass !== process.env.ADMIN_PASSWORD) {
-        try {
-            const bytes = CryptoJS.AES.decrypt(smtpPass, process.env.EMAIL_PASSWORD_KEY);
-            smtpPass = bytes.toString(CryptoJS.enc.Utf8);
-        } catch (e) {
-            smtpPass = process.env.ADMIN_PASSWORD;
-        }
-    }
-
+    const smtpPass = emailSettings.smtpPass;
     return {
         smtpService: emailSettings.smtpService || 'gmail',
         smtpHost: emailSettings.smtpHost || '',

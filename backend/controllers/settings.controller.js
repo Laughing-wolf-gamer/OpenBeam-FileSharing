@@ -85,8 +85,8 @@ export const updateEmailSettings = async (req, res) => {
 
     // Encrypt smtpPass if provided
     if (smtpPass) {
-        const encrypted = CryptoJS.AES.encrypt(smtpPass, process.env.EMAIL_PASSWORD_KEY).toString();
-        settings.emailSettings.smtpPass = encrypted;
+        // const encrypted = CryptoJS.AES.encrypt(smtpPass, process.env.EMAIL_PASSWORD_KEY).toString();
+        settings.emailSettings.smtpPass = smtpPass;
     }
 
     // Update other fields
