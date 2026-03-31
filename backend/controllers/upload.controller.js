@@ -1797,8 +1797,14 @@ export const getRecentUploadsByUniqueId = async(req,res)=>{
 
 export const getRecentUploads = async(req,res)=>{
 	const userId = req.user.id;
+	const user = await User.findById(userId);
+	if(!user) return res.status(404).json({success:true, message: 'User not found' });
 	if(!userId) return res.status(404).json({success:true, message: 'User ID is required' });
-	const files = await File.find({userId}).sort({createdAt:-1}).limit(15);
+	let files = await File.find({userId}).sort({createdAt:-1}).limit(15);
+	if(files.length <= 0){
+		files = await File.find({uploadedBy:user.email}).sort({createdAt:-1}).limit(15);
+	}
+
     res.status(200).json({success:true,message:"", files});
 }
 

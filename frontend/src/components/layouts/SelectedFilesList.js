@@ -91,7 +91,6 @@ export default memo(function SelectedFilesList({
 			)}
 
 			<div className="flex flex-col sm:flex-row justify-between items-center gap-3 mb-3">
-
 				<div className="flex items-center gap-4">
 					<button
 						onClick={clearAllFiles}

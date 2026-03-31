@@ -270,6 +270,7 @@ export const UploadingProvider = ({ children }) => {
 	/* =========================
 	   🔹 ATTEMPTS API
 	========================= */
+	logger.info("Initializing UploadingContext with user:", user);
 	const createUploadAttempt = async (payload) => {
 		if (!inProduction) return;
 		const { attempt } = await apiRequest(
@@ -315,8 +316,9 @@ export const UploadingProvider = ({ children }) => {
 		if (user) dispatch(fetchDropZoneFiles());
 	}, [user]);
 	useEffect(()=>{
-		fetchRecentFiles?.();
-	},[])
+		// fetchRecentFiles?.();
+		dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
+	},[dispatch, user]);
 	const runAsUploading = useCallback(async (task) => {
         setUploading(true);
         try {
