@@ -150,6 +150,7 @@ export const logInUsingGoogle = async(req,res)=>{
 		token: access,
 		message:'Google login successful',
 		user:{
+			_id:updatedUser._id,
 			name:updatedUser.name,
 			email:updatedUser.email,
 			role:updatedUser.role,
@@ -226,6 +227,7 @@ export const logInUser = async(req,res)=>{
         message:"User logged in successfully",
         token: access,
         user:{
+			_id:updatedUser._id,
             name:updatedUser.name,
             email:updatedUser.email,
             role:updatedUser.role,

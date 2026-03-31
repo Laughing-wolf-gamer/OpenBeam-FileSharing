@@ -38,9 +38,17 @@ const UploadingContext = createContext();
    🔹 API HELPER
 ========================= */
 const apiRequest = async (url, method = "GET", body = null) => {
+	const token =
+    localStorage.getItem("token") ||
+    sessionStorage.getItem("token");
+
+	const headers = {};
+	if (token) {
+		headers["Authorization"] = `Bearer ${token}`; // or use a custom header name if needed
+	}
 	const res = await fetch(url, {
 		method,
-		headers: { "Content-Type": "application/json" },
+		headers: { "Content-Type": "application/json", ...headers },
 		body: body ? JSON.stringify(body) : null,
 	});
 	const data = await res.json();
@@ -122,7 +130,14 @@ const encryptFile = async (file, key) => {
 ========================= */
 const uploadChunk = async ({ chunk, fileId, chunkNumber, totalChunks }) => {
 	let attempts = 0;
+	const token =
+    localStorage.getItem("token") ||
+    sessionStorage.getItem("token");
 
+	const headers = {};
+	if (token) {
+		headers["Authorization"] = `Bearer ${token}`; // or use a custom header name if needed
+	}
 	while (attempts <= MAX_RETRIES) {
 		try {
 			const formData = new FormData();
@@ -134,6 +149,7 @@ const uploadChunk = async ({ chunk, fileId, chunkNumber, totalChunks }) => {
 					"file-id": fileId,
 					"chunk-number": chunkNumber,
 					"total-chunks": totalChunks,
+					...headers,
 				},
 				body: formData,
 			});
@@ -247,7 +263,6 @@ export const UploadingProvider = ({ children }) => {
 			const res = await apiRequest(`${BASE_URL}/upload/merge`, "POST", {
 				...shareDetails,
 				fileId,
-				userId: user?._id || null,
 				size: targetFile.size,
 				filename: file.name,
 				uniqueId: getOrCreateVisitorId(),

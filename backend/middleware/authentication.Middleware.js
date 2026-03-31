@@ -21,6 +21,11 @@ function decodeAccess(req) {
         return null;
     }
 }
+export const checkTokenPresent = (req, res, next) => {
+	const decoded = decodeAccess(req);
+	req.user = decoded ? { id: decoded.userId, role: decoded.role } : null;
+	next();
+}
 
 export const verifyLoginToken = (req, res, next) => {
     const decoded = decodeAccess(req);

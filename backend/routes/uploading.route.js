@@ -29,7 +29,7 @@ import {
 } from '../controllers/upload.controller.js';
 
 import { upload } from '../lib/multer.utils.js';
-import { verifyLoginToken } from '../middleware/authentication.Middleware.js';
+import { checkTokenPresent, verifyLoginToken } from '../middleware/authentication.Middleware.js';
 
 const router = express.Router();
 router.post('/upload-chunk', upload, uploadChunk);
@@ -38,7 +38,7 @@ router.get('/status', getUploadStatus);
 
 router.post('/merge-zip-uniqueId', mergeFilesIntoZipUniqueId);
 
-router.post('/merge', mergeChunks);
+router.post('/merge',checkTokenPresent, mergeChunks);
 router.post('/folder-merge', mergeFolderChunks);
 router.post('/cancel', cancelUpload);
 router.get('/share-data/:id', getShareFile);

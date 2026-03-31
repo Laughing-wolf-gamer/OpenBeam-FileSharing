@@ -143,11 +143,12 @@ export const mergeChunks = async (req, res) => {
     if (settings?.maintainanceMode?.isInMaintainance) {
         return res.status(503).json({ message: 'Uploads are disabled during maintenance.' });
     }
+	const userId = req.user?.id;
 	const { 
 		fileId, 
 		filename, 
 		size, 
-		userId, 
+		// userId, 
 		uniqueId, 
 		encrypted, 
 		requiredAccess, 
