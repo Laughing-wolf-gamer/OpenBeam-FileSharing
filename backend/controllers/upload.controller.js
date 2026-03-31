@@ -180,7 +180,9 @@ export const mergeChunks = async (req, res) => {
 		return res.status(200).json({ fileUrl: '', fileId: '' });
 	}
 
-	const finalFilename = `${Date.now()}-${filename}`;
+	// Sanitize the filename before saving
+	const sanitizedBaseName = sanitizeFilename(filename);
+	const finalFilename = `${Date.now()}-${sanitizedBaseName}`;
 	const finalFilePath = path.join(UPLOAD_DIR, finalFilename);
 	const chunkFiles = (await readdir(chunkDir)).sort((a, b) => Number(a) - Number(b));
 
@@ -259,14 +261,14 @@ export const mergeChunks = async (req, res) => {
 	const fileRecordPayload = {
 		fileId,
 		uploadedBy: req.body.uploadedBy || '',
-		filename: finalFilename,
+		filename: finalFilename, // already sanitized
 		filePath: finalFilePath,
 		size: actualSize,
 		originalSize,
 		shareUrl: `${process.env.CLIENT_URL}/d/${fileId}`,
 		/* shareUrl: customLink
-            ? `${process.env.CLIENT_URL}/c/${customLink}`
-            : `${process.env.CLIENT_URL}/d/${fileId}`, */
+			? `${process.env.CLIENT_URL}/c/${customLink}`
+			: `${process.env.CLIENT_URL}/d/${fileId}`, */
 		fileUrl: `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`,
 		downloadCount: 0,
 		encrypted: encrypted ?? false,
@@ -1498,7 +1500,7 @@ export const deleteFile = async (req, res) => {
 		let file = await File.findOneAndDelete({fileId,userId});
 		if(!file){
 			const user = await User.findById(userId);
-			file = await File.findOneAndDelete({fileId,uniqueId:user.email});
+			file = await File.findOneAndDelete({fileId,uploadedBy:user.email});
 		}
 		if(!file){
 			return res.status(404).json({ message: 'File not found' });

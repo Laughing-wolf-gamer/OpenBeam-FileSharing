@@ -1,8 +1,6 @@
 import express from 'express';
 import http from 'http';
 import "dotenv/config";
-
-import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -17,19 +15,7 @@ import logger from './lib/winston.utils.js';
 import { applyMiddlewares } from './middleware/index.js';
 import { registerRoutes } from './routes/index.js';
 import { startCleanupScheduler } from './lib/cleanupScheduler.js';
-import { createRequire } from "module";
-const require = createRequire(import.meta.url);
 
-if (typeof require !== "undefined") {
-  require.extensions[".css"] = () => {};
-}
-require("@babel/register")({
-	presets: ["@babel/preset-env", "@babel/preset-react"],
-	extensions: [".js", ".jsx"],
-	ignore: [/node_modules/, /\.css$/],
-});
-const { render } = require("../frontend/src/serverEntery.jsx");
-import { renderToPipeableStream, renderToString } from "react-dom/server";
 import './lib/connectRed.js';
 
 const app = express();
@@ -39,52 +25,13 @@ const PORT = process.env.PORT;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const isSSR = process.env.SSR_ENABLED === "true";
+
 
 startCleanupScheduler(__dirname, logger);
-app.use(
-	express.static(path.resolve(__dirname, "../frontend/build"), {
-		maxAge: "365d",
-		setHeaders: (res, filePath) => {
-			if (filePath.endsWith(".html")) {
-				res.setHeader("Cache-Control", "no-store");
-			} else {
-				res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-			}
-		},
-	})
-);
 applyMiddlewares(app,UPLOAD_DIR);
 
 
 registerRoutes(app, UPLOAD_DIR);
-
-app.use(async (req, res) => {
-	try {
-		const isProduction = process.env.NODE_ENV === 'production';
-		const indexFile = isProduction ? path.resolve(__dirname, "../frontend/build/index.html")
-			: path.resolve(__dirname, "../frontend/public/index.html");
-		const htmlData = fs.readFileSync(indexFile, "utf8");
-
-		if (!isSSR) {
-			return res.send(htmlData);
-		}
-
-		const context = {};
-		const appHtml = renderToPipeableStream(render(req.url, context));
-
-		const html = htmlData.replace(
-			'<div id="root"></div>',
-			`<div id="root">${appHtml}</div>`
-		);
-
-		res.send(html);
-
-	} catch (err) {
-		logger.error("SSR Error:", err);
-		res.status(500).send("SSR Error");
-	}
-});
 
 app.get('/api/health-check', (req, res) => {
     res.status(200).json({ message: "Server is running" });
