@@ -1453,6 +1453,15 @@ export const cancelUpload = async (req, res) => {
 		}
 
 		await fsExtra.remove(chunkDir);
+		const blobFilePath = path.join(UPLOAD_DIR, `${fileId}-blob`);
+		const uploadsActiveFilePath = path.join(UPLOAD_DIR, `${fileId}.uploads-active`);
+
+		if (fs.existsSync(blobFilePath)) {
+			fs.unlinkSync(blobFilePath);
+		}
+		if (fs.existsSync(uploadsActiveFilePath)) {
+			fs.unlinkSync(uploadsActiveFilePath);
+		}
 		return res.status(200).json({ message: 'Chunks removed', removed: true });
 	} catch (err) {
 		logger.error('cancelUpload failed:', err);
@@ -1469,7 +1478,7 @@ export const deleteFileByUniqueId = async (req, res) => {
 		if (!filetoDelte) {
 			return res.status(404).json({ message: 'File not found' });
 		}
-		if(fsExtra.pathExists(filetoDelte.filePath)){
+		if(await fsExtra.pathExists(filetoDelte.filePath)){
 			await fsExtra.remove(filetoDelte.filePath);
 		}
 		return res.status(200).json({ message: 'File deleted successfully' ,fileId});
