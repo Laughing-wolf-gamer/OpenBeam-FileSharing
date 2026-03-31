@@ -156,7 +156,8 @@ export const UploadingProvider = ({ children }) => {
 	const { user } = useAuth();
 	const dispatch = useDispatch();
 	const { toast } = useToast();
-
+	const uploadSpeedRef = useRef(0);
+	const [uploadSpeed, setUploadSpeed] = useState(0); // for UI (optional)
 	const { RecentUploads, dropZoneFiles } = useSelector((s) => s.uploads);
 
 	const [uploading, setUploading] = useState(false);
@@ -219,13 +220,22 @@ export const UploadingProvider = ({ children }) => {
 					i * CHUNK_SIZE,
 					(i + 1) * CHUNK_SIZE
 				);
-
+				const start = Date.now(); // 🔥 start timing
 				await uploadChunk({
 					chunk,
 					fileId,
 					chunkNumber: i,
 					totalChunks,
 				});
+				const duration = (Date.now() - start) / 1000; // seconds
+				// ⚡ SPEED CALC (Mbps)
+				const currentSpeed = (chunk.size * 8) / (duration * 1024 * 1024);
+
+				// ⚡ SMOOTHING (VERY IMPORTANT)
+				uploadSpeedRef.current =
+					uploadSpeedRef.current * 0.7 + currentSpeed * 0.3;
+
+				setUploadSpeed(uploadSpeedRef.current); // optional UI update
 
 				ResumeManager.addChunk(fileId, i);
 
@@ -252,6 +262,7 @@ export const UploadingProvider = ({ children }) => {
 		} finally {
 			setUploading(false);
 			setUploadProgress(0);
+			setUploadSpeed(0);
 			dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
 		}
 	};
@@ -331,6 +342,7 @@ export const UploadingProvider = ({ children }) => {
 			markUploadSuccess,
 			markUploadFail,
 			runAsUploading,
+			Speed: `${uploadSpeed.toFixed(2)} Mbps`
 		}),
 		[
 			uploading,
@@ -341,6 +353,7 @@ export const UploadingProvider = ({ children }) => {
 			dropZoneFiles,
 			runAsUploading,
 			getFileProgress,
+			uploadSpeed,
 
 		]
 	);

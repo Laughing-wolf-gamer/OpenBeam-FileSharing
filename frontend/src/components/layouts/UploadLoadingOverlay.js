@@ -2,6 +2,7 @@ import React from 'react';
 import TotalProgressView from './TotalProgressView';
 
 const UploadLoadingOverlay = ({
+	uploadSpeed = `0.00 Mbps`,
     uploading,
     isFullLoading,
     totalProgress,
@@ -40,6 +41,11 @@ const UploadLoadingOverlay = ({
                             Uploading – Please wait
                         </span>
                     </div>
+					{uploadSpeed && (
+						<div className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+							Speed: {uploadSpeed}
+						</div>
+					)}
 
                     {typeof totalProgress === 'number' && (
                         <div className="mt-3 w-64 mx-auto">

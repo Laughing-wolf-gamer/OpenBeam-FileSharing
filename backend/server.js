@@ -29,7 +29,7 @@ require("@babel/register")({
 	ignore: [/node_modules/, /\.css$/],
 });
 const { render } = require("../frontend/src/serverEntery.jsx");
-import { renderToString } from "react-dom/server";
+import { renderToPipeableStream, renderToString } from "react-dom/server";
 import './lib/connectRed.js';
 
 const app = express();
@@ -71,7 +71,7 @@ app.use(async (req, res) => {
 		}
 
 		const context = {};
-		const appHtml = renderToString(render(req.url, context));
+		const appHtml = renderToPipeableStream(render(req.url, context));
 
 		const html = htmlData.replace(
 			'<div id="root"></div>',

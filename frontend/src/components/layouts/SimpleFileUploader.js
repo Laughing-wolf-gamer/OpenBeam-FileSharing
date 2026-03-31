@@ -25,6 +25,7 @@ import { useToast } from '../../hooks/use-toast';
 
 const SimpleFileUploader = () => {
     const {
+		Speed: uploadSpeed,
 		uploadFile,
 		uploading,
 		progresses,
@@ -737,6 +738,7 @@ const SimpleFileUploader = () => {
 				</AnimatePresence>
 			</div>
 			<UploadLoadingOverlay
+				uploadSpeed={uploadSpeed}
 				uploading={uploading}
 				isFullLoading={isFullLoading}
 				totalProgress={totalProgress}
