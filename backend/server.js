@@ -81,7 +81,7 @@ app.use(async (req, res) => {
 		res.send(html);
 
 	} catch (err) {
-		logger.error("SSR Error:", err.message);
+		logger.error("SSR Error:", err);
 		res.status(500).send("SSR Error");
 	}
 });

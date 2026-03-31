@@ -237,6 +237,7 @@ export const UploadingProvider = ({ children }) => {
 			const res = await apiRequest(`${BASE_URL}/upload/merge`, "POST", {
 				...shareDetails,
 				fileId,
+				userId: user?._id || null,
 				size: targetFile.size,
 				filename: file.name,
 				uniqueId: getOrCreateVisitorId(),
