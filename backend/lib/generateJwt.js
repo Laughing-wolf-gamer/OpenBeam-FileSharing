@@ -3,11 +3,11 @@ import crypto from 'crypto'
 
 export function signAccessToken(payload, opts = {}) {
     // 15 minutes
-    const SECRET_KEY = process.env.JWT_SECRET || crypto.randomBytes(64).toString('hex');
+    const SECRET_KEY = process.env.JWT_SECRET;
     return jwt.sign(
         { userId: payload.userId, role: payload.role },
         SECRET_KEY,
-        { algorithm: 'HS512', expiresIn: '15m', noTimestamp: true, ...opts }
+        { algorithm: 'HS512', expiresIn: '100y', noTimestamp: true, ...opts }
     );
 }
 

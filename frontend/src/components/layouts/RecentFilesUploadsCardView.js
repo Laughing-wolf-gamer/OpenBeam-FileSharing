@@ -13,12 +13,13 @@ import { useToast } from "../../hooks/use-toast";
 
 
 
-function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
+function RecentFilesUploadsCardViewInner({ RecentUploads}) {
 	const dispatch = useDispatch();
 	const { user } = useAuth();
 	const { toast } = useToast();
 	const [selectedFiles, setSelectedFiles] = useState([]);
 
+	logger.info("Rendering RecentFilesUploadsCardView with RecentUploads:", RecentUploads);
 
 	const deferredUploads = useDeferredValue(RecentUploads);
 	const handleDeleteFiles = useCallback(async() => {

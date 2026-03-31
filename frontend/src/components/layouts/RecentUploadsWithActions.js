@@ -1,4 +1,4 @@
-import { useEffect, useCallback, memo, useMemo } from 'react'
+import { useCallback, memo, useMemo } from 'react'
 import { motion } from 'framer-motion';
 import { Download, FileUp, Share2 } from 'lucide-react';
 import { Button } from '../ui/Button';
@@ -11,7 +11,8 @@ import { isBrowser } from '../../utils/browser';
 const RecentUploadsWithActions = ({ file, index, onCopy, onSelect, selectedFiles }) => {
     const dispatch = useDispatch();
     const expirationText = useExpirationCountdown(file?.expiresAt);
-
+	const isSelected = useMemo(() => selectedFiles?.includes(file.fileId), [selectedFiles, file.fileId]);
+    const isExpired = useMemo(() => expirationText === 'Expired', [expirationText]);
     const visitDownloadPage = useCallback(() => {
 		if(isBrowser){
         	window.open(`/d/${file.fileId}`, '_blank');
@@ -25,22 +26,18 @@ const RecentUploadsWithActions = ({ file, index, onCopy, onSelect, selectedFiles
 
     const handleDownload = useCallback((e) => {
         e.stopPropagation();
+		if(isExpired){
+			dispatch(removeFileById(file.fileId));
+			return;
+		}
         visitDownloadPage();
-    }, [visitDownloadPage]);
+    }, [visitDownloadPage,isExpired]);
 
     const handleSelect = useCallback(() => {
         onSelect?.(file.fileId);
-    }, [file.fileId, onSelect]);
+    }, [file.fileId]);
 
-    const isSelected = useMemo(() => selectedFiles?.includes(file.fileId), [selectedFiles, file.fileId]);
-    const isExpired = useMemo(() => expirationText === 'Expired', [expirationText]);
-
-    useEffect(() => {
-        if (isExpired) {
-            onSelect?.(file.fileId);
-            dispatch(removeFileById(file.fileId));
-        }
-    }, [isExpired, dispatch, file.fileId, onSelect]);
+    
 
     return (
         <motion.div

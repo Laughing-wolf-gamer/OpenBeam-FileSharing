@@ -163,7 +163,7 @@ export const mergeChunks = async (req, res) => {
 		autoExtendThreshold = 5,
 		autoExtendBy = '1d',
 		deleteAfterFirstView = false,
-		maxAccesses = null
+		maxAccesses = null,
 	} = req.body || {};
 	
 	const chunkDir = path.join(UPLOAD_DIR, fileId);

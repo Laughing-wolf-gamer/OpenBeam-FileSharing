@@ -17,6 +17,7 @@ function decodeAccess(req) {
         req._decodedToken = decoded;
         return decoded;
     } catch (err) {
+		logger.warn('JWT verification error',err);
         req._jwtError = err;
         return null;
     }
@@ -25,6 +26,9 @@ export const checkTokenPresent = (req, res, next) => {
 	const decoded = decodeAccess(req);
 	req.user = decoded ? { id: decoded.userId, role: decoded.role } : null;
 	logger.info("Token present: ", decoded);
+	if(req._jwtError){
+		logger.warn('JWT verify failed', { message: req._jwtError.message, name: req._jwtError.name });
+	}
 	next();
 }
 

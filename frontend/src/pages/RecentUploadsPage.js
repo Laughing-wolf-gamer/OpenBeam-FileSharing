@@ -58,7 +58,7 @@ export const RecentUploadsPage = () => {
 
 	useEffect(() => {
 		fetchRecentFiles();
-	}, [fetchRecentFiles]);
+	}, [user]);
 
 	useEffect(() => {
 		if (!RecentUploads?.length) {
@@ -66,7 +66,7 @@ export const RecentUploadsPage = () => {
 				setTimer((prev) => {
 					if (prev <= 1) {
 						clearInterval(interval);
-						dispatch(clearRecentUploads());
+						// dispatch(clearRecentUploads());
 						navigate(-1);
 					}
 					return prev - 1;

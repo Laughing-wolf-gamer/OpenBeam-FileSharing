@@ -30,7 +30,6 @@ import {
 import logger from "../utils/logger.utils";
 import { useSettings } from "./SettingContext";
 import { useToast } from "../hooks/use-toast";
-import { isBrowser } from "../utils/browser";
 
 const UploadingContext = createContext();
 
@@ -50,7 +49,9 @@ const apiRequest = async (url, method = "GET", body = null) => {
 	const headers = {};
 	if (token) {
 		headers["Authorization"] = `Bearer ${token}`; // or use a custom header name if needed
+		headers['Cache-Control'] = 'no-cache, must-revalidate, proxy-revalidate';
 	}
+	logger.info(`API Request: ${method} ${url} with body:`, body, headers, token);
 	const res = await fetch(url, {
 		method,
 		headers: { "Content-Type": "application/json", ...headers },
@@ -135,14 +136,6 @@ const encryptFile = async (file, key) => {
 ========================= */
 const uploadChunk = async ({ chunk, fileId, chunkNumber, totalChunks }) => {
 	let attempts = 0;
-	const token =
-    localStorage.getItem("token") ||
-    sessionStorage.getItem("token");
-
-	const headers = {};
-	if (token) {
-		headers["Authorization"] = `Bearer ${token}`; // or use a custom header name if needed
-	}
 	while (attempts <= MAX_RETRIES) {
 		try {
 			const formData = new FormData();
@@ -154,7 +147,6 @@ const uploadChunk = async ({ chunk, fileId, chunkNumber, totalChunks }) => {
 					"file-id": fileId,
 					"chunk-number": chunkNumber,
 					"total-chunks": totalChunks,
-					...headers,
 				},
 				body: formData,
 			});
@@ -268,32 +260,33 @@ export const UploadingProvider = ({ children }) => {
 			}
 
 			const res = await apiRequest(`${BASE_URL}/upload/merge`, "POST", {
-				...shareDetails,
 				fileId,
+				userId: user?._id,
 				size: targetFile.size,
 				filename: file.name,
 				uniqueId: getOrCreateVisitorId(),
+				...shareDetails,
 			});
 
 			ResumeManager.clear(fileId);
-
+			dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
 			return res;
 		} catch (err) {
 			notifyError(err);
+			dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
 			return null;
 		} finally {
 			setUploading(false);
 			setUploadProgress(0);
 			setUploadSpeed(0);
 			stopUploadTimer();
-			dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
+			
 		}
 	};
 
 	/* =========================
 	   🔹 ATTEMPTS API
 	========================= */
-	logger.info("Initializing UploadingContext with user:", user);
 	const createUploadAttempt = async (payload) => {
 		if (!inProduction) return;
 		const { attempt } = await apiRequest(
@@ -331,16 +324,20 @@ export const UploadingProvider = ({ children }) => {
 	/* =========================
 	   🔹 FETCH FILES
 	========================= */
-	const fetchRecentFiles = useCallback(() => {
-		dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
-	}, [user]);
+	const fetchRecentFiles = () => {
+		if(user){
+			dispatch(fetchRecentUploads());
+		}else{
+			dispatch(fetchRecentUploadsByUniqueId());
+		}
+	}
 
 	const getDropZoneFiles = useCallback(() => {
 		if (user) dispatch(fetchDropZoneFiles());
 	}, [user]);
 	useEffect(()=>{
 		fetchRecentFiles?.();
-	},[]);
+	},[user]);
 	const runAsUploading = useCallback(async (task) => {
         setUploading(true);
         try {

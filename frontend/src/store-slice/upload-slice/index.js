@@ -333,7 +333,12 @@ const uploadsSlice = createSlice({
             })
             .addCase(fetchRecentUploads.fulfilled, (state, action) => {
                 state.RecentUploads = action.payload.files;
+				logger.info(`Fetched recent uploads`, state.RecentUploads);
             })
+			.addCase(fetchRecentUploads.rejected, (state, action) => {
+				state.RecentUploads = [];
+				logger.error(`Failed to fetch recent uploads: ${action.payload?.message || action.error.message}`);
+			})
             .addCase(fetchRecentUploadsByUniqueId.fulfilled, (state, action) => {
                 state.RecentUploads = action.payload.files;
             })
@@ -396,7 +401,6 @@ const uploadsSlice = createSlice({
                 });
             })
             .addCase(deleteUploadUniqueBulk.fulfilled, (state, action) => {
-				logger.info("Deleted files:", action.payload?.ids);
                 action.payload?.ids.forEach((fileId) => {
                     state.RecentUploads = state.RecentUploads?.filter((f) => f.fileId !== fileId);
                 });
