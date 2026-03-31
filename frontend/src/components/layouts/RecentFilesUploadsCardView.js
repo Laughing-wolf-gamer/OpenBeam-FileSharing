@@ -19,7 +19,6 @@ function RecentFilesUploadsCardViewInner({ RecentUploads}) {
 	const { toast } = useToast();
 	const [selectedFiles, setSelectedFiles] = useState([]);
 
-	logger.info("Rendering RecentFilesUploadsCardView with RecentUploads:", RecentUploads);
 
 	const deferredUploads = useDeferredValue(RecentUploads);
 	const handleDeleteFiles = useCallback(async() => {

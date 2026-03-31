@@ -8,60 +8,81 @@ const UploadLoadingOverlay = ({
     totalProgress,
     className
 }) => {
-	const{ Elapsed,Speed} = useUploading();
+    const { Elapsed, Speed } = useUploading();
+
     if (!(uploading || isFullLoading)) return null;
+
     return (
         <div
-            className={`absolute inset-0 z-20 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm pointer-events-auto overflow-y-auto ${className}`}
+            className={`absolute inset-0 z-20 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm flex items-center justify-center ${className}`}
         >
-            {/* Sticky container */}
-            <div className="sticky top-1/2 -translate-y-1/2 flex justify-center">
-                <div className="text-center">
-                    <div className="inline-flex items-center gap-3">
-                        <svg
-                            className="animate-spin h-6 w-6 text-indigo-600"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                        >
-                            <circle
-                                className="opacity-25"
-                                cx="12"
-                                cy="12"
-                                r="10"
-                                stroke="currentColor"
-                                strokeWidth="4"
-                            />
-                            <path
-                                className="opacity-75"
-                                fill="currentColor"
-                                d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-                            />
-                        </svg>
-                        <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                            Uploading – Please wait
-                        </span>
-                    </div>
-					{Speed && (
-						<div className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-							Speed: {Speed}
-						</div>
-					)}
-					{Elapsed && (
-						<div className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-							Elapsed Time: {Elapsed}
-						</div>
-					)}
-
-                    {typeof totalProgress === 'number' && (
-                        <div className="mt-3 w-64 mx-auto">
-							<TotalProgressView
-								showLabel={true}
-								className="bg-gray-200 dark:bg-gray-700 p-3 rounded-lg"
-								value={totalProgress} 
-							/>
-                        </div>
-                    )}
+            {/* Main Card */}
+            <div className="w-[320px] p-6 rounded-2xl bg-white dark:bg-gray-800 shadow-xl border border-gray-200 dark:border-gray-700 text-center">
+                
+                {/* Loader + Title */}
+                <div className="flex items-center justify-center gap-3 mb-4">
+                    <svg
+                        className="animate-spin h-6 w-6 text-indigo-600"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                    >
+                        <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                        />
+                        <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                        />
+                    </svg>
+                    <span className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                        Uploading...
+                    </span>
                 </div>
+
+                {/* Progress */}
+                {typeof totalProgress === 'number' && (
+                    <div className="mb-5">
+                        <TotalProgressView
+                            showLabel={true}
+                            className="bg-gray-100 dark:bg-gray-700 p-3 rounded-lg"
+                            value={totalProgress}
+                        />
+                    </div>
+                )}
+
+                {/* Stats Row */}
+                {(Speed || Elapsed) && (
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                        
+                        {Speed && (
+                            <div className="p-3 rounded-lg bg-gray-100 dark:bg-gray-700">
+                                <div className="text-gray-500 dark:text-gray-400 text-xs">
+                                    Speed
+                                </div>
+                                <div className="font-semibold text-gray-900 dark:text-white">
+                                    {Speed}
+                                </div>
+                            </div>
+                        )}
+
+                        {Elapsed && (
+                            <div className="p-3 rounded-lg bg-gray-100 dark:bg-gray-700">
+                                <div className="text-gray-500 dark:text-gray-400 text-xs">
+                                    Time
+                                </div>
+                                <div className="font-semibold text-gray-900 dark:text-white">
+                                    {Elapsed}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );
