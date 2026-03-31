@@ -1,5 +1,5 @@
 import { Trash } from "lucide-react";
-import { memo, useCallback, useMemo, useState, useDeferredValue } from "react";
+import { memo, useCallback, useState, useDeferredValue } from "react";
 import { useDispatch } from "react-redux";
 import { CLIENT_URL } from "../../config";
 import { useAuth } from "../../contexts/AuthContext";
@@ -66,24 +66,22 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 		[dispatch]
 	);
 
-	const uploadCount = useMemo(() => deferredUploads.length, [deferredUploads]);
-	const hasSelection = useMemo(()=> selectedFiles.length > 0, [selectedFiles]);
-	logger.info("Rendering RecentFilesUploadsCardView with upload count:", RecentUploads, "and selected files:", selectedFiles);
-
+	// const uploadCount = useMemo(() => { return deferredUploads.length; }, [deferredUploads]);
+	// const hasSelection = useMemo(() => { return selectedFiles.length > 0; }, [selectedFiles]);
 	return (
 		<Card className="shadow-md rounded-2xl border border-gray-200 dark:border-gray-700 min-w-full md:min-w-[400px]">
 			<CardHeader className="flex flex-row items-center justify-between pb-2">
 				<CardTitle className="text-base font-semibold">
-					Recent Uploads ({uploadCount})
+					Recent Uploads ({deferredUploads.length})
 				</CardTitle>
 
 				<Button
 					variant="destructive"
 					size="sm"
 					onClick={handleDeleteFiles}
-					disabled={!hasSelection}
+					disabled={selectedFiles.length <= 0}
 					className={`transition-all duration-200 ${
-						hasSelection
+						selectedFiles.length > 0
 						? "opacity-100 translate-y-0"
 						: "opacity-0 -translate-y-1 pointer-events-none"
 					}`}
@@ -94,7 +92,7 @@ function RecentFilesUploadsCardViewInner({ RecentUploads = [] }) {
 			</CardHeader>
 
 			<CardContent className="overflow-y-auto max-h-[1150px] space-y-3">
-				{uploadCount > 0 ? (
+				{deferredUploads && deferredUploads.length > 0 ? (
 					<div className="space-y-4">
 					{deferredUploads.map((file, index) => (
 							<RecentUploadsWithActions
