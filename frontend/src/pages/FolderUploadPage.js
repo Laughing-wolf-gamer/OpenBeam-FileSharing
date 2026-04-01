@@ -488,10 +488,11 @@ export const FolderUploadPage = () => {
 		});
 	}, [clearTreeStateForPath]);
 	const renderedFolders = useMemo(() => {
-		return folders.map((folder) => (
+		return folders.map((folder, index) => (
 			<FolderPanel
 				key={folder.id}
 				folder={folder}
+				index={index}
 				handleRemoveRootFolder={
 					handleRemoveRootFolder
 				}

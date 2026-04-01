@@ -66,7 +66,6 @@ const SimpleFileUploader = () => {
 		} catch { return false; }
 	};
 
-    // Local state
 	const[isFullLoading,setIsFullLoading] = useState(false);
 	const [note, setNote] = useState('');
     const [files, setFiles] = useState([]);
@@ -81,7 +80,7 @@ const SimpleFileUploader = () => {
     const [unlockTime, setUnlockTime] = useState('');
     const [isEncrypted, setIsEncrypted] = useState(false);
     const [password, setPassword] = useState('');
-    // Smart Expiry & Ephemeral
+	
     const [deleteAfterDownload, setDeleteAfterDownload] = useState(false);
     const [deleteAfterFirstView, setDeleteAfterFirstView] = useState(false);
     const [maxAccesses, setMaxAccesses] = useState('');
@@ -163,8 +162,6 @@ const SimpleFileUploader = () => {
         mergingFileIds,
         mergeFileNames,
     ]);
-
-    // React when resume entries are discarded or changed (from banner)
     useEffect(() => {
 		if(!isBrowser) return;
         const onResumeChanged = () => {

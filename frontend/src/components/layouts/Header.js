@@ -74,19 +74,19 @@ export const Header = () => {
 									alt="OpenBeam-Logo"
 									className="h-9 w-auto object-contain"
 								/>
-								<span className="text-sm md:text-lg font-bold truncate max-w-[180px] md:max-w-[300px] text-gray-900 dark:text-white">
+								<span className="text-sm md:text-lg font-bold max-w-[180px] md:max-w-[300px] text-gray-900 dark:text-white">
 									{Setting?.branding?.headerTitle}
 								</span>
 							</Link>
 						</motion.div>
 
 						{/* Nav */}
-						<nav className="hidden md:flex items-center gap-6">
+						<nav className="hidden lg:flex items-center gap-6">
 							{navLinks.map((link,index) => (
 								<Link
 									key={index}
 									to={link.path}
-									className="relative text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
+									className="relative text-[10px] md:text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
 								>
 									{link.label}
 									<span

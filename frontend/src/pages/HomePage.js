@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { useEffect, useState, Suspense, lazy, useCallback, useMemo } from 'react';
+import { useEffect, useState, Suspense, lazy, useCallback, useMemo, useRef } from 'react';
 import { Upload, ArrowRight, Bookmark, File, Cloud, CloudUploadIcon } from 'lucide-react';
 
 import { Button } from '../components/ui/Button';
@@ -8,14 +8,15 @@ import { useData } from '../contexts/DataContext';
 import { useSettings } from '../contexts/SettingContext';
 import { useDispatch } from 'react-redux';
 import { updateBookMark } from '../store-slice/blog-slice';
-import DemoVideoSection from '../components/home/DemoVideoSection';
 import SEOManager from '../hooks/SEOManager';
 
 import { CLIENT_URL, FEATURE_TRAIN_ITEMS } from '../config';
 
-import NewsletterSignup from '../components/common/NewsletterSignup';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
-
+import useDragScroll from '../hooks/useDragScroll';
+import AutoScrollContainer from '../components/ui/AutoScrollContainer';
+const NewsletterSignup = lazy(() => import('../components/common/NewsletterSignup'));
+const DemoVideoSection = lazy(() => import('../components/home/DemoVideoSection'));
 const FeatureCard = lazy(() => import("../components/home/FeatureCard"));
 const StatisticCard = lazy(() => import("../components/home/StatisticCard"));
 const TestimonialCard = lazy(() => import("../components/home/TestimonialCard"));
@@ -42,6 +43,8 @@ export const HomePage = () => {
 
 
 	const { scrollY } = useScroll();
+	const scrollRef = useRef(null);
+	useDragScroll(scrollRef);
 
 	const blob1Y = useTransform(scrollY, [0, 600], [0, 120]);
 	const blob2Y = useTransform(scrollY, [0, 600], [0, 180]);
@@ -273,265 +276,280 @@ export const HomePage = () => {
 					</section>
 				)}
 
-					{/* How It Works Section */}
-					{howItWorks.length > 0 && (
-						<section className="relative z-10 py-12 sm:py-16 bg-gray-50 dark:bg-gray-900">
-							<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
-								<div className="text-center">
-									<h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
-										How It Works
-									</h2>
-									<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
-										Sharing files has never been easier. Just four simple steps.
-									</p>
-								</div>
-								<div className="flex pt-4 flex-wrap items-center justify-center gap-6">
-									{howItWorks.map((step, index) => (
+				{/* How It Works Section */}
+				{howItWorks.length > 0 && (
+					<section className="relative z-10 py-12 sm:py-16 bg-gray-50 dark:bg-gray-900">
+						<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+							<div className="text-center">
+								<h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
+									How It Works
+								</h2>
+								<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
+									Sharing files has never been easier. Just four simple steps.
+								</p>
+							</div>
+							<div className="flex pt-4 flex-wrap items-center justify-center gap-6">
+								{howItWorks.map((step, index) => (
+									<motion.div
+										key={index}
+										initial={{ opacity: 0, y: 20 }}
+										whileInView={{ opacity: 1, y: 0 }}
+										whileHover={{ scale: 1.04, boxShadow: '0 8px 32px rgba(99,102,241,0.12)' }}
+										transition={{ duration: 0.5, delay: index * 0.1 }}
+										viewport={{ once: true }}
+										className="flex w-max flex-col rounded-lg shadow-lg overflow-hidden bg-white dark:bg-gray-800 cursor-pointer"
+									>
+										<div className="flex-1 p-6 flex flex-col justify-between">
+											<div className="flex-1">
+												<div className="flex items-center">
+													<span className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-primary-500 flex items-center justify-center text-white text-base sm:text-lg font-bold">
+														{index + 1}
+													</span>
+													<p className="ml-3 text-base sm:text-xl font-semibold text-gray-900 dark:text-white">{step.title}</p>
+												</div>
+												<p className="mt-4 text-sm sm:text-base text-gray-600 dark:text-gray-300">{step.description}</p>
+											</div>
+										</div>
+									</motion.div>
+								))}
+							</div>
+						</div>
+					</section>
+				)}
+				{/* Blog Section */}
+				<section className={`py-12 sm:py-16 bg-gray-50 dark:bg-gray-900 ${featuredBlogs?.length === 0 ? 'hidden' : ''}`}>
+					<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+						<div className="text-center mb-8">
+							<h2 className="text-2xl sm:3xl font-extrabold text-gray-900 dark:text-white">
+								Latest Blog Posts
+							</h2>
+							<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
+								Tips, updates, and stories from the OpenBeam team.
+							</p>
+						</div>
+						{featuredBlogs.length > 0 ? (
+							<AutoScrollContainer>
+
+								{featuredBlogs.map((blog, idx) => (
+									<motion.div
+										key={idx}
+										className="min-w-[320px] ml-2 max-w-xs flex-shrink-0"
+										variants={{
+											hidden: { opacity: 0, y: 40, scale: 0.95 },
+											show: { opacity: 1, y: 0, scale: 1 }
+										}}
+										transition={{ duration: 0.5 }}
+									>
+									<div className="p-6 flex-1 flex flex-col">
+										<div className="relative aspect-video">
+											<Link 
+												to={`/blog/${blog.slug}`}
+												aria-label={`Read blog: ${blog.title}`}
+											>
+												<img 
+													src={blog.coverImage} 
+													alt={blog.title || "Blog Cover Image"}
+													className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
+												/>
+											</Link>
+											<div className="absolute top-3 left-3">
+												<span className="bg-primary-600 text-white px-2 py-1 rounded-full text-xs font-medium">
+													Featured
+												</span>
+											</div>
+											<div className="absolute top-3 right-3">
+												<button
+													onClick={e => { e.stopPropagation(); toggleBookmark(blog._id); }}
+													className="p-2 bg-white/80 backdrop-blur rounded-full hover:bg-white transition"
+												>
+													<Bookmark className={`h-4 w-4 ${blog.bookmarked ? 'fill-current text-primary-600' : 'text-gray-600'}`} />
+												</button>
+											</div>
+										</div>
+										<button onClick={() => navigate(`/blog/${blog.slug}`)}>
+											<h2 className="text-sm sm:text-base md:text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2 hover:text-primary-600 transition-colors">
+												{blog.title}
+											</h2>
+										</button>
+										<p className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm md:text-base mb-4 line-clamp-3">
+											{blog.excerpt}
+										</p>
+										<div className="flex items-center justify-between mt-auto">
+											<div className="flex items-center gap-2">
+												<img
+													src={blog.author.avatar}
+													alt={blog.author.name || "Author-Avatar"}
+													className="h-6 w-6 sm:h-7 sm:w-7 rounded-full"
+												/>
+												<span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{blog.author.name}</span>
+											</div>
+											<span className="text-xs sm:text-sm text-gray-400 dark:text-gray-500">
+												{new Date(blog.createdAt).toLocaleDateString()}
+											</span>
+										</div>
+									</div>
+								</motion.div>	
+							))}
+							</AutoScrollContainer>
+						) : (
+							<div className="col-span-full text-center text-gray-500 dark:text-gray-400 py-12">
+								No blog posts available yet.
+							</div>
+						)}
+						<div className="mt-8 flex justify-center">
+							<Link to="/blog">
+								<Button variant="primary" size="lg" className="text-base sm:text-lg md:text-xl" leftIcon={<ArrowRight className="h-5 w-5" />}>
+									View All Blogs
+								</Button>
+							</Link>
+						</div>
+					</div>
+				</section>
+				{/* Demo Videos Section */}
+				{howDemoVideos?.enable && (
+					<section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
+						<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+							<motion.div className="text-center mb-8" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} viewport={{ once: true }}>
+								<h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
+									{howDemoVideos.title}
+								</h2>
+								<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
+									{howDemoVideos.description}
+								</p>
+							</motion.div>
+							<AutoScrollContainer>
+								<div
+									ref={scrollRef}
+									className="flex flex-nowrap gap-6 py-2 cursor-grab scrollbar-thin scrollbar-thumb-gray-400/80 scrollbar-track-gray-200/80"
+									style={{ WebkitOverflowScrolling: 'touch' }}
+								>
+									{howDemoVideos.demoVideos.map((video, index) => (
 										<motion.div
 											key={index}
-											initial={{ opacity: 0, y: 20 }}
-											whileInView={{ opacity: 1, y: 0 }}
-											whileHover={{ scale: 1.04, boxShadow: '0 8px 32px rgba(99,102,241,0.12)' }}
-											transition={{ duration: 0.5, delay: index * 0.1 }}
-											viewport={{ once: true }}
-											className="flex w-max flex-col rounded-lg shadow-lg overflow-hidden bg-white dark:bg-gray-800 cursor-pointer"
+											className="min-w-[320px] ml-2 max-w-xs flex-shrink-0"
+											variants={{
+												hidden: { opacity: 0, y: 40, scale: 0.95 },
+												show: { opacity: 1, y: 0, scale: 1 }
+											}}
+											transition={{ duration: 0.5 }}
 										>
-											<div className="flex-1 p-6 flex flex-col justify-between">
-												<div className="flex-1">
-													<div className="flex items-center">
-														<span className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-primary-500 flex items-center justify-center text-white text-base sm:text-lg font-bold">
-															{index + 1}
-														</span>
-														<p className="ml-3 text-base sm:text-xl font-semibold text-gray-900 dark:text-white">{step.title}</p>
-													</div>
-													<p className="mt-4 text-sm sm:text-base text-gray-600 dark:text-gray-300">{step.description}</p>
-												</div>
-											</div>
+											<Suspense fallback={<div>Loading Videos...</div>}>
+												<DemoVideoSection video={video} />
+											</Suspense>
 										</motion.div>
 									))}
 								</div>
-							</div>
-						</section>
-					)}
+							</AutoScrollContainer>
+						</div>
+					</section>
+				)}
 
-					{/* Demo Videos Section */}
-					{howDemoVideos?.enable && (
-						<section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
-							<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
-								<motion.div className="text-center mb-8" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} viewport={{ once: true }}>
-									<h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
-										{howDemoVideos.title}
-									</h2>
-									<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
-										{howDemoVideos.description}
-									</p>
-								</motion.div>
-								<motion.div className="flex flex-wrap items-center justify-center gap-6" variants={containerVariants} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
-									{howDemoVideos.demoVideos?.length > 0 &&
-										howDemoVideos.demoVideos.map((video, index) => (
-											<motion.div key={index} variants={{ hidden: { opacity: 0, y: 40, scale: 0.95 }, show: { opacity: 1, y: 0, scale: 1 } }} transition={{ duration: 0.5, ease: "easeOut" }}>
-												<DemoVideoSection video={video} />
-											</motion.div>
-										))}
-								</motion.div>
-							</div>
-						</section>
-					)}
-
-					{/* Statistics Section */}
-					{statistics.length > 0 && (
-						<section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
-							<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
-								<div className="text-center">
-									<h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
-										Platform Statistics
-									</h2>
-									<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
-										Thousands of users rely on OpenBeam every day to transfer files securely. Our system is built to deliver consistent performance and dependable service.
-									</p>
-								</div>
-								<div className="mt-8 flex flex-wrap lg:flex-row justify-between items-center gap-8 text-center">
-									<Suspense fallback={<div>Loading Stats...</div>}>
-										{[...statistics].sort((a, b) => a.order - b.order).map((stat, index) => (
-											<StatisticCard key={index} stat={stat} index={index} />
-										))}
-									</Suspense>
-								</div>
-							</div>
-						</section>
-					)}
-
-					{/* Testimonials Section */}
-					{testimonials.length > 0 && (
-						<section className="py-12 sm:py-16 bg-white dark:bg-gray-800 overflow-hidden">
-							<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
-								<div className="text-center">
-									<h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
-										Trusted by Many Users Worldwide
-									</h2>
-									<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
-										People choose OpenBeam because it saves time and makes file sharing simple. From students to professionals, our users depend on us for secure and reliable transfers.
-									</p>
-								</div>
-								<div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
-									<Suspense fallback={<div>Loading testimonials...</div>}>
-										{testimonials.map((testimonial, index) => (
-											<TestimonialCard key={index} testimonial={testimonial} index={index} />
-										))}
-									</Suspense>
-								</div>
-							</div>
-						</section>
-					)}
-
-					{/* Blog Section */}
-					<section className={`py-12 sm:py-16 bg-gray-50 dark:bg-gray-900 ${featuredBlogs?.length === 0 ? 'hidden' : ''}`}>
+				{/* Statistics Section */}
+				{statistics.length > 0 && (
+					<section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
 						<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
-							<div className="text-center mb-8">
-								<h2 className="text-2xl sm:3xl font-extrabold text-gray-900 dark:text-white">
-									Latest Blog Posts
+							<div className="text-center">
+								<h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
+									Platform Statistics
 								</h2>
 								<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
-									Tips, updates, and stories from the OpenBeam team.
+									Thousands of users rely on OpenBeam every day to transfer files securely. Our system is built to deliver consistent performance and dependable service.
 								</p>
 							</div>
-							<div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-								{featuredBlogs.length > 0 ? (
-									featuredBlogs.map((blog, idx) => (
-										<motion.div
-											key={blog._id || idx}
-											initial={{ opacity: 0, y: 20 }}
-											whileInView={{ opacity: 1, y: 0 }}
-											transition={{ duration: 0.5, delay: idx * 0.1 }}
-											viewport={{ once: true }}
-											className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden flex flex-col"
-											data-discover="true"
-											aria-label={`Read blog: ${blog.title} - ${blog.excerpt}`}
-										>
-											<div className="p-6 flex-1 flex flex-col">
-												<div className="relative aspect-video">
-													<Link 
-														to={`/blog/${blog.slug}`}
-														aria-label={`Read blog: ${blog.title}`}
-													>
-														<img 
-															src={blog.coverImage} 
-															alt={blog.title || "Blog Cover Image"}
-															className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
-														/>
-													</Link>
-													<div className="absolute top-3 left-3">
-														<span className="bg-primary-600 text-white px-2 py-1 rounded-full text-xs font-medium">
-															Featured
-														</span>
-													</div>
-													<div className="absolute top-3 right-3">
-														<button
-															onClick={e => { e.stopPropagation(); toggleBookmark(blog._id); }}
-															className="p-2 bg-white/80 backdrop-blur rounded-full hover:bg-white transition"
-														>
-															<Bookmark className={`h-4 w-4 ${blog.bookmarked ? 'fill-current text-primary-600' : 'text-gray-600'}`} />
-														</button>
-													</div>
-												</div>
-												<button onClick={() => navigate(`/blog/${blog.slug}`)}>
-													<h2 className="text-sm sm:text-base md:text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2 hover:text-primary-600 transition-colors">
-														{blog.title}
-													</h2>
-												</button>
-												<p className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm md:text-base mb-4 line-clamp-3">
-													{blog.excerpt}
-												</p>
-												<div className="flex items-center justify-between mt-auto">
-													<div className="flex items-center gap-2">
-														<img
-															src={blog.author.avatar}
-															alt={blog.author.name || "Author-Avatar"}
-															className="h-6 w-6 sm:h-7 sm:w-7 rounded-full"
-														/>
-														<span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">{blog.author.name}</span>
-													</div>
-													<span className="text-xs sm:text-sm text-gray-400 dark:text-gray-500">
-														{new Date(blog.createdAt).toLocaleDateString()}
-													</span>
-												</div>
-											</div>
-										</motion.div>
-									))
-								) : (
-									<div className="col-span-full text-center text-gray-500 dark:text-gray-400 py-12">
-										No blog posts available yet.
-									</div>
-								)}
+							<div className="mt-8 flex flex-wrap lg:flex-row justify-between items-center gap-8 text-center">
+								<Suspense fallback={<div>Loading Stats...</div>}>
+									{statistics.map((stat, index) => (
+										<StatisticCard key={index} stat={stat} index={index} />
+									))}
+								</Suspense>
 							</div>
-							<div className="mt-8 flex justify-center">
-								<Link to="/blog">
-									<Button variant="primary" size="lg" className="text-base sm:text-lg md:text-xl" leftIcon={<ArrowRight className="h-5 w-5" />}>
-										View All Blogs
+						</div>
+					</section>
+				)}
+
+				{/* Testimonials Section */}
+				{testimonials.length > 0 && (
+					<section className="py-12 sm:py-16 bg-white dark:bg-gray-800 overflow-hidden">
+						<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+							<div className="text-center">
+								<h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
+									Trusted by Many Users Worldwide
+								</h2>
+								<p className="mt-4 max-w-2xl text-base sm:text-xl text-gray-600 dark:text-gray-300 mx-auto">
+									People choose OpenBeam because it saves time and makes file sharing simple. From students to professionals, our users depend on us for secure and reliable transfers.
+								</p>
+							</div>
+							<div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
+								<Suspense fallback={<div>Loading testimonials...</div>}>
+									{testimonials.map((testimonial, index) => (
+										<TestimonialCard key={index} testimonial={testimonial} index={index} />
+									))}
+								</Suspense>
+							</div>
+						</div>
+					</section>
+				)}
+
+				
+				<section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
+					<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
+						<div className="text-center mb-8">
+							<h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white">
+								Get Updates and Helpful Tips
+							</h2>
+							<p className="mt-4 max-w-2xl text-sm sm:text-base md:text-lg text-gray-600 dark:text-gray-300 mx-auto">
+								Subscribe to receive useful articles, feature announcements, and practical advice about file management and online security. We respect your privacy and never send spam.
+							</p>
+						</div>
+						<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+							<NewsletterSignup
+								variant="card"
+								size="lg"
+								centered
+								onSubscribe={subscribeToNewsletter}
+								title="Subscribe to our Newsletter"
+								description="Get product updates, tips, and occasional promos. No spam, unsubscribe anytime."
+							/>
+						</div>
+					</div>
+				</section>
+
+				{/* CTA Section (moved last) */}
+				<section className="bg-primary-700 dark:bg-primary-900">
+					<div className="max-w-7xl mx-auto py-8 px-2 sm:px-4 lg:py-12 lg:px-8 flex flex-col lg:flex-row lg:items-center lg:justify-between">
+						<h2 className="font-extrabold tracking-tight text-white text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-snug mb-6 lg:mb-0">
+							<span className="block">Ready to Share Files Faster?</span>
+							<span className="block text-primary-300 text-base sm:text-lg md:text-xl">
+								Upload your first file today and experience a simple, secure way to send data online.
+							</span>
+						</h2>
+						<div className="flex flex-col gap-3 sm:flex-row">
+							<div className="inline-flex rounded-md shadow">
+								<Link to={HeroContent?.ctaLink || "/upload"}>
+									<Button
+										size="lg"
+										className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto hover:scale-105 transition-transform duration-300 text-base sm:text-lg md:text-xl"
+										leftIcon={<Upload size={20} />}
+									>
+										{HeroContent?.ctaText}
+									</Button>
+								</Link>
+							</div>
+							<div className="rounded-md shadow">
+								<Link to="/signup">
+									<Button
+										variant="outline"
+										size="lg"
+										className="border-white text-white flex flex-col items-center text-center hover:bg-primary-600 w-full sm:w-auto hover:scale-105 transition-transform duration-300 text-base sm:text-lg md:text-xl"
+									>
+										Create Your Free Account
 									</Button>
 								</Link>
 							</div>
 						</div>
-					</section>
-					<section className="py-12 sm:py-16 bg-white dark:bg-gray-800">
-						<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
-							<div className="text-center mb-8">
-								<h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900 dark:text-white">
-									Get Updates and Helpful Tips
-								</h2>
-								<p className="mt-4 max-w-2xl text-sm sm:text-base md:text-lg text-gray-600 dark:text-gray-300 mx-auto">
-									Subscribe to receive useful articles, feature announcements, and practical advice about file management and online security. We respect your privacy and never send spam.
-								</p>
-							</div>
-							<div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-								<NewsletterSignup
-									variant="card"
-									size="lg"
-									centered
-									onSubscribe={subscribeToNewsletter}
-									title="Subscribe to our Newsletter"
-									description="Get product updates, tips, and occasional promos. No spam, unsubscribe anytime."
-								/>
-							</div>
-						</div>
-					</section>
-
-					{/* CTA Section (moved last) */}
-					<section className="bg-primary-700 dark:bg-primary-900">
-						<div className="max-w-7xl mx-auto py-8 px-2 sm:px-4 lg:py-12 lg:px-8 flex flex-col lg:flex-row lg:items-center lg:justify-between">
-							<h2 className="font-extrabold tracking-tight text-white text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-snug mb-6 lg:mb-0">
-								<span className="block">Ready to Share Files Faster?</span>
-								<span className="block text-primary-300 text-base sm:text-lg md:text-xl">
-									Upload your first file today and experience a simple, secure way to send data online.
-								</span>
-							</h2>
-							<div className="flex flex-col gap-3 sm:flex-row">
-								<div className="inline-flex rounded-md shadow">
-									<Link to={HeroContent?.ctaLink || "/upload"}>
-										<Button
-											size="lg"
-											className="bg-white text-primary-700 hover:bg-gray-100 w-full sm:w-auto hover:scale-105 transition-transform duration-300 text-base sm:text-lg md:text-xl"
-											leftIcon={<Upload size={20} />}
-										>
-											{HeroContent?.ctaText}
-										</Button>
-									</Link>
-								</div>
-								<div className="rounded-md shadow">
-									<Link to="/signup">
-										<Button
-											variant="outline"
-											size="lg"
-											className="border-white text-white flex flex-col items-center text-center hover:bg-primary-600 w-full sm:w-auto hover:scale-105 transition-transform duration-300 text-base sm:text-lg md:text-xl"
-										>
-											Create Your Free Account
-										</Button>
-									</Link>
-								</div>
-							</div>
-						</div>
-					</section>
-				</div>
+					</div>
+				</section>
+			</div>
         </main>
     );
 };

@@ -106,7 +106,8 @@ const SimpleFolderUploader = () => {
 
 	// Folder DnD helpers
 	const getFilesFromDataTransferItems = useCallback(async (items) => {
-		const traverseFileTree = (item, path = '') => {
+		// Limit traversal to only the first 4 folders/files at each directory level
+		const traverseFileTree = (item, path = '', depth = 0) => {
 			return new Promise((resolve) => {
 				if (item.isFile) {
 					item.file((file) => {
@@ -116,10 +117,13 @@ const SimpleFolderUploader = () => {
 				} else if (item.isDirectory) {
 					const dirReader = item.createReader();
 					const entries = [];
+					let processedCount = 0;
 					const readEntries = () => {
 						dirReader.readEntries(async (batch) => {
 							if (!batch.length) {
-								const promises = entries.map((entry) => traverseFileTree(entry, path + item.name + '/'));
+								// Only process up to the first 4 entries at this directory level
+								const limitedEntries = entries.slice(0, 4);
+								const promises = limitedEntries.map((entry) => traverseFileTree(entry, path + item.name + '/', depth + 1));
 								const nestedFiles = await Promise.all(promises);
 								resolve(nestedFiles.flat());
 							} else {
@@ -134,9 +138,11 @@ const SimpleFolderUploader = () => {
 		};
 
 		const entries = Array.from(items)
-		.map(item => item.webkitGetAsEntry && item.webkitGetAsEntry())
-		.filter(entry => entry);
-		const filePromises = entries.map(entry => traverseFileTree(entry));
+			.map(item => item.webkitGetAsEntry && item.webkitGetAsEntry())
+			.filter(entry => entry);
+		// Only process up to the first 4 root entries
+		const limitedEntries = entries.slice(0, 4);
+		const filePromises = limitedEntries.map(entry => traverseFileTree(entry));
 		const results = await Promise.all(filePromises);
 		return results.flat();
 	}, []);
@@ -303,6 +309,7 @@ const SimpleFolderUploader = () => {
 	}, [calculateFolderStats, clearTreeStateForPath, filterUploadingFiles, pruneTreeByPath]);
 
 	const handleRemoveRootFolder = useCallback((rootIndex) => {
+		logger.info(`Removing root folder at index ${rootIndex}`);
 		setFolders(prev => {
 			const copy = [...prev];
 			const entry = copy[rootIndex];
@@ -313,7 +320,7 @@ const SimpleFolderUploader = () => {
 			if (rootPath) clearTreeStateForPath(rootPath);
 			return copy.filter((_, i) => i !== rootIndex);
 		});
-	}, [clearTreeStateForPath, filterUploadingFiles]);
+	}, [clearTreeStateForPath, filterUploadingFiles,setFolders]);
 
 	const toggleEncryption = useCallback(() => {
 		setIsEncrypted(prev => {
@@ -331,8 +338,6 @@ const SimpleFolderUploader = () => {
 			});
 			return;
 		}
-
-		// Validate unlock vs expiration
 		if (isLocked && unlockTime) {
 			const unlockDate = new Date(unlockTime);
 			const expiresAt = getExpiresTime(expiration);
@@ -345,8 +350,6 @@ const SimpleFolderUploader = () => {
 				return;
 			}
 		}
-
-		// Emails validation
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 		if (!sendingEmails.every(e => emailRegex.test(e))) {
 			toast({
@@ -412,12 +415,13 @@ const SimpleFolderUploader = () => {
 		toast
 	]);
 	const renderedFolders = useMemo(() => {
-		return folders.map((folder) => (
+		return folders.map((folder,i) => (
 			<FolderPanel
 				key={folder.id}
 				folder={folder}
+				index={i}
 				handleRemoveRootFolder={
-					handleRemoveRootFolder
+					(index) => handleRemoveRootFolder(index)
 				}
 				handleRemoveNode={handleRemoveNode}
 				isExpanded={isExpanded}
@@ -441,62 +445,12 @@ const SimpleFolderUploader = () => {
 
 	return (
 		<div className='rounded-xl relative border border-separate p-2 sm:p-4 max-w-full sm:max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-visible'>
-			{/* Drop area */}
-			{/* <div
-				className={`
-					group cursor-pointer border-2 border-dashed p-10 sm:p-12 text-center rounded-2xl
-					transition-all duration-300 relative
-					bg-white/40 dark:bg-white/5 backdrop-blur-md
-					border-gray-300 dark:border-gray-600
-					hover:border-green-500 hover:bg-green-50/40 dark:hover:bg-green-500/10
-					hover:shadow-lg hover:shadow-green-500/20
-					${folders.length === 0 ? '' : 'hidden'}
-				`}
-				onClick={() => document.getElementById("simpleFolderUploadInput").click()}
-				onDrop={async (e) => {
-					e.preventDefault();
-					e.stopPropagation();
-					const items = e.dataTransfer.items;
-					if (items) {
-						const files = await getFilesFromDataTransferItems(items);
-						processFiles(files);
-					}
-				}}
-				onDragOver={(e) => {
-					e.preventDefault();
-					e.stopPropagation();
-					e.dataTransfer.dropEffect = 'copy';
-				}}
-			>
-				<input
-					type="file"
-					webkitdirectory=""
-					directory=""
-					multiple
-					onChange={handleFolderInput}
-					className="hidden"
-					id="simpleFolderUploadInput"
-				/>
-
-				<div className="flex flex-col items-center gap-3 pointer-events-none">
-					<FolderOpen className="h-14 w-14 text-green-500 group-hover:scale-110 transition-transform duration-300" />
-
-					<p className="text-xl font-semibold dark:text-white tracking-wide">
-						Click or Drag & Drop a Folder
-					</p>
-
-					<p className="text-sm text-gray-500 dark:text-gray-400">
-						Folder structure will be preserved
-					</p>
-				</div>
-			</div> */}
-			<div className="w-full overflow-y-auto max-h-[60vh] overflow-auto custom-scroll">
+			<div className="w-full overflow-y-auto max-h-[60vh] min-h-[200px] overflow-auto custom-scroll">
 				<FolderDropZone
 					processFiles={processFiles}
 					getFilesFromDataTransferItems={
 						getFilesFromDataTransferItems
 					}
-				
 				/>
 			</div>
 

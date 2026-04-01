@@ -57,7 +57,7 @@ function DemoVideoSection({ video }) {
 
 	return (
 		<motion.div
-			className="max-w-lg w-full bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col items-center mx-auto border border-gray-200 dark:border-gray-700"
+			className="max-w-lg w-full bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col h-full items-center mx-auto border border-gray-200 dark:border-gray-700"
 			initial={{ opacity: 0, y: 40, scale: 0.95 }}
 			whileInView={{ opacity: 1, y: 0, scale: 1 }}
 			transition={{ duration: 0.6, ease: "easeOut" }}
@@ -84,88 +84,88 @@ function DemoVideoSection({ video }) {
 
 				{/* Fancy video player */}
 				<motion.div
-				className="relative aspect-video w-full mb-4 rounded-xl overflow-hidden shadow-lg group"
-				whileHover={{ scale: 1.02 }}
-				transition={{ type: "spring", stiffness: 200 }}
+					className="relative aspect-video w-full mb-4 rounded-xl overflow-hidden shadow-lg group"
+					whileHover={{ scale: 1.02 }}
+					transition={{ type: "spring", stiffness: 200 }}
 				>
-				<video
-					ref={videoRef}
-					loop
-					muted
-					onTimeUpdate={handleTimeUpdate}
-					className={`w-full h-full object-cover bg-black transition-all ${
-					isPlaying ? "ring-4 ring-primary-500" : ""
-					}`}
-					controls={false}
-					controlsList="nodownload"
-					onContextMenu={(e) => e.preventDefault()}
-				>
-					<source src={video.videoUrl} />
-					Your browser does not support the video tag.
-				</video>
-
-				{!isPlaying && video.thumbnailUrl && (
-					<img
-					src={video.thumbnailUrl}
-					alt="Video thumbnail"
-					className="absolute inset-0 w-full h-full object-cover"
-					/>
-				)}
-
-				{/* Overlay Play/Pause + Fullscreen buttons - only visible on hover */}
-				<div className="absolute inset-0 flex items-center justify-center bg-black/40 hover:bg-black/50 transition opacity-0 group-hover:opacity-100">
-					<motion.button
-					onClick={togglePlay}
-					className="mx-2 p-3 bg-white/20 rounded-full hover:bg-white/30 transition"
-					whileTap={{ scale: 0.9 }}
+					<video
+						ref={videoRef}
+						loop
+						muted
+						onTimeUpdate={handleTimeUpdate}
+						className={`w-full h-full object-cover bg-black transition-all ${
+							isPlaying ? "ring-4 ring-primary-500" : ""
+						}`}
+						controls={false}
+						controlsList="nodownload"
+						onContextMenu={(e) => e.preventDefault()}
 					>
-					{isPlaying ? (
-						<Pause className="w-8 h-8 text-white drop-shadow-lg" />
-					) : (
-						<Play className="w-8 h-8 text-white drop-shadow-lg" />
-					)}
-					</motion.button>
+						<source src={video.videoUrl} />
+						Your browser does not support the video tag.
+					</video>
 
-					<motion.button
-					onClick={() => {
-						if (videoRef.current) {
-						if (document.fullscreenElement) {
-							document.exitFullscreen();
-						} else {
-							videoRef.current.requestFullscreen();
-						}
-						}
-					}}
-					className="mx-2 p-3 bg-white/20 rounded-full hover:bg-white/30 transition"
-					whileTap={{ scale: 0.9 }}
-					>
-					{/* You can replace with a better fullscreen icon */}
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						fill="none"
-						viewBox="0 0 24 24"
-						strokeWidth="2"
-						stroke="white"
-						className="w-8 h-8 drop-shadow-lg"
-					>
-						<path
-						strokeLinecap="round"
-						strokeLinejoin="round"
-						d="M4 8V4h4M20 8V4h-4M4 16v4h4m12-4v4h-4"
+					{!isPlaying && video.thumbnailUrl && (
+						<img
+							src={video.thumbnailUrl}
+							alt="Video thumbnail"
+							className="absolute inset-0 w-full h-full object-cover"
 						/>
-					</svg>
-					</motion.button>
-				</div>
+					)}
 
-				{/* Progress bar */}
-				<div className="absolute bottom-0 left-0 w-full h-1 bg-gray-700">
-					<motion.div
-					className="h-1 bg-primary-500"
-					initial={{ width: "0%" }}
-					animate={{ width: `${progress}%` }}
-					transition={{ ease: "linear" }}
-					/>
-				</div>
+					{/* Overlay Play/Pause + Fullscreen buttons - only visible on hover */}
+					<div className="absolute inset-0 flex  items-center justify-center bg-black/40 hover:bg-black/50 transition opacity-0 group-hover:opacity-100">
+						<motion.button
+							onClick={togglePlay}
+							className="mx-2 p-3 bg-white/20 rounded-full hover:bg-white/30 transition"
+							whileTap={{ scale: 0.9 }}
+						>
+							{isPlaying ? (
+								<Pause className="w-8 h-8 text-white drop-shadow-lg" />
+							) : (
+								<Play className="w-8 h-8 text-white drop-shadow-lg" />
+							)}
+						</motion.button>
+
+						<motion.button
+							onClick={() => {
+								if (videoRef.current) {
+									if (document.fullscreenElement) {
+										document.exitFullscreen();
+									} else {
+										videoRef.current.requestFullscreen();
+									}
+								}
+							}}
+							className="mx-2 p-3 bg-white/20 rounded-full hover:bg-white/30 transition"
+							whileTap={{ scale: 0.9 }}
+						>
+							{/* You can replace with a better fullscreen icon */}
+							<svg
+								xmlns="http://www.w3.org/2000/svg"
+								fill="none"
+								viewBox="0 0 24 24"
+								strokeWidth="2"
+								stroke="white"
+								className="w-8 h-8 drop-shadow-lg"
+							>
+								<path
+								strokeLinecap="round"
+								strokeLinejoin="round"
+								d="M4 8V4h4M20 8V4h-4M4 16v4h4m12-4v4h-4"
+								/>
+							</svg>
+						</motion.button>
+					</div>
+
+					{/* Progress bar */}
+					<div className="absolute bottom-0 left-0 w-full h-1 bg-gray-700">
+						<motion.div
+							className="h-1 bg-primary-500"
+							initial={{ width: "0%" }}
+							animate={{ width: `${progress}%` }}
+							transition={{ ease: "linear" }}
+						/>
+					</div>
 				</motion.div>
 
 
