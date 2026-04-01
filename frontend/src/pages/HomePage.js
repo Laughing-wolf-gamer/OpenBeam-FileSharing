@@ -12,9 +12,11 @@ import SEOManager from '../hooks/SEOManager';
 
 import { CLIENT_URL, FEATURE_TRAIN_ITEMS } from '../config';
 
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import useDragScroll from '../hooks/useDragScroll';
-import AutoScrollContainer from '../components/ui/AutoScrollContainer';
+
+
+const LoadingSpinner = lazy(() => import('../components/overlays/LoadingSpinner'));
+const AutoScrollContainer = lazy(() => import('../components/ui/AutoScrollContainer'));
 const NewsletterSignup = lazy(() => import('../components/common/NewsletterSignup'));
 const DemoVideoSection = lazy(() => import('../components/home/DemoVideoSection'));
 const FeatureCard = lazy(() => import("../components/home/FeatureCard"));
