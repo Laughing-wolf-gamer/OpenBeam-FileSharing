@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, useLayoutEffect, useMemo, useEffect, useCallback } from 'react';
+import { inProduction } from '../config';
+import { useToast } from '../hooks/use-toast';
 
 const ThemeContext = createContext(undefined);
 const ORDER = ['light', 'dark', 'system'];
@@ -9,6 +11,7 @@ const getSystemPrefersDark = () =>
 	window.matchMedia('(prefers-color-scheme: dark)').matches;
 
 export const ThemeProvider = ({ children }) => {
+	const{toast} = useToast();
 	const getInitial = () => {
 		if (typeof window === 'undefined') return { mode: 'system', isDark: false };
 		const saved = window.localStorage.getItem('theme');
@@ -60,6 +63,31 @@ export const ThemeProvider = ({ children }) => {
 		() => ({ isDarkMode: isDark, mode, setThemeMode, toggleTheme, modes: ORDER }),
 		[isDark, mode, setThemeMode, toggleTheme]
 	);
+	useEffect(() => {
+		if(inProduction){
+			const handler = (e) => e.preventDefault();
+			document.addEventListener('contextmenu', handler);
+			return () => document.removeEventListener('contextmenu', handler);
+		}
+	}, []);
+	useEffect(() => {
+		if(inProduction){
+			const handleKeyPress = (event) => {
+				if (event.key === 'F12' || (event.ctrlKey && event.shiftKey && event.key === 'I')) {
+				event.preventDefault();
+					toast({
+						title: 'Action Blocked',
+						description: 'Opening developer tools is disabled in production.',
+						status: 'warning',
+						duration: 3000,
+						isClosable: true,
+					});
+				}
+			};
+			window.addEventListener('keydown', handleKeyPress);
+			return () => window.removeEventListener('keydown', handleKeyPress);
+		}
+	}, []);
 
 	return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
