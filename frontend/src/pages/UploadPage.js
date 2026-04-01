@@ -69,6 +69,8 @@ export const UploadPage = () => {
 		seoSettings,
 	} = useData();
     const {
+		Elapsed, 
+		Speed,
 		uploadFile, 
 		uploading, 
 		fileProgresses,
@@ -149,23 +151,23 @@ export const UploadPage = () => {
 	// Persist current form settings whenever they change
 	useEffect(() => {
 		saveForm({
-		note,
-		sendingEmails,
-		expiration,
-		isLocked,
-		unlockTime,
-		isEncrypted,
-		password,
-		deleteAfterDownload,
-		deleteAfterFirstView,
-		maxAccesses,
-		inactivityDays,
-		requiredAccess,
-		autoExtend,
-		autoExtendThreshold,
-		autoExtendBy,
-		mergeingFileIds,
-		mergeFileNames,
+			note,
+			sendingEmails,
+			expiration,
+			isLocked,
+			unlockTime,
+			isEncrypted,
+			password,
+			deleteAfterDownload,
+			deleteAfterFirstView,
+			maxAccesses,
+			inactivityDays,
+			requiredAccess,
+			autoExtend,
+			autoExtendThreshold,
+			autoExtendBy,
+			mergeingFileIds,
+			mergeFileNames,
 		});
 	}, [
 		note,
@@ -682,6 +684,8 @@ export const UploadPage = () => {
 
 								</div>
 								<UploadLoadingOverlay
+									Elapsed={Elapsed}
+									Speed={Speed}
 									uploading={uploading}
 									isFullLoading={isFullLoading}
 									totalProgress={totalProgress}

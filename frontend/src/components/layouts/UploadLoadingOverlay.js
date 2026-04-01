@@ -3,13 +3,13 @@ import TotalProgressView from './TotalProgressView';
 import { useUploading } from '../../contexts/UploadingContext';
 
 const UploadLoadingOverlay = ({
+	Elapsed ,
+	Speed, 
     uploading,
     isFullLoading,
     totalProgress,
     className
 }) => {
-    const { Elapsed, Speed } = useUploading();
-
     if (!(uploading || isFullLoading)) return null;
 
     return (

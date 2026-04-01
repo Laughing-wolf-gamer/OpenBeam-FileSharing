@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { useNavigate} from 'react-router-dom';
@@ -8,7 +8,7 @@ import logger from '../utils/logger.utils';
 import { CLIENT_URL, getExpiresTime } from '../config';
 import SEOManager from '../hooks/SEOManager';
 import { useData } from '../contexts/DataContext';
-import { FaClock, FaFileAlt, FaFolder, FaFolderOpen, FaQrcode } from 'react-icons/fa';
+import { FaClock, FaFileAlt, FaQrcode } from 'react-icons/fa';
 import { useToast } from '../hooks/use-toast';
 import FolderSkeleton from '../components/folder-upload/FolderSkeleton';
 import TextAreaSkeleton from '../components/folder-upload/TextAreaSkeleton';
@@ -30,6 +30,8 @@ export const FolderUploadPage = () => {
 	} = useData();
 	const navigate = useNavigate();
 	const{
+		Elapsed, 
+		Speed,
 		folderTree,
 		fetchRecentFolders,
 		uploadFolder,
@@ -534,16 +536,16 @@ export const FolderUploadPage = () => {
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				{/* Header */}
 
-				<header className="text-center mb-12">
-					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+				<div className="text-center mb-12">
+					<h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
 						Upload Folder & Share
-					</h1>
+					</h2>
 
-					<h2 className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
+					<h4 className="mt-3 max-w-2xl mx-auto text-xl text-gray-600 dark:text-gray-300">
 						Securely share folders with anyone,
 						anywhere.
-					</h2>
-				</header>
+					</h4>
+				</div>
 				<div className="py-12 flex flex-col relative md:flex-row gap-8">
 					{/* LEFT SIDE */}
 
@@ -552,6 +554,8 @@ export const FolderUploadPage = () => {
 							Select Folders
 						</h2>
 						<UploadLoadingOverlay
+							Elapsed={Elapsed}
+							Speed={Speed}
 							uploading={uploading}
 							totalProgress={progress}
 							isFullLoading={isFullLoading}

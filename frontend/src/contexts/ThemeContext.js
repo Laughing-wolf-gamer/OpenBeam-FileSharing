@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useLayoutEffect, useMemo, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useLayoutEffect, useMemo, useEffect, useCallback } from 'react';
 import { inProduction } from '../config';
 import { useToast } from '../hooks/use-toast';
 
@@ -74,7 +74,7 @@ export const ThemeProvider = ({ children }) => {
 		if(inProduction){
 			const handleKeyPress = (event) => {
 				if (event.key === 'F12' || (event.ctrlKey && event.shiftKey && event.key === 'I')) {
-				event.preventDefault();
+					event.preventDefault();
 					toast({
 						title: 'Action Blocked',
 						description: 'Opening developer tools is disabled in production.',

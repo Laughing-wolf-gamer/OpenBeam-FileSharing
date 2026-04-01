@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 const useRememberMe = () => {
-	const [rememberMe, setRememberMe] = useState(false);
+	const [rememberMe, setRememberMe] = useState(true);
 
 	useEffect(() => {
 		setRememberMe(localStorage.getItem("remember-me") === "true");

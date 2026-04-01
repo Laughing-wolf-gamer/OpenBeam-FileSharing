@@ -194,7 +194,7 @@ export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me'
 export const logInWithGoogle = createAsyncThunk('/authentication/google/login', async (token,{rejectWithValue}) => {
 	try {
 		const parseRememberMe = localStorage.getItem('remember-me')
-		if(parseRememberMe  === 'true'){
+		if(parseRememberMe === 'true'){
 			localStorage.setItem('token', token);
 		}else{
 			sessionStorage.setItem('token', token);

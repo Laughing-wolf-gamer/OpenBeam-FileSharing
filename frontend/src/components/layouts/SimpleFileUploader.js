@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUploading } from '../../contexts/UploadingContext';
 import { useSettings } from '../../contexts/SettingContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -11,20 +11,24 @@ import { useDropzone } from 'react-dropzone';
 import { generateRandomPassword } from '../../utils/fileUtils';
 import logger from '../../utils/logger.utils';
 import { Button } from '../ui/Button';
-import AdvanceSettings from './AdvanceSettings';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import { mergeFileToZip, mergeFileToZipUniqueId } from '../../store-slice/upload-slice';
-import TagInputForm from './TagInputForm';
-import UploadLoadingOverlay from './UploadLoadingOverlay';
-import NotesForm from './NotesForm';
-import UploadTotalsBar from './UploadTotalsBar';
-import ResumeUploadBanner from './ResumeUploadBanner';
 import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
 
+
+const AdvanceSettings = lazy(() => import('./AdvanceSettings'));
+const TagInputForm = lazy(() => import('./TagInputForm'));
+const UploadTotalsBar = lazy(() => import('./UploadTotalsBar'));
+const ResumeUploadBanner = lazy(() => import('./ResumeUploadBanner'));
+const NotesForm = lazy(() => import('./NotesForm'));
+const UploadLoadingOverlay = lazy(() => import('./UploadLoadingOverlay'));
+
 const SimpleFileUploader = () => {
     const {
+		Elapsed, 
+		Speed, 
 		uploadFile,
 		uploading,
 		progresses,
@@ -737,6 +741,8 @@ const SimpleFileUploader = () => {
 				</AnimatePresence>
 			</div>
 			<UploadLoadingOverlay
+				Elapsed = {Elapsed} 
+				Speed={Speed}
 				uploading={uploading}
 				isFullLoading={isFullLoading}
 				totalProgress={totalProgress}

@@ -28,7 +28,7 @@ const FolderDropZone = memo(
 
 		return (
 			<div
-				className="cursor-pointer border-2 border-dashed p-8 text-center rounded-lg"
+				className="cursor-pointer p-4 text-center rounded-lg"
 				onDrop={handleDrop}
 				onDragOver={handleDragOver}
 			>

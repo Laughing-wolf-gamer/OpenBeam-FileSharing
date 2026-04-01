@@ -10,9 +10,9 @@ import { checkCorsOrigin } from '../lib/utils/keepAlive.utils.js';
 import 'dotenv/config.js';
 
 export function applyMiddlewares(app,UPLOAD_DIR) {
-/*     if(process.env.NODE_ENV !== 'production') {
+    if(process.env.NODE_ENV !== 'production') {
+		app.use(requestLogger);
     }
- */	app.use(requestLogger);
     app.use(cookieParser());
 
 

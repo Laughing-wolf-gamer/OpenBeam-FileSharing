@@ -32,10 +32,6 @@ import { useSettings } from "./SettingContext";
 import { useToast } from "../hooks/use-toast";
 
 const UploadingContext = createContext();
-
-/* =========================
-   🔹 API HELPER
-========================= */
 const formatElapsed = (seconds) => {
     const m = Math.floor(seconds / 60).toString().padStart(2, '0');
     const s = (seconds % 60).toString().padStart(2, '0');
@@ -62,9 +58,6 @@ const apiRequest = async (url, method = "GET", body = null) => {
 	return data;
 };
 
-/* =========================
-   🔹 RESUME MANAGER
-========================= */
 const RESUME_NS = "ob:resume:v1";
 
 const ResumeManager = {
@@ -112,14 +105,11 @@ const ResumeManager = {
 	},
 };
 
-/* =========================
-   🔹 ENCRYPTION
-========================= */
 const generateKey = () =>
-	crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, [
-		"encrypt",
-		"decrypt",
-	]);
+crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, [
+	"encrypt",
+	"decrypt",
+]);
 
 const encryptFile = async (file, key) => {
 	const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -131,9 +121,6 @@ const encryptFile = async (file, key) => {
 	};
 };
 
-/* =========================
-   🔹 CHUNK UPLOAD
-========================= */
 const uploadChunk = async ({ chunk, fileId, chunkNumber, totalChunks }) => {
 	let attempts = 0;
 	while (attempts <= MAX_RETRIES) {
@@ -160,10 +147,6 @@ const uploadChunk = async ({ chunk, fileId, chunkNumber, totalChunks }) => {
 		}
 	}
 };
-
-/* =========================
-   🔹 MAIN PROVIDER
-========================= */
 export const UploadingProvider = ({ children }) => {
 	const [uploadElapsedTime, setUploadElapsedTime] = useState(0);
 	const [currentTime, setCurrentTime] = useState(new Date());
@@ -204,12 +187,9 @@ export const UploadingProvider = ({ children }) => {
 		logger.error(err);
 	};
 
-	/* =========================
-	   🔹 UPLOAD FILE
-	========================= */
 	const uploadFile = async (shareDetails) => {
 		if (guardMaintenance()) return null;
-		if (!timerRef.current) startUploadTimer(); // Only start if not already running
+		if (!timerRef.current) startUploadTimer();
 
 		setUploading(true);
 		setError(null);
@@ -284,9 +264,7 @@ export const UploadingProvider = ({ children }) => {
 		}
 	};
 
-	/* =========================
-	   🔹 ATTEMPTS API
-	========================= */
+
 	const createUploadAttempt = async (payload) => {
 		if (!inProduction) return;
 		const { attempt } = await apiRequest(
@@ -321,9 +299,6 @@ export const UploadingProvider = ({ children }) => {
 		attemptIdRef.current = null;
 	};
 
-	/* =========================
-	   🔹 FETCH FILES
-	========================= */
 	const fetchRecentFiles = () => {
 		if(user){
 			dispatch(fetchRecentUploads());

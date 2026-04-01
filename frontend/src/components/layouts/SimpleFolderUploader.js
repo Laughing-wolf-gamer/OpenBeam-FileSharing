@@ -20,6 +20,7 @@ import { useToast } from '../../hooks/use-toast';
 import FolderSkeleton from '../folder-upload/FolderSkeleton';
 import TextAreaSkeleton from '../folder-upload/TextAreaSkeleton';
 import AdvanceSkeleton from '../folder-upload/AdvanceSkeleton';
+import FolderDropZone from '../folder-upload/FolderDropZone';
 const FolderPanel = lazy(() => import('../folder-upload/FolderPanel'));
 const FileTree = lazy(() => import('../folder-upload/FileTree'));
 const NotesForm = lazy(() => import('./NotesForm'));
@@ -439,9 +440,9 @@ const SimpleFolderUploader = () => {
 	
 
 	return (
-		<div className="rounded-xl relative border p-4 max-w-5xl mx-auto bg-white dark:bg-gray-800 max-h-[60vh] overflow-y-auto custom-scroll">
+		<div className='rounded-xl relative border border-separate p-2 sm:p-4 max-w-full sm:max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-visible'>
 			{/* Drop area */}
-			<div
+			{/* <div
 				className={`
 					group cursor-pointer border-2 border-dashed p-10 sm:p-12 text-center rounded-2xl
 					transition-all duration-300 relative
@@ -488,6 +489,15 @@ const SimpleFolderUploader = () => {
 						Folder structure will be preserved
 					</p>
 				</div>
+			</div> */}
+			<div className="w-full overflow-y-auto max-h-[60vh] overflow-auto custom-scroll">
+				<FolderDropZone
+					processFiles={processFiles}
+					getFilesFromDataTransferItems={
+						getFilesFromDataTransferItems
+					}
+				
+				/>
 			</div>
 
 
