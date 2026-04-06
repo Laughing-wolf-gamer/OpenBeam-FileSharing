@@ -6,7 +6,10 @@ const router = express.Router();
 
 router.use(verifyLoginToken)
 
+
 router.post('/send',adminSendEmail);
+
+
 
 router.get('/fetch-all',fetchAllSentEmails);
 router.get('/get-id/:id',getEmailById);

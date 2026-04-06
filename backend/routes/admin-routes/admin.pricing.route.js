@@ -1,14 +1,14 @@
 import express from "express";
 import { protectAdminRoute } from "../../middleware/authentication.Middleware.js";
 import {
-	getAllPlans,
-	createPlan,
-	updatePlan,
-	deletePlan,
-	updateVisibility,
-	updateOrder,
-	setPlanFeatures,
-	setPlanLimitations,
+  getAllPlans,
+  createPlan,
+  updatePlan,
+  deletePlan,
+  updateVisibility,
+  updateOrder,
+  setPlanFeatures,
+  setPlanLimitations,
 } from "../../controllers/admin-controllers/admin.pricing.controller.js";
 
 const router = express.Router();

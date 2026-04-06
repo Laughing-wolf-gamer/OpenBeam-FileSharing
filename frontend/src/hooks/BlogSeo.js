@@ -13,9 +13,11 @@ export const BlogSEO = ({ post }) => {
         const url = window.location.href;
         const image = post.coverImage;
 	
+        // Set document title
         const prevTitle = document.title;
         document.title = title;
 
+        // Utility to upsert meta tag (by name)
         const upsertName = (name, content) => {
             if (!content) return;
             let tag = document.querySelector(`meta[name="${name}"]`);
@@ -26,6 +28,7 @@ export const BlogSEO = ({ post }) => {
             }
             tag.setAttribute('content', content);
         };
+        // Utility to upsert meta tag (by property for OG / Twitter)
         const upsertProp = (property, content) => {
             if (!content) return;
             let tag = document.querySelector(`meta[property="${property}"]`);

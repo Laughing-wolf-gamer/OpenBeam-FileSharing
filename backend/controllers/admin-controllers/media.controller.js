@@ -59,7 +59,6 @@ export const deleteSingleMedia = async(req, res) => {
 		message: {text:"Media deleted successfully",type:'success'},
 	});
 };
-
 export const deleteBulkMedia = async(req, res) => {
 	const { ids } = req.body;
 	if (!ids || !Array.isArray(ids) || ids.length === 0) {

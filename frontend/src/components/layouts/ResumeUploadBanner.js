@@ -40,7 +40,7 @@ export default function ResumeUploadBanner({ onResume }) {
 			fileId,
 			fingerprint: meta?.fingerprint || '',
 			totalChunks: meta?.totalChunks || 0,
-			uploadedChunks: meta?.uploadedChunks && Array.isArray(meta?.uploadedChunks) ? meta.uploadedChunks : [],
+			uploadedChunks: Array.isArray(meta?.uploadedChunks) ? meta.uploadedChunks : [],
 		}));
 		setPending(list);
 	};
@@ -51,7 +51,7 @@ export default function ResumeUploadBanner({ onResume }) {
 		return pending.map(p => {
 			const [name, sizeStr] = String(p.fingerprint || '').split('::');
 			const size = Number(sizeStr || 0);
-			const pct = p.totalChunks ? Math.round(((p?.uploadedChunks?.length || 0) / p.totalChunks) * 100) : 0;
+			const pct = p.totalChunks ? Math.round(((p.uploadedChunks.length || 0) / p.totalChunks) * 100) : 0;
 			return { ...p, name, size, pct };
 		});
 	}, [pending]);
@@ -175,7 +175,7 @@ export default function ResumeUploadBanner({ onResume }) {
 								<div className="min-w-0">
 									<div className="font-medium text-gray-900 dark:text-white truncate">{p.name || '(unknown)'}</div>
 									<div className="text-xs text-gray-500 dark:text-gray-400">
-										{p.pct}% • {p?.uploadedChunks?.length}/{p.totalChunks} chunks
+										{p.pct}% • {p.uploadedChunks.length}/{p.totalChunks} chunks
 									</div>
 								</div>
 								<div className="flex items-center gap-2">

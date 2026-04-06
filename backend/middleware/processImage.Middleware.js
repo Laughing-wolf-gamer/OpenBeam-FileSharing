@@ -1,12 +1,16 @@
 import { 
 	cloudinary,
+	handleImageUpload,
+	handleMultipleImageUpload,
 	imageUploadOptions,
 	videoUploadOptions 
 } from "../lib/cloudinary.utils.js";
 import logger from "../lib/winston.utils.js";
 
+// Utility to determine if a file is an image
 const isImage = (mimeType) => mimeType && mimeType.startsWith("image/");
 
+// SINGLE FILE UPLOAD
 export const uploadImageMiddleware = async (req, res, next) => {
 	try {
 		if (!req.file) {
