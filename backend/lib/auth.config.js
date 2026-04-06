@@ -1,4 +1,3 @@
-// auth.config.js
 import passport from 'passport';
 import GitHubStrategy from 'passport-github2';
 import dotenv from 'dotenv';
@@ -18,7 +17,6 @@ passport.use(new GitHubStrategy(
 ));
 
 
-// Required to store user info in session
 passport.serializeUser((user, done) => {
   	done(null, user);
 });

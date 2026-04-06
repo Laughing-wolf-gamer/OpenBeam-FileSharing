@@ -7,7 +7,6 @@ import {
 
 const router = express.Router();
 router.use(protectAdminRoute);
-
 router.get('/', getPaymentFeatures);
 router.put('/', upsertPaymentFeatures);
 

@@ -1,5 +1,4 @@
 import express from 'express';
-
 import { getUser, logInUser, registerUser, refreshAdminSession } from '../../controllers/admin-controllers/auth.controller.js';
 import { protectAdminRoute } from '../../middleware/authentication.Middleware.js';
 
