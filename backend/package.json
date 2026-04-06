@@ -6,10 +6,10 @@
     "build": "cd frontend && npm install && npm run build",
     "dev": "nodemon server.js",
     "start": "node server.js",
-	"local-file-dryrun":"node file-cleaners/LocalOrphanFileCleaner.js --dry-run",
-	"local-file-cleanup":"node file-cleaners/LocalOrphanFileCleaner.js",
-	"folder-file-dryrun":"node file-cleaners/simpleFolderCleanup.js --dry-run",
-	"folder-file-cleanup":"node file-cleaners/simpleFolderCleanup.js"
+    "local-file-dryrun": "node file-cleaners/LocalOrphanFileCleaner.js --dry-run",
+    "local-file-cleanup": "node file-cleaners/LocalOrphanFileCleaner.js",
+    "folder-file-dryrun": "node file-cleaners/simpleFolderCleanup.js --dry-run",
+    "folder-file-cleanup": "node file-cleaners/simpleFolderCleanup.js"
   },
   "keywords": [],
   "type": "module",
@@ -21,6 +21,7 @@
     "@babel/preset-env": "^7.29.2",
     "@babel/preset-react": "^7.28.5",
     "@babel/register": "^7.28.6",
+    "@imagekit/nodejs": "^7.3.0",
     "@stripe/stripe-js": "^8.5.3",
     "archiver": "^7.0.1",
     "axios": "^1.9.0",

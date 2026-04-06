@@ -125,6 +125,9 @@ export const uploadChunk = async (req, res) => {
 		await redis.hset(`upload:${fileId}:meta`, metaUpdates);
 
 		const uploadedChunks = await redis.scard(`upload:${fileId}:chunks`);
+		if(uploadedChunks <= 0){
+			return res.status(200).json({ uploadedChunks: [], meta: null });
+		}
 		if (uploadedChunks === Number(totalChunks)) {
 			const meta = await redis.hgetall(`upload:${fileId}:meta`);
 			await mergeQueue.add('merge', { fileId, meta });
@@ -149,7 +152,6 @@ export const mergeChunks = async (req, res) => {
 		fileId, 
 		filename, 
 		size, 
-		// userId,
 		uniqueId, 
 		encrypted, 
 		requiredAccess, 
@@ -349,8 +351,8 @@ export const mergeChunks = async (req, res) => {
 		});
 		Promise.all(sendingEmailPromise);
 	}
-
-	res.status(200).json({
+	logger.info(`File merged and saved: ${fileRecord.filename} (${fileRecord.size} bytes) at ${fileRecord.filePath}`);
+	return res.status(200).json({
 		fileUrl: fileRecord.fileUrl,
 		fileId: fileRecord.fileId,
 		filePath: finalFilePath,
@@ -375,7 +377,7 @@ const cleanupFolderChunks = async (folderId) => {
 			if (entry.isDirectory()) {
 				if (entry.name.endsWith('_chunks')) {
 					await fsExtra.remove(fullPath);
-					logger.info(`🧹 Removed chunk folder: ${fullPath}`);
+					logger.info(`Removed chunk folder: ${fullPath}`);
 				} else {
 					await removeChunkDirsRecursively(fullPath);
 				}
@@ -385,9 +387,9 @@ const cleanupFolderChunks = async (folderId) => {
 
 	try {
 		await removeChunkDirsRecursively(parentDir);
-		logger.info(`✅ All chunk folders cleaned under: ${parentDir}`);
+		logger.info(`All chunk folders cleaned under: ${parentDir}`);
 	} catch (err) {
-		throw new Error(`❌ Cleanup failed for folder: ${folderId}`);
+		throw new Error(`Cleanup failed for folder: ${folderId}`);
 	}
 };
 export const uploadFolderChunk = async (req, res) => {
@@ -1959,6 +1961,9 @@ export const getUploadStatus = async (req, res) => {
 	const { fileId } = req.query;
 	if (!fileId) return res.status(400).json({ error: 'Missing fileId' });
 	const uploadedChunks = await redis.smembers(`upload:${fileId}:chunks`);
+	if(uploadedChunks.length <= 0){
+		return res.status(200).json({ uploadedChunks: [], meta: null });
+	}
 	const meta = await redis.hgetall(`upload:${fileId}:meta`);
 	res.json({ uploadedChunks: uploadedChunks.map(Number), meta });
 };
