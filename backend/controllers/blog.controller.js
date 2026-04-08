@@ -1,6 +1,7 @@
 import DOMPurify from 'isomorphic-dompurify';
 import { Blog } from '../models/blog.model.js';
 import { getAvatarUrl } from '../lib/other.utils.js';
+import { pingGoogleSitemap } from '../lib/googlePing.utils.js';
 
 export const createBlog = async (req,res,next)=>{
     const {
@@ -51,8 +52,12 @@ export const createBlog = async (req,res,next)=>{
 			followers: author.followers || 0
 		}
     });
+		// Fire-and-forget ping to Google when a published blog is created
+		if (blog.status === 'published') {
+		pingGoogleSitemap().catch(() => {});
+	}
 
-    res.status(201).json({ blog,message:"Blog created successfully" });
+		res.status(201).json({ blog,message:"Blog created successfully" });
 };
 
 export const updateBlog = async (req,res)=>{
@@ -98,6 +103,11 @@ export const updateBlog = async (req,res)=>{
 	}
 
 	await blog.save();
+
+	// Fire-and-forget ping to Google when a blog is (still) published after update
+	if (blog.status === 'published') {
+		pingGoogleSitemap().catch(() => {});
+	}
 	res.status(200).json({ 
 		success:true,
 		message:"Blog updated successfully",

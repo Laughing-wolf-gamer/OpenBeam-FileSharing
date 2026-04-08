@@ -17,6 +17,7 @@ import { registerRoutes } from './routes/index.js';
 import { startCleanupScheduler } from './lib/cleanupScheduler.js';
 
 import './lib/connectRed.js';
+import { Blog } from './models/blog.model.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -29,8 +30,67 @@ const __dirname = path.dirname(__filename);
 
 startCleanupScheduler(__dirname, logger);
 applyMiddlewares(app,UPLOAD_DIR);
+app.get('/robots.txt', (req, res) => {
+    res.type('text/plain');
 
+    res.send(`
+User-agent: *
+Allow: /
 
+Disallow: /api/
+Disallow: /uploads/
+Disallow: /private/
+
+Sitemap: ${process.env.CLIENT_URL}/sitemap.xml
+    `);
+});
+app.get('/sitemap.xml', async (req, res) => {
+    try {
+        res.header('Content-Type', 'application/xml');
+        const baseUrl = process.env.CLIENT_URL;
+        const blogs = await Blog.find({ status: "published" }).select('slug updatedAt createdAt');
+
+        const staticUrls = [
+            {
+                loc: '/',
+                changefreq: 'daily',
+                priority: '1.0',
+            },
+            {
+                loc: '/blog',
+                changefreq: 'daily',
+                priority: '0.9',
+            }
+        ];
+
+        const blogUrls = blogs.map(blog => ({
+            loc: `/blog/${blog.slug}`,
+            lastmod: blog.updatedAt || blog.createdAt,
+            changefreq: 'weekly',
+            priority: '0.8'
+        }));
+
+        const allUrls = [...staticUrls, ...blogUrls];
+
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>
+			<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+			${allUrls.map(url => `
+				<url>
+					<loc>${baseUrl}${url.loc}</loc>
+					<lastmod>${new Date(url.lastmod || Date.now()).toISOString()}</lastmod>
+					<changefreq>${url.changefreq}</changefreq>
+					<priority>${url.priority}</priority>
+				</url>
+			`).join('')}
+			</urlset>`;
+
+        res.send(xml);
+
+    } catch (error) {
+        logger.error("Sitemap generation failed:", error.message);
+        res.sendStatus(500);
+    }
+});
 registerRoutes(app, UPLOAD_DIR);
 
 app.get('/api/health-check', (req, res) => {
