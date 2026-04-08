@@ -1,4 +1,5 @@
 import DOMPurify from 'isomorphic-dompurify';
+import slugify from 'slugify';
 import { Blog } from '../models/blog.model.js';
 import { getAvatarUrl } from '../lib/other.utils.js';
 import { pingGoogleSitemap } from '../lib/googlePing.utils.js';
@@ -57,7 +58,7 @@ export const createBlog = async (req,res,next)=>{
 		pingGoogleSitemap().catch(() => {});
 	}
 
-		res.status(201).json({ blog,message:"Blog created successfully" });
+	res.status(201).json({ blog,message:"Blog created successfully" });
 };
 
 export const updateBlog = async (req,res)=>{
@@ -100,6 +101,11 @@ export const updateBlog = async (req,res)=>{
 			ALLOWED_ATTR:['id','class','style','href','target','rel'],
 			ADD_TAGS:['h1','h2','h3','h4']
 		});
+	}
+
+	// If title changed, regenerate slug to keep URLs in sync
+	if (req.body.title) {
+		blog.slug = slugify(req.body.title, { lower:true, strict:true });
 	}
 
 	await blog.save();
