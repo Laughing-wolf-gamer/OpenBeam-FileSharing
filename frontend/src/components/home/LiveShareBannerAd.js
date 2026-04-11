@@ -5,12 +5,14 @@ const BannerContent = [
 	{
 		title: "Live Share",
 		description: "Collaborate in real-time and share files instantly.",
+		backgroundColor: "bg-primary-600 hover:bg-primary-700",
 		cta: "Learn More",
 		link: "/live-share",
 	},
 	{
 		title: "Play Games On Browser",
 		description: "Enjoy gaming without downloads.\nPlay instantly on your browser.",
+		backgroundColor: "bg-gradient-to-r from-yellow-700 to-yellow-500",// need brownish color
 		cta: "Try Now",
 		link: "https://www.coffeegameonline.com",
 	}
@@ -42,7 +44,7 @@ const LiveShareBannerAd = ({ showBanner, handleDismiss }) => {
 					href={currentAd.link}
 					target="_blank"
 					rel="noreferrer noopener"
-					className="rounded-r-2xl bg-primary-600 text-white shadow-xl pl-3 pr-4 py-3 flex flex-col justify-center gap-1 group-hover:bg-primary-700 transition-colors cursor-pointer"
+					className={`rounded-r-2xl ${currentAd.backgroundColor} text-white shadow-xl pl-3 pr-4 py-3 flex flex-col justify-center gap-1 group-hover:opacity-90 transition-opacity cursor-pointer`}
 				>
 					<span className="text-[10px] font-semibold uppercase tracking-widest opacity-80 flex items-center gap-1">
 						<Users className="h-3 w-3" />
