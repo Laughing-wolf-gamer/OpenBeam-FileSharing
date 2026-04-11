@@ -14,7 +14,7 @@ export const formatBytes = (bytes, decimals = 2) => {
 
 	return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
 };
-const formatEta = (secondsLeft) => {
+export const formatEta = (secondsLeft) => {
   if (!Number.isFinite(secondsLeft) || secondsLeft <= 0) return null;
   const minutes = Math.floor(secondsLeft / 60);
   const seconds = Math.round(secondsLeft % 60);

@@ -16,6 +16,7 @@ import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useTheme } from '../contexts/ThemeContext';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
+import { formatEta } from '../utils/fileUtils';
 
 
 const LoadingSpinner = lazy(()=> import('../components/overlays/LoadingSpinner')) 
