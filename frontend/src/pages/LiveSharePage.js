@@ -195,43 +195,6 @@ export const LiveSharePage = () => {
 		}
 		return `${seconds}s remaining`;
 	};
-	if (!user) {
-		return (
-			<div className="bg-gray-50 dark:bg-gray-900">
-				<div className="py-12 max-w-7xl min-h-min mx-auto px-4 sm:px-6 lg:px-8 text-center">
-					<motion.div
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						className="max-w-md mx-auto"
-					>
-						<Users className="h-16 w-16 text-primary-500 mx-auto mb-6" />
-						<h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-							Live File Sharing
-						</h1>
-						<p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
-							Create rooms and share files in real-time with your team. Login required to access this feature.
-						</p>
-						<div className="space-y-4">
-							<Button
-								fullWidth
-								onClick={() => (open('login'))}
-							>
-								Login to Continue
-							</Button>
-							<Button
-								variant="outline"
-								fullWidth
-								onClick={() => (open("signup"))}
-							>
-								Create Account
-							</Button>
-						</div>
-					</motion.div>
-				</div>
-			</div>
-		);
-	}
-
 	return (
         <div className="bg-gray-50 dark:bg-gray-900">
 			<SEOManager

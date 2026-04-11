@@ -1,7 +1,7 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
-import { useEffect, useRef, Suspense, lazy } from 'react';
+import { useEffect, useRef, Suspense, lazy, useState } from 'react';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { trackPageView, trackClick } from './utils/analytics';
 import ScrollToTop from './components/ScrollToTop';
@@ -16,7 +16,7 @@ import useEngagementTracker from './hooks/useEngagementTracker';
 import { SocketProvider } from './contexts/SocketContext';
 import { AuthOverlayProvider, useAuthOverlay } from './components/overlays/AuthOverlay';
 import { useToast } from './hooks/use-toast';
-
+import LoginPromptCard from './components/auth/LoginPromptCard';
 const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
 const CookieConsentModal = lazy(() => import('./components/cookie/CookieConsentModal'));
 
@@ -42,38 +42,32 @@ const TermsPage = lazy(()=> import('./pages/TermsPage').then(m=>({ default: m.Te
 const ContactUsPage = lazy(()=> import('./pages/ContactUsPage').then(m=>({ default: m.ContactUsPage })));
 const CookieSettingsPage = lazy(()=> import('./pages/CookieSettingsPage').then(m=>({ default: m.CookieSettingsPage })));
 const RecentUploadsPage = lazy(()=> import('./pages/RecentUploadsPage').then(m=>({ default: m.RecentUploadsPage })));
-
+const SideBannerAd = lazy(()=> import('./components/home/SideBannerAd').then(m=>({ default: m.default })));
+const LiveShareBannerAd = lazy(()=> import('./components/home/LiveShareBannerAd').then(m=>({ default: m.default })));
 
 const ProtectedRoute = ({ children }) => {
     const { user, isLoading } = useAuth();
-
-	const {open} = useAuthOverlay();
     if (isLoading) return <LoadingSpinner/>;
 
     if (!user) {
-        return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 dark:bg-gray-900">
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 max-w-md w-full text-center">
-                    <h2 className="text-2xl font-bold mb-4 text-gray-900 dark:text-white">Authentication Required</h2>
-                    <p className="mb-6 text-gray-600 dark:text-gray-300">
-                        You must be logged in to access this page.
-                    </p>
-                    <button
-                        onClick={() => open('login')}
-                        className="px-6 py-2 bg-primary-600 text-white rounded hover:bg-primary-700 transition"
-                    >
-                        Login
-                    </button>
-                </div>
-            </div>
-        );
+		return (
+			<LoginPromptCard
+				badgeLabel="Account Required"
+				title="Login to continue"
+				description="Sign in to access your uploads, history, and personalized settings across all your devices."
+				features={[
+					'Secure access to your uploads and shares',
+					'Sync your activity and preferences',
+					'Unlock dashboard, history, and more',
+				]}
+			/>
+		);
     }
     return <>{children}</>;
 };
 
 function RouteChangeTracker(){
 	const location = useLocation();
-	
 	const prevRef = useRef({ path: null, ts: Date.now() });
 	useEffect(()=>{
 		const prev = prevRef.current.path;
@@ -92,6 +86,27 @@ function RouteChangeTracker(){
 
 function App() {
     const { toast } = useToast();
+	const [showSideBanner, setShowSideBanner] = useState(false);
+	const [showLiveShareBanner, setShowLiveShareBanner] = useState(false);
+
+	const handleDismissBanner = () => {
+		setShowSideBanner(false);
+	};
+	const handleDismissLiveShareBanner = () => {
+		setShowLiveShareBanner(false);
+	};
+	useEffect(() => {
+		const timer = setTimeout(() => {
+			setShowSideBanner(true);
+		}, 3000);
+		return () => clearTimeout(timer);
+	}, []);
+	useEffect(() => {
+		const timer = setTimeout(() => {
+			setShowLiveShareBanner(true);
+		}, 6000);
+		return () => clearTimeout(timer);
+	}, []);
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');
@@ -199,8 +214,10 @@ function App() {
 						<Route path="*" element={<NotFoundPage />} />
 					</Routes>
 					<CookieConsentModal />
+					<SideBannerAd showSideBanner={showSideBanner} handleDismissBanner={handleDismissBanner} />
+					<LiveShareBannerAd showBanner={showLiveShareBanner} handleDismiss={handleDismissLiveShareBanner} />
 				</Suspense>
-			</Layout>
+		</Layout>
 		</AuthOverlayProvider>
     );
 }

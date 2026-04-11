@@ -1,14 +1,7 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, memo } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  FolderOpen,
-  File as FileIcon,
-  Folder,
   Clock,
-  ChevronRight,
-  ChevronDown,
-  Trash2,
 } from 'lucide-react';
-import { CardContent } from '../ui/Card';
 import { formatBytes, generateRandomPassword } from '../../utils/fileUtils';
 import { useFolderUpload } from '../../contexts/FolderUploadContext';
 import { useNavigate } from 'react-router-dom';
