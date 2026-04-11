@@ -1,8 +1,32 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Users, ArrowRight, X } from "lucide-react";
-import { Link } from "react-router-dom";
-
+import { useEffect, useMemo, useState } from "react";
+const BannerContent = [
+	{
+		title: "Live Share",
+		description: "Collaborate in real-time and share files instantly.",
+		cta: "Learn More",
+		link: "/live-share",
+	},
+	{
+		title: "Play Games On Browser",
+		description: "Enjoy gaming without downloads.\nPlay instantly on your browser.",
+		cta: "Try Now",
+		link: "https://www.coffeegameonline.com",
+	}
+];
 const LiveShareBannerAd = ({ showBanner, handleDismiss }) => {
+	const [currentAdIndex, setCurrentAdIndex] = useState(0);
+
+	useEffect(() => {
+		if (!showBanner) return;
+		const interval = setInterval(() => {
+			setCurrentAdIndex((prevIndex) => (prevIndex + 1) % BannerContent.length);
+		}, 5000);
+		return () => clearInterval(interval);
+	}, [showBanner]);
+
+	const currentAd = useMemo(()=> BannerContent[currentAdIndex], [currentAdIndex]);
 	return (
 		<AnimatePresence>
 			{showBanner && (
@@ -15,20 +39,20 @@ const LiveShareBannerAd = ({ showBanner, handleDismiss }) => {
 			>
 			
 				<a
-					href="/live-share"
+					href={currentAd.link}
 					target="_blank"
 					rel="noreferrer noopener"
 					className="rounded-r-2xl bg-primary-600 text-white shadow-xl pl-3 pr-4 py-3 flex flex-col justify-center gap-1 group-hover:bg-primary-700 transition-colors cursor-pointer"
 				>
 					<span className="text-[10px] font-semibold uppercase tracking-widest opacity-80 flex items-center gap-1">
 						<Users className="h-3 w-3" />
-						Live Share
+						{currentAd.title}
 					</span>
-					<span className="text-xs sm:text-sm font-medium leading-snug">
-						Collaborate in real-time and share files instantly.
-					</span>
+					<p className="text-xs sm:text-sm font-medium leading-snug whitespace-pre-line">
+						{currentAd.description}
+					</p>
 					<span className="text-[10px] sm:text-xs opacity-90 flex items-center gap-1">
-						Explore Live Sharing features
+						{currentAd.cta}
 						<ArrowRight className="h-3 w-3" />
 					</span>
 				</a>
