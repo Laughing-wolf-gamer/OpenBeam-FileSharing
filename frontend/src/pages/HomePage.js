@@ -39,6 +39,7 @@ export const HomePage = () => {
 
 	const [HeroContent, setHeroContent] = useState({});
 	const [mounted, setMounted] = useState(false);
+	const [showSideBanner, setShowSideBanner] = useState(false);
 
 	const toggleBookmark = id => dispatch(updateBookMark(id));
 
@@ -100,6 +101,20 @@ export const HomePage = () => {
 			updateActiveTabs(order[(idx - 1 + order.length) % order.length]);
 		}
 	}, [activeTabs, searchParams, updateActiveTabs]);
+
+	// Delayed, optional side banner for smart link
+	// Shows once per page load after a short delay
+	useEffect(() => {
+		const timer = setTimeout(() => {
+			setShowSideBanner(true);
+		}, 3000);
+		return () => clearTimeout(timer);
+	}, []);
+
+	const handleDismissBanner = () => {
+		setShowSideBanner(false);
+	};
+
 	if (isLoading || !HomePageContent) {
 		return <LoadingSpinner />;
 	}
@@ -552,6 +567,39 @@ export const HomePage = () => {
 					</div>
 				</section>
 			</div>
+
+			{/* Optional side smart-link banner */}
+			{showSideBanner && (
+				<motion.a
+					href="https://omg10.com/4/10859845"
+					target="_blank"
+					rel="noreferrer noopener"
+					initial={{ x: 160, opacity: 0 }}
+					animate={{ x: 0, opacity: 1 }}
+					transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+					className="fixed z-40 top-1/2 -translate-y-1/2 right-0 flex items-center group"
+				>
+					<button
+						type="button"
+						onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDismissBanner(); }}
+						className="mr-1 rounded-l-full bg-gray-900/80 text-gray-200 text-[10px] px-1.5 py-1 hidden sm:inline-flex items-center justify-center hover:bg-gray-800/90"
+					>
+						×
+					</button>
+					<div className="rounded-l-2xl bg-primary-600 text-white shadow-xl pl-4 pr-3 py-3 flex flex-col justify-center gap-1 group-hover:bg-primary-700 transition-colors cursor-pointer">
+						<span className="text-[10px] font-semibold uppercase tracking-widest opacity-80">
+							Ad
+						</span>
+						<span className="text-xs sm:text-sm font-medium leading-snug">
+							Visit our partner site for a special offer
+						</span>
+						<span className="text-[10px] sm:text-xs opacity-90 flex items-center gap-1">
+							Opens external website
+							<ArrowRight className="h-3 w-3" />
+						</span>
+					</div>
+				</motion.a>
+			)}
         </main>
     );
 };
