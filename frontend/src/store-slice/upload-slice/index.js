@@ -130,6 +130,7 @@ export const deleteBulk = createAsyncThunk("/uploads/delete-bulk", async (ids, {
 
 export const tryDownloadFile = createAsyncThunk("/uploads/download", async (id, { rejectWithValue }) => {
     try {
+		if(!id) throw new Error("File ID is required for download");
         const response = await axiosInstance.get(`${BASE_URL}/downloads/download-data/${id}`);
         return response.data;
     } catch (error) {
@@ -342,9 +343,16 @@ const uploadsSlice = createSlice({
             .addCase(fetchRecentUploadsByUniqueId.fulfilled, (state, action) => {
                 state.RecentUploads = action.payload.files;
             })
+            .addCase(tryDownloadFile.pending, (state, action) => {
+                state.downloadingFile = null; // Clear previous download state
+            })
             .addCase(tryDownloadFile.fulfilled, (state, action) => {
                 state.downloadingFile = action.payload;
             })
+			.addCase(tryDownloadFile.rejected, (state, action) => {
+				state.downloadingFile = null;
+				state.error = action.payload?.message || action.error.message || "Failed to download file";
+			})
             .addCase(fetchShareFile.fulfilled, (state, action) => {
                 state.shareFile = action.payload;
             })

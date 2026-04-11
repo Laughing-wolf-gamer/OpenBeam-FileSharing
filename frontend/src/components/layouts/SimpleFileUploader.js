@@ -738,7 +738,7 @@ const SimpleFileUploader = () => {
 				</AnimatePresence>
 			</div>
 			<UploadLoadingOverlay
-				Elapsed = {Elapsed} 
+				Elapsed={Elapsed}
 				Speed={Speed}
 				uploading={uploading}
 				isFullLoading={isFullLoading}

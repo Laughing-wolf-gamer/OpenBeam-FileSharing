@@ -683,13 +683,7 @@ export const UploadPage = () => {
 									</Suspense>
 
 								</div>
-								<UploadLoadingOverlay
-									Elapsed={Elapsed}
-									Speed={Speed}
-									uploading={uploading}
-									isFullLoading={isFullLoading}
-									totalProgress={totalProgress}
-								/>
+								
 							</CardContent>
 						</Card>
 					</main>
@@ -715,8 +709,22 @@ export const UploadPage = () => {
 						</Suspense>
 						<QuickNavButton/>
 					</aside>
-
 				</div>
+				<UploadLoadingOverlay
+					Elapsed={Elapsed}
+					Speed={Speed}
+					uploading={uploading}
+					isFullLoading={isFullLoading}
+					totalProgress={totalProgress}
+					className="w-full h-full" // optional, can even omit
+				/>
+				{/* <UploadLoadingOverlay
+					Elapsed={Elapsed}
+					Speed={Speed}
+					uploading={uploading}
+					isFullLoading={isFullLoading}
+					totalProgress={totalProgress}
+				/> */}
 			</div>
 		</div>
 	);

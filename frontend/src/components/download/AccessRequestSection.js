@@ -22,9 +22,6 @@ const AccessRequestSection = ({
 	unlockCountdown,
 	downloadInChunk,
 	expirationText,
-	ProgressBar,
-	File,
-	formatBytes,
 }) => (
 	<div className="space-y-4">
 		{!otpSentAccess && !isAccessVerified ? (
@@ -57,9 +54,6 @@ const AccessRequestSection = ({
 				unlockCountdown={unlockCountdown}
 				downloadInChunk={downloadInChunk}
 				expirationText={expirationText}
-				ProgressBar={ProgressBar}
-				File={File}
-				formatBytes={formatBytes}
 			/>
 		)}
 	</div>

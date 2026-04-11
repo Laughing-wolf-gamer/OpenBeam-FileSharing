@@ -14,7 +14,13 @@ export const formatBytes = (bytes, decimals = 2) => {
 
 	return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
 };
-
+const formatEta = (secondsLeft) => {
+  if (!Number.isFinite(secondsLeft) || secondsLeft <= 0) return null;
+  const minutes = Math.floor(secondsLeft / 60);
+  const seconds = Math.round(secondsLeft % 60);
+  if (minutes <= 0) return `${seconds}s`;
+  return `${minutes}m ${seconds.toString().padStart(2, '0')}s`;
+};
 export const readFileAsDataURL = (file) => {
 	return new Promise((resolve, reject) => {
 		const reader = new FileReader();

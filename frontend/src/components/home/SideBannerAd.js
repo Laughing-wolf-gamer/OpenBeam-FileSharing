@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 
 const SideBannerAd = ({ showSideBanner, handleDismissBanner }) => {
 	return (
@@ -18,9 +18,9 @@ const SideBannerAd = ({ showSideBanner, handleDismissBanner }) => {
 					<button
 						type="button"
 						onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDismissBanner(); }}
-						className="mr-1 rounded-l-full bg-gray-900/80 text-gray-200 text-[10px] px-1.5 py-1 hidden sm:inline-flex items-center justify-center hover:bg-gray-800/90"
+						className="mr-1 rounded-l-full bg-gray-900/80 text-gray-200 text-[10px] px-1.5 py-1 inline-flex items-center justify-center hover:bg-gray-800/90"
 					>
-						×
+						<X/>
 					</button>
 					<div className="rounded-l-2xl bg-primary-600 text-white shadow-xl pl-4 pr-3 py-3 flex flex-col justify-center gap-1 group-hover:bg-primary-700 transition-colors cursor-pointer">
 						<span className="text-[10px] font-semibold uppercase tracking-widest opacity-80">

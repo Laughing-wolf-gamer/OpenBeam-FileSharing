@@ -1,24 +1,28 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Clock } from 'lucide-react';
+import { Clock, Sparkles } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
 import { BASE_URL, CLIENT_URL } from '../config';
 import logger from '../utils/logger.utils';
+import { isBrowser } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import streamSaver from "streamsaver";
 import SEOManager from '../hooks/SEOManager';
 import { fetchBrandingPreset } from '../store-slice/branding-slice';
-import NetworkStatusPopup from '../components/ui/NetworkStatusPopup';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useTheme } from '../contexts/ThemeContext';
-import DownloadCard from '../components/download/DownloadCard';
-import NotFoundSection from '../components/download/NotFoundSection';
-import PromoBanner from '../components/download/PromoBanner';
-import { isBrowser } from '../utils/browser';
-import { useToast } from '../hooks/use-toast';
+import { Button } from '../components/ui/Button';
+import { useAuth } from '../contexts/AuthContext';
+
+
+const LoadingSpinner = lazy(()=> import('../components/overlays/LoadingSpinner')) 
+const DownloadCard = lazy(()=> import('../components/download/DownloadCard')) 
+const NotFoundSection = lazy(()=> import('../components/download/NotFoundSection')) 
+const PromoBanner = lazy(()=> import('../components/download/PromoBanner')) 
+const UploadFeedbackPopup = lazy(()=> import('../components/feedback/UploadFeedbackPopup')) 
 
 const MAX_RETRIES_PER_CHUNK = 3;
 const RETRY_BASE_DELAY_MS = 500;
@@ -63,6 +67,7 @@ export const DownloadPage = () => {
     const { preset } = useSelector((state) => state.branding);
     const { toast } = useToast();
     const { isDarkMode } = useTheme();
+	const { user } = useAuth();
 
     const [share, setShare] = useState(null);
     const [password, setPassword] = useState('');
@@ -76,14 +81,17 @@ export const DownloadPage = () => {
     const [requestAccessLoading, setRequestAccessLoading] = useState(false);
     const [otpSentAccess, setOtpSentAccess] = useState(false);
     const [accessOtp, setAccessOtp] = useState('');
-    const [otp, setOtp] = useState('');
-    const [accessOtpError, setAccessOtpError] = useState('');
-    const [isAccessVerified, setIsAccessVerified] = useState(false);
-
-    const expirationText = useExpirationCountdown(downloadingFile?.expiresAt);
+	const [otp, setOtp] = useState('');
+	const [accessOtpError, setAccessOtpError] = useState('');
+	const [isAccessVerified, setIsAccessVerified] = useState(false);
+	const [showFeedback, setShowFeedback] = useState(false);
+	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
+	const[downloadSpeed,setDownloadSpeed] = useState(null);
+	const [downloadEta, setDownloadEta] = useState(null); // e.g. "1m 23s"
 
     // Memoize share object
     const memoizedShare = useMemo(() => downloadingFile, [downloadingFile]);
+	const expirationText = useExpirationCountdown(downloadingFile?.expiresAt);
 
     const fetchExpirationTime = useCallback(async () => {
         setShare(memoizedShare);
@@ -101,10 +109,8 @@ export const DownloadPage = () => {
     }, [downloadingFile, fetchExpirationTime]);
 
     useEffect(() => {
-        if (id) {
-            dispatch(tryDownloadFile(id));
-        }
-    }, [id]);
+		dispatch(tryDownloadFile(id));
+    }, []);
 
     useEffect(() => {
 		if(!isBrowser) return;
@@ -147,6 +153,7 @@ export const DownloadPage = () => {
     }, [error]);
 
 
+	const isExpiredNow = useMemo(()=> expirationText === 'Expired', [expirationText]);
     useEffect(() => {
         if (downloadingFile?.isLocked && downloadingFile?.unlockTime) {
             const unlockDate = new Date(downloadingFile.unlockTime);
@@ -235,6 +242,48 @@ export const DownloadPage = () => {
 			});
 			return;
 		}
+		try {
+			await dispatch(tryDownloadFile(id)).unwrap();
+		} catch (error) {
+			logger.error('Download initiation failed: ' + error.message);
+		}
+
+		// Simple download speed check configuration
+		const SLOW_SPEED_THRESHOLD_MBPS = 0.25; // threshold for slow download (~0.25 MB/s)
+		const SPEED_CHECK_INTERVAL_MS = 10000; // check at most every 10s to avoid spamming
+		const downloadStartTime = performance.now();
+		let lastSpeedCheckAt = downloadStartTime;
+
+		const checkDownloadSpeed = (receivedBytes, totalBytes) => {
+			if (!receivedBytes || !totalBytes) return;
+			const now = performance.now();
+			if (now - lastSpeedCheckAt < SPEED_CHECK_INTERVAL_MS) return;
+
+			const elapsedSeconds = (now - downloadStartTime) / 1000;
+			if (elapsedSeconds <= 0) return;
+
+			const bytesPerSecond = receivedBytes / elapsedSeconds;
+			const mbPerSecond = bytesPerSecond / (1024 * 1024);
+
+			logger.info(`Current download speed: ${mbPerSecond.toFixed(2)} MB/s`);
+			lastSpeedCheckAt = now;
+			setDownloadSpeed(mbPerSecond.toFixed(2));
+
+			// --- ETA calculation ---
+			const remainingBytes = Math.max(0, totalBytes - receivedBytes);
+			const secondsLeft = remainingBytes / bytesPerSecond;
+			const etaLabel = formatEta(secondsLeft);
+			setDownloadEta(etaLabel);
+			// ------------------------
+
+			if (mbPerSecond < SLOW_SPEED_THRESHOLD_MBPS) {
+				toast({
+				title: "Slow connection detected",
+				description: `Your current download speed is about ${mbPerSecond.toFixed(2)} MB/s.`,
+				variant: "warning",
+				});
+			}
+			};
 
 		const fileId = downloadingFile.fileId;
 		const fileName = share.filename;
@@ -353,6 +402,7 @@ export const DownloadPage = () => {
 						? Math.min(100, Math.round((receivedBytes / totalSizeFromProgress) * 100))
 						: 0;
 					setDownloadProgress(progress);
+					checkDownloadSpeed(receivedBytes,totalSizeFromProgress);
 				}
 
 				await writer.close();
@@ -361,6 +411,12 @@ export const DownloadPage = () => {
 					description: "Download complete!",
 					variant: "success",
 				});
+				setAttemptForFeedback({
+					_id: '',
+					userId: user?._id || user?.id || '',
+					shareIds: downloadingFile?.fileId ? [downloadingFile.fileId] : [],
+				});
+				setShowFeedback(true);
 			} catch (err) {
 				toast({
 					title: "Error",
@@ -404,6 +460,7 @@ export const DownloadPage = () => {
 						? Math.min(100, Math.round((receivedBytes / totalSizeFromProgress) * 100))
 						: 0;
 					setDownloadProgress(progress);
+					checkDownloadSpeed(receivedBytes,totalSizeFromProgress);
 				} catch (err) {
 					failed = true;
 					toast({
@@ -441,6 +498,12 @@ export const DownloadPage = () => {
 					description: "Download complete!",
 					variant: "success",
 				});
+				setAttemptForFeedback({
+					_id: '',
+					userId: user?._id || user?.id || '',
+					shareIds: downloadingFile?.fileId ? [downloadingFile.fileId] : [],
+				});
+				setShowFeedback(true);
 			} catch (err) {
 				toast({
 					title: "Error",
@@ -467,8 +530,16 @@ export const DownloadPage = () => {
 			}
 		} catch (e) {
 			logger.warn('mark-complete failed ' + e.message);
+			toast({
+				title: "Warning",
+				description: "Could not confirm download completion with server.",
+				variant: "destructive",
+			})
+		}finally{
+			setDownloadProgress(0);
+			dispatch(tryDownloadFile(id)); // Refresh file status in case it was auto-deleted after download
 		}
-	}, [share, unlockTime, unlockCountdown, toast, downloadingFile, navigate]);
+	}, [share, unlockTime, unlockCountdown, toast, downloadingFile,id, navigate]);
 
     const formatHtmlWithImageResize = useCallback((html) => {
         const container = document.createElement('div');
@@ -535,6 +606,20 @@ export const DownloadPage = () => {
 		});
 	}, [accessOtp, otp, toast]);
 
+	const closeFeedback = () => {
+		setShowFeedback(false);
+		setAttemptForFeedback(null);
+	};
+
+	const openFeedback = () => {
+		setAttemptForFeedback({
+			_id: '',
+			userId: user?._id || user?.id || '',
+			shareIds: downloadingFile?.fileId ? [downloadingFile.fileId] : [],
+		});
+		setShowFeedback(true);
+	};
+
 	// Compute background style based on brand image presence and theme
 	const bgStyle = useMemo(() => {
        const root = document.documentElement;
@@ -554,21 +639,19 @@ export const DownloadPage = () => {
                color: 'var(--brand-text)',
                background: fallbackGradient,
 			};
-   }, [isDarkMode, preset]);
+	}, [isDarkMode, preset]);
 
     if (isLoading) {
 		return <LoadingSpinner/>
 	}
 	return (
 		<div className="min-h-screen flex items-center justify-center px-4" style={bgStyle}>
-			<NetworkStatusPopup />
 			<SEOManager
 				title={`Download Your File – Openbeam`}
 				description={`Securely download your files with Openbeam. No registration required.`}
 				keywords={`file download, secure file transfer, Openbeam`}
 				canonical={`${CLIENT_URL}/download/${downloadingFile?.fileId}`}
 			/>
-			{/* Expiration/Unlock Time - Top & Bold, Responsive */}
 			<div className={`fixed bottom-0 left-0 w-full z-50 flex justify-center`}>
 				<div className="w-full flex justify-center items-center py-3 px-2 sm:py-4 sm:px-0">
 					<span className="text-base sm:text-xl font-bold text-primary-700 dark:text-primary-400 bg-primary-100 dark:bg-primary-900 rounded-lg px-3 sm:px-6 py-2 shadow w-full max-w-xs sm:max-w-md text-center">
@@ -577,7 +660,6 @@ export const DownloadPage = () => {
 					</span>
 				</div>
 			</div>
-			{/* Show logo if present in brand config */}
 			<div className="absolute top-20 left-1/2 -translate-x-1/2 z-10 flex justify-center items-center">
 				<div
 					style={{
@@ -596,17 +678,29 @@ export const DownloadPage = () => {
 					<div className="animate-spin rounded-full h-14 w-14 border-t-4 border-primary-600 border-opacity-70 mx-auto mb-4" />
 					<p className="text-gray-700 dark:text-gray-300">Loading your files...</p>
 				</div>
-			) : !share ? (
-				<NotFoundSection navigate={navigate}/>
-			) : (
-				<div className="w-full max-w-xl mx-auto px-2 sm:px-0">
-					<PromoBanner />
+					) : !share ? (
+						<NotFoundSection navigate={navigate}/>
+					) : (
+					<div className="w-full max-w-xl mx-auto px-2 sm:px-0">
+						<PromoBanner />
+						{isExpiredNow && downloadProgress > 0 && (
+							<div className="mb-3 rounded-lg border border-amber-400 bg-amber-50 text-amber-900 px-3 py-2 text-xs sm:text-sm">
+								<div className="font-semibold mb-1">
+									This file has already expired
+								</div>
+								<div>
+									You can finish this download, but after it completes the file will be deleted and no longer available.
+								</div>
+							</div>
+						)}
 					<motion.div
 						initial={{ opacity: 0, y: 10 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.4 }}
 					>
 						<DownloadCard
+							downloadSpeed = {downloadSpeed}
+							downloadEta={downloadEta}
 							isUnlocked={isUnlocked}
 							isPasswordCorrect={isPasswordCorrect}
 							share={share}
@@ -633,11 +727,40 @@ export const DownloadPage = () => {
 							expirationText={expirationText}
 						/>
 					</motion.div>
+					<div className="mt-4">
+						<div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-sm p-4 flex flex-col gap-2">
+							<div className="flex items-center gap-2">
+								<Sparkles className="h-4 w-4 text-primary-500" />
+								<div>
+									<p className="text-sm font-medium text-slate-900 dark:text-slate-50">
+										How was your download experience?
+									</p>
+									<p className="text-xs text-slate-500 dark:text-slate-400">
+										Share quick feedback to help us improve OpenBeam.
+									</p>
+								</div>
+							</div>
+							<Button
+								variant="primary"
+								className="mt-2 w-full sm:w-auto"
+								onClick={openFeedback}
+								disabled={!downloadingFile}
+							>
+								Give Feedback
+							</Button>
+						</div>
+					</div>
 				</div>
+			)}
+			{showFeedback && (
+				<UploadFeedbackPopup
+					open={showFeedback}
+					onClose={closeFeedback}
+					attempt={attemptForFeedback}
+				/>
 			)}
 		</div>
 	);
-
 };
 
 export default DownloadPage;

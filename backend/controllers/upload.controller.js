@@ -1077,9 +1077,9 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		
 
 		// Filter out expired files
-		const now = new Date();
-		const validFiles = [];
+		/* const now = new Date();
 		const cleanupTasks = [];
+		const validFiles = [];
 
 		for (const file of files) {
 			if (file.expiresAt && new Date(file.expiresAt) <= now) {
@@ -1104,9 +1104,9 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		}
 
 		// Run all cleanups in parallel
-		await Promise.allSettled(cleanupTasks);
+		await Promise.allSettled(cleanupTasks); */
 
-		if (validFiles.length === 0) {
+		if (files.length === 0) {
 			logger.warn('mergeFilesIntoZipUniqueId: All selected files have expired');
 			return res.status(410).json({ message: 'All selected files have expired' });
 		}
@@ -1123,7 +1123,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		archive.pipe(output);
 
 		// Add each file to the archive
-		for (const file of validFiles) {
+		for (const file of files) {
 			if (fs.existsSync(file.filePath)) {
 				archive.file(file.filePath, { name: file.filename });
 			} else {
@@ -1140,7 +1140,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		});
 
 		// Remove original files from collection and disk
-		for (const file of validFiles) {
+		for (const file of files) {
 			try {
 				await File.deleteOne({ _id: file._id });
 				if (fs.existsSync(file.filePath)) {
@@ -1241,11 +1241,10 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		}
 		res.status(200).json({
 			success: true,
-			message:`${validFiles.length} Files Merged successfully`,
+			message:`${files.length} Files Merged successfully`,
 			fileId: newFile.fileId, 
 			downloadUrl: newFile.shareUrl, 
 			filePath: zipFilePath, 
-			// customLink: newFile.customLink || null 
 		});
 		
 	} catch (error) {
@@ -1288,8 +1287,8 @@ export const mergeFilesIntoZip = async (req, res) => {
 
 		// Filter out expired files
 		const now = new Date();
-		const validFiles = [];
-		for (const file of files) {
+		// const validFiles = [];
+		/* for (const file of files) {
 			if (file.expiresAt && new Date(file.expiresAt) < now) {
 				try {
 					// Remove expired file from DB
@@ -1308,9 +1307,9 @@ export const mergeFilesIntoZip = async (req, res) => {
 			} else {
 				validFiles.push(file);
 			}
-		}
+		} */
 
-		if (validFiles.length === 0) {
+		if (files.length === 0) {
 			return res.status(400).json({ message: 'All selected files have expired' });
 		}
 		const prefix = mergeFileName ? `${sanitizeFilename(mergeFileName)}` : '';
@@ -1326,7 +1325,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 		archive.pipe(output);
 
 		// Add each file to the archive
-		for (const file of validFiles) {
+		for (const file of files) {
 			if (fs.existsSync(file.filePath)) {
 				archive.file(file.filePath, { name: file.filename });
 			} else {
@@ -1343,7 +1342,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 		});
 
 		// Remove original files from collection and disk
-		for (const file of validFiles) {
+		for (const file of files) {
 			try {
 				await File.deleteOne({ _id: file._id });
 				if (fs.existsSync(file.filePath)) {
@@ -1442,7 +1441,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 		}
 		return res.status(200).json({
 			success: true,
-			message:`${validFiles.length} Files Merged successfully`,
+			message:`${files.length} Files Merged successfully`,
 			fileId: newFile.fileId, downloadUrl: newFile.shareUrl});
 
 	}catch(err){

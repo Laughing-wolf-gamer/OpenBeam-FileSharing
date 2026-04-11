@@ -97,6 +97,11 @@ export const markDownloadComplete = async (req,res) => {
 		await File.deleteOne({ _id: file._id });
 		return res.json({ success:true, deleted:true, reason:'maxAccesses' });
 	}
+	if(file.expiresAt && new Date() > new Date(file.expiresAt)){
+		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after expiry '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.status(401).json({ success:true, deleted:true, reason:'expired' });
+	}
 	res.status(200).json({ success:true, deleted:false });
 };
 
@@ -105,9 +110,9 @@ export const getChunkMetadata = async (req, res) => {
 	if (!id) return res.status(404).json({ message: 'Missing id' });
 	const file = await File.findOne({ fileId: id });
 	if (!file) return res.status(404).json({ message: 'File not found' });
-	if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
+	/* if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
 		return res.status(410).json({ message: 'File expired' });
-	}
+	} */
 	let statSize = null;
 	try {
 		const st = await fsExtra.stat(file.filePath);
@@ -137,11 +142,11 @@ export const downloadChunkedFile = async (req, res) => {
 
 	const fileRecord = await File.findOne({ fileId });
 	if (!fileRecord) return res.status(404).send('File not found.');
-	if (fileRecord.expiresAt && new Date() > new Date(fileRecord.expiresAt)) {
+	/* if (fileRecord.expiresAt && new Date() > new Date(fileRecord.expiresAt)) {
 		await fsExtra.remove(fileRecord.filePath)
 		await File.deleteOne({ _id: fileRecord._id });
 		return res.status(404).json({ message: 'File has expired and was removed' });
-	}
+	} */
 	const filePath = fileRecord.filePath;
 	const fileSize = (await fsExtra.stat(filePath)).size;
 
@@ -194,7 +199,6 @@ export const getDownloadUrl = async(req,res)=>{
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
-    // ✅ Check if file is expired
     if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
         await fsExtra.remove(file.filePath)
         await File.deleteOne({ _id: file._id });
@@ -251,9 +255,9 @@ export const downloadChunkFiles = async (req, res) => {
 	if (!file) return res.status(404).json({ message: 'File not found' });
 
 	// ✅ Check if file is expired
-	if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
+	/* if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
 		return res.status(410).json({ message: 'This file has expired.' }); // 410 Gone
-	}
+	} */
 
 	// Smart expiry: inactivity & auto-extend for chunk streaming
 	const nowChunk = new Date();
@@ -366,16 +370,14 @@ export const downloadMultipleFiles = async (req, res) => {
 		};
 
         for (const file of files) {
-			// Build absolute path to file on disk and keep original folder structure in the zip
-			// Assumption: file.folderPath includes nested folders + filename, rooted under UPLOAD_DIR/<fileId>/
 			const absPath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
 			const entryName = toZipPath(file.folderPath || file.filename); // preserve tree; fallback to filename
 			logger.info(`Adding to zip: disk="${absPath}" -> entry="${entryName}"`);
 			if (fs.existsSync(absPath)) {
 				archive.file(absPath, { name: entryName });
-             } else {
+			} else {
 				logger.warn(`File not found on disk: ${absPath}`);
-             }
+			}
         }
 
         // Finalize the archive and ensure it's sent
@@ -396,7 +398,6 @@ export const downloadFolderFileById = async (req, res) => {
 		return res.status(400).json({ message: 'Missing folderId or fileId' });
 	}
 
-	// You can still use folderId if needed to scope the search
 	const file = await File.findOne({ _id: fileId });
 	if (!file) {
 		return res.status(404).json({ message: 'File not found' });
@@ -408,14 +409,11 @@ export const downloadFolderFileById = async (req, res) => {
 		return res.status(404).json({ message: 'File not found on disk' });
 	}
 
-	// ✅ Infer MIME type from filename extension
 	const mimeType = mime.lookup(file.filename) || 'application/octet-stream';
 
-	// ✅ Set headers
 	res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.filename)}"`);
 	res.setHeader('Content-Type', mimeType);
 
-	// ✅ Stream the file
 	const stream = fs.createReadStream(filePath);
 	stream.pipe(res);
 };
