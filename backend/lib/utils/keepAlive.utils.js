@@ -1,7 +1,6 @@
-import dotenv from 'dotenv';
-import { allowedOrigins } from '../other.utils.js';
+import 'dotenv/config';
 import logger from '../winston.utils.js';
-dotenv.config()
+import { allowedOrigins } from '../other.utils.js';
 
 export const generateOTP = (length = 6, options = { numericOnly: true }) => {
 	const digits = '0123456789';
@@ -45,7 +44,9 @@ export function startKeepAlive(url) {
     }, INTERVAL);
 }
 export const checkCorsOrigin = (origin, callback) => {
+	logger.info(`CORS check for origin: ${origin}`);
     if (!origin || allowedOrigins.includes(origin)) {
+		logger.info(`CORS Allowed Origin: ${origin}`);
         callback(null, true);
     } else {
         logger.warn(`CORS Blocked Origin: ${origin}`);

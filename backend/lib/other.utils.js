@@ -1,9 +1,8 @@
 import { generateKeyPairSync } from 'crypto';
-import dotenv from 'dotenv';
+import "dotenv/config";
 import Settings from '../models/site.settings.model.js';
 import rateLimit from 'express-rate-limit';
 
-dotenv.config();
 export function sanitizePath(p) {
 	return p.replace(/[^\w\s\-./]/g, '').replace(/\.\.[/\\]/g, '').replace(/^[/\\]/, '');
 }
