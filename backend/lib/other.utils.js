@@ -178,5 +178,6 @@ export function normalizeCustomLink(slug) {
 export const allowedOrigins = [
     process.env.API_URL,
     process.env.CLIENT_URL,
+    process.env.CLIENT_URL_WWW,
     process.env.ADMIN_CLIENT_URL,
 ];
