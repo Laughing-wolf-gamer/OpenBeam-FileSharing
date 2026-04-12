@@ -18,6 +18,7 @@ import { startCleanupScheduler } from './lib/cleanupScheduler.js';
 
 import './lib/connectRed.js';
 import { Blog } from './models/blog.model.js';
+import { File } from './models/File.model.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -103,7 +104,7 @@ app.get('/sitemap.xml', async (req, res) => {
         res.send(xml);
 
     } catch (error) {
-        logger.error("Sitemap generation failed:", error.message);
+        logger.error("Sitemap generation failed:", error);
         res.sendStatus(500);
     }
 });
