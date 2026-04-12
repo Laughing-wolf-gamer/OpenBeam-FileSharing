@@ -18,7 +18,7 @@ import { startCleanupScheduler } from './lib/cleanupScheduler.js';
 
 import './lib/connectRed.js';
 import { Blog } from './models/blog.model.js';
-import { File } from './models/File.model.js';
+import File  from './models/File.model.js';
 
 const app = express();
 const server = http.createServer(app);
