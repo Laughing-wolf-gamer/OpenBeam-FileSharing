@@ -60,8 +60,8 @@ const fileSchema = new Schema(
 	},
 	{
 		timestamps: true,
-		minimize: true, // avoid storing empty objects
-		versionKey: false, // remove __v
+		minimize: true,
+		versionKey: false,
 	}
 );
 

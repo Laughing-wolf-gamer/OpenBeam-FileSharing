@@ -1,18 +1,18 @@
-import { useCallback, useState } from "react";
+import { lazy, useCallback, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSettings } from "../../contexts/SettingContext";
 import { useAuthOverlay } from "../overlays/AuthOverlay";
-import useRememberMe from "../../hooks/useRememberMe";
-import useAuthRedirect from "../../hooks/useAuthRedirect";
-import CardWrapper from "../ui/CardWrapper";
-import SocialAuthButtons from "../common/SocialAuthButtons";
-import AuthDivider from "../auth/AuthDivider";
-import AuthToggle from "../auth/AuthToggle";
-import AuthFooter from "../auth/AuthFooter";
-import EmailAuthForm from "../auth/EmailAuthForm";
 import { redirect } from "react-router-dom";
 import { BASE_URL } from "../../config";
 import { useToast } from "../../hooks/use-toast";
+import useRememberMe from "../../hooks/useRememberMe";
+import useAuthRedirect from "../../hooks/useAuthRedirect";
+import CardWrapper from "../ui/CardWrapper";
+const SocialAuthButtons = lazy(()=> import("../common/SocialAuthButtons"));
+const AuthDivider = lazy(()=> import("../auth/AuthDivider"));
+const AuthToggle = lazy(()=> import("../auth/AuthToggle"));
+const AuthFooter = lazy(()=> import("../auth/AuthFooter"));
+const EmailAuthForm = lazy(()=> import("../auth/EmailAuthForm"));
 
 export const LoginAuth = () => {
 	const { open } = useAuthOverlay();
@@ -55,7 +55,6 @@ export const LoginAuth = () => {
 
 	return (
 		<CardWrapper title="Log in to OpenBeam">
-			
 			<SocialAuthButtons
 				allowGit={authFlags.allowGitLogin}
 				allowGoogle={authFlags.allowedGoogleLogin}

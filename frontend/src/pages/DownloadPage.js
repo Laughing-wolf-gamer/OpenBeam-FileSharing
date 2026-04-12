@@ -17,6 +17,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { formatEta } from '../utils/fileUtils';
+import useFileAccessRequest from '../hooks/useFileAccessRequest';
 
 
 const LoadingSpinner = lazy(()=> import('../components/overlays/LoadingSpinner')) 
@@ -78,9 +79,7 @@ export const DownloadPage = () => {
     const [unlockTime, setUnlockTime] = useState(null);
     const [isPasswordCorrect, setIsPasswordCorrect] = useState(false);
     const [unlockCountdown, setUnlockCountdown] = useState('');
-    const [requiredAccess, setRequiredAccess] = useState(false);
-    const [requestAccessLoading, setRequestAccessLoading] = useState(false);
-    const [otpSentAccess, setOtpSentAccess] = useState(false);
+	const [requiredAccess, setRequiredAccess] = useState(false);
     const [accessOtp, setAccessOtp] = useState('');
 	const [otp, setOtp] = useState('');
 	const [accessOtpError, setAccessOtpError] = useState('');
@@ -88,9 +87,17 @@ export const DownloadPage = () => {
 	const [showFeedback, setShowFeedback] = useState(false);
 	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
 	const[downloadSpeed,setDownloadSpeed] = useState(null);
-	const [downloadEta, setDownloadEta] = useState(null); // e.g. "1m 23s"
+	const [downloadEta, setDownloadEta] = useState(null);
 
-    // Memoize share object
+	// Hook to manage access request API and OTP state
+	const {
+		requestAccess: rawRequestAccess,
+		requestAccessLoading,
+		otpSentAccess,
+		resetAccessState,
+		otp: serverOtp,
+	} = useFileAccessRequest(id, toast);
+
     const memoizedShare = useMemo(() => downloadingFile, [downloadingFile]);
 	const expirationText = useExpirationCountdown(downloadingFile?.expiresAt);
 
@@ -110,8 +117,10 @@ export const DownloadPage = () => {
     }, [downloadingFile, fetchExpirationTime]);
 
     useEffect(() => {
-		dispatch(tryDownloadFile(id));
-    }, []);
+		if (id && !downloadingFile) {
+			dispatch(tryDownloadFile(id));
+		}
+    }, [id, downloadingFile, dispatch]);
 
     useEffect(() => {
 		if(!isBrowser) return;
@@ -164,22 +173,21 @@ export const DownloadPage = () => {
                 const now = new Date();
                 const diff = unlockDate.getTime() - now.getTime();
 
-                // If unlock time is in the future, file is locked
                 if (diff > 0) {
                     const hours = Math.floor(diff / (1000 * 60 * 60));
                     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
                     const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
                     setUnlockCountdown(`${hours}h ${minutes}m ${seconds}s`);
-                    setIsUnlocked(false); // File is still locked
+                    setIsUnlocked(false);
                 } else {
                     setUnlockCountdown('Unlocked!');
-                    setIsUnlocked(true); // File is now unlocked
+                    setIsUnlocked(true);
                     clearInterval(intervalId);
                 }
             };
 
-            updateCountdown(); // Initial call
+            updateCountdown();
             intervalId = setInterval(updateCountdown, 1000);
 
             return () => clearInterval(intervalId);
@@ -243,15 +251,9 @@ export const DownloadPage = () => {
 			});
 			return;
 		}
-		try {
-			await dispatch(tryDownloadFile(id)).unwrap();
-		} catch (error) {
-			logger.error('Download initiation failed: ' + error.message);
-		}
 
-		// Simple download speed check configuration
-		const SLOW_SPEED_THRESHOLD_MBPS = 0.25; // threshold for slow download (~0.25 MB/s)
-		const SPEED_CHECK_INTERVAL_MS = 10000; // check at most every 10s to avoid spamming
+		const SLOW_SPEED_THRESHOLD_MBPS = 0.25;
+		const SPEED_CHECK_INTERVAL_MS = 10000;
 		const downloadStartTime = performance.now();
 		let lastSpeedCheckAt = downloadStartTime;
 
@@ -270,26 +272,23 @@ export const DownloadPage = () => {
 			lastSpeedCheckAt = now;
 			setDownloadSpeed(mbPerSecond.toFixed(2));
 
-			// --- ETA calculation ---
 			const remainingBytes = Math.max(0, totalBytes - receivedBytes);
 			const secondsLeft = remainingBytes / bytesPerSecond;
 			const etaLabel = formatEta(secondsLeft);
 			setDownloadEta(etaLabel);
-			// ------------------------
 
 			if (mbPerSecond < SLOW_SPEED_THRESHOLD_MBPS) {
 				toast({
-				title: "Slow connection detected",
-				description: `Your current download speed is about ${mbPerSecond.toFixed(2)} MB/s.`,
-				variant: "warning",
+					title: "Slow connection detected",
+					description: `Your current download speed is about ${mbPerSecond.toFixed(2)} MB/s.`,
+					variant: "warning",
 				});
 			}
-			};
+		};
 
 		const fileId = downloadingFile.fileId;
 		const fileName = share.filename;
 
-		// Metadata
 		let authoritativeTotalChunks = null;
 		let authoritativeChunkSize = null;
 		let authoritativeSize = null;
@@ -310,7 +309,7 @@ export const DownloadPage = () => {
 				});
 			}
 		} catch (e) {
-			logger.error('Metadata fetch error: ' + e.message);
+			logger.error('Metadata fetch error: ', e);
 			toast({
 				title: "Warning",
 				description: "Failed to fetch file metadata.",
@@ -506,12 +505,12 @@ export const DownloadPage = () => {
 				});
 				setShowFeedback(true);
 			} catch (err) {
+				logger.error('Failed merging chunks: ',err);
 				toast({
 					title: "Error",
 					description: "Failed to assemble file",
 					variant: "destructive",
 				});
-				logger.error('Failed merging chunks: ' + err.message);
 			} finally {
 				setDownloadProgress(0);
 			}
@@ -526,8 +525,15 @@ export const DownloadPage = () => {
 						description: "File deleted after download",
 						variant: "info",
 					});
-					setTimeout(() => navigate('/upload'), 1500);
+					setTimeout(() => navigate('/upload'), 1000);
 				}
+			}else{
+				logger.warn('mark-complete failed status=' + resp.status);
+				toast({
+					title: "Warning",
+					description: "Could not confirm download completion with server.",
+					variant: "destructive",
+				});
 			}
 		} catch (e) {
 			logger.warn('mark-complete failed ' + e.message);
@@ -535,10 +541,9 @@ export const DownloadPage = () => {
 				title: "Warning",
 				description: "Could not confirm download completion with server.",
 				variant: "destructive",
-			})
+			});
 		}finally{
 			setDownloadProgress(0);
-			dispatch(tryDownloadFile(id)); // Refresh file status in case it was auto-deleted after download
 		}
 	}, [share, unlockTime, unlockCountdown, toast, downloadingFile,id, navigate]);
 
@@ -553,38 +558,10 @@ export const DownloadPage = () => {
         return container.innerHTML;
     }, []);
 
-    const requestAccess = useCallback(async () => {
-		if(!requiredAccess || requestAccessLoading || otpSentAccess) return;
-		setRequestAccessLoading(true);
-		try {
-			const resp = await fetch(`${BASE_URL}/downloads/request-access/${id}`, {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json',
-				},
-			});
-			if (resp.ok) {
-				const json = await resp.json();
-				if (json.otpSent) {
-					setOtpSentAccess(true);
-					setOtp(json.otp);
-					toast({
-						title: "Success",
-						description: "Request access Sent",
-						variant: "success",
-					});
-				}
-			}
-		} catch (error) {
-			toast({
-				title: "Error",
-				description: "Failed to request access",
-				variant: "destructive",
-			});
-		} finally {
-			setRequestAccessLoading(false);
-		}
-	}, [requiredAccess, requestAccessLoading, otpSentAccess, id, toast]);
+	const requestAccess = useCallback(async () => {
+		if (!requiredAccess || requestAccessLoading || otpSentAccess) return;
+		await rawRequestAccess();
+	}, [requiredAccess, requestAccessLoading, otpSentAccess, rawRequestAccess]);
 
 	const verifyAccessOtp = useCallback(async () => {
 		if (!accessOtp) {
@@ -592,20 +569,21 @@ export const DownloadPage = () => {
 			return;
 		}
 		setAccessOtpError('');
-		if(accessOtp !== otp){
+		const expectedOtp = serverOtp || otp;
+		if(accessOtp !== expectedOtp){
 			setAccessOtpError('Invalid OTP');
 			return;
 		}
 		setIsAccessVerified(true);
 		setRequiredAccess(false);
 		setOtp('');
-		setOtpSentAccess(false);
+		resetAccessState();
 		toast({
 			title: "Success",
 			description: "Access granted",
 			variant: "success",
 		});
-	}, [accessOtp, otp, toast]);
+	}, [accessOtp, otp, serverOtp, toast, resetAccessState]);
 
 	const closeFeedback = () => {
 		setShowFeedback(false);
@@ -621,7 +599,6 @@ export const DownloadPage = () => {
 		setShowFeedback(true);
 	};
 
-	// Compute background style based on brand image presence and theme
 	const bgStyle = useMemo(() => {
        const root = document.documentElement;
        const hasBrandImage = getComputedStyle(root).getPropertyValue('--brand-background-image').trim() !== 'none';
@@ -629,17 +606,17 @@ export const DownloadPage = () => {
            ? 'linear-gradient(135deg, #0f172a, #1e293b)'
            : 'linear-gradient(to bottom right, #f8fafc, #ffffff)';
        return hasBrandImage
-           ? {
-               color: 'var(--brand-text)',
-               backgroundImage: 'var(--brand-background-image)',
-               backgroundSize: 'cover',
-               backgroundPosition: 'center',
-               backgroundRepeat: 'no-repeat',
-			}
-           : {
-               color: 'var(--brand-text)',
-               background: fallbackGradient,
-			};
+		? {
+			color: 'var(--brand-text)',
+			backgroundImage: 'var(--brand-background-image)',
+			backgroundSize: 'cover',
+			backgroundPosition: 'center',
+			backgroundRepeat: 'no-repeat',
+		}
+		: {
+			color: 'var(--brand-text)',
+			background: fallbackGradient,
+		};
 	}, [isDarkMode, preset]);
 
     if (isLoading) {

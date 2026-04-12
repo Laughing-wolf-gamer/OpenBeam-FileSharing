@@ -19,7 +19,7 @@ const ColorInput = ({ label, value, onChange }) => (
 	</label>
 );
 
-export const BrandingCustomizer = ({ baseShareUrl, fileId, onGenerate }) => {
+const BrandingCustomizer = ({ baseShareUrl, fileId, onGenerate }) => {
 	const dispatch = useDispatch();
 	const { preset, loading, error } = useSelector((state) => state.branding);
 

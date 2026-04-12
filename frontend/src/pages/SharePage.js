@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File, Sparkles } from 'lucide-react';
@@ -7,28 +7,31 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../compone
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearError, clearMessage, fetchShareFile, removeFileById, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
-import { BrandingCustomizer } from '../components/BrandingCustomizer';
 import { useAuth } from '../contexts/AuthContext';
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { useSettings } from '../contexts/SettingContext';
-import ShareQRCode from '../components/layouts/ShareQRCode';
 import { useData } from '../contexts/DataContext';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
-import UploadFeedbackPopup from '../components/feedback/UploadFeedbackPopup';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 import logger from '../utils/logger.utils';
 import { getOrigin, isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 
+const LoadingSpinner = lazy(()=> import ('../components/overlays/LoadingSpinner'));
+const ShareQRCode = lazy(()=> import ('../components/layouts/ShareQRCode'));
+const UploadFeedbackPopup = lazy(()=> import ('../components/feedback/UploadFeedbackPopup'));
+const InviteEarnPopup = lazy(()=> import ('../components/share/InviteEarnPopup'));
+const BrandingCustomizer = lazy(()=> import ('../components/BrandingCustomizer'));
+
 export const SharePage = () => {
-	const {open} = useAuthOverlay();
 	const [showFeedback, setShowFeedback] = useState(false);
 	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
+	const [showInviteEarn, setShowInviteEarn] = useState(true);
 	const{
 		seoSettings
 	} = useData();
+	const {open} = useAuthOverlay();
 	const { id } = useParams();
 	const {user} = useAuth();
 	const navigate = useNavigate();
@@ -118,8 +121,6 @@ export const SharePage = () => {
     };
     useEffect(() => {
         if (!id && fileLoading) return;
-
-        // If fetch is complete and shareFile is still null
         if (shareFile === null || shareFile === undefined) {
             const timer = setTimeout(() => {
             	toast({
@@ -212,18 +213,6 @@ export const SharePage = () => {
 		setShowFeedback(true);
 	};
 
-	// Auto-open Feedback on page view when share is ready
-	/* useEffect(() => {
-		if (!shareFile?.fileId) return;
-		// prepare attempt and show popup
-		setAttemptForFeedback({
-			_id: '',
-			userId: user?._id || user?.id || '',
-			shareIds: [shareFile.fileId],
-		});
-		setShowFeedback(true);
-	}, [shareFile?.fileId]); */
-
     const handleCopyBranded = async () => {
         if(!brandedLink) return;
 		setBrandCopied(true);
@@ -302,9 +291,9 @@ export const SharePage = () => {
 					transition={{ duration: 0.5 }}
 					className="text-center mb-12"
 				>
-					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+					<h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
 						Your Files Are Ready To Share
-					</h1>
+					</h2>
 					<h3 className="mt-3 max-w-2xl mx-auto text-lg text-gray-600 dark:text-gray-300">
 						Share this secure link with anyone you want to access these files.
 					</h3>
@@ -687,85 +676,7 @@ export const SharePage = () => {
 									</Button>
 								</CardContent>
 							</Card>
-						</motion.div>
-                        <motion.div
-                            initial={{ opacity: 0, y: 30 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6, delay: 0.2 }}
-                        >
-                            <Card className="w-full">
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2">
-                                        <Sparkles className="h-5 w-5 text-primary-500" />
-                                        Invite & Earn
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                                        Share your referral link and invite friends to try{" "}
-                                    <span className="font-semibold text-primary-600">OpenBeam</span>.  
-                                        Unlock faster transfers and extra storage when they join 🚀
-                                    </p>
-
-                                    {/* Referral Link */}
-                                    <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700">
-                                        <span className="truncate text-xs text-gray-700 dark:text-gray-300">
-                                            {getOrigin()}
-                                        </span>
-                                        <Button
-                                            size="sm"
-                                            variant="secondary"
-                                            onClick={handleCopyLink}
-                                        >
-                                            Copy
-                                        </Button>
-                                    </div>
-
-                                    {/* Share Buttons */}
-                                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                        <Button
-                                            variant="outline"
-                                            className="flex items-center justify-center gap-2"
-                                            onClick={() =>{
-												if(!isBrowser) return;
-                                                window.open(
-                                                    `mailto:?subject=Try OpenBeam&body=Check out OpenBeam: ${window.location.origin}`
-                                                )
-											}}
-                                        >
-                                            <Mail className="h-4 w-4" /> Email
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            className="flex items-center justify-center gap-2"
-                                            onClick={() =>{
-												if(!isBrowser) return;
-												window.open(
-                                                    `https://wa.me/?text=Try OpenBeam for free file sharing: ${getOrigin()}`
-                                                )
-											}}
-                                        >
-                                            <Phone className="h-4 w-4" /> WhatsApp
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            className="flex items-center justify-center gap-2"
-                                            onClick={() =>
-                                                navigator.share &&
-                                                navigator.share({
-                                                    title: "OpenBeam Referral",
-                                                    text: "Check out OpenBeam for fast, free file sharing",
-                                                    url: getOrigin(),
-                                                })
-                                            }
-                                        >
-                                            <Share2 className="h-4 w-4" /> More
-                                        </Button>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </motion.div>
-						
+						</motion.div>						
 					</div>
 				</div>
 
@@ -788,6 +699,11 @@ export const SharePage = () => {
 					attempt={attemptForFeedback}
 				/>
 			)}
+			<InviteEarnPopup
+				open={showInviteEarn}
+				onClose={() => setShowInviteEarn(false)}
+				toast={toast}
+			/>
         </div>
 	);
 

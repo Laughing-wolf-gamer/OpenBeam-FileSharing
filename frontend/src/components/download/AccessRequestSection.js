@@ -1,8 +1,8 @@
-import React from "react";
+import React, { lazy } from "react";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Shield } from "lucide-react";
-import FileInfoSection from "./FileInfoSection";
+const FileInfoSection = lazy (() => import("./FileInfoSection"));
 
 const AccessRequestSection = ({
 	requiredAccess,

@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Clock, ChevronLeft } from 'lucide-react';
 import SelectedFilesList from './SelectedFilesList';
 import FileDropZone from './FileDropZone';
-import { formatBytes, generateId, getExpiresTime } from '../../config';
+import { formatBytes, generateId, getExpiresTime, slugifyFileName } from '../../config';
 import { useDropzone } from 'react-dropzone';
 import { generateRandomPassword } from '../../utils/fileUtils';
 import logger from '../../utils/logger.utils';
@@ -203,7 +203,7 @@ const SimpleFileUploader = () => {
     }, [mergingFileIds, mergeFileNames]);
 
     const onDrop = useCallback((acceptedFiles) => {
-        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
+        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: slugifyFileName(f.name) + '-' + generateId() }));
         setFiles(prev => [...prev, ...newFiles]);
     }, []);
 

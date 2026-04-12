@@ -51,7 +51,7 @@ const blogSchema = new mongoose.Schema({
     publishedAt: { type: Date },
 	isBookmarked:{type:Boolean, default:false},
 }, { timestamps: true });
-
+blogSchema.index({ title: 'text', excerpt: 'text', 'author.name': 'text', tags: 'text' });
 blogSchema.pre('validate', function(next){
     if (!this.slug && this.title){
         this.slug = slugify(this.title, { lower:true, strict:true });

@@ -29,7 +29,7 @@ const __dirname = path.dirname(__filename);
 
 
 startCleanupScheduler(__dirname, logger);
-applyMiddlewares(app,UPLOAD_DIR);
+
 app.get('/robots.txt', (req, res) => {
     res.type('text/plain');
 
@@ -49,19 +49,29 @@ app.get('/sitemap.xml', async (req, res) => {
         res.header('Content-Type', 'application/xml');
         const baseUrl = process.env.CLIENT_URL;
         const blogs = await Blog.find({ status: "published" }).select('slug updatedAt createdAt');
-
+		const files = await File.find({ encrypted: false, password: { $exists: false } }).select('fileId updatedAt createdAt');
         const staticUrls = [
-            {
-                loc: '/',
-                changefreq: 'daily',
-                priority: '1.0',
-            },
             {
                 loc: '/blog',
                 changefreq: 'daily',
                 priority: '0.9',
-            }
+				lastmod: blogs.length > 0 ? blogs.reduce((latest, blog) => {
+					const blogDate = blog.updatedAt || blog.createdAt;
+					return blogDate > latest ? blogDate : latest;
+				}, new Date(0)) : new Date()
+            },
+			{
+				loc: '/upload',
+				changefreq: 'weekly',
+				priority: '0.8',
+				lastmod: files.length > 0 ? files.reduce((latest, file) => {
+					const fileDate = file.updatedAt || file.createdAt;
+					return fileDate > latest ? fileDate : latest;
+				}, new Date(0)) : new Date()
+
+			}
         ];
+
 
         const blogUrls = blogs.map(blog => ({
             loc: `/blog/${blog.slug}`,
@@ -69,8 +79,14 @@ app.get('/sitemap.xml', async (req, res) => {
             changefreq: 'weekly',
             priority: '0.8'
         }));
+		const fileUrls = files.map(file => ({
+			loc: `/share/${file.fileId}`,
+			lastmod: file.updatedAt || file.createdAt,
+			changefreq: 'weekly',
+			priority: '0.7'
+		}));
 
-        const allUrls = [...staticUrls, ...blogUrls];
+        const allUrls = [...staticUrls, ...blogUrls, ...fileUrls];
 
         const xml = `<?xml version="1.0" encoding="UTF-8"?>
 			<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -91,6 +107,7 @@ app.get('/sitemap.xml', async (req, res) => {
         res.sendStatus(500);
     }
 });
+applyMiddlewares(app,UPLOAD_DIR);
 registerRoutes(app, UPLOAD_DIR);
 
 app.get('/api/health-check', (req, res) => {

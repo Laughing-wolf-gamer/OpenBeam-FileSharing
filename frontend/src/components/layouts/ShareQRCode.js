@@ -67,7 +67,6 @@ export default function ShareQRCode({ shareUrl, shareText = "Scan to download fi
 											});
 										}
 									} else {
-										// Fallback: download image and copy text to clipboard
 										const url = URL.createObjectURL(blob);
 										const a = document.createElement("a");
 										a.href = url;

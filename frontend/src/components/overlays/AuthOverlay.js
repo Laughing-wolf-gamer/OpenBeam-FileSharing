@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, lazy } from 'react';
 import { createPortal } from 'react-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { X } from 'lucide-react';
@@ -6,8 +6,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useLocation } from 'react-router-dom';
 import { useUploading } from '../../contexts/UploadingContext';
 import { isBrowser } from '../../utils/browser';
-import { LoginAuth } from '../layouts/LoginAuth';
-import SignupAuth from '../layouts/SignupAuth';
+const  LoginAuth  = lazy(()=> import('../layouts/LoginAuth').then(m => ({ default: m.LoginAuth })));
+const SignupAuth = lazy(()=> import('../layouts/SignupAuth').then(m => ({ default: m.SignupAuth })));
 
 export const AuthOverlayContext = React.createContext({ open: () => {}, close: () => {} });
 
@@ -32,7 +32,7 @@ export const AuthOverlayProvider = ({ children }) => {
 	const canPromptOnRoute = useCallback(() => {
 		const pathname = location.pathname.toLowerCase();
 
-		if (pathname.startsWith('/d/') || pathname.startsWith('/share/')) return false;
+		// if (pathname.startsWith('/d/') || pathname.startsWith('/share/')) return false;
 
 		if (pathname.startsWith('/upload')) return !uploading;
 

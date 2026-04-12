@@ -1,3 +1,4 @@
+import '../styles/scrollbar.css';
 import { useState, useCallback, useEffect, useMemo, lazy, Suspense, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
@@ -7,12 +8,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSettings } from '../contexts/SettingContext';
 import { useUploading } from '../contexts/UploadingContext';
 import { generateRandomPassword } from '../utils/fileUtils';
-import { CLIENT_URL, formatBytes, generateId, getExpiresTime } from '../config';
+import { CLIENT_URL, formatBytes, generateId, getExpiresTime, slugifyFileName } from '../config';
 import { mergeFileToZip, mergeFileToZipUniqueId } from '../store-slice/upload-slice';
 import { useData } from '../contexts/DataContext';
 import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
-import '../styles/scrollbar.css';
 import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 
@@ -236,7 +236,7 @@ export const UploadPage = () => {
 	}, [mergeingFileIds, mergeFileNames]);
 
     const onDrop = useCallback((acceptedFiles) => {
-        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
+        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: slugifyFileName(f.name) + '-' + generateId() }));
         setFiles(prev => [...prev, ...newFiles]);
     }, []);
 
@@ -554,6 +554,7 @@ export const UploadPage = () => {
 			didToastOverLimitRef.current = false;
 		}
 	}, [totalBytes, maxBytes, toast]);
+	logger.info('UploadPage render', files);
     return (
 		<div className="bg-gray-50 dark:bg-gray-900 py-8 sm:py-10 lg:py-12">
 			<div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">			
@@ -568,9 +569,9 @@ export const UploadPage = () => {
 						canonical={seoSettings?.UploadPageSeo?.cannonical || `${CLIENT_URL}/upload`}
 					/>
 
-					<h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 dark:text-white">
+					<h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 dark:text-white">
 						Upload & Share Files
-					</h1>
+					</h3>
 
 					<p className="text-sm sm:text-base lg:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
 						Securely share files with anyone, anywhere.
@@ -597,9 +598,10 @@ export const UploadPage = () => {
 								</Suspense>
 
 								<ResumeUploadBanner onResume={(file, fileId) => {
-									const withId = Object.assign(file, { id: fileId });
-									setFiles(prev => [...prev, withId]);
-								}} />
+										const withId = Object.assign(file, { id: fileId });
+										setFiles(prev => [...prev, withId]);
+									}} 
+								/>
 
 								<UploadTotalsBar
 									filesCount={files.length}
@@ -718,13 +720,6 @@ export const UploadPage = () => {
 					totalProgress={totalProgress}
 					className="w-full h-full" // optional, can even omit
 				/>
-				{/* <UploadLoadingOverlay
-					Elapsed={Elapsed}
-					Speed={Speed}
-					uploading={uploading}
-					isFullLoading={isFullLoading}
-					totalProgress={totalProgress}
-				/> */}
 			</div>
 		</div>
 	);

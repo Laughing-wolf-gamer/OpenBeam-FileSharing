@@ -1,18 +1,19 @@
 import { useEffect } from "react";
 import { isBrowser } from "../utils/browser";
-
 export const BlogSEO = ({ post }) => {
     useEffect(() => {
-		if(!isBrowser) return;
+        if (!isBrowser) return;
         if (!post) return;
-        const { seo} = post;
-		if(!seo) return;
-        const title = seo.metaTitle || post.title;
-        const description = seo.metaDescription || post.excerpt || '';
-        const keywords = (seo.keywords && seo.keywords.length) ? seo.keywords.join(', ') : undefined;
-        const url = window.location.href;
+        const { seo } = post;
+        const title = (seo && seo.metaTitle) || post.title;
+        const description = (seo && seo.metaDescription) || post.excerpt || '';
+        const keywords = seo && seo.keywords && seo.keywords.length ? seo.keywords.join(', ') : undefined;
+        // Try to build canonical URL from slug if possible
+        const url = post.slug ? `${window.location.origin}/blog/${post.slug}` : window.location.href;
         const image = post.coverImage;
-	
+        const author = post.author?.name || '';
+        const datePublished = post.publishedAt || post.createdAt;
+
         const prevTitle = document.title;
         document.title = title;
 
@@ -62,9 +63,31 @@ export const BlogSEO = ({ post }) => {
         }
         canon.setAttribute('href', url);
 
-        // Cleanup title on unmount (optional)
+        // JSON-LD structured data for SEO
+        let ld = document.getElementById('blog-jsonld');
+        if (ld) ld.remove();
+        const jsonLd = {
+            '@context': 'https://schema.org',
+            '@type': 'BlogPosting',
+            'headline': title,
+            'description': description,
+            'image': image ? [image] : undefined,
+            'author': author ? { '@type': 'Person', 'name': author } : undefined,
+            'datePublished': datePublished,
+            'mainEntityOfPage': url,
+            'url': url,
+        };
+        const script = document.createElement('script');
+        script.type = 'application/ld+json';
+        script.id = 'blog-jsonld';
+        script.innerHTML = JSON.stringify(jsonLd);
+        document.head.appendChild(script);
+
+        // Cleanup title and JSON-LD on unmount
         return () => {
             document.title = prevTitle;
+            const oldLd = document.getElementById('blog-jsonld');
+            if (oldLd) oldLd.remove();
         };
     }, [post]);
 

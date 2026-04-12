@@ -3,7 +3,7 @@ import slugify from 'slugify';
 import { Blog } from '../models/blog.model.js';
 import { getAvatarUrl } from '../lib/other.utils.js';
 import { pingGoogleSitemap } from '../lib/googlePing.utils.js';
-
+import crypto from 'crypto';
 export const createBlog = async (req,res,next)=>{
     const {
 		title, content,excerpt, tags = [], category,
@@ -121,66 +121,122 @@ export const updateBlog = async (req,res)=>{
 	});
 };
 export const listBlogsAllBlogs = async(req,res)=>{
-	const {page=1, limit=12 } = req.query;
-  	const filter = {};
-    if (req.query.status) filter.status = req.query.status;
-    if (req.query.tag) filter.tags = req.query.tag;
-    if (req.query.cat) filter.category = req.query.cat;
-    if (req.query.featured !== undefined) filter.isFeatured = req.query.featured === 'true';
-    if (req.query.keyword){
-		filter.$or = [
-			{ title: { $regex:req.query.keyword, $options:'i' } },
-			{ tags: { $regex:req.query.keyword, $options:'i' } },
-			{ 'author.name': { $regex:req.query.keyword, $options:'i' } }
-		];
-    }
-    const skip = (parseInt(page)-1) * parseInt(limit);
-    const [ items, total ] = await Promise.all([
-		Blog.find(filter)
-			.sort({ publishedAt:-1, createdAt:-1 })
+	const { page = 1, limit = 12, keyword, status, tag, cat, featured } = req.query;
+	const pageNum = parseInt(page, 10) || 1;
+	const limitNum = parseInt(limit, 10) || 12;
+	const skip = (pageNum - 1) * limitNum;
+
+	const filter = {};
+	if (status) filter.status = status;
+	if (tag) filter.tags = tag;
+	if (cat) filter.category = cat;
+	if (featured !== undefined) filter.isFeatured = featured === 'true';
+
+	// Use text search when keyword present (index defined in blog.model)
+	if (keyword) {
+		filter.$text = { $search: keyword };
+	}
+
+	// Projection to keep list payloads light (no heavy content HTML)
+	const projection = {
+		title: 1,
+		slug: 1,
+		excerpt: 1,
+		coverImage: 1,
+		tags: 1,
+		category: 1,
+		author: 1,
+		readTime: 1,
+		views: 1,
+		likes: 1,
+		shares: 1,
+		isFeatured: 1,
+		status: 1,
+		publishedAt: 1,
+		createdAt: 1
+	};
+
+	const sort = keyword
+		? { score: { $meta: 'textScore' }, publishedAt: -1, createdAt: -1 }
+		: { publishedAt: -1, createdAt: -1 };
+
+	const [ items, total ] = await Promise.all([
+		Blog.find(filter, keyword ? { ...projection, score: { $meta: 'textScore' } } : projection)
+			.sort(sort)
 			.skip(skip)
-			.limit(parseInt(limit)),
+			.limit(limitNum)
+			.lean(),
 		Blog.countDocuments(filter)
-    ]);
-    res.status(200).json({
+	]);
+
+	res.status(200).json({
 		blogs: items,
 		pagination:{
 			total,
-			page: parseInt(page),
-			limit:parseInt(limit),
-			totalPages: Math.ceil(total/limit)
+			page: pageNum,
+			limit: limitNum,
+			totalPages: Math.ceil(total / limitNum)
 		}
 	});
-}
+};
+
 export const listBlogs = async (req,res)=>{
-  	const {page=1, limit=12 } = req.query;
-  	const filter = {status:'published'};
-    if (req.query.status) filter.status = req.query.status;
-    if (req.query.tag) filter.tags = req.query.tag;
-    if (req.query.cat) filter.category = req.query.cat;
-    if (req.query.featured !== undefined) filter.isFeatured = req.query.featured === 'true';
-    if (req.query.keyword){
-		filter.$or = [
-			{ title: { $regex:req.query.keyword, $options:'i' } },
-			{ tags: { $regex:req.query.keyword, $options:'i' } },
-			{ 'author.name': { $regex:req.query.keyword, $options:'i' } }
-		];
-    }
-    const skip = (parseInt(page)-1) * parseInt(limit);
-    const [ items, total ] = await Promise.all([
-		Blog.find(filter)
-			.sort({ publishedAt:-1, createdAt:-1 })
+	const { page = 1, limit = 12, keyword, status, tag, cat, featured } = req.query;
+	const pageNum = parseInt(page, 10) || 1;
+	const limitNum = parseInt(limit, 10) || 12;
+	const skip = (pageNum - 1) * limitNum;
+
+	const filter = { status: 'published' };
+	if (status) filter.status = status;
+	if (tag) filter.tags = tag;
+	if (cat) filter.category = cat;
+	if (featured !== undefined) filter.isFeatured = featured === 'true';
+
+	if (keyword) {
+		filter.$text = { $search: keyword };
+	}
+
+	const projection = {
+		title: 1,
+		slug: 1,
+		excerpt: 1,
+		coverImage: 1,
+		tags: 1,
+		category: 1,
+		author: 1,
+		readTime: 1,
+		views: 1,
+		likes: 1,
+		shares: 1,
+		isFeatured: 1,
+		status: 1,
+		publishedAt: 1,
+		createdAt: 1
+	};
+
+	const sort = keyword
+		? { score: { $meta: 'textScore' }, publishedAt: -1, createdAt: -1 }
+		: { publishedAt: -1, createdAt: -1 };
+
+	const [ items, total ] = await Promise.all([
+		Blog.find(filter, keyword ? { ...projection, score: { $meta: 'textScore' } } : projection)
+			.sort(sort)
 			.skip(skip)
-			.limit(parseInt(limit)),
+			.limit(limitNum)
+			.lean(),
 		Blog.countDocuments(filter)
-    ]);
-    res.status(200).json({
+	]);
+
+	// Set cache headers for public blog lists
+	res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=300');
+
+	res.status(200).json({
 		blogs: items,
 		pagination:{
 			total,
-			page: parseInt(page),
-			limit:parseInt(limit),
-			totalPages: Math.ceil(total/limit)
+			page: pageNum,
+			limit: limitNum,
+			totalPages: Math.ceil(total / limitNum)
 		}
 	});
 
@@ -195,9 +251,21 @@ export const fetchBlogById = async (req,res)=>{
 
 export const getBlogBySlug = async (req,res)=>{
 	const { slug } = req.params;
-	const blog = await Blog.findOne({ slug, status:'published' });
+	const blog = await Blog.findOne({ slug, status:'published' }).lean();
 	if(!blog) return res.status(404).json({ message:'Not found'});
-	const relatedBlogs = await Blog.find({ _id: { $ne: blog._id }, status: 'published' }).limit(3);
+	const relatedBlogs = await Blog.find({ _id: { $ne: blog._id }, status: 'published' })
+		.select('title slug coverImage author publishedAt createdAt excerpt')
+		.limit(3)
+		.lean();
+
+	// ETag for blog details
+	const etag = crypto.createHash('md5').update(JSON.stringify(blog)).digest('hex');
+	res.set('ETag', etag);
+	res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+	if (req.headers['if-none-match'] === etag) {
+		return res.status(304).end();
+	}
+
 	res.status(200).json({ blog,message:"Fetched Successfully", relatedBlogs });
 };
 

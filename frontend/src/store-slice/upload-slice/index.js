@@ -81,8 +81,7 @@ export const fetchRecentUploadsByUniqueId = createAsyncThunk(
 
 export const deleteUploads = createAsyncThunk("/uploads/delete", async (id, { rejectWithValue }) => {
     try {
-        const response = await axiosInstance.delete(`${BASE_URL}/upload/delete/${id}?uniqueId=${getOrCreateVisitorId()}`
-		);
+        const response = await axiosInstance.delete(`${BASE_URL}/upload/delete/${id}?uniqueId=${getOrCreateVisitorId()}`);
         return response.data;
     } catch (error) {
         const errMsg = error.response?.data?.message || error.message || "An error occurred";
@@ -93,6 +92,7 @@ export const deleteUploads = createAsyncThunk("/uploads/delete", async (id, { re
 
 export const deleteUploadUnique = createAsyncThunk("/uploads/delete-unique", async (id, { rejectWithValue }) => {
     try {
+		if(!id) throw new Error("File ID is required for deletion");
         const response = await axiosInstance.delete(
             `${BASE_URL}/upload/delete-unique/${id}?uniqueId=${getOrCreateVisitorId()}`
         );
@@ -105,7 +105,7 @@ export const deleteUploadUnique = createAsyncThunk("/uploads/delete-unique", asy
 
 export const deleteUploadUniqueBulk = createAsyncThunk("/uploads/delete-unique-bulk", async (ids, { rejectWithValue }) => {
     try {
-		logger.info("Deleting files:", ids);
+		if(ids <= 0) throw new Error("No file IDs provided for deletion");
         const response = await axiosInstance.delete(`${BASE_URL}/upload/delete-unique-bulk?uniqueId=${getOrCreateVisitorId()}`, {
             data: { ids }
         });
@@ -118,6 +118,7 @@ export const deleteUploadUniqueBulk = createAsyncThunk("/uploads/delete-unique-b
 
 export const deleteBulk = createAsyncThunk("/uploads/delete-bulk", async (ids, { rejectWithValue }) => {
     try {
+		if(ids <= 0) throw new Error("No file IDs provided for deletion");
         const response = await axiosInstance.delete(`${BASE_URL}/upload/delete-bulk`, {
             data: { ids }
         });

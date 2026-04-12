@@ -82,6 +82,11 @@ export const markDownloadComplete = async (req,res) => {
 	if(!id) return res.status(400).json({ message:'Missing id' });
 	const file = await File.findOne({ fileId: id });
 	if(!file) return res.status(404).json({ message:'Not found'});
+	if (file.expiresAt && Date.now() >= new Date(file.expiresAt).getTime()) {
+		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after expiry '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json({ success:true, deleted:true, reason:'expired' });
+	}
 	if(file.deleteAfterFirstView && (file.downloadCount + file.shareCount) > 0){
 		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after first-view fallback '+e.message); }
 		await File.deleteOne({ _id: file._id });
@@ -96,11 +101,6 @@ export const markDownloadComplete = async (req,res) => {
 		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after maxAccesses '+e.message); }
 		await File.deleteOne({ _id: file._id });
 		return res.json({ success:true, deleted:true, reason:'maxAccesses' });
-	}
-	if(file.expiresAt && new Date() > new Date(file.expiresAt)){
-		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after expiry '+e.message); }
-		await File.deleteOne({ _id: file._id });
-		return res.status(401).json({ success:true, deleted:true, reason:'expired' });
 	}
 	res.status(200).json({ success:true, deleted:false });
 };

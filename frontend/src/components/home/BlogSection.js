@@ -6,7 +6,7 @@ import { Button } from "../ui/Button";
 const AutoScrollContainer = lazy(() => import("../ui/AutoScrollContainer"));
 
 const BlogSection = ({ featuredBlogs, toggleBookmark, navigate }) => {
-	if (!featuredBlogs?.length) return null;
+	if (!featuredBlogs?.length || featuredBlogs?.length <= 0) return null;
 	return (
 		<section className="py-12 sm:py-16 bg-gray-50 dark:bg-gray-900">
 			<div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8">
