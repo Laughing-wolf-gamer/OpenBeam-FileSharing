@@ -65,6 +65,9 @@ const hasResumePending = () => {
 };
 
 export const UploadPage = () => {
+	// Human verification state (from AdvanceSettings)
+	const [isHuman, setIsHuman] = useState(false);
+	const [verifyError, setVerifyError] = useState('');
 	const{
 		seoSettings,
 	} = useData();
@@ -275,6 +278,16 @@ export const UploadPage = () => {
     }, [user, password]);
 
 	const uploadAndMergeToZip = useCallback(async (options) => {
+		if (!isHuman) {
+			setVerifyError('Please verify you are human before uploading.');
+			toast({
+				title: 'Human verification required',
+				description: 'Please complete the human verification (CAPTCHA) before uploading.',
+				variant: 'destructive',
+			})
+			return;
+		}
+		setVerifyError('');
 		toast('info', 'Merging files to zip and uploading. Please wait...');
 		if (mergeingFileIds.length < 2) {
 			toast('warning', 'Please select at least 2 files to merge.');
@@ -335,10 +348,17 @@ export const UploadPage = () => {
 		user,
 		setMergeingFileIds,
 		markUploadSuccess,
-		runAsUploading
+		runAsUploading,
+		isHuman
 	])
 
-    const handleSubmit = useCallback(async (guestEmail,extra = {}) => {
+	const handleSubmit = useCallback(async (guestEmail,extra = {}) => {
+		if (!isHuman) {
+			setVerifyError('Please verify you are human before uploading.');
+			toast('error', 'Please complete the human verification (CAPTCHA) before uploading.');
+			return;
+		}
+		setVerifyError('');
 		if (Setting?.maintainanceMode?.isInMaintainance) {
 			toast("warning", "Uploads are disabled during maintenance. Sorry for the inconvenience.");
 			return;
@@ -526,7 +546,8 @@ export const UploadPage = () => {
 		uploadAndMergeToZip,
 		isFullLoading,
 		setIsFullLoading,
-		Setting
+		Setting,
+		isHuman
     ]);
 	const totalProgress = useMemo(() => {
 		if (!files || files.length === 0) return 0;
@@ -555,7 +576,7 @@ export const UploadPage = () => {
 		}
 	}, [totalBytes, maxBytes, toast]);
 	logger.info('UploadPage render', files);
-    return (
+	return (
 		<div className="bg-gray-50 dark:bg-gray-900 py-8 sm:py-10 lg:py-12">
 			<div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">			
 				<div className="text-center space-y-3 mb-8 sm:mb-10">
@@ -586,9 +607,13 @@ export const UploadPage = () => {
 								<CardTitle>Select Files</CardTitle>
 							</CardHeader>
 
-							<CardContent className="relative space-y-6">
-							
-
+								<CardContent className="relative space-y-6">
+								{/* Human Verification */}
+								<div className="mb-6">
+									{verifyError && (
+										<div className="text-red-500 text-sm mt-2">{verifyError}</div>
+									)}
+								</div>
 								<Suspense
 									fallback={
 										<div className="h-32 sm:h-40 rounded-xl border-2 border-dashed animate-pulse" />
@@ -663,25 +688,38 @@ export const UploadPage = () => {
 
 									{/* Advanced */}
 									<Suspense fallback={<div className="h-40 animate-pulse" />}>
-										<AdvanceSettings {...{
-											unlockTime, setUnlockTime,
-											isLocked, setIsLocked,
-											isEncrypted, toggleEncryption,
-											password, setPassword,
-											deleteAfterDownload, setDeleteAfterDownload,
-											deleteAfterFirstView, setDeleteAfterFirstView,
-											maxAccesses, setMaxAccesses,
-											autoExtend, setAutoExtend,
-											autoExtendThreshold, setAutoExtendThreshold,
-											autoExtendBy, setAutoExtendBy,
-											inactivityDays, setInactivityDays,
-											requiredAccess, setRequiredAccess,
-											handleSubmit,
-											uploading: uploading || isFullLoading,
-											files,
-											progresses:fileProgresses,
-											totalProgress
-										}} />
+										<AdvanceSettings
+											unlockTime={unlockTime}
+											setUnlockTime={setUnlockTime}
+											isLocked={isLocked}
+											setIsLocked={setIsLocked}
+											isEncrypted={isEncrypted}
+											toggleEncryption={toggleEncryption}
+											password={password}
+											setPassword={setPassword}
+											deleteAfterDownload={deleteAfterDownload}
+											setDeleteAfterDownload={setDeleteAfterDownload}
+											deleteAfterFirstView={deleteAfterFirstView}
+											setDeleteAfterFirstView={setDeleteAfterFirstView}
+											maxAccesses={maxAccesses}
+											setMaxAccesses={setMaxAccesses}
+											autoExtend={autoExtend}
+											setAutoExtend={setAutoExtend}
+											autoExtendThreshold={autoExtendThreshold}
+											setAutoExtendThreshold={setAutoExtendThreshold}
+											autoExtendBy={autoExtendBy}
+											setAutoExtendBy={setAutoExtendBy}
+											inactivityDays={inactivityDays}
+											setInactivityDays={setInactivityDays}
+											requiredAccess={requiredAccess}
+											setRequiredAccess={setRequiredAccess}
+											handleSubmit={handleSubmit}
+											uploading={uploading || isFullLoading}
+											files={files}
+											progresses={fileProgresses}
+											totalProgress={totalProgress}
+											handleHumanVerify={setIsHuman}
+										/>
 									</Suspense>
 
 								</div>

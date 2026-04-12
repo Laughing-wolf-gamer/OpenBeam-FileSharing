@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import TurnstilWidget from '../components/auth/TurnstilWidget';
 import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { useNavigate} from 'react-router-dom';
@@ -46,6 +47,10 @@ export const FolderUploadPage = () => {
 	const[isFullLoading,setIsFullLoading] = useState(false);
 	const [expanded, setExpanded] = useState(() => new Set());
 	const [showAll, setShowAll] = useState(() => new Set());
+
+	// Human verification state (from AdvanceSettings)
+	const [isHuman, setIsHuman] = useState(false);
+	const [verifyError, setVerifyError] = useState('');
 	
 
 	// Memoized helpers for tree UI
@@ -295,6 +300,16 @@ export const FolderUploadPage = () => {
 	}, [ password]);
 
 	const handleStartUpload = useCallback(async (guestEmail)=>{
+		if (!isHuman) {
+			setVerifyError('Please verify you are human before uploading.');
+			toast({
+				title: 'Verification Required',
+				description: 'Please complete the human verification (CAPTCHA) before uploading.',
+				variant: 'destructive',
+			});
+			return;
+		}
+		setVerifyError('');
 		if (Setting?.maintainanceMode?.isInMaintainance) {
 			toast({
 				title: "Warning",
@@ -548,8 +563,6 @@ export const FolderUploadPage = () => {
 					</h4>
 				</div>
 				<div className="py-12 flex flex-col relative md:flex-row gap-8">
-					{/* LEFT SIDE */}
-
 					<main className="mx-auto max-w-3xl w-full">
 						<h2 className="text-3xl dark:text-white font-bold mb-4">
 							Select Folders
@@ -630,15 +643,15 @@ export const FolderUploadPage = () => {
 										!user;
 
 										return (
-										<option
-											key={index}
-											disabled={locked}
-											value={expire.value}
-										>
-											{expire.label}
-											{locked &&
-											" 🔒(Locked for Guest)"}
-										</option>
+											<option
+												key={index}
+												disabled={locked}
+												value={expire.value}
+											>
+												{expire.label}
+												{locked &&
+												"(Locked for Guest)"}
+											</option>
 										);
 									}
 								)}
@@ -650,7 +663,38 @@ export const FolderUploadPage = () => {
 						<Suspense
 							fallback={<AdvanceSkeleton />}
 						>
-							<AdvanceSettings unlockTime={unlockTime} setUnlockTime={setUnlockTime} isLocked={isLocked} setIsLocked={setIsLocked} isEncrypted={isEncrypted} toggleEncryption={toggleEncryption} password={password} setPassword={setPassword} deleteAfterDownload={deleteAfterDownload} setDeleteAfterDownload={setDeleteAfterDownload} deleteAfterFirstView={deleteAfterFirstView} setDeleteAfterFirstView={setDeleteAfterFirstView} maxAccesses={maxAccesses} setMaxAccesses={setMaxAccesses} autoExtend={autoExtend} setAutoExtend={setAutoExtend} autoExtendThreshold={autoExtendThreshold} setAutoExtendThreshold={setAutoExtendThreshold} autoExtendBy={autoExtendBy} setAutoExtendBy={setAutoExtendBy} inactivityDays={inactivityDays} setInactivityDays={setInactivityDays} handleSubmit={handleStartUpload} requiredAccess={requiredAccess} setRequiredAccess={setRequiredAccess} uploadType={'folder'} uploadingFolder={uploadingFolder} uploading={isUploading} folderUploadProgress={progress} />
+							<AdvanceSettings
+								unlockTime={unlockTime}
+								setUnlockTime={setUnlockTime}
+								isLocked={isLocked}
+								setIsLocked={setIsLocked}
+								isEncrypted={isEncrypted}
+								toggleEncryption={toggleEncryption}
+								password={password}
+								setPassword={setPassword}
+								deleteAfterDownload={deleteAfterDownload}
+								setDeleteAfterDownload={setDeleteAfterDownload}
+								deleteAfterFirstView={deleteAfterFirstView}
+								setDeleteAfterFirstView={setDeleteAfterFirstView}
+								maxAccesses={maxAccesses}
+								setMaxAccesses={setMaxAccesses}
+								autoExtend={autoExtend}
+								setAutoExtend={setAutoExtend}
+								autoExtendThreshold={autoExtendThreshold}
+								setAutoExtendThreshold={setAutoExtendThreshold}
+								autoExtendBy={autoExtendBy}
+								setAutoExtendBy={setAutoExtendBy}
+								inactivityDays={inactivityDays}
+								setInactivityDays={setInactivityDays}
+								handleSubmit={handleStartUpload}
+								requiredAccess={requiredAccess}
+								setRequiredAccess={setRequiredAccess}
+								uploadType={'folder'}
+								uploadingFolder={uploadingFolder}
+								uploading={isUploading}
+								folderUploadProgress={progress}
+								handleHumanVerify={setIsHuman}
+							/>
 						</Suspense>
 					</main>
 

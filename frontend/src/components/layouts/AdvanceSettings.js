@@ -5,6 +5,7 @@ import { useAuthOverlay } from '../overlays/AuthOverlay';
 import GuestEmailSection from '../common/GuestEmailSection';
 import AdvancedToggleSection from '../common/AdvancedToggleSection';
 import UploadSection from '../common/UploadSection';
+import TurnstilWidget from '../auth/TurnstilWidget';
 
 const AdvanceSettings = ({
 	uploadType = 'file',
@@ -40,12 +41,15 @@ const AdvanceSettings = ({
 	totalProgress,
 	handleSubmit,
 	uploadButtonClassName = '',
+	handleHumanVerify,
 }) => {
 	const { open } = useAuthOverlay();
 	const [showAdvanced, setShowAdvanced] = useState(false);
 	const { Setting } = useSettings();
 	const [guestEmail, setGuestEmail] = useState('');
 	const [emailError, setEmailError] = useState('');
+	const [isHuman, setIsHuman] = useState(false);
+	const [verifyError, setVerifyError] = useState('');
 	const { user } = useAuth();
 
 	const isValidEmail = useMemo(
@@ -70,6 +74,10 @@ const AdvanceSettings = ({
 	);
 
 	useEffect(() => {
+		handleHumanVerify?.(isHuman);
+	}, [isHuman, handleHumanVerify]);
+
+	useEffect(() => {
 		if (!user) {
 			if (
 				(uploadType === 'file' && files.length === 0) ||
@@ -83,6 +91,8 @@ const AdvanceSettings = ({
 
 	return (
 		<div className="relative">
+			
+
 			{!user ? (
 				<GuestEmailSection
 					guestEmail={guestEmail}
@@ -125,7 +135,22 @@ const AdvanceSettings = ({
 				/>
 			)}
 
-
+			{/* Human Verification */}
+			<div className="mb-6">
+				<TurnstilWidget
+					onVerify={(ok) => {
+						setIsHuman(!!ok);
+						setVerifyError('');
+					}}
+					onError={() => {
+						setIsHuman(false);
+						setVerifyError('Verification failed. Please try again.');
+					}}
+				/>
+				{verifyError && (
+					<div className="text-red-500 text-sm mt-2">{verifyError}</div>
+				)}
+			</div>
 			<UploadSection
 				uploadType={uploadType}
 				handleUpload={handleUpload}
@@ -136,6 +161,7 @@ const AdvanceSettings = ({
 				uploadButtonClassName={uploadButtonClassName}
 				uploadingFolder={uploadingFolder}
 				folderUploadProgress={folderUploadProgress}
+				disableUpload={!isHuman}
 			/>
 		</div>
 	);

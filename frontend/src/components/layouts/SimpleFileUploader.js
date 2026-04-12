@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import TurnstilWidget from '../auth/TurnstilWidget';
 import { useUploading } from '../../contexts/UploadingContext';
 import { useSettings } from '../../contexts/SettingContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -26,6 +27,7 @@ const NotesForm = lazy(() => import('./NotesForm'));
 const UploadLoadingOverlay = lazy(() => import('./UploadLoadingOverlay'));
 
 const SimpleFileUploader = () => {
+	// Human verification state
     const {
 		Elapsed, 
 		Speed, 
@@ -552,7 +554,8 @@ const SimpleFileUploader = () => {
 
     return (
         <div className='rounded-xl relative border border-separate p-2 sm:p-4 max-w-full sm:max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-visible'>
-			<div className="w-full overflow-y-auto max-h-[60vh] overflow-auto custom-scroll">
+            <div className="w-full overflow-y-auto max-h-[60vh] overflow-auto custom-scroll">
+                
 				<div className="mb-4">
 					<ResumeUploadBanner
 						onResume={(file, fileId) => {
@@ -698,7 +701,6 @@ const SimpleFileUploader = () => {
 											})}
 										</select>
 									</div>
-
 									<AdvanceSettings
 										unlockTime={unlockTime}
 										setUnlockTime={setUnlockTime}
@@ -732,6 +734,7 @@ const SimpleFileUploader = () => {
 										uploadButtonClassName='sticky bottom-2 z-30'
 									/>
 								</div>
+								
 							</div>
 						</motion.div>
 					)}

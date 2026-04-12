@@ -5,8 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { Button } from '../components/ui/Button';
 import { useData } from '../contexts/DataContext';
 import { useNavigate } from 'react-router-dom'
-import html2pdf from "html2pdf.js";
 import SEOManager from '../hooks/SEOManager';
+import html2pdf from "html2pdf.js";
 
 const getIcon = (iconName) => {
 		const icons = {
@@ -31,7 +31,6 @@ const getIcon = (iconName) => {
 
 export const TermsPage = () => {
 	const{
-		isLoading,
 		termsMeta,
 		termsSections,
 	} = useData();

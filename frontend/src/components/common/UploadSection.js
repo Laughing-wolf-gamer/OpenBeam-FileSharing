@@ -11,6 +11,7 @@ const UploadSection = ({
 	uploadButtonClassName = '',
 	uploadingFolder,
 	folderUploadProgress,
+	disableUpload = false,
 }) => {
 	if (uploadType === 'file') {
 		return (
@@ -21,6 +22,7 @@ const UploadSection = ({
 				progresses={progresses}
 				totalProgress={totalProgress}
 				className={uploadButtonClassName}
+				disableUpload={disableUpload}
 			/>
 		);
 	}
@@ -32,6 +34,7 @@ const UploadSection = ({
 				files={uploadingFolder}
 				progresses={folderUploadProgress}
 				totalProgress={folderUploadProgress}
+				disableUpload={disableUpload}
 			/>
 		);
 	}

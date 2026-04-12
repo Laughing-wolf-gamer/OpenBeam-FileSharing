@@ -1,8 +1,6 @@
 import CryptoJS from 'crypto-js';
-import JSZip from 'jszip';
-import { Zip, ZipPassThrough } from 'fflate';
-import { ZipWriter, BlobWriter, BlobReader } from '@zip.js/zip.js';
-import { isBrowser } from './browser';
+
+
 export const formatBytes = (bytes, decimals = 2) => {
 	if (bytes === 0) return '0 Bytes';
 
@@ -14,6 +12,7 @@ export const formatBytes = (bytes, decimals = 2) => {
 
 	return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
 };
+export const turnstilPublic = process.env.REACT_APP_NODE_ENV === 'production' ? process.env.REACT_APP_TURNSTILE_PUBLIC_KEY : '1x00000000000000000000AA';
 export const formatEta = (secondsLeft) => {
   if (!Number.isFinite(secondsLeft) || secondsLeft <= 0) return null;
   const minutes = Math.floor(secondsLeft / 60);
@@ -222,162 +221,6 @@ export const decryptFile = (encryptedData, password) => {
 		throw new Error('Invalid password or corrupted data');
 	}
 };
-export async function mergeFilesIntoOne(files, onProgress) {
-	const zip = new JSZip();
-
-	for (const file of files) {
-		// Add file to zip with original name
-		zip.file(file.name, file);
-	}
-
-	// Generate ZIP archive with progress callback
-	const zipBlob = await zip.generateAsync(
-		{ type: 'blob' },
-		(meta) => {
-			// meta.percent gives you progress (0 - 100)
-			if (onProgress) {
-				onProgress(Math.round(meta.percent));
-			}
-		}
-	);
-
-	const timestamp = Date.now();
-	const zippedFile = new File(
-		[zipBlob],
-		`beam-drop-${timestamp}.zip`,
-		{ type: 'application/zip' }
-	);
-
-	return zippedFile;
-}
-export async function mergeFilesIntoOneStreamed(files, onProgress) {
-	if (!files || files.length === 0) {
-		throw new Error("No files provided");
-	}
-
-	return new Promise((resolve, reject) => {
-		const zip = new Zip();
-		const chunks = [];
-		let processed = 0;
-
-		zip.ondata = (err, data, final) => {
-		if (err) {
-			reject(err);
-		} else {
-			chunks.push(data);
-			if (final) {
-			const zipBlob = new Blob(chunks, { type: 'application/zip' });
-			const timestamp = Date.now();
-			const finalFile = new File(
-				[zipBlob],
-				`beam-drop-${timestamp}.zip`,
-				{ type: 'application/zip' }
-			);
-			resolve(finalFile);
-			}
-		}
-		};
-
-		(async () => {
-		for (const file of files) {
-			if (!file || !file.name || typeof file.stream !== 'function') {
-				reject(new Error("Invalid file detected"));
-				return;
-			}
-
-			const passthrough = new ZipPassThrough(file.name);
-			zip.add(passthrough);
-
-			const reader = file.stream().getReader();
-
-			try {
-				while (true) {
-					const { done, value } = await reader.read();
-					if (done) break;
-					if (value) passthrough.push(value);
-				}
-				passthrough.push(null);
-			} catch (err) {
-				reject(err);
-			}
-
-			processed++;
-			if (onProgress) {
-			//   onProgress(Math.round((processed / files.length) * 100));
-			}
-		}
-
-		zip.end();
-		})();
-	});
-}
-export async function streamZipLargeFiles(files, onProgress) {
-	const zipWriter = new ZipWriter(new BlobWriter('application/zip'));
-
-	// Total size of all files
-	const totalSize = files.reduce((sum, file) => sum + file.size, 0);
-	let totalWritten = 0;
-
-	for (let i = 0; i < files.length; i++) {
-		const file = files[i];
-
-		await zipWriter.add(file.name, new BlobReader(file), {
-			onprogress: (index, total) => {
-				const fileProgress = Math.round((index / total) * 100);
-
-				// Estimate how much of this file has been written so far
-				const currentWritten = index;
-
-				// Total written bytes so far
-				const estimatedTotalWritten = totalWritten + currentWritten;
-
-				// Calculate overall progress across all files
-				const totalProgress = Math.round((estimatedTotalWritten / totalSize) * 100);
-
-				if (onProgress) {
-					onProgress(totalProgress, file.name, fileProgress); 
-					// You can display total % and current file's progress
-				}
-			}
-		});
-
-		// Once file is done, add its full size to total written
-		totalWritten += file.size;
-	}
-
-	const zipBlob = await zipWriter.close();
-	const zipFile = new File([zipBlob], `beam-${Date.now()}.zip`, {
-		type: 'application/zip'
-	});
-
-	return zipFile;
-}
-
-export async function encryptAESKeyWithRSA(publicKeyPem, aesKeyBuffer) {
-	if(!isBrowser) return null;
-	const encoder = new TextEncoder();
-	const key = await window.crypto.subtle.importKey(
-		'spki',
-		pemToArrayBuffer(publicKeyPem),
-		{
-			name: 'RSA-OAEP',
-			hash: 'SHA-256',
-		},
-		false,
-		['encrypt']
-	);
-
-	return await window.crypto.subtle.encrypt(
-		{ name: 'RSA-OAEP' },
-		key,
-		aesKeyBuffer
-	);
-}
-
-
-// Live share chunk size (bytes). Configurable via environment variable.
-// For Create React App, use REACT_APP_LIVE_SHARE_CHUNK_SIZE
-// Example: REACT_APP_LIVE_SHARE_CHUNK_SIZE=131072 (128KB)
 const _envChunk = Number(process.env.REACT_APP_LIVE_SHARE_CHUNK_SIZE);
 export const LIVE_SHARE_CHUNK_SIZE = Number.isFinite(_envChunk) && _envChunk > 0 ? _envChunk : 64 * 1024;
 
