@@ -44,9 +44,7 @@ export function startKeepAlive(url) {
     }, INTERVAL);
 }
 export const checkCorsOrigin = (origin, callback) => {
-	logger.info(`CORS check for origin: ${origin}`);
     if (!origin || allowedOrigins.includes(origin)) {
-		logger.info(`CORS Allowed Origin: ${origin}`);
         callback(null, true);
     } else {
         logger.warn(`CORS Blocked Origin: ${origin}`);
