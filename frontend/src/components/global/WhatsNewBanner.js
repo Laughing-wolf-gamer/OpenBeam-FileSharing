@@ -23,6 +23,8 @@ export default function WhatsNewBanner() {
 
 	logger.debug('Latest update:', latest);
 
+	const hasHighlights = useMemo(() => latest && Array.isArray(latest?.highlights) && latest.highlights.length > 0, [latest]);
+	const badgeLabel = useMemo(()=> latest && latest?.badge ? latest.badge : 'Update',[latest]);
 	if (!latest) return null;
 
 	const lastSeenId = isBrowser
@@ -40,11 +42,11 @@ export default function WhatsNewBanner() {
 			}
 		} catch {
 			// ignore storage errors
+			logger.error('Failed to save last seen release ID to sessionStorage');
 		}
 		setDismissed(true);
 	};
 
-	const hasHighlights = Array.isArray(latest.highlights) && latest.highlights.length > 0;
 	const handleCTA = () => {
 		if (!latest.ctaHref || !isBrowser) return;
 		if (latest.ctaHref.startsWith('http')) {
@@ -54,7 +56,6 @@ export default function WhatsNewBanner() {
 		}
 	};
 
-	const badgeLabel = latest.badge || 'Update';
 
 	return (
 		<div className="w-full bg-indigo-600 text-white text-xs sm:text-sm z-20">

@@ -27,7 +27,6 @@ export const SignupAuth = () => {
 	const [showEmailForm, setShowEmailForm] = useState(false);
 
 	const { rememberMe, handleChange } = useRememberMe();
-
 	useAuthRedirect(user);
 
 	const handleSubmit = useCallback(
@@ -59,46 +58,46 @@ export const SignupAuth = () => {
 
 	return (
 		<CardWrapper title="Sign up for OpenBeam">
-		<SocialAuthButtons
-			allowGit={authFlags.allowGitLogin}
-			allowGoogle={authFlags.allowedGoogleLogin}
-			onGithub={() => redirect(`${BASE_URL}/auth/github`)}
-			onGoogle={loginWithGoogleToken}
-			isLoading={isLoading}
-		/>
-
-		<AuthDivider />
-
-		<AuthToggle
-			open={showEmailForm}
-			setOpen={setShowEmailForm}
-			label="Email & Password"
-		/>
-
-		{showEmailForm && (
-			<EmailAuthForm
-			type="signup"
-			onSubmit={handleSubmit}
-			email={email}
-			setEmail={setEmail}
-			password={password}
-			setPassword={setPassword}
-			captchaVerified={captchaVerified}
-			setCaptchaVerified={setCaptchaVerified}
-			rememberMe={rememberMe}
-			handleRememberMe={handleChange}
-			isLoading={isLoading}
-			displayName={displayName}
-			setDisplayName={setDisplayName}
-			showDisplayName={true}
+			<SocialAuthButtons
+				allowGit={authFlags.allowGitLogin}
+				allowGoogle={authFlags.allowedGoogleLogin}
+				onGithub={() => redirect(`${BASE_URL}/auth/github`)}
+				onGoogle={loginWithGoogleToken}
+				isLoading={isLoading}
 			/>
-		)}
 
-		<AuthFooter
-			text="Already have an account?"
-			action="Log in"
-			onClick={() => open("login")}
-		/>
+			<AuthDivider />
+
+			<AuthToggle
+				open={showEmailForm}
+				setOpen={setShowEmailForm}
+				label="Email & Password"
+			/>
+
+			{showEmailForm && (
+				<EmailAuthForm
+					type="signup"
+					onSubmit={handleSubmit}
+					email={email}
+					setEmail={setEmail}
+					password={password}
+					setPassword={setPassword}
+					captchaVerified={captchaVerified}
+					setCaptchaVerified={setCaptchaVerified}
+					rememberMe={rememberMe}
+					handleRememberMe={handleChange}
+					isLoading={isLoading}
+					displayName={displayName}
+					setDisplayName={setDisplayName}
+					showDisplayName={true}
+				/>
+			)}
+
+			<AuthFooter
+				text="Already have an account?"
+				action="Log in"
+				onClick={() => open("login")}
+			/>
 		</CardWrapper>
 	);
 };
