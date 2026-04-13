@@ -157,7 +157,7 @@ export const UploadingProvider = ({ children }) => {
 	const dispatch = useDispatch();
 	const { toast } = useToast();
 	const uploadSpeedRef = useRef(0);
-	const [uploadSpeed, setUploadSpeed] = useState(0); // for UI (optional)
+	const [uploadSpeed, setUploadSpeed] = useState(0);
 	const { RecentUploads, dropZoneFiles } = useSelector((s) => s.uploads);
 
 	const [uploading, setUploading] = useState(false);
@@ -166,12 +166,13 @@ export const UploadingProvider = ({ children }) => {
 	const [error, setError] = useState(null);
 
 	const attemptIdRef = useRef(null);
-
-	/* =========================
-	   🔹 HELPERS
-	========================= */
 	const guardMaintenance = () => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
+			toast({
+				title: 'Uploads disabled',
+				description: 'Uploads are disabled during maintenance. Sorry for the inconvenience.',
+				variant: 'warning',
+			});
 			setError("Uploads disabled (maintenance)");
 			return true;
 		}

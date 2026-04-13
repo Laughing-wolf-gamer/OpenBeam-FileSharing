@@ -86,5 +86,5 @@ const logger = winston.createLogger({
 export function withRequestId(requestId) {
     return logger.child({ requestId });
 }
-
+export { logDir };
 export default logger;

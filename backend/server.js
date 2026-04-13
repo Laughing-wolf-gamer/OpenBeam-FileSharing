@@ -9,7 +9,7 @@ import { UPLOAD_DIR } from './lib/multer.utils.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import { allowedOrigins } from './lib/other.utils.js';
 import { startKeepAlive } from './lib/utils/keepAlive.utils.js';
-import './lib/cleanupExpiredFiles.js';
+// import './lib/cleanupExpiredFiles.js';
 import logger from './lib/winston.utils.js';
 
 import { applyMiddlewares } from './middleware/index.js';
@@ -29,7 +29,7 @@ const __dirname = path.dirname(__filename);
 
 
 
-startCleanupScheduler(__dirname, logger);
+// startCleanupScheduler(__dirname, logger);
 
 app.get('/robots.txt', (req, res) => {
     res.type('text/plain');

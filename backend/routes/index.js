@@ -27,6 +27,7 @@ import paymentRoute from './webhook.payment.route.js';
 import pricingRoute from './pricing.route.js'
 import adminPricingRoute from './admin-routes/admin.pricing.route.js';
 import adminPaymentFeaturesRoute from './admin-routes/admin.payment-features.route.js';
+import adminLogsRoute from './admin-routes/admin.logs.route.js';
 import updatesRoute from './updates.route.js';
 import logger from '../lib/winston.utils.js';
 export function registerRoutes(app) {
@@ -53,6 +54,7 @@ export function registerRoutes(app) {
 		['/api/admin/email', adminEmailRoute],
 		['/api/admin/auth', adminAuthRoute],
 		['/api/admin/dashboard', adminDashboardRoute],
+		['/api/admin/logs', adminLogsRoute],
 		['/api/admin/files', adminFilesRoute],
 		['/api/admin/live-share', adminLiveShareRoute],
 		['/api/admin/media', adminMediaRoutes],
