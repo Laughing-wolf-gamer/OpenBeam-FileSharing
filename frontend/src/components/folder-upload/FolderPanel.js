@@ -11,7 +11,8 @@ const FolderPanel = memo(function FolderPanel({
 	isShowAll,
 	toggleExpand,
 	toggleShowAll,
-	VISIBLE_LIMIT
+	VISIBLE_LIMIT,
+	maxDepth = 6
 }) {
 	const progress = useMemo(()=>{return (folder.uploadedFiles / folder.totalFiles) * 100 || 0}, [folder.uploadedFiles, folder.totalFiles]);
 
@@ -58,6 +59,7 @@ const FolderPanel = memo(function FolderPanel({
 					toggleShowAll={toggleShowAll}
 					handleRemoveNode={handleRemoveNode}
 					VISIBLE_LIMIT={VISIBLE_LIMIT}
+					maxDepth={6} // <-- Limit depth to 6
 				/>
 			</div>
 		</CardContent>
