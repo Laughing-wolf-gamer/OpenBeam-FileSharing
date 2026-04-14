@@ -1560,6 +1560,7 @@ export const deleteBulkByUniqueId = async(req,res)=>{
 			await fsExtra.remove(path);
 		}
 	}
+	logger.info(`[BULK DELETE] User with uniqueId ${uniqueId} deleted files: ${ids.join(',')}`);
 	await File.deleteMany({ fileId: { $in: ids }, uniqueId: { $in: [uniqueId] } });
 	res.status(200).json({ message: 'Files deleted successfully',ids });
 }
@@ -1588,6 +1589,7 @@ export const deleteBulk = async (req, res) => {
 			await fsExtra.remove(path);
 		}
 	}
+	logger.info(`[BULK DELETE] User ${userId} deleted files: ${ids.join(',')}`);
 	await File.deleteMany({ fileId: { $in: ids }, userId: { $in: [userId] } });
 	res.status(200).json({ message: 'Files deleted successfully',ids });
 };
