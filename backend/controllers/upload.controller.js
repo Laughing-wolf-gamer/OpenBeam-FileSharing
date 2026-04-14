@@ -260,7 +260,7 @@ export const mergeChunks = async (req, res) => {
         const exists = await File.findOne({ customLink: requestedSlug }).select('_id').lean();
         if (!exists) customLink = requestedSlug;
     } */
-	console.log(`Merging chunks for file: ${fileId} userId ${userId} uniqueId: ${uniqueId}`,req.body);
+	logger.info(`Merging chunks for file: ${fileId} userId ${userId} uniqueId: ${uniqueId}`,req.body);
 	
 	const fileRecordPayload = {
 		fileId,
@@ -305,7 +305,7 @@ export const mergeChunks = async (req, res) => {
 
 		try {
 			const cached = await redis.get(keyBase);
-			console.log("File Record", fileRecord, "Parsed Recent Uploads Before Update", cached,"Key Base", keyBase);
+			logger.info("File Record", fileRecord, "Parsed Recent Uploads Before Update", cached,"Key Base", keyBase);
 
 			if (cached) {
 				let parsed = JSON.parse(cached);
@@ -1104,45 +1104,13 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 			logger.warn('mergeFilesIntoZipUniqueId: No files found for provided Unique IDs');
 			return res.status(404).json({ message: 'No files found for provided for Unique IDs' });
 		}
-		
-
-		// Filter out expired files
-		/* const now = new Date();
-		const cleanupTasks = [];
-		const validFiles = [];
-
-		for (const file of files) {
-			if (file.expiresAt && new Date(file.expiresAt) <= now) {
-				cleanupTasks.push((async () => {
-					try {
-						// Remove from local storage first
-						if (await fsExtra.pathExists(file.filePath)) {
-							await fsExtra.remove(file.filePath);
-						}
-
-						// Remove expired file from DB
-						await File.deleteOne({ _id: file._id });
-
-						logger.info(`Removed expired file: ${file.filename}`);
-					} catch (err) {
-						logger.error(`Failed to remove expired file: ${file.filename} - ${err.message}`);
-					}
-				})());
-			} else {
-				validFiles.push(file);
-			}
-		}
-
-		// Run all cleanups in parallel
-		await Promise.allSettled(cleanupTasks); */
-
-		if (files.length === 0) {
+		if (files.length <= 0) {
 			logger.warn('mergeFilesIntoZipUniqueId: All selected files have expired');
 			return res.status(410).json({ message: 'All selected files have expired' });
 		}
 		const prefix = mergeFileName ? `${sanitizeFilename(mergeFileName)}` : '';
 		// Prepare zip archive
-		const zipFileId = `${prefix}_openbeam_zip_${generateId()}`;
+		const zipFileId = `${prefix}_openbeam_cloud_zip_${generateId()}`;
 		const zipFilename = `${zipFileId}.zip`;
 		const zipFilePath = path.join(UPLOAD_DIR, zipFilename);
 
@@ -1246,9 +1214,39 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 			lastAccessAt: new Date(),
 			deleteAfterFirstView,
 			maxAccesses: maxAccesses ?? null,
-			
-			// ...(customLink ? { customLink } : {}),
 		});
+		if(newFile){
+			const keyBase = `recent_uploads:${uniqueId}`;
+
+			try {
+				const cached = await redis.get(keyBase);
+				logger.info("File Record", newFile, "Parsed Recent Uploads Before Update", cached,"Key Base", keyBase);
+
+				if (cached) {
+					let parsed = JSON.parse(cached);
+
+					// 🔹 Remove duplicate if exists
+					parsed = parsed.filter(file => file._id !== newFile._id);
+
+					// 🔹 Add new file at top (latest first)
+					parsed.unshift(newFile);
+
+					// 🔹 Keep only latest 10 files
+					parsed = parsed.slice(0, 10);
+
+					await redis.set(keyBase, JSON.stringify(parsed), 'EX', 60 * 60);
+
+					logger.info(`Updated recent uploads cache for ${keyBase}`, parsed);
+				}else{
+					// If no cache exists, set it with the new file as the first entry
+					await redis.set(keyBase, JSON.stringify([newFile]), 'EX', 60 * 60);
+					logger.info(`Initialized recent uploads cache for ${keyBase} with first entry`, newFile);
+				}
+			} catch (err) {
+				logger.error('Failed to update recent uploads cache:', err);
+			}
+		}
+		
 		// Email notifications
 		if (sendingEmails?.length > 0) {
 			try {
@@ -1314,31 +1312,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 		if (!files || files.length <= 0) {
 			return res.status(404).json({ message: 'No files found for provided IDs' });
 		}
-
-		// Filter out expired files
-		const now = new Date();
-		// const validFiles = [];
-		/* for (const file of files) {
-			if (file.expiresAt && new Date(file.expiresAt) < now) {
-				try {
-					// Remove expired file from DB
-					await File.deleteOne({ _id: file._id });
-
-					// Remove from local storage if exists
-					
-					if (await fsExtra.pathExists(file.filePath)) {
-						await fsExtra.remove(file.filePath);
-					}
-
-					logger.info(`Removed expired file: ${file.filename}`);
-				} catch (err) {
-					logger.error(`Failed to remove expired file: ${file.filename} - ${err.message}`);
-				}
-			} else {
-				validFiles.push(file);
-			}
-		} */
-
 		if (files.length === 0) {
 			return res.status(400).json({ message: 'All selected files have expired' });
 		}
@@ -1408,13 +1381,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 		} catch (err) {
 			logger.error('Failed to hash file: ' + err.message);
 		}
-		/* const requestedSlug = normalizeCustomLink(req.body.customLink);
-		let customLink = null;
-		if (requestedSlug) {
-			const exists = await File.findOne({ customLink: requestedSlug }).select('_id').lean();
-			if (!exists) customLink = requestedSlug;
-		}
-		console.log('customLink:', customLink); */
 		const newFile = await File.create({
 			fileId: zipFileId,
 			filename: zipFilename,
@@ -1422,10 +1388,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 			uploadedBy: uploadedBy || '',
 			size: zipSize,
 			shareUrl: `${process.env.CLIENT_URL}/d/${zipFileId}`,
-			/* shareUrl: customLink
-				? `${process.env.CLIENT_URL}/c/${customLink}`
-				: `${process.env.CLIENT_URL}/d/${zipFileId}`,
-			...(customLink ? { customLink } : {}), */
 			fileUrl: `${process.env.API_URL}/api/files/${path.basename(zipFilePath)}`,
 			downloadCount: 0,
 			encrypted: !!isEncrypted,
@@ -1449,7 +1411,30 @@ export const mergeFilesIntoZip = async (req, res) => {
 			deleteAfterFirstView,
 			maxAccesses: maxAccesses ?? null
 		});
+		if(newFile){
+			const keyBase = `recent_uploads:${userId || req.user.id}`;
 
+			try {
+				const cached = await redis.get(keyBase);
+				if (cached) {
+					let parsed = JSON.parse(cached);
+
+					parsed = parsed.filter(file => file._id !== newFile._id);
+
+					parsed.unshift(newFile);
+
+					parsed = parsed.slice(0, 10);
+
+					await redis.set(keyBase, JSON.stringify(parsed), 'EX', 60 * 60);
+
+					logger.info(`Updated recent uploads cache for ${keyBase}`, parsed);
+				}else{
+					await redis.set(keyBase, JSON.stringify([newFile]), 'EX', 60 * 60);
+				}
+			} catch (err) {
+				logger.error('Failed to update recent uploads cache:', err);
+			}
+		}
 		if (sendingEmails?.length > 0) {
 			try {
 				const { branding, emailTemplate } = await getSettingsFull();
@@ -1484,7 +1469,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 export const cancelUpload = async (req, res) => {
 	try {
 		const fileId = req.body?.fileId || req.query?.fileId;
-		console.log('Cancelling upload for fileId:', fileId);
+		logger.info('Cancelling upload for fileId:', fileId);
 		if (!fileId) return res.status(400).json({ message: 'fileId is required' });
 		const chunkDir = path.join(UPLOAD_DIR, fileId);
 		const exists = await fsExtra.pathExists(chunkDir);

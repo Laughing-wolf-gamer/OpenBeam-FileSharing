@@ -57,10 +57,10 @@ const UploadLoadingOverlay = ({
 		<div
 			className={`fixed inset-0 z-40 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm flex items-center justify-center ${className}`}
 		>
-			<div className="w-[320px] p-6 rounded-2xl bg-white dark:bg-gray-800 shadow-xl border border-gray-200 dark:border-gray-700 text-center">
+			<div className="w-[70rem] p-6 rounded-2xl bg-slate-50 dark:bg-gray-800 shadow-xl border border-gray-200 dark:border-gray-700 text-center">
 
 				   {/* Fun fact message */}
-				   <div className={`mt-1 rounded-lg border border-indigo-300 bg-indigo-50/80 dark:bg-indigo-900/40 dark:border-indigo-500 px-3 py-2 text-[11px] sm:text-xs text-indigo-900 dark:text-indigo-100 flex items-start gap-2 shadow-sm transform transition-transform duration-300 ease-out ${isFactPopping ? 'scale-105' : 'scale-100'}`}>
+				   <div className={`mt-1 rounded-lg border border-indigo-300 bg-indigo-50/80 dark:bg-indigo-900/40 justify-center items-center dark:border-indigo-500 px-3 py-2 text-[11px] sm:text-xs text-indigo-900 dark:text-indigo-100 flex gap-2 shadow-sm transform transition-transform duration-300 ease-out ${isFactPopping ? 'scale-105' : 'scale-100'}`}>
 					   <div>
 						   <div className="font-semibold tracking-tight mb-0.5">
 							   Upload fun fact, 💡 Did you know?
@@ -109,7 +109,7 @@ const UploadLoadingOverlay = ({
 
 				{/* Stats Row */}
 				{(Speed || Elapsed) && (
-					<div className="grid grid-cols-2 gap-4 text-sm mb-4">
+					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mb-4">
 						{Speed && (
 							<div className="p-3 rounded-lg bg-gray-100 dark:bg-gray-700">
 								<div className="text-gray-500 dark:text-gray-400 text-xs">
