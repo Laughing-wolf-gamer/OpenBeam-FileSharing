@@ -1826,9 +1826,9 @@ export const getRecentUploads = async(req,res)=>{
 	if(!user) return res.status(404).json({success:true, message: 'User not found' });
 	if(!userId) return res.status(404).json({success:true, message: 'User ID is required' });
 	let files = await File.find({userId}).sort({createdAt:-1}).limit(15);
-	if(files.length <= 0){
+	/* if(files.length <= 0){
 		files = await File.find({uploadedBy:user.email}).sort({createdAt:-1}).limit(15);
-	}
+	} */
 	if(files.length > 0){
 		const filterZippingfilesFromRedis = await redis.get(`zipmerge:${files.map(f=>f.fileId).sort().join(',')}`);
 		if(filterZippingfilesFromRedis){
