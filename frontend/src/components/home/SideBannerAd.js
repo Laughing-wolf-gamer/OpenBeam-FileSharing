@@ -6,7 +6,7 @@ const SideBannerAd = ({ showSideBanner, handleDismissBanner }) => {
 		<AnimatePresence>
 			{showSideBanner && (
 				<motion.a
-					href="https://omg10.com/4/10859845"
+					href="https://www.profitablecpmratenetwork.com/g0a39h5r?key=d58b814b9978c2b77f3c2269133ea6e5"
 					target="_blank"
 					rel="noreferrer noopener"
 					initial={{ x: 160, opacity: 0 }}
