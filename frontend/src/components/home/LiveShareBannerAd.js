@@ -12,7 +12,7 @@ const BannerContent = [
 	{
 		title: "Play Games On Browser",
 		description: "Enjoy gaming without downloads.\nPlay instantly on your browser.",
-		backgroundColor: "bg-gradient-to-r from-yellow-700 to-yellow-500",// need brownish color
+		backgroundColor: "bg-gradient-to-r from-yellow-700 to-yellow-500",
 		cta: "Try Now",
 		link: "https://www.coffeegameonline.com",
 	}
@@ -37,7 +37,7 @@ const LiveShareBannerAd = ({ showBanner, handleDismiss }) => {
 				animate={{ x: 0, opacity: 1 }}
 				exit={{ x: -160, opacity: 0 }}
 				transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-				className="fixed z-40 top-20 lg:bottom-6 left-0 flex items-center group"
+				className="fixed z-40 top-20 lg:bottom-6 left-0 md:flex hidden items-center group"
 			>
 			
 				<a
