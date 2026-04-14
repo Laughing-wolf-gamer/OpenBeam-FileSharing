@@ -59,7 +59,7 @@ const FolderPanel = memo(function FolderPanel({
 					toggleShowAll={toggleShowAll}
 					handleRemoveNode={handleRemoveNode}
 					VISIBLE_LIMIT={VISIBLE_LIMIT}
-					maxDepth={6} // <-- Limit depth to 6
+					maxDepth={maxDepth} // <-- Limit depth to 6
 				/>
 			</div>
 		</CardContent>
