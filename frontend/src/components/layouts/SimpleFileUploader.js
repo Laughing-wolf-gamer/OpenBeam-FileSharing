@@ -385,6 +385,7 @@ const SimpleFileUploader = () => {
                     autoExtend,
                     autoExtendThreshold: autoExtend ? parseInt(autoExtendThreshold,10) : null,
                     autoExtendBy: autoExtend ? autoExtendBy : null,
+					willMergeZip: mergingFileIds.includes(id) ?? false,
                 };
                 const { fileUrl, fileId } = await uploadFile(shareDetails) || {};
                 if (fileUrl) {
@@ -428,7 +429,7 @@ const SimpleFileUploader = () => {
                     autoExtend,
                     autoExtendThreshold: autoExtend ? parseInt(autoExtendThreshold,10) : null,
                     autoExtendBy: autoExtend ? autoExtendBy : null,
-                   willMergeZip: Array.isArray(mergingFileIds) && mergingFileIds.includes(id),
+                   	willMergeZip: mergingFileIds.includes(id) ?? false,
                 };
                 const { fileUrl, fileId: returnedId } = await uploadFile(shareDetails) || {};
                 if (fileUrl) {
