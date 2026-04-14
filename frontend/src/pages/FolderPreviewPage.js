@@ -19,20 +19,15 @@ import {
 	ChevronDown,
 	Grid,
 	List,
-	Filter,
-	MoreVertical,
 	Calendar,
 	HardDrive,
-	Users,
-	Clock,
-	ExternalLink
-} from 'lucide-react';
+	Clock} from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchFolderById, fetchFolderByIdForUniqueId, fetchRecentFoldersByUniqueId } from '../store-slice/upload-slice';
+import { fetchFolderById, fetchFolderByIdForUniqueId } from '../store-slice/upload-slice';
 import { BASE_URL, CLIENT_URL } from '../config';
 import axios from 'axios';
 import logger from '../utils/logger.utils';
@@ -44,6 +39,8 @@ import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useAuth } from '../contexts/AuthContext';
 import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
+import streamSaver from 'streamsaver';
+import { ProgressBar } from '../components/ui/ProgressBar';
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
@@ -156,55 +153,46 @@ export const FolderPreviewPage = () => {
 		});
 	};
 	
+	const [downloadProgress, setDownloadProgress] = useState(0);
+	const [isDownloading, setIsDownloading] = useState(false);
+
 	const handleDownloadAll = async () => {
-		if(!isBrowser) return;
-		const getFileIds = (nodes) => {
-			let ids = [];
-			for (const node of nodes) {
-				if (node.type === 'file') {
-					ids.push(node.id);
-				} else if (node.children) {
-					ids = [...ids, ...getFileIds(node.children)];
-				}
+		if (!isBrowser) return;
+		if (!selectedFolderTree?.folderId) return;
+		setIsDownloading(true);
+		setDownloadProgress(0);
+		try {
+			const fileName = selectedFolderTree.zipFilename || `${selectedFolderTree.folderId}.zip`;
+			const fileStream = streamSaver.createWriteStream(fileName);
+			const writer = fileStream.getWriter();
+			let received = 0;
+			let total = 0;
+
+			const url = `${BASE_URL}/downloads/folders/zip-chunk/${selectedFolderTree.folderId}`;
+			const response = await fetch(url);
+			if (!response.body) throw new Error('No response body');
+			total = Number(response.headers.get('content-length')) || 0;
+			const reader = response.body.getReader();
+			let done, value;
+			while (true) {
+				({ done, value } = await reader.read());
+				if (done) break;
+				received += value.length;
+				await writer.write(value);
+				setDownloadProgress(total ? Math.floor((received / total) * 100) : 100);
 			}
-			return ids;
-		};
-
-		const fileIds = getFileIds(selectedFolderTree.tree);
-		if (fileIds.length === 0) return;
-
-		const chunkSize = 50; // Number of files per chunk
-		const totalChunks = Math.ceil(fileIds.length / chunkSize);
-
-		for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
-			const chunkFileIds = fileIds.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
-			try {
-				const res = await fetch(`${BASE_URL}/downloads/folders/download-all`, {
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-					},
-					body: JSON.stringify({ fileIds: chunkFileIds, chunkIndex, chunkSize }),
-				});
-				if (!res.ok) throw new Error('Network response was not ok');
-				const blob = await res.blob();
-				const url = window.URL.createObjectURL(blob);
-				const a = document.createElement('a');
-				a.href = url;
-				a.download = `files_chunk_${chunkIndex + 1}.zip`;
-				document.body.appendChild(a);
-				a.click();
-				a.remove();
-				setTimeout(() => window.URL.revokeObjectURL(url), 5000);
-			} catch (err) {
-				logger.error(`Download failed for chunk ${chunkIndex + 1}`, err);
-				toast({
-					title: "Error",
-					description: `Download failed for chunk ${chunkIndex + 1}`,
-					variant: "destructive",
-				});
-			}
+			await writer.close();
+			setDownloadProgress(100);
+		} catch (err) {
+			logger.error('Chunked download failed', err);
+			toast({
+				title: "Error",
+				description: `Chunked download failed for folder zip`,
+				variant: "destructive",
+			});
 		}
+		setTimeout(() => setIsDownloading(false), 1000);
+		setTimeout(() => setDownloadProgress(0), 2000);
 	};
 	const handleDownFileByFolderId = async (fileId) => {
 		if(!isBrowser) return;
@@ -427,9 +415,9 @@ export const FolderPreviewPage = () => {
 					
 					<div className="md:flex md:items-start md:justify-between">
 						<div className="flex-1">
-							<h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+							<h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
 								{selectedFolderTree?.name}
-							</h1>
+							</h2>
 							<p className="text-lg text-gray-600 dark:text-gray-400 mb-4">
 								<div dangerouslySetInnerHTML={{ __html: formatHtmlWithImageResize(selectedFolderTree?.notes) }} />
 							</p>
@@ -491,9 +479,15 @@ export const FolderPreviewPage = () => {
 								<Button
 									onClick={handleDownloadAll}
 									leftIcon={<Download className="h-5 w-5" />}
+									disabled={isDownloading}
 								>
-									Download All
+									{isDownloading ? 'Downloading...' : 'Download All'}
 								</Button>
+								{isDownloading && (
+									<div className="mt-2">
+										<ProgressBar value={downloadProgress} />
+									</div>
+								)}
 								<Button
 									onClick ={()=> copyToClipboard(`${window.location.origin}/folder-preview/${selectedFolderTree.folderId}`)}
 									variant="outline"

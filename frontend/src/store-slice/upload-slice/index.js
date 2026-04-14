@@ -333,19 +333,29 @@ const uploadsSlice = createSlice({
                 state.Pagination = action.payload?.pagination;
                 state.files = action.payload?.files;
             })
+            .addCase(fetchRecentUploads.pending, (state, action) => {
+                state.isLoading = true;
+            })
             .addCase(fetchRecentUploads.fulfilled, (state, action) => {
                 state.RecentUploads = action.payload.files;
-				logger.info(`Fetched recent uploads`, state.RecentUploads);
             })
 			.addCase(fetchRecentUploads.rejected, (state, action) => {
 				state.RecentUploads = [];
 				logger.error(`Failed to fetch recent uploads: ${action.payload?.message || action.error.message}`);
 			})
+			
+            .addCase(fetchRecentUploadsByUniqueId.pending, (state, action) => {
+                state.isLoading = true;
+            })
             .addCase(fetchRecentUploadsByUniqueId.fulfilled, (state, action) => {
                 state.RecentUploads = action.payload.files;
+				state.isLoading = false;
             })
-            .addCase(tryDownloadFile.pending, (state, action) => {
-                state.downloadingFile = null; // Clear previous download state
+            .addCase(fetchRecentUploadsByUniqueId.rejected, (state, action) => {
+				state.isLoading = false;
+            })
+            .addCase(tryDownloadFile.pending, (state, _) => {
+                state.downloadingFile = null;
             })
             .addCase(tryDownloadFile.fulfilled, (state, action) => {
                 state.downloadingFile = action.payload;

@@ -27,7 +27,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { deleteBulk, deleteUploads, fetchAllUploads, mergeFileToZip } from '../store-slice/upload-slice';
 import { CLIENT_URL, fileTypeOptions, getTimeAgo, sortOptions } from '../config';
-import { ProgressBar } from '../components/ui/ProgressBar';
 import { useSearchParams } from 'react-router-dom';
 import logger from '../utils/logger.utils';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
@@ -138,12 +137,7 @@ export const MyFilesPage = () => {
 	// Trigger on page change
 	useEffect(() => {
 	    refreshAllUploads();
-	}, [page, refreshAllUploads]);
-
-	// Trigger on query param changes
-	useEffect(() => {
-	    refreshAllUploads();
-	}, [searchParams, refreshAllUploads]);
+	}, [page,searchParams, refreshAllUploads]);
 
 	// Pagination controls
 	const nextPage = useCallback(() => {
@@ -161,16 +155,13 @@ export const MyFilesPage = () => {
 	    if (sortBy?.trim()) newParams.set('sortBy', sortBy); else newParams.delete('sortBy');
 	    if (sortDirection?.trim()) newParams.set('sortDirection', sortDirection); else newParams.delete('sortDirection');
 	    setSearchParams(newParams);
-	}, [sortBy, sortDirection]); // searchParams will be updated by setSearchParams
-
-	// Initial load after auth
+	}, [sortBy, sortDirection]);
 	useEffect(()=>{
 	    if(!user && !isLoading){
 	        navigate('/login',{ state: { from: location } });
 	    }else{
 	        refreshAllUploads();
 	    }
-	    // eslint-disable-next-line react-hooks/exhaustive-deps
 	},[user, isLoading]);
 
 	const removeFile = useCallback(async (fileId) => {
@@ -253,7 +244,6 @@ export const MyFilesPage = () => {
 		if(!user && !isLoading){
 			navigate('/login',{ state: { from: location } });
 		}else{
-			// dispatch(fetchAllUploads());
 			refreshAllUploads?.()
 		}
 

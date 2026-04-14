@@ -158,7 +158,7 @@ export const UploadingProvider = ({ children }) => {
 	const { toast } = useToast();
 	const uploadSpeedRef = useRef(0);
 	const [uploadSpeed, setUploadSpeed] = useState(0);
-	const { RecentUploads, dropZoneFiles } = useSelector((s) => s.uploads);
+	const { RecentUploads, dropZoneFiles,isLoading } = useSelector((s) => s.uploads);
 
 	const [uploading, setUploading] = useState(false);
 	const [uploadProgress, setUploadProgress] = useState(0);
@@ -240,6 +240,7 @@ export const UploadingProvider = ({ children }) => {
 				setFileProgresses((p) => ({ ...p, [fileId]: pct }));
 			}
 
+			logger.info('Upload successful, refreshing recent uploads',shareDetails);
 			const res = await apiRequest(`${BASE_URL}/upload/merge`, "POST", {
 				fileId,
 				userId: user?._id,
@@ -250,11 +251,9 @@ export const UploadingProvider = ({ children }) => {
 			});
 
 			ResumeManager.clear(fileId);
-			dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
 			return res;
 		} catch (err) {
 			notifyError(err);
-			dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
 			return null;
 		} finally {
 			setUploading(false);
@@ -343,6 +342,7 @@ export const UploadingProvider = ({ children }) => {
 		() => ({
 			uploadFile,
 			uploading,
+			isLoading,
 			error,
 			uploadProgress,
 			fileProgresses,
@@ -371,6 +371,7 @@ export const UploadingProvider = ({ children }) => {
 			uploadSpeed,
 			uploadElapsedTime,
 			currentTime,
+			isLoading,
 			formatElapsed
 		]
 	);

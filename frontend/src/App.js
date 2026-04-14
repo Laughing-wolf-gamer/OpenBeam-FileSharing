@@ -211,7 +211,6 @@ function App() {
 							<Route path="/contact" element={<ContactUsPage />} />
 							<Route path="/terms" element={<TermsPage />} />
 							<Route path="/privacy" element={<PrivacyPolicyPage />} />
-							{/* <Route path="/c/:slug" element={<CustomLinkDownloadPage />} /> */}
 							<Route path="*" element={<NotFoundPage />} />
 						</Routes>
 						<CookieConsentModal />

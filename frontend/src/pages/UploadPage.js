@@ -76,7 +76,6 @@ export const UploadPage = () => {
 		uploading, 
 		fileProgresses,
 		getFileProgress, 
-		RecentUploads, 
 		createUploadAttempt,
 		markUploadSuccess,
 		markUploadFail,
@@ -220,7 +219,7 @@ export const UploadPage = () => {
 	useEffect(() => {
 		const state = readMerge();
 		if (Array.isArray(state.fileIds) && state.fileIds.length > 0) {
-		setMergeingFileIds(state.fileIds);
+			setMergeingFileIds(state.fileIds);
 		}
 		if (state.name) setMergeFileNames(state.name);
 	}, []);
@@ -450,6 +449,7 @@ export const UploadPage = () => {
                     autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
                     autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
                     requiredAccess: user ? requiredAccess : false,
+					willMergeZip: mergeingFileIds.length > 0 ? mergeingFileIds.includes(id): false,
                 };
                 
                 const { fileUrl, fileId } = await uploadFile(shareDetails) || {};
@@ -489,9 +489,10 @@ export const UploadPage = () => {
 					autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
 					autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
 					requiredAccess: user ? requiredAccess : false,
-					willMergeZip: Array.isArray(mergeingFileIds) && mergeingFileIds.includes(id),
+					willMergeZip: mergeingFileIds.length > 0 ? mergeingFileIds.includes(id): false,
 				};
 				
+				logger.info(`Uploaded file `,shareDetails);
 				const { fileUrl, fileId: returnedId } = await uploadFile(shareDetails) || {};
 				if (fileUrl) {
 					const finalId = returnedId || id;
@@ -775,7 +776,7 @@ export const UploadPage = () => {
 								</div>
 							}
 						>
-							<RecentFilesUploadsCardView RecentUploads={RecentUploads} />
+							<RecentFilesUploadsCardView />
 						</Suspense>
 						<QuickNavButton/>
 					</aside>

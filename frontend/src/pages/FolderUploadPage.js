@@ -224,7 +224,9 @@ export const FolderUploadPage = () => {
 
 						{/* Expiration */}
 
-						<section>
+						<section
+							className='mb-6'
+						>
 							<label className="flex items-center text-sm sm:text-base font-medium text-gray-700 dark:text-gray-300 mb-1">
 								<FaClock className="h-4 w-4 mr-1" />
 								Set Expiration

@@ -1,4 +1,4 @@
-import { Trash } from "lucide-react";
+import { RefreshCcw, Trash } from "lucide-react";
 import { memo, useCallback, useState, useDeferredValue } from "react";
 import { useDispatch } from "react-redux";
 import { CLIENT_URL } from "../../config";
@@ -10,13 +10,19 @@ import RecentUploadsWithActions from "./RecentUploadsWithActions";
 import logger from "../../utils/logger.utils";
 import { isBrowser } from "../../utils/browser";
 import { useToast } from "../../hooks/use-toast";
+import { useUploading } from "../../contexts/UploadingContext";
 
 
 
-function RecentFilesUploadsCardViewInner({ RecentUploads}) {
+function RecentFilesUploadsCardViewInner() {
 	const dispatch = useDispatch();
 	const { user } = useAuth();
 	const { toast } = useToast();
+	const{
+		isLoading,
+		RecentUploads,
+		fetchRecentFiles
+	} = useUploading();
 	const [selectedFiles, setSelectedFiles] = useState([]);
 
 
@@ -71,21 +77,51 @@ function RecentFilesUploadsCardViewInner({ RecentUploads}) {
 				<CardTitle className="text-base font-semibold">
 					Recent Uploads ({deferredUploads.length})
 				</CardTitle>
-
-				<Button
-					variant="destructive"
-					size="sm"
-					onClick={handleDeleteFiles}
-					disabled={selectedFiles.length <= 0}
-					className={`transition-all duration-200 ${
-						selectedFiles.length > 0
-						? "opacity-100 translate-y-0"
-						: "opacity-0 -translate-y-1 pointer-events-none"
-					}`}
+				<div
+					className="flex flex-col items-center gap-2 group-hover:opacity-100 transition-opacity duration-200"
 				>
-					<Trash className="h-4 w-4 mr-1" />
-					Delete Selected
-				</Button>
+					<Button
+						variant="outline"
+						size="xs"
+						isLoading={isLoading}
+						disabled={isLoading}
+						onClick={fetchRecentFiles}
+						className={"p-1"}
+					>
+						{
+							isLoading ? (
+								<span className="flex items-center gap-2">
+									<RefreshCcw className="animate-spin h-4 w-4" />
+									Loading...
+								</span>
+							) : (
+								<span className="flex items-center gap-2">
+									<RefreshCcw className="h-4 w-4" />
+									Refresh
+								</span>
+							)
+						}
+					</Button>
+					{
+						selectedFiles.length > 0 &&
+						(
+							<Button
+								variant="destructive"
+								size="sm"
+								onClick={handleDeleteFiles}
+								disabled={selectedFiles.length <= 0}
+								className={`transition-all duration-200 ${
+									selectedFiles.length > 0
+									? "opacity-100 translate-y-0"
+									: "opacity-0 -translate-y-1 pointer-events-none"
+								}`}
+							>
+								<Trash className="h-4 w-4 mr-1" />
+								Delete ({selectedFiles.length})
+							</Button>
+						)
+					}
+				</div>
 			</CardHeader>
 
 			<CardContent className="overflow-y-auto max-h-[1150px] space-y-3">

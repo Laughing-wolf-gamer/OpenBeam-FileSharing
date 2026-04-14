@@ -32,11 +32,15 @@ const UploadLoadingOverlay = ({
 	}, [uploading, isFullLoading]);
 	// Pick a random fun fact once per mount/render of the overlay
 	const getSmartFact = () => {
-		if (totalProgress < 30) return "Preparing your files for upload...";
-		if (totalProgress < 70) return "Data is being securely transferred...";
-		if(totalProgress >= 100) return "Finalizing the upload...";
 		return FUN_FACTS[factIndex];
 	};
+	const smartUploadingQuotes = useMemo(() => {
+		if(totalProgress < 20) return "Uploading your files safely and securely...";
+		if(totalProgress < 40) return "Almost there! Your files are on their way to the cloud...";
+		if(totalProgress < 60) return "Great things take time! Your upload is in progress...";
+		if(totalProgress < 80) return "Hang tight! We're making sure your files are perfectly uploaded...";
+		return "Your files are being uploaded with care and speed...";
+	}, [totalProgress]);
 
 	const funFact = useMemo(() => getSmartFact(), [factIndex, totalProgress]);
 
@@ -55,39 +59,42 @@ const UploadLoadingOverlay = ({
 		>
 			<div className="w-[320px] p-6 rounded-2xl bg-white dark:bg-gray-800 shadow-xl border border-gray-200 dark:border-gray-700 text-center">
 
-				{/* Fun fact / patience message */}
-				<div className={`mt-1 rounded-lg border border-indigo-300 bg-indigo-50/80 dark:bg-indigo-900/40 dark:border-indigo-500 px-3 py-2 text-[11px] sm:text-xs text-indigo-900 dark:text-indigo-100 flex items-start gap-2 shadow-sm transform transition-transform duration-300 ease-out ${isFactPopping ? 'scale-105' : 'scale-100'}`}>
-					<div>
-						<div className="font-semibold tracking-tight mb-0.5">
-							Upload fun fact, 💡 Did you know?
-						</div>
-						<div className="italic">
-							{funFact}
-						</div>
-					</div>
-				</div>
-				{/* Loader + Title */}
-				<div className="flex items-center justify-center gap-3 mb-4">
-					<svg
-						className="animate-spin h-6 w-6 text-indigo-600"
-						viewBox="0 0 24 24"
-						fill="none"
-					>
-						<circle
-							className="opacity-25"
-							cx="12"
-							cy="12"
-							r="10"
-							stroke="currentColor"
-							strokeWidth="4"
-						/>
-						<path
-							className="opacity-75"
-							fill="currentColor"
-							d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-						/>
-					</svg>
-				</div>
+				   {/* Fun fact message */}
+				   <div className={`mt-1 rounded-lg border border-indigo-300 bg-indigo-50/80 dark:bg-indigo-900/40 dark:border-indigo-500 px-3 py-2 text-[11px] sm:text-xs text-indigo-900 dark:text-indigo-100 flex items-start gap-2 shadow-sm transform transition-transform duration-300 ease-out ${isFactPopping ? 'scale-105' : 'scale-100'}`}>
+					   <div>
+						   <div className="font-semibold tracking-tight mb-0.5">
+							   Upload fun fact, 💡 Did you know?
+						   </div>
+						   <div className="italic">
+							   {funFact}
+						   </div>
+					   </div>
+				   </div>
+
+				   
+
+				   {/* Loader + Title */}
+				   <div className="flex items-center justify-center gap-3 mb-4">
+					   <svg
+						   className="animate-spin h-6 w-6 text-indigo-600"
+						   viewBox="0 0 24 24"
+						   fill="none"
+					   >
+						   <circle
+							   className="opacity-25"
+							   cx="12"
+							   cy="12"
+							   r="10"
+							   stroke="currentColor"
+							   strokeWidth="4"
+						   />
+						   <path
+							   className="opacity-75"
+							   fill="currentColor"
+							   d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+						   />
+					   </svg>
+				   </div>
 
 				{/* Progress */}
 				{typeof totalProgress === 'number' && (
@@ -126,6 +133,19 @@ const UploadLoadingOverlay = ({
 						)}
 					</div>
 				)}
+				{/* Progress reporting paragraph */}
+				<div className="mt-3 mb-2 text-xs text-gray-700 dark:text-gray-200">
+					{typeof totalProgress === 'number' && totalProgress < 100 && totalProgress > 0 && (
+						<span>
+							{smartUploadingQuotes}
+						</span>
+					)}
+					{typeof totalProgress === 'number' && totalProgress >= 100 && (
+						<span>
+							Finalizing your upload. Please wait a moment...
+						</span>
+					)}
+				</div>
 			</div>
 		</div>
 	);

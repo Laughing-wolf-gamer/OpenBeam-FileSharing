@@ -1,9 +1,9 @@
-import { Header } from './Header';
-import { Footer } from './Footer';
-import { BottomNav } from './BottomNav';
 import { lazy } from 'react';
 const MaintenanceCountdownBanner = lazy (()=> import('./MaintenanceCountdownBanner'));
 const WhatsNewBanner = lazy (()=> import('../global/WhatsNewBanner'));
+const BottomNav = lazy(() => import('./BottomNav'));
+const Footer = lazy(()=> import('./Footer'));
+const Header = lazy(()=> import('./Header'));
 
 export const Layout = ({ children }) => {
     return (

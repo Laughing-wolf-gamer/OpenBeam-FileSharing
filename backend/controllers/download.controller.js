@@ -1,3 +1,4 @@
+
 import { v4 as uuidv4 } from 'uuid';
 import { trySendingEmail } from "../lib/email.controller.js";
 import { generateOTP } from "../lib/utils/keepAlive.utils.js";
@@ -336,7 +337,59 @@ export const downloadChunkFiles = async (req, res) => {
 	});
 };
 
+// Chunked zip streaming for folders by folderId
+export const downloadFolderZipChunk = async (req, res) => {
+	try {
+		const { folderId } = req.params;
+		const { chunkIndex = 0, chunkSize = 50 } = req.query;
+		if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
 
+		// Find all files in the folder
+		const files = await File.find({ fileId: folderId });
+		if (!files || files.length === 0) {
+			return res.status(404).json({ message: 'No files found in folder' });
+		}
+
+		// Calculate chunk boundaries
+		const start = chunkIndex * chunkSize;
+		const end = start + Number(chunkSize);
+		const chunkFiles = files.slice(start, end);
+
+		// Set response headers before piping archive
+		res.setHeader('Content-Type', 'application/zip');
+		res.setHeader('Content-Disposition', `attachment; filename=folder_${folderId}_chunk_${Number(chunkIndex) + 1}.zip`);
+
+		const archive = archiver('zip', { zlib: { level: 9 } });
+		archive.on('error', (err) => {
+			logger.error(`Archiving error: ${err.message}`);
+			if (!res.headersSent) res.status(500).end();
+		});
+		archive.pipe(res);
+
+		const toZipPath = (p) => {
+			const s = String(p || '').replace(/\\/g, '/');
+			return s.replace(/^(\.\.\/|\/)+/g, '').replace(/^\/+/, '');
+		};
+
+		for (const file of chunkFiles) {
+			const absPath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
+			const entryName = toZipPath(file.folderPath || file.filename);
+			logger.info(`Adding to zip: disk="${absPath}" -> entry="${entryName}"`);
+			if (fs.existsSync(absPath)) {
+				archive.file(absPath, { name: entryName });
+			} else {
+				logger.warn(`File not found on disk: ${absPath}`);
+			}
+		}
+
+		await archive.finalize();
+	} catch (err) {
+		logger.error(`ZIP Folder chunk download failed: ${err.message}`);
+		if (!res.headersSent) {
+			res.status(500).json({ message: 'Download failed' });
+		}
+	}
+};
 export const downloadMultipleFiles = async (req, res) => {
     try {
         const { fileIds, chunkIndex = 0, chunkSize = 50 } = req.body;

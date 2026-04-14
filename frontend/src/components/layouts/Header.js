@@ -13,7 +13,7 @@ import { QRCodeScannerModal } from '../QRCodeScannerModal';
 import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
 
-export const Header = () => {
+const Header = () => {
 	const {toast} = useToast();
 	const[searchParams] = useSearchParams();
 	const { open } = useAuthOverlay();
@@ -175,9 +175,9 @@ export const Header = () => {
 						<button
 							onClick={toggleTheme}
 							aria-label="Toggle theme"
-							className="p-2 rounded-full hidden lg:block hover:bg-gray-100 dark:hover:bg-gray-800 transition text-gray-500 dark:text-gray-300"
+							className={`p-2 rounded-full hidden lg:block hover:bg-gray-100 dark:hover:bg-gray-800 transition ${mode === 'dark' ? 'text-white' : mode === 'light' ? 'text-gray-700' : 'text-yellow-300'}`}
 						>
-							{mode === 'system' ? <SunMoon size={18} /> : isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
+							{mode === 'dark' ? <Moon size={20} /> : mode === 'light' ? <Sun size={20} /> : <SunMoon size={20} />}
 						</button>
 						<button
 							onClick={() => toggleQrScanner()}
@@ -337,6 +337,7 @@ export const Header = () => {
 												variant="outline"
 												fullWidth
 												onClick={toggleTheme}
+												className={`w-full flex items-center justify-center gap-2 text-xs ${mode === 'dark' ? 'text-yellow-300' : mode === 'light' ? 'text-white' : 'text-white'}`}
 												leftIcon={
 													mode === 'system' ? (
 														<SunMoon size={20} />
@@ -539,3 +540,4 @@ export const Header = () => {
 		</header>
 	);
 };
+export default Header;
