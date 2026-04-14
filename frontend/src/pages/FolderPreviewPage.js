@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -372,7 +372,16 @@ export const FolderPreviewPage = () => {
 			)
 		: allNodes;
 	}, [selectedFolderTree, searchQuery]);
-
+	const formatHtmlWithImageResize = useCallback((html) => {
+		const container = document.createElement('div');
+		container.innerHTML = html;
+		const images = container.querySelectorAll('img');
+		images.forEach(img => {
+			img.style.maxWidth = '200px';
+			img.style.height = 'auto';
+		});
+		return container.innerHTML;
+	}, []);
 	
 	if (isLoading) {
 		return <LoadingSpinner/>
@@ -422,7 +431,7 @@ export const FolderPreviewPage = () => {
 								{selectedFolderTree?.name}
 							</h1>
 							<p className="text-lg text-gray-600 dark:text-gray-400 mb-4">
-								{selectedFolderTree?.notes}
+								<div dangerouslySetInnerHTML={{ __html: formatHtmlWithImageResize(selectedFolderTree?.notes) }} />
 							</p>
 							
 							{/* Stats */}
