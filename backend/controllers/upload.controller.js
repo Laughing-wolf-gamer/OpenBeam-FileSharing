@@ -12,7 +12,7 @@ import logger from '../lib/winston.utils.js';
 import { fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizeFilename, sanitizePath } from '../lib/other.utils.js';
 import redis from '../lib/connectRed.js';
 import { mergeQueue } from '../lib/mergeQueue.js';
-
+import bcrypt from "bcryptjs"
 
 const { ensureDir, readdir, createWriteStream, remove } = fsExtra;
 const ACTIVE_UPLOAD_MARKER = path.join(UPLOAD_DIR, '.uploads-active');

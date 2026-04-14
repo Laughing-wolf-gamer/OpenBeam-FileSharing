@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import TurnstilWidget from '../auth/TurnstilWidget';
 import { useUploading } from '../../contexts/UploadingContext';
 import { useSettings } from '../../contexts/SettingContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -17,6 +16,7 @@ import { useDispatch } from 'react-redux';
 import { mergeFileToZip, mergeFileToZipUniqueId } from '../../store-slice/upload-slice';
 import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
+import { FaClock } from 'react-icons/fa';
 
 
 const AdvanceSettings = lazy(() => import('./AdvanceSettings'));
@@ -683,7 +683,7 @@ const SimpleFileUploader = () => {
 									</div>
 									<div>
 										<label className="flex items-center text-sm sm:text-base font-medium text-gray-700 dark:text-gray-300 mb-1">
-											<Clock className="h-4 w-4 mr-1" />
+											<FaClock className="h-4 w-4 mr-1" />
 											Set Expiration
 										</label>
 										<select

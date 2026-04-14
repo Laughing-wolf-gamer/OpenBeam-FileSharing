@@ -110,9 +110,6 @@ export const getChunkMetadata = async (req, res) => {
 	if (!id) return res.status(404).json({ message: 'Missing id' });
 	const file = await File.findOne({ fileId: id });
 	if (!file) return res.status(404).json({ message: 'File not found' });
-	/* if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
-		return res.status(410).json({ message: 'File expired' });
-	} */
 	let statSize = null;
 	try {
 		const st = await fsExtra.stat(file.filePath);
@@ -142,11 +139,6 @@ export const downloadChunkedFile = async (req, res) => {
 
 	const fileRecord = await File.findOne({ fileId });
 	if (!fileRecord) return res.status(404).send('File not found.');
-	/* if (fileRecord.expiresAt && new Date() > new Date(fileRecord.expiresAt)) {
-		await fsExtra.remove(fileRecord.filePath)
-		await File.deleteOne({ _id: fileRecord._id });
-		return res.status(404).json({ message: 'File has expired and was removed' });
-	} */
 	const filePath = fileRecord.filePath;
 	const fileSize = (await fsExtra.stat(filePath)).size;
 
@@ -198,6 +190,28 @@ export const getDownloadUrl = async(req,res)=>{
 	const file = await File.findOne({ fileId: req.params.id }).populate('userId','_id name email');
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
+	}
+
+	// Save download location if latitude and longitude are provided
+	const latitude = req.query?.latitude || req.body?.latitude || req.params?.latitude;
+	const longitude = req.query?.longitude || req.body?.longitude || req.params?.longitude;
+	const accuracy = req.query?.accuracy || req.body?.accuracy || req.params?.accuracy;
+	if(latitude && longitude) {
+		try {
+			file.accessLocations = file.accessLocations || [];
+			if(!file.accessLocations.includes({ latitude: Number(latitude), longitude: Number(longitude) })) {
+				file.accessLocations.push({
+					geoCoords: {
+						latitude: Number(latitude),
+						longitude: Number(longitude),
+						accuracy: accuracy ? Number(accuracy) : undefined
+					}
+				});
+				await file.save();
+			}
+		} catch (e) {
+			logger.error('Failed to save download location', e);
+		}
 	}
     if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
         await fsExtra.remove(file.filePath)
@@ -253,11 +267,6 @@ export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
 	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
 	if (!file) return res.status(404).json({ message: 'File not found' });
-
-	// ✅ Check if file is expired
-	/* if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
-		return res.status(410).json({ message: 'This file has expired.' }); // 410 Gone
-	} */
 
 	// Smart expiry: inactivity & auto-extend for chunk streaming
 	const nowChunk = new Date();

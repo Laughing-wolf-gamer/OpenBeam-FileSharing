@@ -1,3 +1,4 @@
+
 import { generateKeyPairSync } from 'crypto';
 import "dotenv/config";
 import Settings from '../models/site.settings.model.js';
@@ -26,13 +27,19 @@ export const loginLimiter = rateLimit({
 
 // Generic helper: create a limiter with custom window and max
 export const createLimiter = ({ windowMs = 60_000, max = 60, message = 'Too many requests, please try again later.' } = {}) =>
-  rateLimit({
-    windowMs,
-    max,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { success: false, message },
-  });
+	rateLimit({
+		windowMs,
+		max,
+		standardHeaders: true,
+		legacyHeaders: false,
+		message: { success: false, message },
+});
+// Download data limiter (for download-data route)
+export const downloadDataLimiter = createLimiter({
+	windowMs: 60_000, // 1 min
+	max: 20,
+	message: 'Too many download data requests. Please try again later.',
+});
 
 // Focused limiters for specific routes
 export const oauthLimiter = createLimiter({

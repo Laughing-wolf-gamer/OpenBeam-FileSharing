@@ -1,68 +1,79 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo } from 'react';
 import {
-  Clock,
+  	Clock,
 } from 'lucide-react';
-import { formatBytes, generateRandomPassword } from '../../utils/fileUtils';
-import { useFolderUpload } from '../../contexts/FolderUploadContext';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { useSettings } from '../../contexts/SettingContext';
-import { getExpiresTime } from '../../config';
-import logger from '../../utils/logger.utils';
-import { useToast } from '../../hooks/use-toast';
-import FolderSkeleton from '../folder-upload/FolderSkeleton';
-import TextAreaSkeleton from '../folder-upload/TextAreaSkeleton';
-import AdvanceSkeleton from '../folder-upload/AdvanceSkeleton';
-import FolderDropZone from '../folder-upload/FolderDropZone';
+import { useFolderUploadForm } from '../../hooks/useFolderUploadForm';
+
+const FolderSkeleton = lazy(()=> import('../folder-upload/FolderSkeleton'));
+const TextAreaSkeleton = lazy(()=> import('../folder-upload/TextAreaSkeleton'));
+const AdvanceSkeleton = lazy(()=> import('../folder-upload/AdvanceSkeleton'));
+const FolderDropZone = lazy(()=> import('../folder-upload/FolderDropZone'));
+const UploadLoadingOverlay = lazy(()=> import('./UploadLoadingOverlay'));
 const FolderPanel = lazy(() => import('../folder-upload/FolderPanel'));
-const FileTree = lazy(() => import('../folder-upload/FileTree'));
 const NotesForm = lazy(() => import('./NotesForm'));
 const TagInputForm = lazy(() => import('./TagInputForm'));
 const AdvanceSettings = lazy(() => import('./AdvanceSettings'));
 const SimpleFolderUploader = () => {
-	const navigate = useNavigate();
-	const { Setting } = useSettings();
-	const { user } = useAuth();
-	const { toast } = useToast();
-
-	const {
-		folderTree,
+	const{
+		maxSubFolder,
+		setMaxSubFolder,
+		folders,
+		uploadingFolder,
+		setMaxUploadingSize,
+		progress,
+		setNote,
+		setSendingEmails,
+		isLocked,
+		setIsLocked,
+		unlockTime,
+		setUnlockTime,
+		isEncrypted,
+		password,
+		setPassword,
+		expiration,
+		setExpiration,
+		requiredAccess,
+		setRequiredAccess,
+		deleteAfterDownload,
+		setDeleteAfterDownload,
+		deleteAfterFirstView,
+		setDeleteAfterFirstView,
+		maxAccesses,
+		setMaxAccesses,
+		inactivityDays,
+		setInactivityDays,
+		autoExtend,
+		setAutoExtend,
+		autoExtendThreshold,
+		setAutoExtendThreshold,
+		autoExtendBy,
+		setAutoExtendBy,
+		VISIBLE_LIMIT,
+		isExpanded,
+		toggleExpand,
+		isShowAll,
+		toggleShowAll,
+		getFilesFromDataTransferItems,
+		processFiles,
+		handleRemoveNode,
+		handleRemoveRootFolder,
+		toggleEncryption,
+		handleStartUpload,
 		fetchRecentFolders,
-		uploadFolder,
 		uploads,
 		clearUpload,
-	} = useFolderUpload();
-
-	const [folders, setFolders] = useState([]);
-	const [uploadingFolder, setUploadFolder] = useState([]);
-	const [maxUploadingSize, setMaxUploadingSize] = useState(
-		(user ? Setting?.maximumUploadSizeRegistered : Setting?.maximumUploadSizeOffline) ? 
-		(user ? Setting.maximumUploadSizeRegistered : Setting.maximumUploadSizeOffline) * 1024 * 1024 * 1024 : 1 * 1024 * 1024 * 1024
-	);
-
-	const [progress, setProgress] = useState(0);
-	const [note, setNote] = useState('');
-	const [sendingEmails, setSendingEmails] = useState([]);
-	const [isLocked, setIsLocked] = useState(false);
-	const [unlockTime, setUnlockTime] = useState('');
-	const [isEncrypted, setIsEncrypted] = useState(false);
-	const [password, setPassword] = useState('');
-	const [expiration, setExpiration] = useState(user?.fileSettings?.defaultExpiry || '60m');
-	const [requiredAccess, setRequiredAccess] = useState(false);
-
-	// Smart Expiry & Ephemeral
-	const [deleteAfterDownload, setDeleteAfterDownload] = useState(false);
-	const [deleteAfterFirstView, setDeleteAfterFirstView] = useState(false);
-	const [maxAccesses, setMaxAccesses] = useState('');
-	const [inactivityDays, setInactivityDays] = useState('');
-	const [autoExtend, setAutoExtend] = useState(false);
-	const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
-	const [autoExtendBy, setAutoExtendBy] = useState('1d');
-
-	// UI: tree expand/show more
-	const [expanded, setExpanded] = useState(() => new Set());
-	const [showAll, setShowAll] = useState(() => new Set());
-	const VISIBLE_LIMIT = 5;
+		Setting,
+		isFullLoading,
+		setIsHuman,
+		isUploading,
+		Elapsed, 
+		Speed,
+		uploading,
+	} = useFolderUploadForm();
+	const navigate = useNavigate();
+	const { user } = useAuth();
 
 	useEffect(() => {
 		const size = (user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1)) * 1024 * 1024 * 1024;
@@ -80,333 +91,6 @@ const SimpleFolderUploader = () => {
 		}
 	}, [uploads, navigate, clearUpload]);
 
-	const isExpanded = useCallback((path) => expanded.has(path), [expanded]);
-	const toggleExpand = useCallback((path) => {
-		setExpanded(prev => {
-			const s = new Set(prev);
-			if (s.has(path)) s.delete(path); else s.add(path);
-			return s;
-		});
-	}, []);
-	const isShowAll = useCallback((path) => showAll.has(path), [showAll]);
-	const toggleShowAll = useCallback((path) => {
-		setShowAll(prev => {
-			const s = new Set(prev);
-			if (s.has(path)) s.delete(path); else s.add(path);
-			return s;
-		});
-	}, []);
-
-	// Folder DnD helpers
-	const getFilesFromDataTransferItems = useCallback(async (items) => {
-		// Limit traversal to only the first 4 folders/files at each directory level
-		const traverseFileTree = (item, path = '', depth = 0) => {
-			return new Promise((resolve) => {
-				if (item.isFile) {
-					item.file((file) => {
-						file.fullPath = path + file.name;
-						resolve([file]);
-					});
-				} else if (item.isDirectory) {
-					const dirReader = item.createReader();
-					const entries = [];
-					let processedCount = 0;
-					const readEntries = () => {
-						dirReader.readEntries(async (batch) => {
-							if (!batch.length) {
-								// Only process up to the first 4 entries at this directory level
-								const limitedEntries = entries.slice(0, 4);
-								const promises = limitedEntries.map((entry) => traverseFileTree(entry, path + item.name + '/', depth + 1));
-								const nestedFiles = await Promise.all(promises);
-								resolve(nestedFiles.flat());
-							} else {
-								entries.push(...batch);
-								readEntries();
-							}
-						});
-					};
-					readEntries();
-				}
-			});
-		};
-
-		const entries = Array.from(items)
-			.map(item => item.webkitGetAsEntry && item.webkitGetAsEntry())
-			.filter(entry => entry);
-		// Only process up to the first 4 root entries
-		const limitedEntries = entries.slice(0, 4);
-		const filePromises = limitedEntries.map(entry => traverseFileTree(entry));
-		const results = await Promise.all(filePromises);
-		return results.flat();
-	}, []);
-
-	const buildFileTree = useCallback((files) => {
-		const tree = [];
-		const pathMap = new Map();
-		const sortedFiles = files.sort((a, b) => (a.webkitRelativePath || a.fullPath || '').localeCompare(b.webkitRelativePath || b.fullPath || ''));
-
-		sortedFiles.forEach((file) => {
-			const rawPath = file.webkitRelativePath || file.fullPath || file.name;
-			const pathParts = rawPath.split('/');
-			let currentPath = '';
-			let currentParent = tree;
-
-			pathParts.forEach((part, index) => {
-				const isLast = index === pathParts.length - 1;
-				currentPath = currentPath ? `${currentPath}/${part}` : part;
-
-				if (!pathMap.has(currentPath)) {
-					const node = {
-						id: `node_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-						name: part,
-						path: currentPath,
-						type: isLast ? 'file' : 'folder',
-						size: isLast ? file.size : undefined,
-						file: isLast ? file : undefined,
-						children: isLast ? undefined : [],
-						parent: index > 0 ? pathParts.slice(0, index).join('/') : undefined,
-						isExpanded: true,
-						uploadStatus: 'pending',
-						uploadProgress: 0
-					};
-					pathMap.set(currentPath, node);
-					currentParent.push(node);
-				}
-				if (!isLast) currentParent = pathMap.get(currentPath).children;
-			});
-		});
-
-		return tree;
-	}, []);
-
-	const calculateFolderStats = useCallback((tree) => {
-		let totalFiles = 0;
-		let totalSize = 0;
-		const traverse = (nodes) => {
-			nodes.forEach(node => {
-				if (node.type === 'file') {
-					totalFiles++;
-					totalSize += node.size || 0;
-				} else if (node.children) {
-					traverse(node.children);
-				}
-			});
-		};
-		traverse(tree);
-		return { totalFiles, totalSize };
-	}, []);
-
-	const processFiles = useCallback((acceptedFiles) => {
-		const totalSize = acceptedFiles.reduce((acc, file) => acc + file.size, 0);
-		if (totalSize > maxUploadingSize) {
-			toast({
-				title: 'Error',
-				description: `Total upload size (${formatBytes(totalSize)}) exceeds the maximum allowed (${formatBytes(maxUploadingSize)}).`,
-				variant: 'destructive',
-			});
-			return;
-		}
-
-		const folderGroups = new Map();
-		acceptedFiles.forEach(file => {
-		const rootFolder = (file.fullPath?.split('/')[0]) || (file.webkitRelativePath?.split('/')[0]) || 'root';
-		if (!folderGroups.has(rootFolder)) folderGroups.set(rootFolder, []);
-			folderGroups.get(rootFolder).push(file);
-		});
-
-		const newFolders = [];
-		folderGroups.forEach((files, folderName) => {
-			const tree = buildFileTree(files);
-			const { totalFiles, totalSize } = calculateFolderStats(tree);
-			newFolders.push({
-				id: `folder_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-				name: folderName,
-				totalFiles,
-				totalSize,
-				uploadedFiles: 0,
-				uploadedSize: 0,
-				status: 'pending',
-				tree,
-				createdAt: new Date().toISOString()
-			});
-		});
-
-		setFolders(prev => [...prev, ...newFolders]);
-		setUploadFolder(prev => [...prev, ...acceptedFiles]);
-	}, [buildFileTree, calculateFolderStats, maxUploadingSize, toast]);
-
-	const handleFolderInput = useCallback((event) => {
-		const acceptedFiles = Array.from(event.target.files || []);
-		if (!acceptedFiles.length) return;
-		processFiles(acceptedFiles);
-	}, [processFiles]);
-
-	const clearTreeStateForPath = useCallback((basePath) => {
-		setExpanded(prev => {
-			const s = new Set([...prev].filter(p => !(p === basePath || p.startsWith(basePath + '/'))));
-			return s;
-		});
-		setShowAll(prev => {
-			const s = new Set([...prev].filter(p => !(p === basePath || p.startsWith(basePath + '/'))));
-			return s;
-		});
-	}, []);
-
-	const filterUploadingFiles = useCallback((list, removePath, isFolder) => {
-		const norm = (f) => f.fullPath || f.webkitRelativePath || '';
-		if (isFolder) {
-			const prefix = removePath.endsWith('/') ? removePath : `${removePath}/`;
-			return list.filter(f => {
-				const p = norm(f);
-				return !(p === removePath || p.startsWith(prefix));
-			});
-		}
-		return list.filter(f => (norm(f) !== removePath));
-	}, []);
-
-	const pruneTreeByPath = useCallback((nodes, targetPath) => {
-		const walk = (list) => {
-			const out = [];
-			for (const n of list) {
-					if (n.path === targetPath) continue;
-					if (n.type === 'folder' && Array.isArray(n.children) && n.children.length) {
-					out.push({ ...n, children: walk(n.children) });
-				} else {
-					out.push(n);
-				}
-			}
-			return out;
-		};
-		return walk(nodes);
-	}, []);
-
-	const handleRemoveNode = useCallback((rootIndex, node) => {
-		setFolders(prev => {
-			const copy = [...prev];
-			const entry = copy[rootIndex];
-			if (!entry) return prev;
-
-			const isFolder = node.type === 'folder';
-			const newTree = pruneTreeByPath(entry.tree, node.path);
-
-			clearTreeStateForPath(node.path);
-			setUploadFolder(list => filterUploadingFiles(list, node.path, isFolder));
-
-			if (!newTree || newTree.length === 0) {
-				return copy.filter((_, i) => i !== rootIndex);
-			}
-			const { totalFiles, totalSize } = calculateFolderStats(newTree);
-			copy[rootIndex] = { ...entry, tree: newTree, totalFiles, totalSize };
-			return copy;
-		});
-	}, [calculateFolderStats, clearTreeStateForPath, filterUploadingFiles, pruneTreeByPath]);
-
-	const handleRemoveRootFolder = useCallback((rootIndex) => {
-		logger.info(`Removing root folder at index ${rootIndex}`);
-		setFolders(prev => {
-			const copy = [...prev];
-			const entry = copy[rootIndex];
-			if (!entry) return prev;
-			const rootNode = entry.tree?.[0];
-			const rootPath = rootNode?.path || entry.name;
-			setUploadFolder(list => filterUploadingFiles(list, rootPath, true));
-			if (rootPath) clearTreeStateForPath(rootPath);
-			return copy.filter((_, i) => i !== rootIndex);
-		});
-	}, [clearTreeStateForPath, filterUploadingFiles,setFolders]);
-
-	const toggleEncryption = useCallback(() => {
-		setIsEncrypted(prev => {
-			if (!prev && !password) setPassword(generateRandomPassword());
-			return !prev;
-		});
-	}, [password]);
-
-	const handleStartUpload = useCallback(async (guestEmail) => {
-		if (!uploadingFolder.length) {
-			toast({
-				title: 'Info',
-				description: 'Please select a folder first.',
-				variant: 'info',
-			});
-			return;
-		}
-		if (isLocked && unlockTime) {
-			const unlockDate = new Date(unlockTime);
-			const expiresAt = getExpiresTime(expiration);
-			if (expiresAt.getTime() <= unlockDate.getTime()) {
-				toast({
-					title: 'Error',
-					description: 'Expiration time must be later than the unlock time.',
-					variant: 'destructive',
-				});
-				return;
-			}
-		}
-		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-		if (!sendingEmails.every(e => emailRegex.test(e))) {
-			toast({
-				title: 'Error',
-				description: 'Invalid email addresses',
-				variant: 'destructive',
-			});
-			return;
-		}
-
-		try {
-			const options = {
-				uploadedBy: user ? user.email : guestEmail,
-				sendingEmail: sendingEmails.length > 0 ? sendingEmails : [],
-				note: note.trim() || '',
-				createdAt: Date.now(),
-				expiresAt: expiration,
-				downloadCount: 0,
-				encrypted: user ? isEncrypted : false,
-				password: user ? (isEncrypted ? password : '') : '',
-				isLocked,
-				unlockTime: user ? (isLocked ? unlockTime : null) : null,
-				deleteAfterDownload: user ? deleteAfterDownload : false,
-				deleteAfterFirstView: user ? deleteAfterFirstView : false,
-				maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses, 10) : null) : null,
-				inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays, 10) : null) : null,
-				autoExtend: user ? autoExtend : false,
-				autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold, 10) : null) : null,
-				autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
-				requiredAccess: user ? requiredAccess : false,
-			};
-
-			uploadFolder(uploadingFolder, options, (p) => {
-				setProgress(Math.round(p));
-			});
-		} catch (error) {
-			logger.error('Folder upload failed', error);
-			toast({
-				title: 'Error',
-				description: 'Folder upload failed. Please try again.',
-				variant: 'destructive',
-			});
-		}
-	}, [
-		uploadFolder,
-		uploadingFolder,
-		sendingEmails,
-		note,
-		user,
-		isEncrypted,
-		password,
-		isLocked,
-		unlockTime,
-		expiration,
-		deleteAfterDownload,
-		deleteAfterFirstView,
-		maxAccesses,
-		inactivityDays,
-		autoExtend,
-		autoExtendThreshold,
-		autoExtendBy,
-		requiredAccess,
-		toast
-	]);
 	const renderedFolders = useMemo(() => {
 		return folders.map((folder,i) => (
 			<FolderPanel
@@ -438,7 +122,7 @@ const SimpleFolderUploader = () => {
 
 	return (
 		<div className='rounded-xl relative border border-separate p-2 sm:p-4 max-w-full sm:max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-visible'>
-			<div className="w-full overflow-y-auto max-h-[60vh] min-h-[200px] overflow-auto custom-scroll">
+			<div className={`w-full ${folders.length > 0 ? 'hidden' : ''} overflow-y-auto max-h-[60vh] min-h-[200px] overflow-auto custom-scroll`}>
 				<FolderDropZone
 					processFiles={processFiles}
 					getFilesFromDataTransferItems={
@@ -448,7 +132,8 @@ const SimpleFolderUploader = () => {
 			</div>
 
 
-			<div className={`${folders.length > 0 ? '' : 'hidden'}`}>
+			<div className={`${folders.length > 0 ? '' : 'hidden'} mt-4 overflow-y-auto max-h-[60vh] overflow-auto custom-scroll transition-all`}>
+
 				<Suspense fallback={<FolderSkeleton />}>
 					{renderedFolders}
 				</Suspense>
@@ -479,7 +164,7 @@ const SimpleFolderUploader = () => {
 
 					{/* Expiration + Advanced */}
 					<div className="space-y-4">
-						<div>
+						<section>
 							<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 								<Clock className="h-4 w-4 mr-1" />
 								Set Expiration
@@ -498,7 +183,25 @@ const SimpleFolderUploader = () => {
 									);
 								})}
 							</select>
-						</div>
+						</section>
+						<section>
+							<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+								Max Subfolder Depth <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">
+									Note: Setting this to a lower value can help ensure that all files are uploaded successfully, especially if you have a large number of files or very deep folder structures.
+								</span>
+							</label>
+							<select
+								value={maxSubFolder}
+								onChange={(e) => setMaxSubFolder(parseInt(e.target.value, 10))}
+								className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+							>
+								<option value={1}>1</option>
+								<option value={2}>2</option>
+								<option value={3}>3</option>
+								<option value={4}>4</option>
+								<option value={5}>5</option>
+							</select>
+						</section>
 
 						<Suspense fallback={<AdvanceSkeleton />}>
 							<AdvanceSettings
@@ -529,14 +232,21 @@ const SimpleFolderUploader = () => {
 								setRequiredAccess={setRequiredAccess}
 								uploadType="folder"
 								uploadingFolder={uploadingFolder}
-								uploading={false}
+								uploading={isUploading}
 								folderUploadProgress={progress}
+								handleHumanVerify={setIsHuman}
 							/>
 						</Suspense>
 					</div>
 				</div>
 			</div>
-
+			<UploadLoadingOverlay
+				Elapsed={Elapsed}
+				Speed={Speed}
+				uploading={uploading}
+				totalProgress={progress}
+				isFullLoading={isFullLoading}
+			/>
 		</div>
 	);
 };

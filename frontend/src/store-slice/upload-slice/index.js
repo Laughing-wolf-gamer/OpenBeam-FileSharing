@@ -129,10 +129,10 @@ export const deleteBulk = createAsyncThunk("/uploads/delete-bulk", async (ids, {
     }
 });
 
-export const tryDownloadFile = createAsyncThunk("/uploads/download", async (id, { rejectWithValue }) => {
+export const tryDownloadFile = createAsyncThunk("/uploads/download", async ({id,options = {}}, { rejectWithValue }) => {
     try {
 		if(!id) throw new Error("File ID is required for download");
-        const response = await axiosInstance.get(`${BASE_URL}/downloads/download-data/${id}`);
+        const response = await axiosInstance.get(`${BASE_URL}/downloads/download-data/${id}`, { params: options });
         return response.data;
     } catch (error) {
         const errMsg = error.response?.data?.message || error.message || "An error occurred";

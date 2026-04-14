@@ -65,9 +65,6 @@ function RecentFilesUploadsCardViewInner({ RecentUploads}) {
 		},
 		[dispatch]
 	);
-
-	// const uploadCount = useMemo(() => { return deferredUploads.length; }, [deferredUploads]);
-	// const hasSelection = useMemo(() => { return selectedFiles.length > 0; }, [selectedFiles]);
 	return (
 		<Card className="shadow-md rounded-2xl border border-gray-200 dark:border-gray-700 min-w-full md:min-w-[400px]">
 			<CardHeader className="flex flex-row items-center justify-between pb-2">

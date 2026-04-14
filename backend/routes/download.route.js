@@ -15,7 +15,7 @@ import {
   checkCustomLinkAvailability,
   moveToCustomLinkDownload,
 } from "../controllers/download.controller.js";
-import { accessRequestLimiter } from "../lib/other.utils.js";
+import { accessRequestLimiter, downloadDataLimiter } from "../lib/other.utils.js";
 
 const router = express.Router();
 
@@ -27,13 +27,13 @@ router.post('/request-access/:id', accessRequestLimiter, requestAccess);
 router.post('/mark-complete/:id', markDownloadComplete);
 router.get('/chunk-metadata/:id', getChunkMetadata);
 router.get('/chunked/:fileId', downloadChunkedFile);
-router.get('/download-data/:id', getDownloadUrl);
 router.get('/download-chunk/:id/:chunkIndex', downloadChunkFiles);
 router.post('/folders/download-all', downloadAllFolderFiles);
 router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
 router.get('/folders/get-by-uniqueqId/:folderId', getFolderForUniqueId);
 router.get('/c/:slug',moveToCustomLinkDownload);
 
+router.get('/download-data/:id', downloadDataLimiter, getDownloadUrl);
 router.use(verifyLoginToken);
 router.get('/folders/folder/:folderId', getFolderTree);
 

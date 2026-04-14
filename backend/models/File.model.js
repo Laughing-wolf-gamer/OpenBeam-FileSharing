@@ -56,6 +56,13 @@ const fileSchema = new Schema(
 
 		dropzoneFile: { type: Boolean, default: false },
 		dropZoneProxyUserId: { type: Schema.Types.ObjectId, ref: "User" },
+		accessLocations:[{
+			geoCoords:{
+				latitude: { type: Number },
+				longitude: { type: Number },
+				accuracy: { type: Number },
+			}
+		}]
 		
 	},
 	{

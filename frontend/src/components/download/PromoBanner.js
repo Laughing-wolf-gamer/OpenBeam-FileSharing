@@ -7,7 +7,7 @@ function PromoBanner() {
 	const {user} = useAuth();
     const [visible, setVisible] = useState(() => {
         try {
-            const until = Number(localStorage.getItem("promo:download:banner:hiddenUntil") || 0);
+            const until = Number(sessionStorage.getItem("promo:download:banner:hiddenUntil") || 0);
             return Date.now() > until;
         } catch (error) {
             logger.error("Failed to check promo banner visibility", error);
@@ -17,7 +17,7 @@ function PromoBanner() {
 
     const hideForDays = (days = 7) => {
         try {
-            localStorage.setItem(
+            sessionStorage.setItem(
                 "promo:download:banner:hiddenUntil",
                 String(Date.now() + days * 86400000)
             );

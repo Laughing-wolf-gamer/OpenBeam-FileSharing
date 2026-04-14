@@ -30,6 +30,7 @@ import {
 
 import { upload } from '../lib/multer.utils.js';
 import { checkTokenPresent, verifyLoginToken } from '../middleware/authentication.Middleware.js';
+import { downloadDataLimiter } from '../lib/other.utils.js';
 
 const router = express.Router();
 router.post('/upload-chunk', upload, uploadChunk);
@@ -41,10 +42,10 @@ router.post('/merge-zip-uniqueId', mergeFilesIntoZipUniqueId);
 router.post('/merge',checkTokenPresent, mergeChunks);
 router.post('/folder-merge', mergeFolderChunks);
 router.post('/cancel', cancelUpload);
-router.get('/share-data/:id', getShareFile);
-router.put('/share-file/:id', setShareFiles);
-router.get('/decrypt/:id', tryDecryptFile);
-router.patch('/lifecycle/:id', updateFileLifecycle)
+router.get('/share-data/:id',downloadDataLimiter, getShareFile);
+router.put('/share-file/:id',downloadDataLimiter, setShareFiles);
+router.get('/decrypt/:id',downloadDataLimiter, tryDecryptFile);
+router.patch('/lifecycle/:id',downloadDataLimiter, updateFileLifecycle)
 
 router.get('/get-uploads-unique-id', getRecentUploadsByUniqueId)
 router.get('/folders/get-folders-unique-id', getRecentFoldersByUniqueId)
