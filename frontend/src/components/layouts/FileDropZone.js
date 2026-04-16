@@ -111,7 +111,7 @@ export default memo(function FileDropZone({
 					<p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-4">
 						Max file size:{" "}
 						<span className="font-semibold text-primary-500">
-							{maximumUploadSize} MB
+							{maximumUploadSize}
 						</span>
 					</p>
 				)}
