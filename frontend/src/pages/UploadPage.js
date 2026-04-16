@@ -653,7 +653,16 @@ export const UploadPage = () => {
 										<div className="h-32 sm:h-40 rounded-xl border-2 border-dashed animate-pulse" />
 									}
 								>
-									<FileDropZone {...{ getRootProps, getInputProps, isDragActive }} />
+									<FileDropZone 
+										getRootProps = {getRootProps}
+										getInputProps = {getInputProps} 
+										isDragActive = {isDragActive}
+										user = {user}
+										Setting = {Setting}
+										maximumUploadSize = {`${user
+												? (Setting?.maximumUploadSizeRegistered ?? 1)
+												: (Setting?.maximumUploadSizeOffline ?? 1)} GB`}
+									/>
 								</Suspense>
 
 								<ResumeUploadBanner onResume={(file, fileId) => {

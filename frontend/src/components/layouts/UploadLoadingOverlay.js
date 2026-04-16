@@ -50,14 +50,6 @@ const UploadLoadingOverlay = ({
 		const timeout = setTimeout(() => setIsFactPopping(false), 280);
 		return () => clearTimeout(timeout);
 	}, [funFact, uploading, isFullLoading]);
-	
-
-	useEffect(() => {
-		if (!(uploading || isFullLoading)) return;
-
-		const t = setTimeout(() => setShowGame(true), 4000);
-		return () => clearTimeout(t);
-	}, [uploading, isFullLoading]);
 
 	if (!(uploading || isFullLoading)) return null;
 	return (
@@ -100,17 +92,21 @@ const UploadLoadingOverlay = ({
 						/>
 					</svg>
 				</div>
-				{showGame && totalProgress < 90 && (
-					<div className="flex flex-col py-2 items-center">
-						<button
-							onClick={() => window.open("https://coffeegameonline.com", "_blank")}
-							className="mt-2 text-xs text-indigo-500 hover:underline"
+				<div className="flex flex-col py-2 items-center">
+					<button
+						onClick={() => window.open("https://coffeegameonline.com", "_blank")}
+						className="group relative mt-4 inline-flex items-center gap-2 px-5 py-2.5 
+									bg-gradient-to-r from-indigo-500 to-purple-500 
+									text-white text-sm font-semibold rounded-full 
+									shadow-md hover:shadow-lg 
+									transition-all duration-300 ease-in-out 
+									hover:scale-105 active:scale-95"
 						>
-							Bored? Try More games on <span className="font-semibold">Coffee Game Online</span>!
-						</button>
-						<MiniDinoGame />
-					</div>
-				)}
+						🎮 Play More Games
+
+						<span className="absolute inset-0 rounded-full bg-white/10 opacity-0 group-hover:opacity-100 transition"></span>
+					</button>
+				</div>
 
 
 				{typeof totalProgress === 'number' && (
