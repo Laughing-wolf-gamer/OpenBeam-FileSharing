@@ -25,6 +25,7 @@ function TurnstilWidget({ onVerify, onLoad, onError }) {
 					widgetIdRef.current = widgetId;
 					bound.execute();
 					onLoad?.();
+					onVerify?.(false);
 				}}
 
 				onSuccess={(token) => {

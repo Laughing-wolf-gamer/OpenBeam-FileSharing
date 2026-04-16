@@ -193,12 +193,7 @@ export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me'
 })
 export const logInWithGoogle = createAsyncThunk('/authentication/google/login', async (token,{rejectWithValue}) => {
 	try {
-		const parseRememberMe = localStorage.getItem('remember-me')
-		if(parseRememberMe === 'true'){
-			localStorage.setItem('token', token);
-		}else{
-			sessionStorage.setItem('token', token);
-		}
+		localStorage.setItem('token', token);
 		const response = await axiosInstance.post(`/auth/google?token=${token}`);
 		return response.data
 	} catch (error) {

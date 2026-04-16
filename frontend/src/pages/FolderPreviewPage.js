@@ -41,6 +41,7 @@ import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 import streamSaver from 'streamsaver';
 import { ProgressBar } from '../components/ui/ProgressBar';
+import { useFolderUpload } from '../contexts/FolderUploadContext';
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
@@ -50,6 +51,9 @@ export const FolderPreviewPage = () => {
 		isLoading,
 		selectedFolderTree,
 	} = useSelector(state=> state.uploads)
+	const{
+		clearUpload
+	} = useFolderUpload();
 	const dispatch = useDispatch();
 	const location = useLocation();
 	const navigate = useNavigate();
@@ -392,7 +396,10 @@ export const FolderPreviewPage = () => {
 					The requested folder could not be found.
 				</p>
 				<div className="mt-8">
-					<Button onClick={() => navigate(from,{replace:true})}>
+					<Button onClick={() => {
+						clearUpload?.()
+						navigate(from,{replace:true})
+					}}>
 						Back
 					</Button>
 				</div>

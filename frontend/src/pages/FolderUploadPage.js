@@ -85,14 +85,6 @@ export const FolderUploadPage = () => {
 	} = useData();
 	const navigate = useNavigate();
 	const { user } = useAuth();
-	
-	
-	useEffect(()=>{
-		if(uploads){
-			navigate(`/folder-preview/${uploads?.folderId}`);
-			clearUpload();
-		}
-	},[uploads])
 	useEffect(() => {
 		const size = user 
 			? (Setting?.maximumUploadSizeRegistered ?? 1) * 1024 * 1024 * 1024 

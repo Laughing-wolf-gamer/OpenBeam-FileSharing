@@ -299,7 +299,7 @@ export const FolderUploadProvider = ({ children }) => {
 
 		try {
 			const totalBytes = files.reduce((a, f) => a + f.size, 0);
-
+			const uploadItems = [];
 			const tasks = [];
 
 			for (const file of files) {
@@ -324,19 +324,41 @@ export const FolderUploadProvider = ({ children }) => {
 						})
 					);
 				}
+				uploadItems.push({
+					originalName: file.name,
+					uploadedBy: user
+					? user.email
+					: options.uploadedBy,
+					relativePath,
+					size: file.size,
+					userId: user?._id ?? "",
+					createdAt: new Date().toISOString(),
+					note: options?.note || "",
+					expiresAt: options?.expiresAt || null,
+					password: options?.password || "",
+					isLocked: options?.isLocked || false,
+					unlockTime: options?.unlockTime || null,
+					sendingEmail: options?.sendingEmail || [],
+					downloadCount: 0,
+					encrypted: options?.encrypted || false,
+					requiredAccess: user
+					? options?.requiredAccess
+					: false,
+					...options
+				});
 			}
 
 			await runWithConcurrency(tasks, MAX_PARALLEL_CHUNKS);
 
-			await requestJSON(`${BASE_URL}/upload/folder-merge`, "POST", {
+			const response = await requestJSON(`${BASE_URL}/upload/folder-merge`, "POST", {
 				folderId,
-				files: [],
+				files: uploadItems,
 				userId: user?._id ?? "",
 				uniqueId: getOrCreateVisitorId()
 			});
 
 			await markUploadSuccess({ attemptId: attemptIdLocal });
-
+			setUploads(response);
 		} catch (err) {
 			logger.error(err);
 
@@ -396,6 +418,7 @@ export const FolderUploadProvider = ({ children }) => {
 		folderTree,
 		uploading,
 		attemptId,
+		clearUpload: () => setUploads(null),
 		cancelUpload: () => abortControllerRef.current?.abort(),
 		Speed: `${uploadSpeed.toFixed(2)} Mbps`,
 		Elapsed: formatElapsed(uploadElapsedTime),

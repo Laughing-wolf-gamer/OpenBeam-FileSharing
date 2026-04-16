@@ -11,8 +11,8 @@ import logger from "../lib/winston.utils.js";
 const chunksDir = path.resolve("cloud/temp/chunks");
 if (!fs.existsSync(chunksDir)) fs.mkdirSync(chunksDir, { recursive: true });
 
-const isImage = (mimeType) =>
-	mimeType && mimeType.startsWith("image/");
+const isImage = (mimeType) => mimeType && mimeType.startsWith("image/");
+
 export const uploadImageMiddleware = async (req, res, next) => {
 	try {
 		if (!req.file) {
@@ -20,25 +20,76 @@ export const uploadImageMiddleware = async (req, res, next) => {
 			return next();
 		}
 
-		const isImg = isImage(req.file.mimetype);
+		const b64 = req.file.buffer.toString("base64");
+		const fileData = `data:${req.file.mimetype};base64,${b64}`;
 
-		const result = await uploadBufferStream(req.file.buffer, {
-			...(isImg ? imageUploadOptions : videoUploadOptions),
-			resource_type: isImg ? "image" : "auto"
-		});
+		const uploadOptions = isImage(req.file.mimetype)
+			? imageUploadOptions
+			: videoUploadOptions;
+
+		const result = await cloudinary.uploader.upload(fileData, uploadOptions);
+
+		if (!result || result.error) {
+			logger.error("Cloudinary upload error:", result?.error || "Unknown error");
+			return res.status(500).json({
+				success: false,
+				message: result?.error || "Failed to upload media",
+			});
+		}
 
 		req.image = result.secure_url;
 		next();
 	} catch (error) {
-		logger.error("Single upload error:", error);
+		logger.error("Error while uploading single media: " + error.message);
 		res.status(500).json({
 			success: false,
-			message: "Upload failed"
+			message: "Internal Server Error",
 		});
 	}
 };
 
-/* ================= MULTIPLE FILES ================= */
+export const processAllImages = async (req, res, next) => {
+	try {
+		const sizes = JSON.parse(req.body.sizes || "[]");
+		const files = req.files;
+
+		const uploadedImageUrls = await Promise.all(
+			files.map((file) => {
+				const uploadOpts = isImage(file.mimetype)
+					? imageUploadOptions
+					: videoUploadOptions;
+
+				return new Promise((resolve, reject) => {
+					const stream = cloudinary.uploader.upload_stream(uploadOpts, (err, result) => {
+						if (err) return reject(err);
+						resolve(result.secure_url);
+					});
+					stream.end(file.buffer);
+				});
+			})
+		);
+
+		let imageIndex = 0;
+		for (const size of sizes) {
+			for (const color of size.colors) {
+				color.images = [];
+				const imagesPerColor = color.imagesCount || 1;
+				for (let i = 0; i < imagesPerColor; i++) {
+					if (imageIndex < uploadedImageUrls.length) {
+						color.images.push(uploadedImageUrls[imageIndex]);
+						imageIndex++;
+					}
+				}
+			}
+		}
+
+		req.sizesWithImages = sizes;
+		next();
+	} catch (error) {
+		logger.error("Error in processAllImages: " + error.message);
+		res.status(500).json({ success: false, message: "Error processing images" });
+	}
+};
 
 export const processMultipleImage = async (req, res, next) => {
 	try {
@@ -49,74 +100,30 @@ export const processMultipleImage = async (req, res, next) => {
 
 		const uploadResults = await Promise.all(
 			req.files.map((file) => {
-				const isImg = isImage(file.mimetype);
+				const uploadOpts = isImage(file.mimetype)
+					? imageUploadOptions
+					: videoUploadOptions;
 
-				return uploadBufferStream(file.buffer, {
-					...(isImg ? imageUploadOptions : videoUploadOptions),
-					resource_type: isImg ? "image" : "auto"
-				});
+				const base64File = `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
+				return cloudinary.uploader.upload(base64File, uploadOpts);
 			})
 		);
 
-		req.sizesWithImages = uploadResults.map(r => r.secure_url);
+		if (!uploadResults || uploadResults.length === 0) {
+			return res.status(400).json({ success: false, message: "No media files were uploaded!" });
+		}
+
+		const urls = uploadResults.map((res) => res.secure_url);
+		req.sizesWithImages = uploadResults;
 		next();
 	} catch (error) {
-		logger.error("Multiple upload error:", error);
+		logger.error("Error while uploading multiple media files: " + error.message);
 		res.status(500).json({
 			success: false,
-			message: "Internal Server Error"
+			message: "Internal Server Error",
 		});
 	}
 };
-
-export const processAllImages = async (req, res, next) => {
-	try {
-		const sizes = JSON.parse(req.body.sizes || "[]");
-		const files = req.files || [];
-
-		if (!files.length) {
-			req.sizesWithImages = sizes;
-			return next();
-		}
-
-		const uploaded = await Promise.all(
-			files.map((file) => {
-				const isImg = isImage(file.mimetype);
-
-				return uploadBufferStream(file.buffer, {
-					...(isImg ? imageUploadOptions : videoUploadOptions),
-					resource_type: isImg ? "image" : "auto"
-				});
-			})
-		);
-
-		let index = 0;
-
-		for (const size of sizes) {
-			for (const color of size.colors) {
-				color.images = [];
-				const count = color.imagesCount || 1;
-
-				for (let i = 0; i < count; i++) {
-					if (uploaded[index]) {
-						color.images.push(uploaded[index].secure_url);
-						index++;
-					}
-				}
-			}
-		}
-
-		req.sizesWithImages = sizes;
-		next();
-	} catch (error) {
-		logger.error("processAllImages error:", error);
-		res.status(500).json({
-			success: false,
-			message: "Error processing images"
-		});
-	}
-};
-
 
 export const streamUploadMiddleware = async (req, res) => {
 	try {

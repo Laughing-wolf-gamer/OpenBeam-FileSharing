@@ -31,9 +31,9 @@ const MAX_RETRIES_PER_CHUNK = 3;
 const RETRY_BASE_DELAY_MS = 500;
 const CHUNK_SIZE_DEFAULT = 1024 * 1024; // 1MB default
 
-
 function applyBrandConfig(cfg){
 	if(!cfg) return;
+	console.log('[BrandConfig] Applying config:', cfg);
 	const root = document.documentElement;
 	if(cfg.primaryColor) root.style.setProperty('--brand-primary', cfg.primaryColor);
 	if(cfg.textColor) root.style.setProperty('--brand-text', cfg.textColor);
@@ -506,20 +506,32 @@ export const DownloadPage = () => {
 	};
 
 	const bgStyle = useMemo(() => {
-       const root = document.documentElement;
-       const hasBrandImage = getComputedStyle(root).getPropertyValue('--brand-background-image').trim() !== 'none';
-       const fallbackGradient = isDarkMode
-           ? 'linear-gradient(135deg, #0f172a, #1e293b)'
-           : 'linear-gradient(to bottom right, #f8fafc, #ffffff)';
-       return hasBrandImage
-		? {
-			color: 'var(--brand-text)',
-			backgroundImage: 'var(--brand-background-image)',
-			backgroundSize: 'cover',
-			backgroundPosition: 'center',
-			backgroundRepeat: 'no-repeat',
+		// If preset is present, use the CSS variables set by applyBrandConfig
+		if (preset) {
+			const root = document.documentElement;
+			const hasBrandImage = getComputedStyle(root).getPropertyValue('--brand-background-image').trim() !== 'none';
+			if (hasBrandImage) {
+				return {
+					color: 'var(--brand-text)',
+					backgroundImage: 'var(--brand-background-image)',
+					backgroundSize: 'cover',
+					backgroundPosition: 'center',
+					backgroundRepeat: 'no-repeat',
+					backgroundColor: 'var(--brand-primary)',
+				};
+			} else {
+				return {
+					color: 'var(--brand-text)',
+					background: 'var(--brand-bg-gradient)',
+					backgroundColor: 'var(--brand-primary)',
+				};
+			}
 		}
-		: {
+		// Fallback to default logic if no preset
+		const fallbackGradient = isDarkMode
+			? 'linear-gradient(135deg, #0f172a, #1e293b)'
+			: 'linear-gradient(to bottom right, #f8fafc, #ffffff)';
+		return {
 			color: 'var(--brand-text)',
 			background: fallbackGradient,
 		};

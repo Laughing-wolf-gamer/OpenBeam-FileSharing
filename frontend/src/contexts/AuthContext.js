@@ -73,11 +73,7 @@ export const AuthProvider = ({ children }) => {
 		try {
 			const remember = localStorage.getItem('remember-me') === 'true';
 
-			if (remember) {
-				localStorage.setItem('token', token);
-			} else {
-				sessionStorage.setItem('token', token);
-			}
+			localStorage.setItem('token', token);
 
 			await dispatch(logInWithTokenGithub()).unwrap();
 

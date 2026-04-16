@@ -394,7 +394,6 @@ export const mergeChunks = async (req, res) => {
 
 const cleanupFolderChunks = async (folderId) => {
 	const parentDir = path.join(UPLOAD_DIR, folderId);
-
 	const removeChunkDirsRecursively = async (dirPath) => {
 		if (!(await fsExtra.pathExists(dirPath))) return;
 
@@ -477,60 +476,11 @@ export const uploadFolderChunk = async (req, res) => {
         res.status(500).json({ error: 'Failed to save chunk' });
     }
 };
-
-/* export const uploadFolderChunk = async (req, res) => {
-	const fileId = req.headers['file-id'];
-	const chunkNumber = req.headers['chunk-number'];
-	const filePathHeader = req.headers['file-path'];
-	const canceled = req.headers['x-cancel'] === 'true';
-	const headerChunkSize = req.headers['x-chunk-size'] ? Number(req.headers['x-chunk-size']) : null;
-	await touchLockFile(fileId);
-	await touchActiveMarker();
-	if (!fileId || !chunkNumber || !filePathHeader) {
-		logger.warn(`❌ Missing required headers: ${JSON.stringify({ fileId, chunkNumber, filePathHeader })}`);
-		return res.status(400).json({ error: 'Missing required headers' });
-	}
-
-	const safePath = sanitizePath(filePathHeader);
-	const chunkDir = path.join(UPLOAD_DIR, fileId, safePath + '_chunks');
-	const outPath = path.join(chunkDir, String(chunkNumber));
-
-	if (canceled) {
-		await fsExtra.remove(path.join(UPLOAD_DIR, fileId));
-		logger.error(`🛑 Upload cancelled for folder: ${fileId}`);
-		return res.sendStatus(200);
-	}
-
-	try {
-		await fsExtra.ensureDir(chunkDir);
-
-		if (req.file?.path) {
-		await fsExtra.move(req.file.path, outPath, { overwrite: true });
-		} else if (req.file?.buffer) {
-		await fs.promises.writeFile(outPath, req.file.buffer);
-		} else {
-		return res.status(400).json({ error: 'Missing chunk data' });
-		}
-
-		if (headerChunkSize !== null) {
-		const st = await fsExtra.stat(outPath);
-		if (st.size !== headerChunkSize) {
-			await fsExtra.remove(outPath).catch(() => {});
-			return res.status(400).json({ error: `Chunk size mismatch at ${chunkNumber}: got=${st.size}, expected=${headerChunkSize}` });
-		}
-		}
-
-		logger.info(`✅ Chunk saved: ${outPath}`);
-		res.sendStatus(200);
-	} catch (err) {
-		logger.error(`❌ Failed to save chunk: ${outPath}`);
-		res.status(500).json({ error: 'Failed to save chunk' });
-	}
-};
- */
-
 export const mergeFolderChunks = async (req, res) => {
-	const { folderId, files, userId,uploadedBy,uniqueId, encrypted,requiredAccess, sendingEmail } = req.body;
+	const {
+		folderId,
+		files,userId,uploadedBy,uniqueId, encrypted,requiredAccess, sendingEmail } = req.body;
+
 	if (!folderId || !Array.isArray(files) || files.length === 0) {
 		return res.status(400).json({ error: 'Invalid folder upload data' });
 	}

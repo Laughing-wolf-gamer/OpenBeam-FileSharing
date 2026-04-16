@@ -82,8 +82,6 @@ const FolderCard = memo(
 						)}
 					</div>
 				</div>
-
-				{/* Preview Button */}
 				<Button
 					variant="outline"
 					size="sm"
@@ -94,7 +92,7 @@ const FolderCard = memo(
 					}}
 				>
 					<Eye className="h-4 w-4 mr-1" />
-					Preview
+					Download and Share
 				</Button>
 			</motion.div>
 		);
