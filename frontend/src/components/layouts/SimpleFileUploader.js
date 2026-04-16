@@ -4,12 +4,9 @@ import { useSettings } from '../../contexts/SettingContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Clock, ChevronLeft } from 'lucide-react';
-import SelectedFilesList from './SelectedFilesList';
-import FileDropZone from './FileDropZone';
 import { formatBytes, generateId, getExpiresTime, slugifyFileName } from '../../config';
 import { useDropzone } from 'react-dropzone';
 import { generateRandomPassword } from '../../utils/fileUtils';
-import logger from '../../utils/logger.utils';
 import { Button } from '../ui/Button';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useDispatch } from 'react-redux';
@@ -17,8 +14,12 @@ import { mergeFileToZip, mergeFileToZipUniqueId } from '../../store-slice/upload
 import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
 import { FaClock } from 'react-icons/fa';
+import logger from '../../utils/logger.utils';
 
 
+
+const SelectedFilesList = lazy(() => import('./SelectedFilesList'));
+const FileDropZone = lazy(()=> import('./FileDropZone'));
 const AdvanceSettings = lazy(() => import('./AdvanceSettings'));
 const TagInputForm = lazy(() => import('./TagInputForm'));
 const UploadTotalsBar = lazy(() => import('./UploadTotalsBar'));
@@ -27,7 +28,6 @@ const NotesForm = lazy(() => import('./NotesForm'));
 const UploadLoadingOverlay = lazy(() => import('./UploadLoadingOverlay'));
 
 const SimpleFileUploader = () => {
-	// Human verification state
     const {
 		Elapsed, 
 		Speed, 
@@ -216,7 +216,12 @@ const SimpleFileUploader = () => {
 		setExpiration(user?.fileSettings?.defaultExpiry || '60m');
     }, [Setting, user]);
 
-    const removeFile = useCallback((id) => setFiles(f => f.filter(x => x.id !== id)), []);
+    const removeFile = useCallback((id) =>{
+		setFiles(f => f.filter(x => x.id !== id));
+		if (mergingFileIds.includes(id)) {
+			setMergingFileIds(ids => ids.filter(x => x !== id));
+		}
+	}, []);
 
     const toggleEncryption = useCallback(() => {
         setIsEncrypted(prev => {
@@ -392,7 +397,6 @@ const SimpleFileUploader = () => {
                     setShareIds(prev => ({ ...prev, [tempId]: id }));
 					setIsFullLoading(false);
 					markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
-                   // Persist progress for pending merge
                    if (Array.isArray(mergingFileIds) && mergingFileIds.includes(fileId || id)) {
                        const state = readMerge();
                        const uploaded = new Set([...(state.uploaded || []), (fileId || id)]);
@@ -555,7 +559,7 @@ const SimpleFileUploader = () => {
 
     return (
         <div className='rounded-xl relative border border-separate p-2 sm:p-4 max-w-full sm:max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-visible'>
-            <div className="w-full overflow-y-auto max-h-[60vh] overflow-auto custom-scroll">
+            <div className={`w-full overflow-y-auto ${files.length > 0 ? 'max-h-[60vh]' : 'max-h-min'} overflow-auto custom-scroll`}>
                 
 				<div className="mb-4">
 					<ResumeUploadBanner
@@ -566,7 +570,7 @@ const SimpleFileUploader = () => {
 					/>
 				</div>
 				<AnimatePresence mode="wait">
-						{files.length === 0 ? (
+						{files.length <= 0 ? (
 							<motion.div
 								key="dropzone"
 								initial={{ opacity: 0 }}
@@ -601,7 +605,10 @@ const SimpleFileUploader = () => {
 										variant="ghost"
 										size="sm"
 										className="flex items-center gap-2 text-sm sm:text-base"
-										onClick={() => setFiles([])}
+										onClick={()=>{
+											setFiles([]);
+											setMergingFileIds([]);
+										}}
 									>
 										<ChevronLeft className="h-5 w-5" />
 										<span>Back</span>

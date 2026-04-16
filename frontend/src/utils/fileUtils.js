@@ -28,15 +28,14 @@ export const readFileAsDataURL = (file) => {
 		reader.readAsDataURL(file);
 	});
 };
-// ====== Thumbnail Generation ======
-// Configure pdf.js worker (avoid repeated setup)
-
+export const generateFolderId = () => {
+	return `fld_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+};
 
 export const generateThumbnail = async (file) => {
 	try {
 		if (!file || !file.type) return undefined;
 		if (file.type.startsWith('image/')) {
-			// Return object URL (caller should revoke when done displaying list item, if needed)
 			return URL.createObjectURL(file);
 		}
 		if (file.type.startsWith('video/')) {

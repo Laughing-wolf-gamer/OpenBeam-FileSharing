@@ -45,12 +45,12 @@ const HeroUploadSection = ({
 			</>
 		)}
 
-		<div className="relative z-10 w-full h-max max-w-7xl mx-auto px-6 flex justify-center">
+		<div className="relative z-10 w-full h-fit max-w-7xl mx-auto px-6 flex justify-center">
 			<motion.div
 				initial={{ opacity: 0, x: 30 }}
 				animate={{ opacity: 1, x: 0 }}
 				transition={{ duration: 1 }}
-				className="w-full max-w-[30rem] sm:max-w-md mt-20 md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700"
+				className="w-full max-w-[30rem] sm:max-w-md mt-32 md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700"
 			>
 				<div
 					role="tablist"

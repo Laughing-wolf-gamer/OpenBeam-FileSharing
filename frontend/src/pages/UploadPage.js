@@ -417,6 +417,7 @@ export const UploadPage = () => {
 					guestEmail,
 					recipientEmails: sendingEmails,
 					files,
+					totalBytes: files.reduce((s, f) => s + (f.size || 0), 0),
 					note,
 					zipMerged: (mergeingFileIds?.length || 0) > 1,
 				});

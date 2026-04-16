@@ -16,33 +16,23 @@ export const generateBGImageLink = async(req,res)=>{
 }
 
 export const createNewMedia = async(req, res) => {
-	const images = req.sizesWithImages;
-	if (!images || images.length <= 0) {
+	const file = req.uploadedFile;
+	const fileMetaData = req.metadata || {};
+	if (!file || file.length <= 0) {
 		return res.status(400).json({
 			success:false,
 			message:{text:"No media files uploaded",type:'error'},
 		});
 	}
-	const {
-		names,
-		secure,
-		category,
-		uploadedBy
-	} = req.body;
-	const imagesNames = Array.isArray(names) ? names : [names];
-	const imagesSecure = Array.isArray(secure) ? secure : [secure];
-	const uploadPromise = images.map(async(img,index) => {
-		await Media.create({
-			url: imagesSecure[index] ? img.secure_url : img.url,
-			size: img.bytes,
-			type: img.resource_type || "image",
-			name: imagesNames[index] || "",
-			category: category || "uncategorized",
-			uploadedBy: uploadedBy || "Unknown",
-			secure: secure || false
-		})
-	});
-	await Promise.all(uploadPromise);
+	await Media.create({
+		url: file.url ?? file.secure_url,
+		type: fileMetaData.resource_type || "image",
+		size: fileMetaData.size ?? fileMetaData.byte ?? 0,
+		name: fileMetaData.name || "",
+		category: fileMetaData.category || "uncategorized",
+		uploadedBy: fileMetaData.uploadedBy || "Unknown",
+		secure: fileMetaData.secure || false
+	})
 
 	res.status(200).json({
 		success: true,

@@ -1,11 +1,11 @@
 import React, {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  useEffect,
-  useRef,
-  useMemo
+	createContext,
+	useContext,
+	useState,
+	useCallback,
+	useEffect,
+	useRef,
+	useMemo
 } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { BASE_URL, getOrCreateVisitorId, inProduction } from "../config";
@@ -13,67 +13,48 @@ import { useAuth } from "./AuthContext";
 import logger from "../utils/logger.utils";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  clearError,
-  clearMessage,
-  fetchAllFolders,
-  fetchRecentFoldersByUniqueId
+	clearError,
+	clearMessage,
+	fetchAllFolders,
+	fetchRecentFoldersByUniqueId
 } from "../store-slice/upload-slice";
 import {
-  emitUploadAttempt,
-  emitUploadFail,
-  emitUploadProgress,
-  emitUploadSuccess
+	emitUploadAttempt,
+	emitUploadFail,
+	emitUploadProgress,
+	emitUploadSuccess
 } from "../utils/uploadEvents";
 import { useSettings } from "./SettingContext";
 import { useToast } from "../hooks/use-toast";
 
-/* ================= CONSTANTS ================= */
-
-const CHUNK_SIZE = 1 * 1024 * 1024; // 1MB
+const CHUNK_SIZE = 1 * 1024 * 1024;
 const MAX_PARALLEL_CHUNKS = 4;
 
+const requestJSON = async (url, method = "GET", body, token) => {
+	const res = await fetch(url, {
+		method,
+		headers: {
+			"Content-Type": "application/json",
+			...(token ? { Authorization: `Bearer ${token}` } : {})
+		},
+		...(body ? { body: JSON.stringify(body) } : {})
+	});
+
+	const data = await res.json();
+	if (!res.ok) throw new Error(data?.message || "Request failed");
+
+	return data;
+};
+
 /* ================= HELPERS ================= */
-
-const postJSON = async (url, body, token) => {
-	const res = await fetch(url, {
-		method: "POST",
-		headers: {
-		"Content-Type": "application/json",
-		...(token ? { Authorization: `Bearer ${token}` } : {})
-		},
-		body: JSON.stringify(body)
-	});
-
-	const data = await res.json();
-	if (!res.ok) throw new Error(data?.message || "Request failed");
-	return data;
-};
-
-const patchJSON = async (url, body, token) => {
-	const res = await fetch(url, {
-		method: "PATCH",
-		headers: {
-		"Content-Type": "application/json",
-		...(token ? { Authorization: `Bearer ${token}` } : {})
-		},
-		body: JSON.stringify(body)
-	});
-
-	const data = await res.json();
-	if (!res.ok) throw new Error(data?.message || "Request failed");
-	return data;
-};
-
-/* Concurrency limiter */
-
 const runWithConcurrency = async (tasks, limit) => {
 	const results = [];
 	let index = 0;
 
 	const workers = new Array(limit).fill(null).map(async () => {
 		while (index < tasks.length) {
-		const currentIndex = index++;
-		results[currentIndex] = await tasks[currentIndex]();
+			const i = index++;
+			results[i] = await tasks[i]();
 		}
 	});
 
@@ -81,57 +62,59 @@ const runWithConcurrency = async (tasks, limit) => {
 	return results;
 };
 
-/* Retry helper */
-
 const uploadChunkWithRetry = async (url, options, retries = 3) => {
 	for (let i = 0; i < retries; i++) {
 		try {
-		const res = await fetch(url, options);
-		if (!res.ok) throw new Error("Chunk upload failed");
-		return res;
+			const res = await fetch(url, options);
+			if (!res.ok) throw new Error("Chunk upload failed");
+			return res;
 		} catch (err) {
-		if (i === retries - 1) throw err;
-		await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+			if (i === retries - 1) throw err;
+			await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
 		}
 	}
 };
+
 const formatElapsed = (seconds) => {
-    const m = Math.floor(seconds / 60).toString().padStart(2, '0');
-    const s = (seconds % 60).toString().padStart(2, '0');
-    return `${m}:${s}`;
+	const m = Math.floor(seconds / 60).toString().padStart(2, "0");
+	const s = (seconds % 60).toString().padStart(2, "0");
+	return `${m}:${s}`;
 };
+
 const FolderUploadContext = createContext();
 export const useFolderUpload = () => useContext(FolderUploadContext);
 
 export const FolderUploadProvider = ({ children }) => {
 	const dispatch = useDispatch();
 	const { Setting } = useSettings();
-	const [uploadElapsedTime, setUploadElapsedTime] = useState(0);
-	const [currentTime, setCurrentTime] = useState(new Date());
-	const timerRef = useRef(null);
-	const uploadStartTimeRef = useRef(null);
-	const uploadSpeedRef = useRef(0);
-	const [uploadSpeed, setUploadSpeed] = useState(0);
+	const { toast } = useToast();
+	const { user } = useAuth();
+
 	const { folderTree, error, message } = useSelector(
 		(state) => state.uploads
 	);
 
-	const { toast } = useToast();
-	const { user } = useAuth();
-
 	const [uploads, setUploads] = useState(null);
-	const [attemptId, setAttemptId] = useState(null);
 	const [uploading, setUploading] = useState(false);
+	const [attemptId, setAttemptId] = useState(null);
+
+	const [uploadSpeed, setUploadSpeed] = useState(0);
+	const [uploadElapsedTime, setUploadElapsedTime] = useState(0);
+	const [currentTime, setCurrentTime] = useState(new Date());
 
 	const attemptIdRef = useRef(null);
 	const abortControllerRef = useRef(null);
 	const uploadedBytesRef = useRef(0);
 	const lastProgressRef = useRef(0);
 	const folderIdRef = useRef(null);
+	const timerRef = useRef(null);
+	const uploadStartTimeRef = useRef(null);
+	const uploadSpeedRef = useRef(0);
 
-	const isMaintenance = useMemo(() => {
-		return Setting?.maintainanceMode?.isInMaintainance;
-	}, [Setting]);
+	const isMaintenance = useMemo(
+		() => Setting?.maintainanceMode?.isInMaintainance,
+		[Setting]
+	);
 
 	const showMaintenanceToast = useCallback(() => {
 		toast({
@@ -141,508 +124,287 @@ export const FolderUploadProvider = ({ children }) => {
 		});
 	}, [toast]);
 
-	const getAttemptId = useCallback(() => {
-		return attemptIdRef.current;
+	const startUploadTimer = useCallback(() => {
+		uploadStartTimeRef.current = Date.now();
+
+		timerRef.current = setInterval(() => {
+			const seconds = Math.floor(
+				(Date.now() - uploadStartTimeRef.current) / 1000
+			);
+			setUploadElapsedTime(seconds);
+			setCurrentTime(new Date());
+		}, 1000);
 	}, []);
 
-	const cancelUpload = useCallback(() => {
-		abortControllerRef.current?.abort();
-		setUploading(false);
+	const stopUploadTimer = useCallback(() => {
+		clearInterval(timerRef.current);
+		timerRef.current = null;
 	}, []);
 
-	/* ================= ATTEMPT APIs ================= */
-
-	const createUploadAttempt = useCallback(
-		async ({
-		userId,
-		guestEmail,
-		recipientEmails,
-		files,
-		note,
-		zipMerged
+	const handleAttemptAPI = async ({
+		endpoint,
+		body,
+		eventEmitter,
+		reset = false,
+		overrideAttemptId
 	}) => {
-		if (isMaintenance) {
-			showMaintenanceToast();
-			return null;
+		if (!inProduction) return;
+
+		const id = overrideAttemptId || attemptIdRef.current;
+		if (!id) return;
+
+		const { attempt } = await requestJSON(
+			`${BASE_URL}/upload-attempts/${id}/${endpoint}`,
+			"PATCH",
+			body
+		);
+
+		eventEmitter?.({ attempt });
+
+		if (reset) {
+			setAttemptId(null);
+			attemptIdRef.current = null;
 		}
 
+		return attempt;
+	};
+
+	const createUploadAttempt = useCallback(async (payload) => {
+		if (isMaintenance) return showMaintenanceToast();
 		if (!inProduction) return null;
 
-		const payload = {
-			userId,
-			guestEmail,
-			recipientEmails,
-			files: (files || []).map((f) => ({
-				id: f.id,
-				name: f.name,
-				size: f.size,
-				type: f.type
-			})),
-			note,
-			zipMerged: !!zipMerged,
-			userAgent: navigator.userAgent
-		};
-
-		const { attempt } = await postJSON(
+		const { attempt } = await requestJSON(
 			`${BASE_URL}/upload-attempts`,
+			"POST",
 			payload
 		);
 
-		const id = attempt?._id || null;
-
-		setAttemptId(id);
-		attemptIdRef.current = id;
+		setAttemptId(attempt?._id);
+		attemptIdRef.current = attempt?._id;
 
 		emitUploadAttempt({ attempt });
-
 		return attempt;
-		},
-		[isMaintenance, showMaintenanceToast]
-	);
-
-	const reportUploadProgress = useCallback(
-		async (progress, overrideAttemptId) => {
-		if (!inProduction) return;
-
-		const id = overrideAttemptId || attemptIdRef.current;
-		if (!id) return;
-
-		emitUploadProgress({ attemptId: id, progress });
-
-		try {
-			await patchJSON(
-			`${BASE_URL}/upload-attempts/${id}/progress`,
-			{ progress }
-			);
-		} catch {
-			logger.error("Failed to report upload progress");
-		}
-		},
-		[]
-	);
-
-	const reportThrottledProgress = useCallback(
-		(pct, attemptIdLocal) => {
-		if (pct - lastProgressRef.current < 2) return;
-
-		lastProgressRef.current = pct;
-
-		reportUploadProgress(pct, attemptIdLocal);
-		},
-		[reportUploadProgress]
-	);
+	}, [isMaintenance, showMaintenanceToast]);
 
 	const markUploadSuccess = useCallback(
-		async ({ shareIds = [], attemptId: overrideAttemptId } = {}) => {
-		if (!inProduction) return;
-
-		const id = overrideAttemptId || attemptIdRef.current;
-		if (!id) return;
-
-		const { attempt } = await patchJSON(
-			`${BASE_URL}/upload-attempts/${id}/success`,
-			{ shareIds }
-		);
-
-		emitUploadSuccess({ attempt });
-
-		setAttemptId(null);
-		attemptIdRef.current = null;
-
-		return attempt;
-		},
+		(params) =>
+			handleAttemptAPI({
+				endpoint: "success",
+				body: { shareIds: params?.shareIds || [] },
+				eventEmitter: emitUploadSuccess,
+				reset: true,
+				overrideAttemptId: params?.attemptId
+			}),
 		[]
 	);
 
 	const markUploadFail = useCallback(
-		async ({ errorMessage, attemptId: overrideAttemptId }) => {
-		if (!inProduction) return;
-
-		const id = overrideAttemptId || attemptIdRef.current;
-		if (!id) return;
-
-		const { attempt } = await patchJSON(
-			`${BASE_URL}/upload-attempts/${id}/fail`,
-			{ errorMessage }
-		);
-
-		emitUploadFail({ attempt });
-
-		setAttemptId(null);
-		attemptIdRef.current = null;
-
-		return attempt;
-		},
+		(params) =>
+			handleAttemptAPI({
+				endpoint: "fail",
+				body: { errorMessage: params?.errorMessage },
+				eventEmitter: emitUploadFail,
+				reset: true,
+				overrideAttemptId: params?.attemptId
+			}),
 		[]
 	);
 
-	/* ================= MAIN UPLOAD ================= */
+	const reportUploadProgress = useCallback(async (progress, id) => {
+		if (!inProduction) return;
 
-	const uploadFolder = useCallback(
-		async (files, options = {}, onProgress) => {
-			if (isMaintenance) {
-				showMaintenanceToast();
-				return null;
-			}
-			if (!timerRef.current) startUploadTimer();
+		const attemptIdLocal = id || attemptIdRef.current;
+		if (!attemptIdLocal) return;
 
-			setUploading(true);
+		emitUploadProgress({ attemptId: attemptIdLocal, progress });
 
-			abortControllerRef.current = new AbortController();
-
-			uploadedBytesRef.current = 0;
-			lastProgressRef.current = 0;
-
-			if (!folderIdRef.current) {
-				folderIdRef.current = uuidv4();
-			}
-
-			const folderId = folderIdRef.current;
-
-			let attemptIdLocal = null;
-
-			try {
-				if (inProduction) {
-				const fileMeta = files.map((f) => ({
-					id: `${folderId}::${f.webkitRelativePath || f.name}`,
-					name: f.name,
-					size: f.size,
-					type: f.type,
-					relativePath: f.webkitRelativePath || f.name
-				}));
-
-				const attempt = await createUploadAttempt({
-					userId: user?._id ?? "",
-					guestEmail: user ? undefined : options?.uploadedBy,
-					recipientEmails: options?.sendingEmail || [],
-					files: fileMeta,
-					note: options?.note,
-					zipMerged: false
-				});
-
-				attemptIdLocal = attempt?._id || attemptIdRef.current;
-				}
-			} catch (e) {
-				logger.error("Failed to create upload attempt", e);
-			}
-
-			try {
-				const totalBytes = files.reduce((acc, f) => acc + f.size, 0);
-				const uploadItems = [];
-
-				for (const file of files) {
-				const relativePath =
-					file.webkitRelativePath || file.name;
-
-				const totalChunks = Math.ceil(
-					file.size / CHUNK_SIZE
-				);
-
-				const tasks = [];
-
-				for (let i = 0; i < totalChunks; i++) {
-					const start = i * CHUNK_SIZE;
-					const end = Math.min(
-						file.size,
-						start + CHUNK_SIZE
-					);
-
-					const chunk = file.slice(start, end);
-
-					tasks.push(async () => {
-						const formData = new FormData();
-						formData.append("chunk", chunk);
-						const start = Date.now();
-						await uploadChunkWithRetry(
-							`${BASE_URL}/upload/folder-chunk`,
-							{
-								method: "POST",
-								body: formData,
-								signal:
-									abortControllerRef.current.signal,
-								headers: {
-									"file-id": folderId,
-									"chunk-number": i.toString(),
-									"file-path": relativePath
-								}
-							}
-						);
-
-						const duration = (Date.now() - start) / 1000;
-						const currentSpeed = (chunk.size * 8) / (duration * 1024 * 1024);
-
-						uploadSpeedRef.current = uploadSpeedRef.current * 0.7 + currentSpeed * 0.3;
-
-						setUploadSpeed(uploadSpeedRef.current);
-
-						uploadedBytesRef.current += chunk.size;
-
-						const pct = Math.min(
-							100,
-							Math.round(
-							(uploadedBytesRef.current /
-								totalBytes) *
-								100
-							)
-						);
-
-						if (typeof onProgress === "function")
-							onProgress(pct);
-
-						reportThrottledProgress(
-							pct,
-							attemptIdLocal
-						);
-					});
-				}
-
-				await runWithConcurrency(
-					tasks,
-					MAX_PARALLEL_CHUNKS
-				);
-
-				uploadItems.push({
-					originalName: file.name,
-					uploadedBy: user
-					? user.email
-					: options.uploadedBy,
-					relativePath,
-					size: file.size,
-					userId: user?._id ?? "",
-					createdAt: new Date().toISOString(),
-					note: options?.note || "",
-					expiresAt: options?.expiresAt || null,
-					password: options?.password || "",
-					isLocked: options?.isLocked || false,
-					unlockTime: options?.unlockTime || null,
-					sendingEmail: options?.sendingEmail || [],
-					downloadCount: 0,
-					encrypted: options?.encrypted || false,
-					requiredAccess: user
-					? options?.requiredAccess
-					: false,
-					...options
-				});
-				}
-
-				const response = await fetch(
-				`${BASE_URL}/upload/folder-merge`,
-				{
-					method: "POST",
-					headers: {
-					"Content-Type": "application/json"
-					},
-					body: JSON.stringify({
-					folderId,
-					files: uploadItems,
-					uploadedBy: user
-						? user.email
-						: options.uploadedBy,
-					encrypted: options.encrypted || false,
-					sendingEmail: options.sendingEmail || [],
-					userId: user?._id ?? "",
-					uniqueId: getOrCreateVisitorId(),
-					createdAt: new Date().toISOString(),
-					note: options?.note || "",
-					expiresAt: options?.expiresAt || null,
-					password: options?.password || "",
-					isLocked: options?.isLocked || false,
-					unlockTime: options?.unlockTime || null,
-					requiredAccess: user
-						? options?.requiredAccess
-						: false
-					})
-				}
-				);
-
-				if (!response.ok) {
-					const errorData = await response.json();
-					throw new Error(
-						errorData.message || "Merge failed"
-					);
-				}
-
-				const data = await response.json();
-
-				setUploads(data);
-
-				const shareIds = Array.isArray(data?.fileIds)
-				? data.fileIds
-				: data?.folderId
-				? [data.folderId]
-				: [];
-
-				reportUploadProgress(100, attemptIdLocal);
-
-				await markUploadSuccess({
-					shareIds,
-					attemptId: attemptIdLocal
-				});
-				
-			} catch (err) {
-				logger.error("Upload failed", err);
-
-				toast({
-					title: "Error",
-					description: err.message,
-					variant: "distructive"
-				});
-
-				try {
-					await markUploadFail({
-						errorMessage:
-						err.message || "Upload failed",
-						attemptId: attemptIdLocal
-					});
-				} catch {
-					logger.error(
-						"Failed to mark upload failure"
-					);
-				}
-			} finally {
-				setUploading(false);
-				uploadedBytesRef.current = 0;
-				folderIdRef.current = null;
-				stopUploadTimer();
-			}
-		},
-		[
-			user,
-			createUploadAttempt,
-			reportUploadProgress,
-			reportThrottledProgress,
-			markUploadSuccess,
-			markUploadFail,
-			isMaintenance,
-			showMaintenanceToast,
-			toast,
-			timerRef,
-			currentTime,
-			uploadElapsedTime,
-			uploadSpeed,
-			uploadSpeedRef,
-		]
-	);
-
-	const clearUpload = useCallback(() => {
-		setUploads(null);
+		try {
+			await requestJSON(
+				`${BASE_URL}/upload-attempts/${attemptIdLocal}/progress`,
+				"PATCH",
+				{ progress }
+			);
+		} catch {
+			logger.error("Progress update failed");
+		}
 	}, []);
 
-	const fetchRecentFolders = useCallback(
-		(page = 1, limit = 10) => {
-			if (user) {
-				dispatch(fetchAllFolders({ page, limit }));
-			} else {
-				dispatch(
-					fetchRecentFoldersByUniqueId(
-						getOrCreateVisitorId()
-					)
-				);
-			}
+	const reportThrottledProgress = useCallback(
+		(pct, id) => {
+			if (pct - lastProgressRef.current < 2) return;
+			lastProgressRef.current = pct;
+			reportUploadProgress(pct, id);
 		},
-		[user, dispatch]
+		[reportUploadProgress]
 	);
 
-	const startUploadTimer = () => {
-		uploadStartTimeRef.current = Date.now();
-		setUploadElapsedTime(0);
-		setCurrentTime(new Date());
-		timerRef.current = setInterval(() => {
-			setUploadElapsedTime(Math.floor((Date.now() - uploadStartTimeRef.current) / 1000));
-			setCurrentTime(new Date());
-		}, 1000);
-	};
-	
-	const stopUploadTimer = () => {
-		if (timerRef.current) {
-			clearInterval(timerRef.current);
-			timerRef.current = null;
-		}
+	const createChunkUploader = ({
+		chunk,
+		i,
+		folderId,
+		relativePath,
+		totalBytes,
+		onProgress,
+		attemptIdLocal
+	}) => async () => {
+		const formData = new FormData();
+		formData.append("chunk", chunk);
+
+		const start = Date.now();
+
+		await uploadChunkWithRetry(`${BASE_URL}/upload/folder-chunk`, {
+			method: "POST",
+			body: formData,
+			signal: abortControllerRef.current.signal,
+			headers: {
+				"file-id": folderId,
+				"chunk-number": i.toString(),
+				"file-path": relativePath
+			}
+		});
+
+		const duration = (Date.now() - start) / 1000;
+
+		const speed = (chunk.size * 8) / (duration * 1024 * 1024);
+		uploadSpeedRef.current =
+			uploadSpeedRef.current * 0.7 + speed * 0.3;
+
+		setUploadSpeed(uploadSpeedRef.current);
+
+		uploadedBytesRef.current += chunk.size;
+
+		const pct = Math.min(
+			100,
+			Math.round((uploadedBytesRef.current / totalBytes) * 100)
+		);
+
+		onProgress?.(pct);
+		reportThrottledProgress(pct, attemptIdLocal);
 	};
 
-	useEffect(() => {
-		fetchRecentFolders(1, 10);
-	}, [user, fetchRecentFolders]);
+	const uploadFolder = useCallback(async (files, options = {}, onProgress) => {
+		if (isMaintenance) return showMaintenanceToast();
 
-	useEffect(() => {
-		if (error) {
+		startUploadTimer();
+		setUploading(true);
+
+		abortControllerRef.current = new AbortController();
+		uploadedBytesRef.current = 0;
+		lastProgressRef.current = 0;
+
+		const folderId = folderIdRef.current || uuidv4();
+		folderIdRef.current = folderId;
+
+		let attemptIdLocal = null;
+
+		try {
+			const totalBytes = files.reduce((a, f) => a + f.size, 0);
+
+			const tasks = [];
+
+			for (const file of files) {
+				const relativePath = file.webkitRelativePath || file.name;
+				const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+
+				for (let i = 0; i < totalChunks; i++) {
+					const chunk = file.slice(
+						i * CHUNK_SIZE,
+						(i + 1) * CHUNK_SIZE
+					);
+
+					tasks.push(
+						createChunkUploader({
+							chunk,
+							i,
+							folderId,
+							relativePath,
+							totalBytes,
+							onProgress,
+							attemptIdLocal
+						})
+					);
+				}
+			}
+
+			await runWithConcurrency(tasks, MAX_PARALLEL_CHUNKS);
+
+			await requestJSON(`${BASE_URL}/upload/folder-merge`, "POST", {
+				folderId,
+				files: [],
+				userId: user?._id ?? "",
+				uniqueId: getOrCreateVisitorId()
+			});
+
+			await markUploadSuccess({ attemptId: attemptIdLocal });
+
+		} catch (err) {
+			logger.error(err);
+
 			toast({
 				title: "Error",
-				description: error,
+				description: err.message,
 				variant: "destructive"
 			});
 
-			const timer = setTimeout(() => {
-				dispatch(clearError());
-			}, 3000);
-
-			return () => clearTimeout(timer);
+			await markUploadFail({
+				errorMessage: err.message,
+				attemptId: attemptIdLocal
+			});
+		} finally {
+			setUploading(false);
+			stopUploadTimer();
+			folderIdRef.current = null;
 		}
-	}, [error, dispatch, toast]);
+	}, [user, isMaintenance, showMaintenanceToast, startUploadTimer, stopUploadTimer, markUploadSuccess, markUploadFail, toast]);
 
 	useEffect(() => {
-		if (message) {
-			toast({
-				title: "Success",
-				description: message,
-				variant: "success"
-			});
+		if (user) dispatch(fetchAllFolders({ page: 1, limit: 10 }));
+		else dispatch(fetchRecentFoldersByUniqueId(getOrCreateVisitorId()));
+	}, [user, dispatch]);
 
-			const timer = setTimeout(() => {
-				dispatch(clearMessage());
-			}, 3000);
+	useEffect(() => {
+		if (!error) return;
+		toast({ title: "Error", description: error, variant: "destructive" });
+		dispatch(clearError());
+	}, [error]);
 
-			return () => clearTimeout(timer);
-		}
-	}, [message, dispatch, toast]);
+	useEffect(() => {
+		if (!message) return;
+		toast({ title: "Success", description: message });
+		dispatch(clearMessage());
+	}, [message]);
 
-	/* ================= CONTEXT VALUE ================= */
-
-	const value = useMemo(() => {
-		return {
-			uploadFolder,
-			clearUpload,
-			uploads,
-			folderTree,
-			fetchRecentFolders,
-
-			createUploadAttempt,
-			reportUploadProgress,
-			markUploadSuccess,
-			markUploadFail,
-
-			cancelUpload,
-			uploading,
-			attemptId,
-			getAttemptId,
-			Speed: `${uploadSpeed.toFixed(2)} Mbps`,
-			Elapsed: formatElapsed(uploadElapsedTime),
-			CurrentTime: currentTime.toLocaleTimeString(),
+	useEffect(() => {
+		const handleBeforeUnload = (e) => {
+			if (uploading) {
+				e.preventDefault();
+				toast({
+					title: "Upload in progress",
+					description: "Are you sure you want to leave? Your upload will be interrupted.",
+					variant: "warning",
+				})
+				e.returnValue = "Upload in progress. Are you sure?";
+			}
 		};
-	}, [
+
+		window.addEventListener("beforeunload", handleBeforeUnload);
+		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+	}, [uploading]);
+	const value = useMemo(() => ({
 		uploadFolder,
-		clearUpload,
 		uploads,
 		folderTree,
-		fetchRecentFolders,
-		createUploadAttempt,
-		reportUploadProgress,
-		markUploadSuccess,
-		markUploadFail,
-		cancelUpload,
 		uploading,
 		attemptId,
-		getAttemptId,
-		uploadSpeed,
-		uploadElapsedTime,
-		currentTime,
-		formatElapsed
-		
-	]);
+		cancelUpload: () => abortControllerRef.current?.abort(),
+		Speed: `${uploadSpeed.toFixed(2)} Mbps`,
+		Elapsed: formatElapsed(uploadElapsedTime),
+		CurrentTime: currentTime.toLocaleTimeString()
+	}), [uploadFolder, uploads, folderTree, uploading, attemptId, uploadSpeed, uploadElapsedTime, currentTime]);
 
 	return (
 		<FolderUploadContext.Provider value={value}>
-		{children}
+			{children}
 		</FolderUploadContext.Provider>
 	);
 };

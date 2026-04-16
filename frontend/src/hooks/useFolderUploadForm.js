@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { formatBytes, generateRandomPassword } from '../utils/fileUtils';
+import { formatBytes, generateFolderId, generateRandomPassword } from '../utils/fileUtils';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -66,8 +66,8 @@ export function useFolderUploadForm() {
 
 	useEffect(() => {
 		if (uploads) {
-		navigate(`/folder-preview/${uploads?.folderId}`);
-		clearUpload?.();
+			navigate(`/folder-preview/${uploads?.folderId}`);
+			clearUpload?.();
 		}
 	}, [uploads, navigate, clearUpload]);
 
@@ -76,7 +76,7 @@ export function useFolderUploadForm() {
 		setExpanded(prev => {
 		const s = new Set(prev);
 		if (s.has(path)) s.delete(path); else s.add(path);
-		return s;
+			return s;
 		});
 	}, []);
 	const isShowAll = useCallback((path) => showAll.has(path), [showAll]);
@@ -84,36 +84,36 @@ export function useFolderUploadForm() {
 		setShowAll(prev => {
 		const s = new Set(prev);
 		if (s.has(path)) s.delete(path); else s.add(path);
-		return s;
+			return s;
 		});
 	}, []);
 
 	const getFilesFromDataTransferItems = useCallback(async (items) => {
 		const traverseFileTree = (item, path = '') => {
-		return new Promise((resolve) => {
-			if (item.isFile) {
-			item.file((file) => {
-				file.fullPath = path + file.name;
-				resolve([file]);
-			});
-			} else if (item.isDirectory) {
-			const dirReader = item.createReader();
-			const entries = [];
-			const readEntries = () => {
-				dirReader.readEntries(async (batch) => {
-				if (!batch.length) {
-					const promises = entries.map((entry) => traverseFileTree(entry, path + item.name + '/'));
-					const nestedFiles = await Promise.all(promises);
-					resolve(nestedFiles.flat());
-				} else {
-					entries.push(...batch);
+			return new Promise((resolve) => {
+				if (item.isFile) {
+					item.file((file) => {
+						file.fullPath = path + file.name;
+						resolve([file]);
+					});
+				} else if (item.isDirectory) {
+					const dirReader = item.createReader();
+					const entries = [];
+					const readEntries = () => {
+						dirReader.readEntries(async (batch) => {
+							if (!batch.length) {
+								const promises = entries.map((entry) => traverseFileTree(entry, path + item.name + '/'));
+								const nestedFiles = await Promise.all(promises);
+								resolve(nestedFiles.flat());
+							} else {
+								entries.push(...batch);
+								readEntries();
+							}
+						});
+					};
 					readEntries();
 				}
-				});
-			};
-			readEntries();
-			}
-		});
+			});
 		};
 		const entries = Array.from(items)
 		.map(item => item.webkitGetAsEntry && item.webkitGetAsEntry())
@@ -128,32 +128,32 @@ export function useFolderUploadForm() {
 		const pathMap = new Map();
 		const sortedFiles = files.sort((a, b) => (a.webkitRelativePath || a.fullPath || '').localeCompare(b.webkitRelativePath || b.fullPath || ''));
 		sortedFiles.forEach((file) => {
-		const rawPath = file.webkitRelativePath || file.fullPath || file.name;
-		const pathParts = rawPath.split('/');
-		let currentPath = '';
-		let currentParent = tree;
-		pathParts.forEach((part, index) => {
-			const isLast = index === pathParts.length - 1;
-			currentPath = currentPath ? `${currentPath}/${part}` : part;
-			if (!pathMap.has(currentPath)) {
-			const node = {
-				id: `node_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-				name: part,
-				path: currentPath,
-				type: isLast ? 'file' : 'folder',
-				size: isLast ? file.size : undefined,
-				file: isLast ? file : undefined,
-				children: isLast ? undefined : [],
-				parent: index > 0 ? pathParts.slice(0, index).join('/') : undefined,
-				isExpanded: true,
-				uploadStatus: 'pending',
-				uploadProgress: 0
-			};
-			pathMap.set(currentPath, node);
-			currentParent.push(node);
-			}
-			if (!isLast) currentParent = pathMap.get(currentPath).children;
-		});
+			const rawPath = file.webkitRelativePath || file.fullPath || file.name;
+			const pathParts = rawPath.split('/');
+			let currentPath = '';
+			let currentParent = tree;
+			pathParts.forEach((part, index) => {
+				const isLast = index === pathParts.length - 1;
+				currentPath = currentPath ? `${currentPath}/${part}` : part;
+				if (!pathMap.has(currentPath)) {
+					const node = {
+						id: generateFolderId(),
+						name: part,
+						path: currentPath,
+						type: isLast ? 'file' : 'folder',
+						size: isLast ? file.size : undefined,
+						file: isLast ? file : undefined,
+						children: isLast ? undefined : [],
+						parent: index > 0 ? pathParts.slice(0, index).join('/') : undefined,
+						isExpanded: true,
+						uploadStatus: 'pending',
+						uploadProgress: 0
+					};
+					pathMap.set(currentPath, node);
+					currentParent.push(node);
+				}
+				if (!isLast) currentParent = pathMap.get(currentPath).children;
+			});
 		});
 		return tree;
 	}, []);
@@ -162,14 +162,14 @@ export function useFolderUploadForm() {
 		let totalFiles = 0;
 		let totalSize = 0;
 		const traverse = (nodes) => {
-		nodes.forEach(node => {
-			if (node.type === 'file') {
-			totalFiles++;
-			totalSize += node.size || 0;
-			} else if (node.children) {
-			traverse(node.children);
-			}
-		});
+			nodes.forEach(node => {
+				if (node.type === 'file') {
+					totalFiles++;
+					totalSize += node.size || 0;
+				} else if (node.children) {
+					traverse(node.children);
+				}
+			});
 		};
 		traverse(tree);
 		return { totalFiles, totalSize };
@@ -189,23 +189,23 @@ export function useFolderUploadForm() {
 		acceptedFiles.forEach(file => {
 		const rootFolder = (file.fullPath?.split('/')[0]) || (file.webkitRelativePath?.split('/')[0]) || 'root';
 		if (!folderGroups.has(rootFolder)) folderGroups.set(rootFolder, []);
-		folderGroups.get(rootFolder).push(file);
+			folderGroups.get(rootFolder).push(file);
 		});
 		const newFolders = [];
 		folderGroups.forEach((files, folderName) => {
-		const tree = buildFileTree(files);
-		const { totalFiles, totalSize } = calculateFolderStats(tree);
-		newFolders.push({
-			id: `folder_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-			name: folderName,
-			totalFiles,
-			totalSize,
-			uploadedFiles: 0,
-			uploadedSize: 0,
-			status: 'pending',
-			tree,
-			createdAt: new Date().toISOString()
-		});
+			const tree = buildFileTree(files);
+			const { totalFiles, totalSize } = calculateFolderStats(tree);
+			newFolders.push({
+				id: generateFolderId(),
+				name: folderName,
+				totalFiles,
+				totalSize,
+				uploadedFiles: 0,
+				uploadedSize: 0,
+				status: 'pending',
+				tree,
+				createdAt: new Date().toISOString()
+			});
 		});
 		setFolders(prev => [...prev, ...newFolders]);
 		setUploadFolder(prev => [...prev, ...acceptedFiles]);
@@ -219,78 +219,78 @@ export function useFolderUploadForm() {
 
 	const clearTreeStateForPath = useCallback((basePath) => {
 		setExpanded(prev => {
-		const s = new Set([...prev].filter(p => !(p === basePath || p.startsWith(basePath + '/'))));
-		return s;
+			const s = new Set([...prev].filter(p => !(p === basePath || p.startsWith(basePath + '/'))));
+			return s;
 		});
 		setShowAll(prev => {
-		const s = new Set([...prev].filter(p => !(p === basePath || p.startsWith(basePath + '/'))));
-		return s;
+			const s = new Set([...prev].filter(p => !(p === basePath || p.startsWith(basePath + '/'))));
+			return s;
 		});
 	}, []);
 
 	const filterUploadingFiles = useCallback((list, removePath, isFolder) => {
 		const norm = (f) => f.fullPath || f.webkitRelativePath || '';
 		if (isFolder) {
-		const prefix = removePath.endsWith('/') ? removePath : `${removePath}/`;
-		return list.filter(f => {
-			const p = norm(f);
-			return !(p === removePath || p.startsWith(prefix));
-		});
+			const prefix = removePath.endsWith('/') ? removePath : `${removePath}/`;
+			return list.filter(f => {
+				const p = norm(f);
+				return !(p === removePath || p.startsWith(prefix));
+			});
 		}
 		return list.filter(f => (norm(f) !== removePath));
 	}, []);
 
 	const pruneTreeByPath = useCallback((nodes, targetPath) => {
 		const walk = (list) => {
-		const out = [];
-		for (const n of list) {
-			if (n.path === targetPath) continue;
-			if (n.type === 'folder' && Array.isArray(n.children) && n.children.length) {
-			out.push({ ...n, children: walk(n.children) });
-			} else {
-			out.push(n);
+			const out = [];
+			for (const n of list) {
+				if (n.path === targetPath) continue;
+				if (n.type === 'folder' && Array.isArray(n.children) && n.children.length) {
+					out.push({ ...n, children: walk(n.children) });
+				} else {
+					out.push(n);
+				}
 			}
-		}
-		return out;
+			return out;
 		};
 		return walk(nodes);
 	}, []);
 
 	const handleRemoveNode = useCallback((rootIndex, node) => {
 		setFolders(prev => {
-		const copy = [...prev];
-		const entry = copy[rootIndex];
-		if (!entry) return prev;
-		const isFolder = node.type === 'folder';
-		const newTree = pruneTreeByPath(entry.tree, node.path);
-		clearTreeStateForPath(node.path);
-		setUploadFolder(list => filterUploadingFiles(list, node.path, isFolder));
-		if (!newTree || newTree.length === 0) {
-			return copy.filter((_, i) => i !== rootIndex);
-		}
-		const { totalFiles, totalSize } = calculateFolderStats(newTree);
-		copy[rootIndex] = { ...entry, tree: newTree, totalFiles, totalSize };
-		return copy;
+			const copy = [...prev];
+			const entry = copy[rootIndex];
+			if (!entry) return prev;
+			const isFolder = node.type === 'folder';
+			const newTree = pruneTreeByPath(entry.tree, node.path);
+			clearTreeStateForPath(node.path);
+			setUploadFolder(list => filterUploadingFiles(list, node.path, isFolder));
+			if (!newTree || newTree.length === 0) {
+				return copy.filter((_, i) => i !== rootIndex);
+			}
+			const { totalFiles, totalSize } = calculateFolderStats(newTree);
+			copy[rootIndex] = { ...entry, tree: newTree, totalFiles, totalSize };
+			return copy;
 		});
 	}, [calculateFolderStats, clearTreeStateForPath, filterUploadingFiles, pruneTreeByPath]);
 
 	const handleRemoveRootFolder = useCallback((rootIndex) => {
 		setFolders(prev => {
-		const copy = [...prev];
-		const entry = copy[rootIndex];
-		if (!entry) return prev;
-		const rootNode = entry.tree?.[0];
-		const rootPath = rootNode?.path || entry.name;
-		setUploadFolder(list => filterUploadingFiles(list, rootPath, true));
-		if (rootPath) clearTreeStateForPath(rootPath);
-		return copy.filter((_, i) => i !== rootIndex);
+			const copy = [...prev];
+			const entry = copy[rootIndex];
+			if (!entry) return prev;
+			const rootNode = entry.tree?.[0];
+			const rootPath = rootNode?.path || entry.name;
+			setUploadFolder(list => filterUploadingFiles(list, rootPath, true));
+			if (rootPath) clearTreeStateForPath(rootPath);
+			return copy.filter((_, i) => i !== rootIndex);
 		});
 	}, [clearTreeStateForPath, filterUploadingFiles, setFolders]);
 
 	const toggleEncryption = useCallback(() => {
 		setIsEncrypted(prev => {
-		if (!prev && !password) setPassword(generateRandomPassword());
-		return !prev;
+			if (!prev && !password) setPassword(generateRandomPassword());
+			return !prev;
 		});
 	}, [password]);
 
@@ -312,16 +312,16 @@ export function useFolderUploadForm() {
 			return;
 		}
 		if (isLocked && unlockTime) {
-		const unlockDate = new Date(unlockTime);
-		const expiresAt = getExpiresTime(expiration);
-		if (expiresAt.getTime() <= unlockDate.getTime()) {
-			toast({
-			title: 'Error',
-			description: 'Expiration time must be later than the unlock time.',
-			variant: 'destructive',
-			});
-			return;
-		}
+			const unlockDate = new Date(unlockTime);
+			const expiresAt = getExpiresTime(expiration);
+			if (expiresAt.getTime() <= unlockDate.getTime()) {
+				toast({
+				title: 'Error',
+				description: 'Expiration time must be later than the unlock time.',
+				variant: 'destructive',
+				});
+				return;
+			}
 		}
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 			if (!sendingEmails.every(e => emailRegex.test(e))) {

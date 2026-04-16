@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -27,7 +27,7 @@ import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchFolderById, fetchFolderByIdForUniqueId } from '../store-slice/upload-slice';
+import { clearSelectedFolder, fetchFolderById, fetchFolderByIdForUniqueId } from '../store-slice/upload-slice';
 import { BASE_URL, CLIENT_URL } from '../config';
 import axios from 'axios';
 import logger from '../utils/logger.utils';
@@ -197,13 +197,13 @@ export const FolderPreviewPage = () => {
 	const handleDownFileByFolderId = async (fileId) => {
 		if(!isBrowser) return;
 		try {
-			const res = await axios.get(
-				`${BASE_URL}/downloads/folders/download-by-id/${folderId}/${fileId}`,
-				{ responseType: 'blob' }
+			const res = await fetch(
+				`${BASE_URL}/downloads/folders/download-by-id/${folderId}/${fileId}`
+
 			);
 
 			// Get filename from headers or fallback
-			const contentDisposition = res.headers['content-disposition'];
+			const contentDisposition = res.headers.get('content-disposition');
 			let filename = 'downloaded_file';
 			if (contentDisposition) {
 				const match = contentDisposition.match(/filename="?([^"]+)"?/);
@@ -211,9 +211,7 @@ export const FolderPreviewPage = () => {
 			}
 
 			// Create Blob and download
-			const blob = new Blob([res.data], {
-				type: res.headers['content-type'] || 'application/octet-stream'
-			});
+			const blob = await res.blob();
 			const url = window.URL.createObjectURL(blob);
 
 			const a = document.createElement('a');
@@ -317,7 +315,6 @@ export const FolderPreviewPage = () => {
 								size="sm"
 								onClick={(e) => {
 									e.stopPropagation();
-									// Handle download
 									handleDownFileByFolderId(node.id)
 								}}
 							>
@@ -350,7 +347,7 @@ export const FolderPreviewPage = () => {
 		return result;
 	};
 
-	const filteredNodes = React.useMemo(() => {
+	const filteredNodes = useMemo(() => {
 		if (!selectedFolderTree) return [];
 		const allNodes = flattenTree(selectedFolderTree.tree);
 		return searchQuery
@@ -360,6 +357,18 @@ export const FolderPreviewPage = () => {
 			)
 		: allNodes;
 	}, [selectedFolderTree, searchQuery]);
+
+	useEffect(() => {
+		const handleBeforeUnload = (e) => {
+			if(selectedFolderTree){
+				dispatch(clearSelectedFolder())
+			}
+		};
+
+		window.addEventListener("beforeunload", handleBeforeUnload);
+		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+	}, [selectedFolderTree]);
+
 	const formatHtmlWithImageResize = useCallback((html) => {
 		const container = document.createElement('div');
 		container.innerHTML = html;

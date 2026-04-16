@@ -3,7 +3,6 @@ import downloadRoute from './download.route.js';
 import authRoute from './auth.route.js';
 import uploadRoute from './uploading.route.js';
 import subscribeRoute from './subscribe.route.js';
-import captchRoute from './captcha.route.js';
 import adminMediaRoutes from './admin-routes/admin.media.route.js';
 import adminAuthRoute from './admin-routes/auth.route.js';
 import adminDashboardRoute from './admin-routes/dashboard.route.js';
@@ -30,6 +29,8 @@ import adminPaymentFeaturesRoute from './admin-routes/admin.payment-features.rou
 import adminLogsRoute from './admin-routes/admin.logs.route.js';
 import updatesRoute from './updates.route.js';
 import logger from '../lib/winston.utils.js';
+
+
 export function registerRoutes(app) {
 	const routes = [
 		['/api/auth', authRoute],
@@ -41,7 +42,6 @@ export function registerRoutes(app) {
 		['/api/contact-management', contactManagementRoute],
 		['/api/cookie-consent', cookieConsentRoute],
 		['/api/analytics', analyticsRoute],
-		['/api/captcha', captchRoute],
 		['/api/branding', brandingRoute],
 		['/api/upload-attempts', uploadAttemptRoutes],
 		['/api/engagement', engagmentTrackingRoute],

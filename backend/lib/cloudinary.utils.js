@@ -2,18 +2,17 @@ import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 import pLimit from 'p-limit';
 import logger from './winston.utils.js';
-
+import fs from "fs";
+import path from "path";
 cloudinary.config({
 	cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
 	api_key: process.env.CLOUDINARY_API_KEY,
 	api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-// Common timeout and concurrency limit
 const timeout = 120000;
 const concurrencyLimit = 10;
 
-// Transformations for images only (convert to WebP)
 const imageUploadOptions = {
 	resource_type: 'image',
 	gravity: 'auto',
@@ -24,13 +23,11 @@ const imageUploadOptions = {
 };
 
 
-// Transformations for other media (videos, gifs)
 const videoUploadOptions = {
-	resource_type: 'auto', // auto-detect
+	resource_type: 'auto',
 	timeout
 };
 
-// Utility: determine if the file is an image
 function isImage(mimeType) {
 	return mimeType && mimeType.startsWith('image/');
 }
@@ -39,7 +36,6 @@ async function handleImageUpload(fileBuffer, originalname, mimetype) {
 	try {
 		const uploadType = isImage(mimetype) ? imageUploadOptions : videoUploadOptions;
 
-		// Cloudinary uploader accepts buffer as base64 string
 		const fileDataUri = `data:${mimetype};base64,${fileBuffer.toString('base64')}`;
 
 		const result = await cloudinary.uploader.upload(fileDataUri, uploadType);
@@ -72,13 +68,68 @@ async function handleMultipleImageUpload(files) {
 	}
 }
 
-// Multer setup
-const storage = multer.memoryStorage();
 
-const upload = multer({
-	storage,
-	// limits: { fileSize: parseInt(process.env.MAX_FILE_SIZE || '52428800') } // default 50MB
-});
+export const uploadToCloudinary = async (
+	filePath,
+	{
+		folder = "openbeam/media",
+		publicId,
+		resourceType = "image",
+		largeVideoThresholdBytes = 10 * 1024 * 1024,
+	} = {}
+) => {
+	if (!filePath) throw new Error("filePath is required for uploadToCloudinary");
+
+	try {
+		const stats = await fs.promises.stat(filePath);
+		const isLargeVideo = resourceType === "video" && stats.size > largeVideoThresholdBytes;
+
+		if (isLargeVideo) {
+			return await new Promise((resolve, reject) => {
+				const stream = cloudinary.uploader.upload_stream(
+					{
+						folder,
+						public_id: publicId,
+						resource_type: "video",
+						chunk_size: 6 * 1024 * 1024,
+						overwrite: true,
+					},
+					(error, result) => {
+						fs.promises.unlink(filePath).catch(() => {});
+						if (error) return reject(error);
+						resolve({
+							url: result.secure_url,
+							publicId: result.public_id,
+							duration: result.duration,
+						});
+					}
+				);
+
+				fs.createReadStream(filePath).pipe(stream);
+			});
+		}
+
+		const result = await cloudinary.uploader.upload(filePath, {
+			folder,
+			public_id: publicId,
+			overwrite: true,
+			resource_type: resourceType,
+		});
+
+		await fs.promises.unlink(filePath).catch(() => {});
+
+		return {
+			url: result.secure_url,
+			publicId: result.public_id,
+			duration: result.duration,
+		};
+	} finally {
+		if (filePath) {
+			await fs.promises.unlink(filePath).catch(() => {});
+		}
+	}
+};
+const upload = multer({ dest: "cloud/temp" });
 export {
 	handleImageUpload,
 	handleMultipleImageUpload,

@@ -203,7 +203,6 @@ export const SharePage = () => {
 		setShowFeedback(false);
 		setAttemptForFeedback(null);
 	};
-	// Open feedback form
 	const openFeedback = () => {
 		setAttemptForFeedback({
 			_id: '',
@@ -218,10 +217,17 @@ export const SharePage = () => {
 		setBrandCopied(true);
         try {
             await navigator.clipboard.writeText(brandedLink);
-            toast('success','Branded link copied');
-            
+            toast({
+				title: "Success",
+				description: "Branded link copied to clipboard!",
+				variant: "success",
+			});
         } catch(e){
-            toast('error','Failed to copy branded link');
+            toast({
+				title: "Error",
+				description: "Failed to copy branded link",
+				variant: "destructive",
+			});
         }finally{
 			setTimeout(()=> setBrandCopied(false),100);
 		}
@@ -237,9 +243,32 @@ export const SharePage = () => {
         return container.innerHTML;
     };
 	async function handleCopyLink() {
-		await navigator.clipboard.writeText(getOrigin());
-		toast("success", "Referral link copied!");
+		try {
+			await navigator.clipboard.writeText(getOrigin());
+			toast({
+				title: "Success",
+				description: "Referral link copied to clipboard!",
+				variant: "success",
+			});
+		} catch (error) {
+			logger.error('Clipboard copy failed:', error);
+			toast({
+				title: "Error",
+				description: "Failed to copy referral link",
+				variant: "destructive",
+			});
+		}
 	}
+	useEffect(() => {
+			const handleBeforeUnload = (e) => {
+				if(shareFile){
+					dispatch(removeFileById(id));
+				}
+			};
+	
+			window.addEventListener("beforeunload", handleBeforeUnload);
+			return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+		}, [shareFile]);
 	if (fileLoading) {
 		return <LoadingSpinner/>
 	}

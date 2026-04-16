@@ -266,7 +266,7 @@ export const UploadingProvider = ({ children }) => {
 
 
 	const createUploadAttempt = async (payload) => {
-		if (!inProduction) return;
+		// if (!inProduction) return;
 		const { attempt } = await apiRequest(
 			`${BASE_URL}/upload-attempts`,
 			"POST",
@@ -337,6 +337,22 @@ export const UploadingProvider = ({ children }) => {
 			timerRef.current = null;
 		}
 	};
+	useEffect(() => {
+		const handleBeforeUnload = (e) => {
+			if (uploading) {
+				e.preventDefault();
+				toast({
+					title: "Upload in progress",
+					description: "Are you sure you want to leave? Your upload will be interrupted.",
+					variant: "warning",
+				})
+				e.returnValue = "Upload in progress. Are you sure?";
+			}
+		};
+
+		window.addEventListener("beforeunload", handleBeforeUnload);
+		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+	}, [uploading]);
 	const getFileProgress = useMemo(() => (id) => fileProgresses[id] ?? 0, [fileProgresses]);
 	const value = useMemo(
 		() => ({
