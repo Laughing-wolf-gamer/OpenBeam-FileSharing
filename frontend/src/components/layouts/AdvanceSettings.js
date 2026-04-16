@@ -1,11 +1,14 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, lazy } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingContext';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
-import GuestEmailSection from '../common/GuestEmailSection';
-import AdvancedToggleSection from '../common/AdvancedToggleSection';
-import UploadSection from '../common/UploadSection';
-import TurnstilWidget from '../auth/TurnstilWidget';
+import { RotateCcw } from 'lucide-react';
+import { Button } from '../ui/Button';
+
+const GuestEmailSection = lazy(()=> import('../common/GuestEmailSection'))
+const AdvancedToggleSection = lazy(()=> import('../common/AdvancedToggleSection'))
+const UploadSection = lazy(()=> import('../common/UploadSection'))
+const TurnstilWidget = lazy(()=> import('../auth/TurnstilWidget'))
 
 const AdvanceSettings = ({
 	uploadType = 'file',
@@ -49,7 +52,6 @@ const AdvanceSettings = ({
 	const [guestEmail, setGuestEmail] = useState('');
 	const [emailError, setEmailError] = useState('');
 	const [isHuman, setIsHuman] = useState(false);
-	const [verifyError, setVerifyError] = useState('');
 	const { user } = useAuth();
 
 	const isValidEmail = useMemo(
@@ -91,8 +93,6 @@ const AdvanceSettings = ({
 
 	return (
 		<div className="relative">
-			
-
 			{!user ? (
 				<GuestEmailSection
 					guestEmail={guestEmail}
@@ -140,16 +140,11 @@ const AdvanceSettings = ({
 				<TurnstilWidget
 					onVerify={(ok) => {
 						setIsHuman(!!ok);
-						setVerifyError('');
 					}}
 					onError={() => {
 						setIsHuman(false);
-						setVerifyError('Verification failed. Please try again.');
 					}}
 				/>
-				{verifyError && (
-					<div className="text-red-500 text-sm mt-2">{verifyError}</div>
-				)}
 			</div>
 			<UploadSection
 				uploadType={uploadType}

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import TotalProgressView from './TotalProgressView';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 
+const TotalProgressView = lazy(() => import('./TotalProgressView'));
+const MiniDinoGame = lazy(() => import('../MiniDinoGame'));
 const FUN_FACTS = [
 	"Did you know? The first 1GB hard drive weighed over 500 pounds.",
 	"Fun fact: The word 'byte' was coined in 1956.",
@@ -17,10 +18,10 @@ const UploadLoadingOverlay = ({
 	totalProgress,
 	className
 }) => {
+	const [showGame, setShowGame] = useState(false);
 	const [factIndex, setFactIndex] = useState(0);
 	const [isFactPopping, setIsFactPopping] = useState(false);
 
-	// Rotate facts while overlay is visible
 	useEffect(() => {
 		if (!(uploading || isFullLoading)) return;
 
@@ -30,7 +31,6 @@ const UploadLoadingOverlay = ({
 
 		return () => clearInterval(id);
 	}, [uploading, isFullLoading]);
-	// Pick a random fun fact once per mount/render of the overlay
 	const getSmartFact = () => {
 		return FUN_FACTS[factIndex];
 	};
@@ -44,13 +44,20 @@ const UploadLoadingOverlay = ({
 
 	const funFact = useMemo(() => getSmartFact(), [factIndex, totalProgress]);
 
-	// Trigger a subtle pop-out animation whenever the displayed fact changes
 	useEffect(() => {
 		if (!(uploading || isFullLoading)) return;
 		setIsFactPopping(true);
 		const timeout = setTimeout(() => setIsFactPopping(false), 280);
 		return () => clearTimeout(timeout);
 	}, [funFact, uploading, isFullLoading]);
+	
+
+	useEffect(() => {
+		if (!(uploading || isFullLoading)) return;
+
+		const t = setTimeout(() => setShowGame(true), 4000);
+		return () => clearTimeout(t);
+	}, [uploading, isFullLoading]);
 
 	if (!(uploading || isFullLoading)) return null;
 	return (
@@ -59,44 +66,53 @@ const UploadLoadingOverlay = ({
 		>
 			<div className="w-[70rem] p-6 rounded-2xl bg-slate-50 dark:bg-gray-800 shadow-xl border border-gray-200 dark:border-gray-700 text-center">
 
-				   {/* Fun fact message */}
-				   <div className={`mt-1 rounded-lg border border-indigo-300 bg-indigo-50/80 dark:bg-indigo-900/40 justify-center items-center dark:border-indigo-500 px-3 py-2 text-[11px] sm:text-xs text-indigo-900 dark:text-indigo-100 flex gap-2 shadow-sm transform transition-transform duration-300 ease-out ${isFactPopping ? 'scale-105' : 'scale-100'}`}>
-					   <div>
-						   <div className="font-semibold tracking-tight mb-0.5">
-							   Upload fun fact, 💡 Did you know?
-						   </div>
-						   <div className="italic">
-							   {funFact}
-						   </div>
-					   </div>
-				   </div>
+				<div className={`mt-1 rounded-lg border border-indigo-300 bg-indigo-50/80 dark:bg-indigo-900/40 justify-center items-center dark:border-indigo-500 px-3 py-2 text-[11px] sm:text-xs text-indigo-900 dark:text-indigo-100 flex gap-2 shadow-sm transform transition-transform duration-300 ease-out ${isFactPopping ? 'scale-105' : 'scale-100'}`}>
+					<div>
+						<div className="font-semibold tracking-tight mb-0.5">
+							Upload fun fact, 💡 Did you know?
+						</div>
+						<div className="italic">
+							{funFact}
+						</div>
+					</div>
+				</div>
 
-				   
+				
 
-				   {/* Loader + Title */}
-				   <div className="flex items-center justify-center gap-3 mb-4">
-					   <svg
-						   className="animate-spin h-6 w-6 text-indigo-600"
-						   viewBox="0 0 24 24"
-						   fill="none"
-					   >
-						   <circle
-							   className="opacity-25"
-							   cx="12"
-							   cy="12"
-							   r="10"
-							   stroke="currentColor"
-							   strokeWidth="4"
-						   />
-						   <path
-							   className="opacity-75"
-							   fill="currentColor"
-							   d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-						   />
-					   </svg>
-				   </div>
+				<div className="flex items-center justify-center gap-3 py-4">
+					<svg
+						className="animate-spin h-6 w-6 text-indigo-600"
+						viewBox="0 0 24 24"
+						fill="none"
+					>
+						<circle
+							className="opacity-25"
+							cx="12"
+							cy="12"
+							r="10"
+							stroke="currentColor"
+							strokeWidth="4"
+						/>
+						<path
+							className="opacity-75"
+							fill="currentColor"
+							d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+						/>
+					</svg>
+				</div>
+				{showGame && totalProgress < 90 && (
+					<div className="flex flex-col py-2 items-center">
+						<button
+							onClick={() => window.open("https://coffeegameonline.com", "_blank")}
+							className="mt-2 text-xs text-indigo-500 hover:underline"
+						>
+							Bored? Try More games on <span className="font-semibold">Coffee Game Online</span>!
+						</button>
+						<MiniDinoGame />
+					</div>
+				)}
 
-				{/* Progress */}
+
 				{typeof totalProgress === 'number' && (
 					<div className="mb-4">
 						<TotalProgressView
@@ -107,7 +123,6 @@ const UploadLoadingOverlay = ({
 					</div>
 				)}
 
-				{/* Stats Row */}
 				{(Speed || Elapsed) && (
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm mb-4">
 						{Speed && (

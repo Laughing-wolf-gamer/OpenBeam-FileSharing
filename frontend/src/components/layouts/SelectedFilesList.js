@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { FileIcon, X, Trash2, Link as LinkIcon, ChevronUp } from "lucide-react";
+import { FileIcon, X, Link as LinkIcon, ChevronUp } from "lucide-react";
 import { formatBytes } from "../../utils/fileUtils";
 import { ProgressBar } from "../ui/ProgressBar";
 import { useUploading } from "../../contexts/UploadingContext";
@@ -94,7 +94,7 @@ export default memo(function SelectedFilesList({
 			)}
 
 			<div className="flex flex-col sm:flex-row justify-between items-center gap-3 mb-3">
-				<div className={`flex items-center gap-4 ${files.length < 1 ? 'hidden' : ''}`}>
+				<div className={`flex items-center gap-4 ${files.length < 2 ? 'hidden' : ''}`}>
 					<button
 						onClick={clearAllFiles}
 						className="flex items-center text-xs sm:text-sm text-red-500 hover:text-red-600"
@@ -179,12 +179,15 @@ export default memo(function SelectedFilesList({
 										</div>
 
 										<div className="flex items-center gap-3">
-
-											<ToggleSwitch
-												value={inZip}
-												disabled={isDone}
-												onChange={() => handleAddToZipChange(file.id, !inZip)}
-											/>
+											{
+												files.length > 1 && (
+													<ToggleSwitch
+														value={inZip}
+														disabled={isDone}
+														onChange={() => handleAddToZipChange(file.id, !inZip)}
+													/>
+												)
+											}
 
 											{!isDone && (
 												<span className="text-xs sm:text-sm text-gray-500 w-10 text-right">

@@ -1,7 +1,7 @@
-import React, { useState, useCallback, useEffect, lazy } from 'react';
+import React, { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import { X } from 'lucide-react';
+import { Loader, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocation } from 'react-router-dom';
 import { useUploading } from '../../contexts/UploadingContext';
@@ -31,9 +31,6 @@ export const AuthOverlayProvider = ({ children }) => {
 
 	const canPromptOnRoute = useCallback(() => {
 		const pathname = location.pathname.toLowerCase();
-
-		// if (pathname.startsWith('/d/') || pathname.startsWith('/share/')) return false;
-
 		if (pathname.startsWith('/upload')) return !uploading;
 
 		if (pathname === '/' || pathname === '/home') return !uploading;
@@ -66,19 +63,46 @@ export const AuthOverlayProvider = ({ children }) => {
 			{children}
 			{openState.open && !user && createPortal(
 				<div className="fixed inset-0 z-[1000]">
-					<div className="absolute inset-0 bg-black/50" onClick={close} />
+
+					{/* Background */}
+					<div
+						className="absolute inset-0 bg-black/40 backdrop-blur-md transition-opacity"
+						onClick={close}
+					/>
+
+					{/* Modal Wrapper */}
 					<div className="absolute inset-0 flex items-center justify-center p-4">
-						<div className="relative w-full max-w-md max-h-screen bg-white dark:bg-gray-800 rounded shadow-lg overflow-y-auto p-2">
+
+						{/* Card */}
+						<div
+							onClick={(e) => e.stopPropagation()}
+							className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl shadow-2xl p-6 animate-in fade-in zoom-in-95"
+						>
+							<h2 className="text-xl font-semibold text-center mb-4">
+								Welcome to OpenBeam
+							</h2>
+							{/* Close */}
 							<button
 								aria-label="Close"
 								onClick={close}
-								className="absolute -top-0 right-0 p-2 text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+								className="absolute top-3 right-3 p-2 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition"
 							>
-								<X className='w-5 h-5 hover:text-blue-300'/>
+								<X className="w-4 h-4" />
 							</button>
+
+							{/* Auth Content */}
 							<GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
-								{openState.mode === 'login' ? <LoginAuth /> : <SignupAuth />}
+								<Suspense
+									fallback={
+										<div className="flex justify-center py-10">
+											<Loader className="animate-spin" />
+										</div>
+									}
+								>
+									{openState.mode === "login" ? <LoginAuth /> : <SignupAuth />}
+								</Suspense>
 							</GoogleOAuthProvider>
+
 						</div>
 					</div>
 				</div>,

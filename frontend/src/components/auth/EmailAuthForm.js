@@ -1,11 +1,13 @@
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { Mail, Lock, LogIn, UserPlus } from "lucide-react";
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
+import { Loader } from "lucide-react";
+
 const TurnstilWidget = lazy(() => import("./TurnstilWidget"));
 
 const EmailAuthForm = ({
-	type = "login", // "login" or "signup"
+	type = "login",
 	onSubmit,
 	email,
 	setEmail,
@@ -20,8 +22,17 @@ const EmailAuthForm = ({
 	setDisplayName,
 	showDisplayName = false,
 }) => {
+
+	const isDisabled =
+		!email ||
+		!password ||
+		!captchaVerified ||
+		isLoading;
+
 	return (
-		<form onSubmit={onSubmit} className="space-y-4 mt-4">
+		<form onSubmit={onSubmit} className="space-y-5 mt-4">
+
+			{/* Name */}
 			{showDisplayName && (
 				<Input
 					label="Name"
@@ -33,6 +44,8 @@ const EmailAuthForm = ({
 					required
 				/>
 			)}
+
+			{/* Email */}
 			<Input
 				label="Email"
 				type="email"
@@ -42,6 +55,8 @@ const EmailAuthForm = ({
 				leftIcon={<Mail className="h-4 w-4" />}
 				required
 			/>
+
+			{/* Password */}
 			<Input
 				label="Password"
 				type="password"
@@ -51,48 +66,61 @@ const EmailAuthForm = ({
 				leftIcon={<Lock className="h-4 w-4" />}
 				required
 			/>
-			<TurnstilWidget
-				onVerify={() => setCaptchaVerified(true)}
-				onError={() => setCaptchaVerified(false)}		
-			/>
-			<div className="flex items-center justify-between">
-				<div className="flex items-center">
+
+			{/* CAPTCHA */}
+			<div className="flex justify-center">
+				<Suspense fallback={<Loader className="animate-spin" />}>
+					<TurnstilWidget
+						onVerify={(status) => setCaptchaVerified(status)}
+						onError={() => setCaptchaVerified(false)}
+					/>
+				</Suspense>
+			</div>
+
+			{/* Options */}
+			<div className="flex items-center justify-between text-sm">
+
+				<label className="flex items-center gap-2 cursor-pointer">
 					<input
 						checked={rememberMe}
-						id="remember-me"
-						name="remember-me"
 						type="checkbox"
 						onChange={handleRememberMe}
-						className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+						className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
 					/>
-					<label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+					<span className="text-gray-700 dark:text-gray-300">
 						Remember me
-					</label>
-				</div>
+					</span>
+				</label>
+
 				{type === "login" && (
-					<div className="text-sm">
 					<a
 						href="/forgot-password"
 						target="_blank"
 						rel="noopener noreferrer"
-						className="font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400"
+						className="text-primary-600 hover:text-primary-500 dark:text-primary-400 font-medium"
 					>
-						Forgot your password?
+						Forgot password?
 					</a>
-					</div>
 				)}
 			</div>
+
+			{/* Submit */}
 			<Button
 				type="submit"
 				fullWidth
-				disabled={!captchaVerified && !isLoading && !email && !password}
+				disabled={isDisabled}
 				isLoading={isLoading}
-				leftIcon={type === "login" ? <LogIn className="h-5 w-5" /> : <UserPlus className="h-5 w-5" />}
+				className="h-11 text-sm font-medium shadow-md hover:shadow-lg transition-all"
+				leftIcon={
+					type === "login"
+						? <LogIn className="h-5 w-5" />
+						: <UserPlus className="h-5 w-5" />
+				}
 			>
-				{type === "login" ? "Log in" : "Sign up"}
+				{type === "login" ? "Log in" : "Create account"}
 			</Button>
 		</form>
-	)
-}
+	);
+};
 
 export default EmailAuthForm;
