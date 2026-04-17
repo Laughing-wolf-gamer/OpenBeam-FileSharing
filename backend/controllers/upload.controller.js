@@ -146,12 +146,12 @@ export const mergeChunks = async (req, res) => {
     if (settings?.maintainanceMode?.isInMaintainance) {
         return res.status(503).json({ message: 'Uploads are disabled during maintenance.' });
     }
-	const userId = req.user?.id;
-	logger.info(`Received merge request from userId: ${userId}`);
+	
 	const { 
 		fileId, 
 		filename, 
 		size, 
+		userId:payloadUserid,
 		uniqueId, 
 		encrypted, 
 		requiredAccess, 
@@ -168,6 +168,8 @@ export const mergeChunks = async (req, res) => {
 		maxAccesses = null,
 		willMergeZip = false,
 	} = req.body || {};
+	let userId = req.user?.id == undefined ? payloadUserid : req.user?.id;
+	logger.info(`Received merge request from userId: ${userId}`);
 	
 	const chunkDir = path.join(UPLOAD_DIR, fileId);
 	const lockPath = path.join(UPLOAD_DIR, fileId, '.upload.lock');
@@ -277,8 +279,8 @@ export const mergeChunks = async (req, res) => {
 		downloadCount: 0,
 		encrypted: encrypted ?? false,
 		password: hashedPassword,
-		userId: userId || null,
-		uniqueId: uniqueId || '',
+		userId: userId ?? null,
+		uniqueId: userId ? null : uniqueId,
 		note: req.body.note || '',
 		sendingEmail: sendingEmail && sendingEmail.length > 0 ? sendingEmail : [],
 		uploadedAt: req.body.createdAt ? new Date(req.body.createdAt) : new Date(),
@@ -1748,7 +1750,8 @@ export const getUsersShareFiles = async(req,res)=>{
 	const limitInt = parseInt(limit);
 	const sort = {};
 	const filter = {
-		userId:req.user.id
+		userId:req.user.id,
+		fileType: { $ne: 'folder' },
 	};
 	if (sortBy) {
 		sort[sortBy] = sortDirection === 'asc' ? 1 : -1;

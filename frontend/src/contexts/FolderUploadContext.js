@@ -90,7 +90,7 @@ export const FolderUploadProvider = ({ children }) => {
 	const { toast } = useToast();
 	const { user } = useAuth();
 
-	const { folderTree, error, message } = useSelector(
+	const { folderTree,isLoading, error, message } = useSelector(
 		(state) => state.uploads
 	);
 
@@ -380,8 +380,7 @@ export const FolderUploadProvider = ({ children }) => {
 	}, [user, isMaintenance, showMaintenanceToast, startUploadTimer, stopUploadTimer, markUploadSuccess, markUploadFail, toast]);
 
 	useEffect(() => {
-		if (user) dispatch(fetchAllFolders({ page: 1, limit: 10 }));
-		else dispatch(fetchRecentFoldersByUniqueId(getOrCreateVisitorId()));
+		fetchRecentFolders?.()
 	}, [user, dispatch]);
 
 	useEffect(() => {
@@ -395,6 +394,10 @@ export const FolderUploadProvider = ({ children }) => {
 		toast({ title: "Success", description: message });
 		dispatch(clearMessage());
 	}, [message]);
+	const fetchRecentFolders = () => {
+		if (user) dispatch(fetchAllFolders({ page: 1, limit: 10 }));
+		else dispatch(fetchRecentFoldersByUniqueId(getOrCreateVisitorId()));
+	}
 
 	useEffect(() => {
 		const handleBeforeUnload = (e) => {
@@ -414,16 +417,18 @@ export const FolderUploadProvider = ({ children }) => {
 	}, [uploading]);
 	const value = useMemo(() => ({
 		uploadFolder,
+		isLoading,
 		uploads,
 		folderTree,
 		uploading,
 		attemptId,
+		fetchRecentFolders,
 		clearUpload: () => setUploads(null),
 		cancelUpload: () => abortControllerRef.current?.abort(),
 		Speed: `${uploadSpeed.toFixed(2)} Mbps`,
 		Elapsed: formatElapsed(uploadElapsedTime),
 		CurrentTime: currentTime.toLocaleTimeString()
-	}), [uploadFolder, uploads, folderTree, uploading, attemptId, uploadSpeed, uploadElapsedTime, currentTime]);
+	}), [uploadFolder,isLoading, uploads, folderTree, uploading, attemptId, uploadSpeed, uploadElapsedTime, currentTime]);
 
 	return (
 		<FolderUploadContext.Provider value={value}>

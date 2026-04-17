@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axiosInstance from "../../utils/axiosInstance";
 import { BASE_URL, getOrCreateVisitorId } from "../../config";
 import logger from "../../utils/logger.utils";
+import { isBrowser } from "../../utils/browser";
 
 // Helpers for matcher-based state handling
 const isUploadsPending = (action) =>
@@ -174,7 +175,7 @@ export const fetchAllFolders = createAsyncThunk(
     "/uploads/folders/all",
     async ({ page = 1, limit = 5 }, { rejectWithValue }) => {
         try {
-            const url = typeof window !== "undefined" ? window.location.href : "";
+            const url = isBrowser ? window.location.href : "";
             const link = url.includes("?") ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`;
             const response = await axiosInstance.get(`${BASE_URL}/upload/folders/all-folders${link}`);
             return response.data;
@@ -367,11 +368,27 @@ const uploadsSlice = createSlice({
             .addCase(fetchShareFile.fulfilled, (state, action) => {
                 state.shareFile = action.payload;
             })
+			.addCase(fetchAllFolders.pending, (state) => {
+				state.isLoading = true;
+                state.folderTree = [];
+			})
             .addCase(fetchAllFolders.fulfilled, (state, action) => {
                 state.folderTree = action.payload?.folders;
+				state.isLoading = false;
             })
+			.addCase(fetchAllFolders.rejected, (state, action) => {
+				state.isLoading = false;
+			})
+			.addCase(fetchRecentFoldersByUniqueId.pending, (state) => {
+				state.isLoading = true;
+				state.folderTree = [];
+			})
+			.addCase(fetchRecentFoldersByUniqueId.rejected, (state) => {
+				state.isLoading = false;
+			})
             .addCase(fetchRecentFoldersByUniqueId.fulfilled, (state, action) => {
                 state.folderTree = action.payload?.folders;
+				state.isLoading = false;
             })
             .addCase(fetchFolderById.fulfilled, (state, action) => {
                 state.selectedFolderTree = action.payload?.metaData;

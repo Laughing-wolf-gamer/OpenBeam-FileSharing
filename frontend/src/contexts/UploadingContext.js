@@ -241,6 +241,7 @@ export const UploadingProvider = ({ children }) => {
 			}
 
 			logger.info('Upload successful, refreshing recent uploads',shareDetails);
+			logger.info('Upload successful, refreshing user',user);
 			const res = await apiRequest(`${BASE_URL}/upload/merge`, "POST", {
 				fileId,
 				userId: user?._id,

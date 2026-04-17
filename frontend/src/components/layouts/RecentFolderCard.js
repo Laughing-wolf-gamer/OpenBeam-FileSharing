@@ -1,4 +1,4 @@
-import { Eye, FolderOpen, Trash } from "lucide-react";
+import { Eye, FolderOpen, RefreshCcw, Trash } from "lucide-react";
 import { useState, useCallback, useMemo, memo } from "react";
 import { useDispatch } from "react-redux";
 import { useAuth } from "../../contexts/AuthContext";
@@ -15,6 +15,7 @@ import { formatBytes } from "../../utils/fileUtils";
 import { useExpirationCountdown } from "../../hooks/useExpirationCountdown";
 import { useUnlockCountdown } from "../../hooks/useUnlockCountdown";
 import { isBrowser } from "../../utils/browser";
+import { useFolderUpload } from "../../contexts/FolderUploadContext";
 
 const FolderCard = memo(
 	({ folder, index, toggleFolderSelection, handlePreviewFolder, selectedFolders }) => {
@@ -99,7 +100,12 @@ const FolderCard = memo(
 	}
 );
 
-const RecentFolderCard = ({ folderTree = [] }) => {
+const RecentFolderCard = () => {
+	const{
+		isLoading,
+		folderTree,
+		fetchRecentFolders
+	} = useFolderUpload()
 	const dispatch = useDispatch();
 	const { user } = useAuth();
 	const [selectedFolders, setSelectedFolders] = useState([]);
@@ -132,7 +138,7 @@ const RecentFolderCard = ({ folderTree = [] }) => {
 		setSelectedFolders([]);
 	}, [dispatch, selectedFolders, user]);
 	const folderCount = useMemo(() => folderTree.length, [folderTree]);
-	const hasSelection = selectedFolders.length > 0;
+	const hasSelection = useMemo(() => selectedFolders.length > 0, [selectedFolders.length]);
 
 	return (
 		<Card className="shadow-md rounded-2xl mt-12 border border-gray-200 dark:border-gray-700 min-w-full md:min-w-[400px]">
@@ -140,21 +146,46 @@ const RecentFolderCard = ({ folderTree = [] }) => {
 				<CardTitle className="text-base font-semibold">
 					Recent Uploads ({folderCount})
 				</CardTitle>
-
-				<Button
-					variant="destructive"
-					size="sm"
-					onClick={handleDeleteFolders}
-					disabled={!hasSelection}
-					className={`transition-all duration-200 ${
-						hasSelection
-						? "opacity-100 translate-y-0"
-						: "opacity-0 -translate-y-1 pointer-events-none"
-					}`}
+				<div
+					className="flex flex-col items-center gap-2 group-hover:opacity-100 transition-opacity duration-200"
 				>
-					<Trash className="h-4 w-4 mr-1" />
-					Delete Selected
-				</Button>
+					<Button
+						variant="outline"
+						size="xs"
+						isLoading={isLoading}
+						disabled={isLoading}
+						onClick={fetchRecentFolders}
+						className={"p-1"}
+					>
+						{
+							isLoading ? (
+								<span className="flex items-center gap-2">
+									<RefreshCcw className="animate-spin h-4 w-4" />
+									Loading...
+								</span>
+							) : (
+								<span className="flex items-center gap-2">
+									<RefreshCcw className="h-4 w-4" />
+									Refresh
+								</span>
+							)
+						}
+					</Button>
+					{
+						hasSelection && (
+							<Button
+								variant="destructive"
+								size="sm"
+								onClick={handleDeleteFolders}
+								disabled={!hasSelection}
+								className={`transition-all duration-200`}
+							>
+								<Trash className="h-4 w-4 mr-1" />
+								Delete Selected
+							</Button>
+						)
+					}
+				</div>
 			</CardHeader>
 
 			<CardContent className="overflow-y-auto max-h-[1150px] space-y-3">

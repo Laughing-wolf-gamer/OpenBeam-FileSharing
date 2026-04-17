@@ -73,6 +73,8 @@ export const MyFilesPage = () => {
 			refreshAllUploads?.();
 		}
 	}, [selectedFiles, dispatch, clearSelection]);
+
+	
 	const handleToggleFilterParam = useCallback((key, value) => {
 		const currentValue = searchParams.get(key);
 		const newParams = new URLSearchParams(searchParams.toString());
