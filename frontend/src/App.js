@@ -151,7 +151,7 @@ function App() {
 							<Route path="/folder-upload" element={<FolderUploadPage />} />
 							<Route path="/folder-preview/:folderId" element={<FolderPreviewPage />} />
 							<Route path="/share/:id" element={<SharePage />} />
-							<Route path="/d/:id" element={<DownloadPage />} />
+							<Route path="/download/:id" element={<DownloadPage />} />
 							<Route path="/forgot-password" element={<ForgotPasswordPage />} />
 							<Route path="/github/callback" element={<GitHubCallbackPage />} />
 							<Route path="/blog" element={<BlogPage />} />

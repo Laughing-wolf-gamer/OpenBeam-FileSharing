@@ -5,7 +5,6 @@ import { verifyLoginToken } from "../../middleware/authentication.Middleware.js"
 const router = express.Router();
 
 router.use(verifyLoginToken)
-
 router.post('/send',adminSendEmail);
 
 router.get('/fetch-all',fetchAllSentEmails);

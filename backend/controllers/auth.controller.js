@@ -121,6 +121,7 @@ export const logInUsingGoogle = async(req,res)=>{
 		return res.status(400).json({ success:false, message:'Failed to fetch user info' });
 	}
 	const {email,picture,name} = userInfo.data;
+	console.log("Google user info:", userInfo.data);
 	let user = await User.findOne({ email: email,authType:'google',provider:'google' });
 	if(user){
 		user.lastLogIn = Date.now();
@@ -152,9 +153,9 @@ export const logInUsingGoogle = async(req,res)=>{
 		user:{
 			_id:updatedUser._id,
 			name:updatedUser.name,
+			profileImage:updatedUser.profileImage,
 			email:updatedUser.email,
 			role:updatedUser.role,
-			lastLogIn:Date.now(),
 			publicKey:updatedUser.publicKey,
 			currentUploadedSize:updatedUser.currentUploadedSize,
 			maxUploadSize:updatedUser.maxUploadSize,
@@ -162,6 +163,7 @@ export const logInUsingGoogle = async(req,res)=>{
 			fileSettings:updatedUser?.fileSettings,
 			privacy:updatedUser?.privacy,
 			notifications:updatedUser?.notifications,
+			lastLogIn:Date.now(),
 		}
 	});
 }
@@ -229,6 +231,7 @@ export const logInUser = async(req,res)=>{
         user:{
 			_id:updatedUser._id,
             name:updatedUser.name,
+			profileImage:updatedUser.profileImage,
             email:updatedUser.email,
             role:updatedUser.role,
             lastLogIn:Date.now(),
@@ -254,6 +257,7 @@ export const verifyGithubLogin = async(req,res)=>{
 			_id: user._id,
 			name: user.name,
 			email: user.email,
+			profileImage: user.profileImage,
 			role: user.role,
 			lastLogIn: user.lastLogIn,
 			publicKey:user.publicKey,
@@ -285,6 +289,7 @@ export const gitHubUser = async(req,res)=>{
 			_id:user._id,
 			name:user.name,
 			email:user.email,
+			profileImage: user.profileImage,
 			role:user.role,
 			publicKey:user.publicKey,
 			currentUploadedSize:user.currentUploadedSize,
@@ -306,6 +311,7 @@ export const getUser = async(req,res)=>{
             _id:user._id,
             name:user.name,
             email:user.email,
+			profileImage: user.profileImage,
             role:user.role,
             publicKey:user.publicKey,
             currentUploadedSize:user.currentUploadedSize,
@@ -366,6 +372,7 @@ export const updateUserSettings = async(req,res)=>{
         fileSettings: user.fileSettings,
         notifications: user.notifications,
         privacy: user.privacy,
+        profileImage: user.profileImage,
     });
 };
 export const updateUser = async(req,res)=>{
@@ -394,6 +401,7 @@ export const updateUser = async(req,res)=>{
         token:access,
         user: {
             name: updatedUser.name,
+			profileImage:updatedUser.profileImage,
             email: updatedUser.email,
             role: updatedUser.role,
             currentUploadedSize: updatedUser.currentUploadedSize,
@@ -515,15 +523,11 @@ export const logout = async (req, res) => {
 		);
 	}
 
-	// Passport/express-session logout if present
 	try {
-		// req.logout?.(() => {});
 		req.session?.destroy?.(() => {});
-		// refresh for user
 		res.clearCookie('refresh_token', { path: '/api/auth/refresh' });
 		// refresh for admin
 		res.clearCookie('refresh_token', { path: '/api/admin/auth/refresh' });
-		// session cookie (if any)
 		res.clearCookie('connect.sid');
 	} catch(error) {
 		logger.error("Error during logout:", error.message);

@@ -66,7 +66,6 @@ export const RecentUploadsPage = () => {
 				setTimer((prev) => {
 					if (prev <= 1) {
 						clearInterval(interval);
-						// dispatch(clearRecentUploads());
 						navigate(-1);
 					}
 					return prev - 1;
@@ -102,7 +101,6 @@ export const RecentUploadsPage = () => {
 		setSelectedFiles([]);
 	}, [dispatch, selectedFiles, user]);
 
-	/* ---------- SHARE ---------- */
 	const handleShare = useCallback(
 		(fileId) => {
 			if (!isBrowser) return;
@@ -112,10 +110,9 @@ export const RecentUploadsPage = () => {
 		[dispatch]
 	);
 
-	/* ---------- DOWNLOAD ---------- */
 	const handleDownload = useCallback((file) => {
 		if (!isBrowser) return;
-		window.open(`${CLIENT_URL}/d/${file.fileId}`, "_blank");
+		window.open(`${CLIENT_URL}/download/${file.fileId}`, "_blank");
 	}, []);
 
 	const hasFiles = useMemo(() => RecentUploads?.length > 0, [RecentUploads]);

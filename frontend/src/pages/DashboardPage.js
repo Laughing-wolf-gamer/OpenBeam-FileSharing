@@ -113,7 +113,7 @@ export const DashboardPage = () => {
 
 	const handleCopy = useCallback(
 		(fileId) => {
-			const shareUrl = `${getOrigin()}/d/${fileId}`;
+			const shareUrl = `${getOrigin()}/download/${fileId}`;
 			navigator.clipboard
 				.writeText(shareUrl)
 				.then(() => {

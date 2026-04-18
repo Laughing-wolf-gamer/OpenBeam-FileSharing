@@ -150,7 +150,7 @@ export default function CustomLinkDownloadPage() {
               formatHtmlWithImageResize={(html) => html}
               downloadProgress={0}
               // Reuse DownloadPage’s chunk download by navigating: keep user on same page (they can click Download)
-              downloadInChunk={() => navigate(`/d/${resolvedId}`, { replace: true })}
+              downloadInChunk={() => navigate(`/download/${resolvedId}`, { replace: true })}
               expirationText={expirationText}
             />
           </motion.div>

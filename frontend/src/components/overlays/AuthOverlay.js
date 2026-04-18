@@ -64,21 +64,18 @@ export const AuthOverlayProvider = ({ children }) => {
 			{openState.open && !user && createPortal(
 				<div className="fixed inset-0 z-[1000]">
 
-					{/* Background */}
 					<div
 						className="absolute inset-0 bg-black/40 backdrop-blur-md transition-opacity"
 						onClick={close}
 					/>
 
-					{/* Modal Wrapper */}
 					<div className="absolute inset-0 flex items-center justify-center p-4">
 
-						{/* Card */}
 						<div
 							onClick={(e) => e.stopPropagation()}
 							className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl shadow-2xl p-6 animate-in fade-in zoom-in-95"
 						>
-							<h2 className="text-xl font-semibold text-center mb-4">
+							<h2 className="text-xl font-semibold text-center mb-4 dark:text-white">
 								Welcome to OpenBeam
 							</h2>
 							{/* Close */}
@@ -90,7 +87,6 @@ export const AuthOverlayProvider = ({ children }) => {
 								<X className="w-4 h-4" />
 							</button>
 
-							{/* Auth Content */}
 							<GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
 								<Suspense
 									fallback={

@@ -123,7 +123,7 @@ const DropZoneFilesList = ({
 		const direct = getBestBinaryUrl(item);
 		if (!direct) {
 			// As a last resort open share link in new tab
-			const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/d/${item.fileId}` : null);
+			const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/download/${item.fileId}` : null);
 			if (link) window.open(link, '_blank', 'noopener,noreferrer');
 			return;
 		}
@@ -281,7 +281,7 @@ const DropZonefileSingle = ({ item, onPreview }) => {
     const size = typeof item.size === 'number' ? item.size : item.totalSize;
     const when = item.uploadedAt || item.createdAt || item.updatedAt;
     const expiresAt = item.expiresAt || item.expireAt || item.expirationAt || item.expiration;
-    const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/d/${item.fileId}` : null);
+    const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/download/${item.fileId}` : null);
     const directPrintLink = item.fileUrl || link;
 
     const ext = getExt(name);

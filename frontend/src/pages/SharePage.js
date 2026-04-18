@@ -78,7 +78,7 @@ export const SharePage = () => {
 		if(shareFile){
 			return shareFile.shareUrl;
 		}
-		return `${getOrigin()}/d/${id}`
+		return `${getOrigin()}/download/${id}`
 	},[id,shareFile]);
 
 	useEffect(()=>{

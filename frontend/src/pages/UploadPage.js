@@ -763,9 +763,7 @@ export const UploadPage = () => {
 											handleHumanVerify={setIsHuman}
 										/>
 									</Suspense>
-
 								</div>
-								
 							</CardContent>
 						</Card>
 					</main>

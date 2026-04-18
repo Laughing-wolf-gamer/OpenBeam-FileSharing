@@ -78,17 +78,16 @@ export const generateStructuredData = (seo = {}) => {
     };
 };
 export const loginLimiter = rateLimit({
-    windowMs: 2 * 60 * 1000, // 15 minutes
-    max: Number(process.env.MAX_ATTEMPTS), // limit each IP to 5 login requests per windowMs
+    windowMs: 2 * 60 * 1000,
+    max: Number(process.env.MAX_ATTEMPTS),
     message: {
         success: false,
         message: 'Too many login attempts from this IP, please try again after 15 minutes',
     },
-    standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
-    legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+    standardHeaders: true,
+    legacyHeaders: false,
 });
 
-// Generic helper: create a limiter with custom window and max
 export const createLimiter = ({ windowMs = 60_000, max = 60, message = 'Too many requests, please try again later.' } = {}) =>
 	rateLimit({
 		windowMs,
@@ -97,22 +96,21 @@ export const createLimiter = ({ windowMs = 60_000, max = 60, message = 'Too many
 		legacyHeaders: false,
 		message: { success: false, message },
 });
-// Download data limiter (for download-data route)
 export const downloadDataLimiter = createLimiter({
-	windowMs: 60_000, // 1 min
+	windowMs: 60_000,
 	max: 20,
 	message: 'Too many download data requests. Please try again later.',
 });
 
 // Focused limiters for specific routes
 export const oauthLimiter = createLimiter({
-	windowMs: 60_000,  // 1 min
+	windowMs: 60_000,
 	max: 10,
 	message: 'Too many OAuth requests. Please retry in a minute.',
 });
 
 export const profileReadLimiter = createLimiter({
-  windowMs: 30_000,  // 30s
+  windowMs: 30_000,
   max: 30,
   message: 'Profile requests throttled. Slow down a bit.',
 });

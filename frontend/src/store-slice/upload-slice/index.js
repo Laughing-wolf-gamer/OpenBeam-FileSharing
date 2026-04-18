@@ -4,7 +4,6 @@ import { BASE_URL, getOrCreateVisitorId } from "../../config";
 import logger from "../../utils/logger.utils";
 import { isBrowser } from "../../utils/browser";
 
-// Helpers for matcher-based state handling
 const isUploadsPending = (action) =>
     action.type.startsWith("/uploads/") && action.type.endsWith("/pending");
 const isUploadsRejected = (action) =>
@@ -12,7 +11,6 @@ const isUploadsRejected = (action) =>
 const isUploadsFulfilled = (action) =>
     action.type.startsWith("/uploads/") && action.type.endsWith("/fulfilled");
 
-// Thunks (define before slice)
 export const mergeFileToZip = createAsyncThunk("/uploads/merge-zip", async (zipData, { rejectWithValue }) => {
     try {
         const response = await axiosInstance.post(`${BASE_URL}/upload/merge-zip`, zipData);

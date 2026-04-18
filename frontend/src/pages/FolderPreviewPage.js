@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, lazy } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -28,10 +28,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearSelectedFolder, fetchFolderById, fetchFolderByIdForUniqueId } from '../store-slice/upload-slice';
+import streamSaver from 'streamsaver';
 import { BASE_URL, CLIENT_URL } from '../config';
 import axios from 'axios';
 import logger from '../utils/logger.utils';
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
@@ -39,21 +39,19 @@ import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useAuth } from '../contexts/AuthContext';
 import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
-import streamSaver from 'streamsaver';
-import { ProgressBar } from '../components/ui/ProgressBar';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
+const LoadingSpinner = lazy(()=> import('../components/overlays/LoadingSpinner'));
+const ProgressBar = lazy (() => import('../components/ui/ProgressBar').then(m => ({ default: m.ProgressBar })));
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
-	const { toast } = useToast();
-	const{user} = useAuth();
 	const{
 		isLoading,
 		selectedFolderTree,
-	} = useSelector(state=> state.uploads)
-	const{
 		clearUpload
 	} = useFolderUpload();
+	const { toast } = useToast();
+	const{user} = useAuth();
 	const dispatch = useDispatch();
 	const location = useLocation();
 	const navigate = useNavigate();
@@ -80,23 +78,21 @@ export const FolderPreviewPage = () => {
             const updateCountdown = () => {
                 const now = new Date();
                 const diff = unlockDate.getTime() - now.getTime();
-
-                // If unlock time is in the future, file is locked
                 if (diff > 0) {
                     const hours = Math.floor(diff / (1000 * 60 * 60));
                     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
                     const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
                     setUnlockCountdown(`${hours}h ${minutes}m ${seconds}s`);
-                    setIsUnlocked(false); // File is still locked
+                    setIsUnlocked(false);
                 } else {
                     setUnlockCountdown('Unlocked!');
-                    setIsUnlocked(true); // File is now unlocked
+                    setIsUnlocked(true);
                     clearInterval(intervalId);
                 }
             };
 
-            updateCountdown(); // Initial call
+            updateCountdown();
             intervalId = setInterval(updateCountdown, 1000);
 
             return () => clearInterval(intervalId);
@@ -115,7 +111,6 @@ export const FolderPreviewPage = () => {
 	},[folderId]);
 	useEffect(()=>{
 		if(selectedFolderTree){
-			// Initialize expanded nodes
 			const initialExpanded = new Set();
 			const addExpandedNodes = (nodes) => {
 				nodes.forEach(node => {
@@ -235,10 +230,6 @@ export const FolderPreviewPage = () => {
 			});
 		}
 	};
-
-
-
-
 	const toggleNodeExpansion = (nodeId) => {
 		setExpandedNodes(prev => {
 			const newSet = new Set(prev);
@@ -362,6 +353,18 @@ export const FolderPreviewPage = () => {
 		: allNodes;
 	}, [selectedFolderTree, searchQuery]);
 
+	
+
+	const formatHtmlWithImageResize = useMemo(() => (html) => {
+		const container = document.createElement('div');
+		container.innerHTML = html;
+		const images = container.querySelectorAll('img');
+		images.forEach(img => {
+			img.style.maxWidth = '200px';
+			img.style.height = 'auto';
+		});
+		return container.innerHTML;
+	}, []);
 	useEffect(() => {
 		const handleBeforeUnload = (e) => {
 			if(selectedFolderTree){
@@ -372,17 +375,6 @@ export const FolderPreviewPage = () => {
 		window.addEventListener("beforeunload", handleBeforeUnload);
 		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
 	}, [selectedFolderTree]);
-
-	const formatHtmlWithImageResize = useCallback((html) => {
-		const container = document.createElement('div');
-		container.innerHTML = html;
-		const images = container.querySelectorAll('img');
-		images.forEach(img => {
-			img.style.maxWidth = '200px';
-			img.style.height = 'auto';
-		});
-		return container.innerHTML;
-	}, []);
 	
 	if (isLoading) {
 		return <LoadingSpinner/>
@@ -609,92 +601,274 @@ export const FolderPreviewPage = () => {
 								</CardTitle>
 							</CardHeader>
 							<CardContent>
-								{viewMode === 'tree' ? (
-									<div className="max-h-96 overflow-y-auto">
-										{selectedFolderTree?.tree.map(node => renderTreeNode(node))}
+
+								{viewMode === "tree" ? (
+
+									<div className="
+										max-h-[70vh]
+										overflow-y-auto
+										pr-1
+									">
+										{selectedFolderTree?.tree?.map(
+											(node) => renderTreeNode(node)
+										)}
 									</div>
-								) : viewMode === 'grid' ? (
-									<div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-										{filteredNodes.map((node, index) => {
-											const Icon = getFileIcon(node.mimeType, node.type);
+
+								) : viewMode === "grid" ? (
+
+									<div
+										className="
+											grid
+											grid-cols-2
+											sm:grid-cols-3
+											md:grid-cols-4
+											lg:grid-cols-5
+											xl:grid-cols-6
+											gap-3
+											sm:gap-4
+										"
+									>
+
+										{filteredNodes.map((node) => {
+
+											const Icon =
+												getFileIcon(
+													node.mimeType,
+													node.type
+												);
+
 											return (
+
 												<motion.div
-													key={index}
-													initial={{ opacity: 0, scale: 0.9 }}
-													animate={{ opacity: 1, scale: 1 }}
-													transition={{ delay: index * 0.05 }}
-													className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
-													onClick={() => selectNode(node.path)}
+													key={node.path}
+													layout
+													initial={{ opacity: 0 }}
+													animate={{ opacity: 1 }}
+													transition={{
+														duration: 0.15
+													}}
+													onClick={() =>
+														selectNode(node.path)
+													}
+													className="
+														group
+														bg-gray-50
+														dark:bg-gray-800
+														rounded-lg
+														p-3
+														sm:p-4
+														hover:bg-gray-100
+														dark:hover:bg-gray-700
+														cursor-pointer
+														transition
+														shadow-sm
+														hover:shadow-md
+													"
 												>
+
 													<div className="text-center">
+
 														{node.thumbnail ? (
+
 															<LazyLoadImage
 																src={node.thumbnail}
 																alt={node.name}
-																className="w-16 h-16 object-cover rounded mx-auto mb-2"
-																effect='blur'
+																effect="blur"
+																className="
+																	w-14
+																	h-14
+																	sm:w-16
+																	sm:h-16
+																	object-cover
+																	rounded
+																	mx-auto
+																	mb-2
+																"
 															/>
+
 														) : (
-															<Icon className={`h-16 w-16 mx-auto mb-2 ${
-																node.type === 'folder' ? 'text-blue-500' : 'text-gray-500'
-															}`} />
+
+															<Icon
+																className={`
+																	mx-auto
+																	mb-2
+																	h-12
+																	w-12
+																	sm:h-14
+																	sm:w-14
+																	transition
+																	${
+																		node.type ===
+																		"folder"
+																			? "text-blue-500"
+																			: "text-gray-500"
+																	}
+																`}
+															/>
+
 														)}
-														<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+
+														<p className="
+															text-xs
+															sm:text-sm
+															font-medium
+															truncate
+														">
 															{node.name}
 														</p>
+
 														{node.size && (
-															<p className="text-xs text-gray-500 mt-1">
-																{formatBytes(node.size)}
+
+															<p className="
+																text-[11px]
+																sm:text-xs
+																text-gray-500
+																mt-1
+															">
+																{formatBytes(
+																	node.size
+																)}
 															</p>
+
 														)}
+
 													</div>
+
 												</motion.div>
+
 											);
+
 										})}
+
 									</div>
+
 								) : (
-									<div className="space-y-2">
-										{filteredNodes.map((node, index) => {
-											const Icon = getFileIcon(node.mimeType, node.type);
+
+									<div className="space-y-1">
+
+										{filteredNodes.map((node) => {
+
+											const Icon =
+												getFileIcon(
+													node.mimeType,
+													node.type
+												);
+
 											return (
+
 												<motion.div
-													key={index}
-													initial={{ opacity: 0, x: -20 }}
-													animate={{ opacity: 1, x: 0 }}
-													transition={{ delay: index * 0.02 }}
-													className="flex items-center p-3 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg cursor-pointer"
-													onClick={() => selectNode(node.path)}
+													key={node.path}
+													layout
+													initial={{ opacity: 0 }}
+													animate={{ opacity: 1 }}
+													transition={{
+														duration: 0.12
+													}}
+													onClick={() =>
+														selectNode(node.path)
+													}
+													className="
+														flex
+														items-center
+														p-2
+														sm:p-3
+														hover:bg-gray-50
+														dark:hover:bg-gray-800
+														rounded-lg
+														cursor-pointer
+														transition
+													"
 												>
-													<Icon className={`h-5 w-5 mr-3 ${
-														node.type === 'folder' ? 'text-blue-500' : 'text-gray-500'
-													}`} />
-														<div className="flex-1 min-w-0">
-															<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-																{node.name}
-															</p>
-															<p className="text-xs text-gray-500 truncate">
-																{node.path}
-															</p>
-														</div>
-														{node.size && (
-															<span className="text-sm text-gray-500 mr-4">
-																{formatBytes(node.size)}
-															</span>
-														)}
-													<div className="flex space-x-1">
-														<Button variant="ghost" size="sm">
+
+													<Icon
+														className={`
+															h-5
+															w-5
+															sm:h-6
+															sm:w-6
+															mr-3
+															${
+																node.type ===
+																"folder"
+																	? "text-blue-500"
+																	: "text-gray-500"
+															}
+														`}
+													/>
+
+													<div className="
+														flex-1
+														min-w-0
+													">
+
+														<p className="
+															text-sm
+															font-medium
+															truncate
+														">
+															{node.name}
+														</p>
+
+														<p className="
+															text-xs
+															text-gray-500
+															truncate
+														">
+															{node.path}
+														</p>
+
+													</div>
+
+													{node.size && (
+
+														<span className="
+															hidden
+															sm:block
+															text-sm
+															text-gray-500
+															mr-4
+														">
+															{formatBytes(
+																node.size
+															)}
+														</span>
+
+													)}
+
+													<div className="
+														flex
+														space-x-1
+														opacity-80
+														group-hover:opacity-100
+													">
+
+														<Button
+															variant="ghost"
+															size="sm"
+														>
 															<Eye className="h-4 w-4" />
 														</Button>
-														<Button variant="ghost" size="sm">
+
+														<Button
+															variant="ghost"
+															size="sm"
+														>
 															<Download className="h-4 w-4" />
 														</Button>
+
 													</div>
+
 												</motion.div>
+
 											);
+
 										})}
+
 									</div>
+
 								)}
-							</CardContent>
+
+								</CardContent>
 						</Card>
 					</div>
 

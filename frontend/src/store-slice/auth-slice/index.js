@@ -29,13 +29,13 @@ const setFulfilled = (state, action) => {
 	state.user = action.payload.user;
 	state.token = action.payload.token;
 	const remember = localStorage.getItem('remember-me') === 'true';
-	const googleToken = localStorage.getItem('gogole-token');
+	const googleToken = localStorage.getItem('google-token');
 	if(remember){
 		localStorage.setItem('token', action.payload.token);
 	}else{
 		if(googleToken){
 			localStorage.setItem('token', action.payload.token);
-			localStorage.removeItem('gogole-token');
+			localStorage.removeItem('google-token');
 		}else{
 			sessionStorage.setItem('token', action.payload.token);
 		}
@@ -199,7 +199,7 @@ export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me'
 })
 export const logInWithGoogle = createAsyncThunk('/authentication/google/login', async (token,{rejectWithValue}) => {
 	try {
-		localStorage.setItem('gogole-token', token);
+		localStorage.setItem('google-token', token);
 		const response = await axiosInstance.post(`/auth/google?token=${token}`);
 		return response.data
 	} catch (error) {

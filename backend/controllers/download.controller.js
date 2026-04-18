@@ -12,7 +12,7 @@ const { remove } = fsExtra;
 import { createDecipheriv } from 'crypto';
 import archiver from 'archiver';
 import path from 'path';
-import { UPLOAD_DIR } from '../lib/multer.utils.js';
+import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex');
 
 
@@ -599,7 +599,7 @@ export const getFolderForUniqueId = async (req, res) => {
 			unlockTime: sample.unlockTime || null,
 			expiresAt: sample.expiresAt || null,
 			shareWith: sample.sendingEmail || [],
-			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/download/${folderId}`,
 			createdAt: sample.uploadedAt || sample.createdAt,
 			updatedAt: sample.updatedAt,
 			deleteAfterDownload: sample.deleteAfterDownload || false,
@@ -733,7 +733,7 @@ export const getFolderTree = async (req, res) => {
 			unlockTime: sample.unlockTime || null,
 			expiresAt: sample.expiresAt || null,
 			shareWith: sample.sendingEmail || [],
-			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/download/${folderId}`,
 			createdAt: sample.uploadedAt || sample.createdAt,
 			updatedAt: sample.updatedAt,
 			deleteAfterDownload: sample.deleteAfterDownload || false,

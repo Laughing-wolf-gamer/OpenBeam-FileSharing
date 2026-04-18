@@ -90,7 +90,13 @@ export const FolderUploadProvider = ({ children }) => {
 	const { toast } = useToast();
 	const { user } = useAuth();
 
-	const { folderTree,isLoading, error, message } = useSelector(
+	const {
+		folderTree,
+		isLoading,
+		error,
+		message,
+		selectedFolderTree,
+	} = useSelector(
 		(state) => state.uploads
 	);
 
@@ -251,17 +257,21 @@ export const FolderUploadProvider = ({ children }) => {
 		formData.append("chunk", chunk);
 
 		const start = Date.now();
-
-		await uploadChunkWithRetry(`${BASE_URL}/upload/folder-chunk`, {
-			method: "POST",
-			body: formData,
-			signal: abortControllerRef.current.signal,
-			headers: {
-				"file-id": folderId,
-				"chunk-number": i.toString(),
-				"file-path": relativePath
-			}
-		});
+		try {
+			await uploadChunkWithRetry(`${BASE_URL}/upload/folder-chunk`, {
+				method: "POST",
+				body: formData,
+				signal: abortControllerRef.current.signal,
+				headers: {
+					"file-id": folderId,
+					"chunk-number": i.toString(),
+					"file-path": relativePath
+				}
+			});
+		} catch (error) {
+			logger.error(`Chunk ${i} upload failed:`, error);
+		}
+		logger.info(`Chunk ${i} uploaded in ${(Date.now() - start) / 1000}s`);
 
 		const duration = (Date.now() - start) / 1000;
 
@@ -306,6 +316,29 @@ export const FolderUploadProvider = ({ children }) => {
 				const relativePath = file.webkitRelativePath || file.name;
 				const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
 
+				uploadItems.push({
+					originalName: file.name,
+					uploadedBy: user
+					? user.email
+					: options.uploadedBy,
+					relativePath,
+					size: file.size,
+					userId: user?._id ?? "",
+					uniqueId: getOrCreateVisitorId(),
+					createdAt: new Date().toISOString(),
+					note: options?.note || "",
+					expiresAt: options?.expiresAt || null,
+					password: options?.password || "",
+					isLocked: options?.isLocked || false,
+					unlockTime: options?.unlockTime || null,
+					sendingEmail: options?.sendingEmail || [],
+					downloadCount: 0,
+					encrypted: options?.encrypted || false,
+					requiredAccess: user
+					? options?.requiredAccess
+					: false,
+					...options
+				});
 				for (let i = 0; i < totalChunks; i++) {
 					const chunk = file.slice(
 						i * CHUNK_SIZE,
@@ -324,28 +357,6 @@ export const FolderUploadProvider = ({ children }) => {
 						})
 					);
 				}
-				uploadItems.push({
-					originalName: file.name,
-					uploadedBy: user
-					? user.email
-					: options.uploadedBy,
-					relativePath,
-					size: file.size,
-					userId: user?._id ?? "",
-					createdAt: new Date().toISOString(),
-					note: options?.note || "",
-					expiresAt: options?.expiresAt || null,
-					password: options?.password || "",
-					isLocked: options?.isLocked || false,
-					unlockTime: options?.unlockTime || null,
-					sendingEmail: options?.sendingEmail || [],
-					downloadCount: 0,
-					encrypted: options?.encrypted || false,
-					requiredAccess: user
-					? options?.requiredAccess
-					: false,
-					...options
-				});
 			}
 
 			await runWithConcurrency(tasks, MAX_PARALLEL_CHUNKS);
@@ -422,13 +433,14 @@ export const FolderUploadProvider = ({ children }) => {
 		folderTree,
 		uploading,
 		attemptId,
+		selectedFolderTree,
 		fetchRecentFolders,
 		clearUpload: () => setUploads(null),
 		cancelUpload: () => abortControllerRef.current?.abort(),
 		Speed: `${uploadSpeed.toFixed(2)} Mbps`,
 		Elapsed: formatElapsed(uploadElapsedTime),
 		CurrentTime: currentTime.toLocaleTimeString()
-	}), [uploadFolder,isLoading, uploads, folderTree, uploading, attemptId, uploadSpeed, uploadElapsedTime, currentTime]);
+	}), [uploadFolder,isLoading,selectedFolderTree, uploads, folderTree, uploading, attemptId, uploadSpeed, uploadElapsedTime, currentTime]);
 
 	return (
 		<FolderUploadContext.Provider value={value}>

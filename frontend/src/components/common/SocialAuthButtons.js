@@ -72,7 +72,7 @@ const SocialAuthButtons = ({
 					>
 						<path d="M12 .5C5.73.5.86 5.37.86 11.64c0 4.84 3.14 8.95 7.5 10.4.55.1.75-.24.75-.53v-1.85c-3.05.66-3.7-1.41-3.7-1.41-.5-1.27-1.22-1.61-1.22-1.61-.99-.68.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.97 1.66 2.54 1.18 3.16.9.1-.7.38-1.18.68-1.45-2.43-.28-4.99-1.22-4.99-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.92 0 0 .92-.3 3.02 1.13a10.4 10.4 0 0 1 2.75-.37c.93 0 1.86.12 2.74.37 2.09-1.43 3.01-1.13 3.01-1.13.6 1.52.22 2.64.11 2.92.71.77 1.12 1.75 1.12 2.95 0 4.23-2.57 5.15-5.02 5.42.39.34.73 1.02.73 2.06v3.05c0 .29.2.64.76.53 4.36-1.45 7.49-5.56 7.49-10.4C23.14 5.37 18.27.5 12 .5z"/>
 					</svg>
-					<span className="text-sm font-medium">GitHub</span>
+					<span className="text-sm font-medium text-gray-900 dark:text-slate-50">GitHub</span>
 				</button>
 
 				{/* Google */}
@@ -83,7 +83,7 @@ const SocialAuthButtons = ({
 					className="group flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50"
 				>
 					<GoogleIcon />
-					<span className="text-sm font-medium">Google</span>
+					<span className="text-sm font-medium text-gray-900 dark:text-slate-50">Google</span>
 				</button>
 			</div>
 		</div>

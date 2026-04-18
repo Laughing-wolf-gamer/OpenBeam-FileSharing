@@ -18,7 +18,7 @@ const Header = () => {
 	const[searchParams] = useSearchParams();
 	const { open } = useAuthOverlay();
 	const { isDarkMode,mode, toggleTheme,setThemeMode, modes } = useTheme();
-	const { user, logout } = useAuth();
+	const { user,isLoading, logout } = useAuth();
 	const { Setting } = useSettings();
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -48,14 +48,15 @@ const Header = () => {
 			{ path: '/folder-upload', label: 'Upload Folders' },
 			{ path: '/live-share', label: 'Real-Time' },
 			{ path: '/blog', label: 'Blogs' },
-			...(user
+			...(user || isLoading
 				? [
+					{ path: '/folder-history', label: 'Folders' },
 					{ path: '/files', label: 'Files' },
 					{ path: '/drop-zone', label: 'Drop Zone' },
 				]
 			: [])
 		]
-	},[user]);
+	},[user,isLoading]);
 	return (
 		<header className="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-50">
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -86,7 +87,7 @@ const Header = () => {
 								<Link
 									key={index}
 									to={link.path}
-									className="relative text-[10px] md:text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
+									className="relative text-[8px] md:text-[12px] lg:text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
 								>
 									{link.label}
 									<span
@@ -186,13 +187,17 @@ const Header = () => {
 							<QrCodeIcon />
 						</button>
 
-						{user ? (
+						{user || isLoading ? (
 							<div className="relative">
 								<button
 									onClick={() => setProfileMenuOpen(v => !v)}
 									className="h-9 w-9 rounded-full bg-gray-200 dark:bg-gray-700 dark:text-slate-50 p-1 flex items-center justify-center text-sm font-bold hover:ring-2 hover:ring-primary-500"
 								>
-									{getInitials(user?.name || user?.email)}
+									{
+										user?.profileImage ? <img src={user.profileImage} alt="Profile" className="h-full w-full rounded-full object-cover" />:(
+											<>{getInitials(user?.name || user?.email)}</>
+										)
+									}
 								</button>
 
 								{profileMenuOpen && (
@@ -319,7 +324,7 @@ const Header = () => {
 												<select
 													value={mode}
 													onChange={(e) => setThemeMode(e.target.value)}
-													className="w-full py-2 px-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
+													className="w-full py-2 px-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-slate-100"
 													aria-label="Select theme mode"
 												>
 													{modes.map((m) => (

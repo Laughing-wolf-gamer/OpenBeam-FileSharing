@@ -2,7 +2,6 @@ import fsExtra from 'fs-extra';
 import fs from 'fs';
 import path from 'path';
 import archiver from 'archiver';
-import { UPLOAD_DIR } from '../lib/multer.utils.js';
 import File from '../models/File.model.js';
 import User from '../models/user.model.js';
 import { sendEmail } from '../lib/email.controller.js';
@@ -13,6 +12,7 @@ import { fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizeFile
 import redis from '../lib/connectRed.js';
 import { mergeQueue } from '../lib/mergeQueue.js';
 import bcrypt from "bcryptjs"
+import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
 
 const { ensureDir, readdir, createWriteStream, remove } = fsExtra;
 const ACTIVE_UPLOAD_MARKER = path.join(UPLOAD_DIR, '.uploads-active');
@@ -255,13 +255,6 @@ export const mergeChunks = async (req, res) => {
   const hashedPassword = req.body.password
     ? bcrypt.hashSync(req.body.password, bcrypt.genSaltSync(10))
     : '';
-
-	/* const requestedSlug = normalizeCustomLink(req.body.customLink);
-    let customLink = null;
-    if (requestedSlug) {
-        const exists = await File.findOne({ customLink: requestedSlug }).select('_id').lean();
-        if (!exists) customLink = requestedSlug;
-    } */
 	logger.info(`Merging chunks for file: ${fileId} userId ${userId} uniqueId: ${uniqueId}`,req.body);
 	
 	const fileRecordPayload = {
@@ -271,10 +264,7 @@ export const mergeChunks = async (req, res) => {
 		filePath: finalFilePath,
 		size: actualSize,
 		originalSize,
-		shareUrl: `${process.env.CLIENT_URL}/d/${fileId}`,
-		/* shareUrl: customLink
-			? `${process.env.CLIENT_URL}/c/${customLink}`
-			: `${process.env.CLIENT_URL}/d/${fileId}`, */
+		shareUrl: `${process.env.CLIENT_URL}/download/${fileId}`,
 		fileUrl: `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`,
 		downloadCount: 0,
 		encrypted: encrypted ?? false,
@@ -303,31 +293,21 @@ export const mergeChunks = async (req, res) => {
 	};
 	const fileRecord = await File.create(fileRecordPayload);
 	if (!willMergeZip) {
-		const keyBase = fileRecord.userId != undefined ? `recent_uploads:${fileRecord.userId}`: `recent_uploads:${fileRecord.uniqueId}`;
-
 		try {
 			const cached = await redis.get(keyBase);
-			logger.info("File Record", fileRecord, "Parsed Recent Uploads Before Update", cached,"Key Base", keyBase);
 
 			if (cached) {
 				let parsed = JSON.parse(cached);
 
-				// 🔹 Remove duplicate if exists
 				parsed = parsed.filter(file => file._id !== fileRecord._id);
 
-				// 🔹 Add new file at top (latest first)
 				parsed.unshift(fileRecord);
 
-				// 🔹 Keep only latest 10 files
 				parsed = parsed.slice(0, 10);
 
 				await redis.set(keyBase, JSON.stringify(parsed), 'EX', 60 * 60);
-
-				logger.info(`Updated recent uploads cache for ${keyBase}`, parsed);
 			}else{
-				// If no cache exists, set it with the new file as the first entry
 				await redis.set(keyBase, JSON.stringify([fileRecord]), 'EX', 60 * 60);
-				logger.info(`Initialized recent uploads cache for ${keyBase} with first entry`, fileRecord);
 			}
 		} catch (err) {
 			logger.error('Failed to update recent uploads cache:', err);
@@ -337,7 +317,7 @@ export const mergeChunks = async (req, res) => {
 		try {
 			const user = await User.findById(userId);
 			if (user) {
-				user.currentUploadedSize += actualSize; // use real merged size
+				user.currentUploadedSize += actualSize;
 				user.totalUploads += 1;
 				await user.save();
 			}
@@ -352,7 +332,7 @@ export const mergeChunks = async (req, res) => {
 		try {
 			const data = {
 				filename: `${fileRecord.filename}`,
-				link: `${process.env.CLIENT_URL}/d/${fileId}`,
+				link: `${process.env.CLIENT_URL}/download/${fileId}`,
 				note: `${fileRecord.note}`,
 				scheduledtime: fileRecordPayload.expiresAt ? `${new Date(fileRecordPayload.expiresAt).toLocaleString()}` : 'Scheduled Time',
 				copyright: `${branding.copyright}`,
@@ -370,7 +350,7 @@ export const mergeChunks = async (req, res) => {
 			try {
 				const data = {
 					filename: `${fileRecord.filename}`,
-					link: `${process.env.CLIENT_URL}/d/${fileId}`,
+					link: `${process.env.CLIENT_URL}/download/${fileId}`,
 					note: `${fileRecord.note}`,
 					scheduledtime: fileRecordPayload.expiresAt ? `${new Date(fileRecordPayload.expiresAt).toLocaleString()}` : 'Scheduled Time',
 					copyright: `${branding.copyright}`,
@@ -424,10 +404,6 @@ const cleanupFolderChunks = async (folderId) => {
 };
 
 export const uploadFolderChunk = async (req, res) => {
-	const { settings } = await getSettingsFull();
-    if (settings?.maintainanceMode?.isInMaintainance) {
-        return res.status(503).json({ message: 'Uploads are disabled during maintenance.' });
-    }
     const fileId = req.headers['file-id'];
     const chunkNumber = req.headers['chunk-number'];
     const filePathHeader = req.headers['file-path'];
@@ -438,7 +414,7 @@ export const uploadFolderChunk = async (req, res) => {
     await touchActiveMarker();
 
     if (!fileId || !chunkNumber || !filePathHeader) {
-        logger.warn(`❌ Missing required headers: ${JSON.stringify({ fileId, chunkNumber, filePathHeader })}`);
+        logger.warn(`Missing required headers: ${JSON.stringify({ fileId, chunkNumber, filePathHeader })}`);
         return res.status(400).json({ error: 'Missing required headers' });
     }
 
@@ -448,14 +424,12 @@ export const uploadFolderChunk = async (req, res) => {
 
     if (canceled) {
         await fsExtra.remove(path.join(UPLOAD_DIR, fileId));
-        logger.error(`🛑 Upload cancelled for folder: ${fileId}`);
+        logger.error(`Upload cancelled for folder: ${fileId}`);
         return res.sendStatus(200);
     }
 
     try {
         await fsExtra.ensureDir(chunkDir);
-
-        // Use Busboy's req.files.chunk
         const incoming = req.files?.chunk;
         if (!incoming || !incoming.path) {
             return res.status(400).json({ error: 'Missing chunk data' });
@@ -471,10 +445,9 @@ export const uploadFolderChunk = async (req, res) => {
             }
         }
 
-        logger.info(`✅ Chunk saved: ${outPath}`);
         res.sendStatus(200);
     } catch (err) {
-        logger.error(`❌ Failed to save chunk: ${outPath}`);
+        logger.error(`Failed to save chunk: ${outPath}`);
         res.status(500).json({ error: 'Failed to save chunk' });
     }
 };
@@ -507,7 +480,7 @@ export const mergeFolderChunks = async (req, res) => {
 		const finalFilePath = path.join(UPLOAD_DIR, folderId, safeRelativePath);
 
 		if (!(await fsExtra.pathExists(chunkFolder))) {
-			logger.warn(`❌ Missing chunk folder: ${chunkFolder}`);
+			logger.warn(`Missing chunk folder: ${chunkFolder}`);
 			continue;
 		}
 
@@ -515,7 +488,7 @@ export const mergeFolderChunks = async (req, res) => {
 
 		const chunkFiles = (await fs.promises.readdir(chunkFolder)).sort((a, b) => Number(a) - Number(b));
 		const writeStream = fsExtra.createWriteStream(finalFilePath);
-		writeStream.setMaxListeners(0); // prevent warnings due to internal listeners
+		writeStream.setMaxListeners(0);
 		try {
 			for (const chunk of chunkFiles) {
 				const chunkPath = path.join(chunkFolder, chunk);
@@ -533,9 +506,6 @@ export const mergeFolderChunks = async (req, res) => {
 			throw e;
 		}
 
-		logger.info(`✅ Merged file created: ${finalFilePath}`);
-
-		// Determine actual merged file size (override any client-reported size)
 		let actualSize = 0;
 		try {
 			const stat = await fs.promises.stat(finalFilePath);
@@ -560,7 +530,6 @@ export const mergeFolderChunks = async (req, res) => {
 			deleteAfterFirstView = false,
 			maxAccesses = null
 		} = req.body || {};
-		logger.info(`Merging folder chunks for folder: ${uniqueId}`);
 		const savedFile = await File.create({
 			fileId: folderId,
 			filename: finalFilename,
@@ -568,7 +537,7 @@ export const mergeFolderChunks = async (req, res) => {
 			uploadedBy: uploadedBy,
 			folderPath: safeRelativePath,
 			size: actualSize,
-			shareUrl: `${process.env.CLIENT_URL}/d/${folderId}`,
+			shareUrl: `${process.env.CLIENT_URL}/download/${folderId}`,
 			fileUrl: `${process.env.API_URL}/api/files/${finalFilename}`,
 			downloadCount: 0,
 			encrypted: !!encrypted,
@@ -599,7 +568,7 @@ export const mergeFolderChunks = async (req, res) => {
 			try {
 				const user = await User.findById(userId);
 				if (user) {
-					user.currentUploadedSize += actualSize; // use real merged size
+					user.currentUploadedSize += actualSize;
 					user.totalUploads += 1;
 					await user.save();
 				}
@@ -608,11 +577,7 @@ export const mergeFolderChunks = async (req, res) => {
 			}
 		}
 	}
-
-	// ✅ Cleanup after writing final files
 	await cleanupFolderChunks(folderId);
-
-	// ✅ Email notifications
 	if (sendingEmail?.length > 0) {
 		try {
 			const{branding,emailTemplate} = await getSettingsFull();
@@ -620,7 +585,7 @@ export const mergeFolderChunks = async (req, res) => {
 			const sendTasks = sendingEmail.map(email => {
 				const data = {
 					filename: `${uploadedFiles.length} file(s) in folder`,
-					link: `${process.env.CLIENT_URL}/d/${folderId}`,
+					link: `${process.env.CLIENT_URL}/download/${folderId}`,
 					note: uploadedFiles[0]?.note || '',
 					copyright: `${branding.copyright}`,
 				};
@@ -635,7 +600,7 @@ export const mergeFolderChunks = async (req, res) => {
 
 	res.status(200).json({
 		folderId,
-		downloadUrl: `${process.env.CLIENT_URL}/d/${folderId}`,
+		downloadUrl: `${process.env.CLIENT_URL}/download/${folderId}`,
 		fileCount: uploadedFiles.length,
 	});
 };
@@ -649,7 +614,7 @@ export const downloadFolderById = async (req, res) => {
 	}
 
 	// Fetch all files linked to this folderId from DB
-	const files = await File.find({ fileId: folderId ,fileType:"folder"});
+	const files = await File.find({ fileId: folderId ,fileType:"folder"}).lean();
 
 	if (!files || files.length === 0) {
 		return res.status(404).json({ message: 'No files found for this folder' });
@@ -659,8 +624,7 @@ export const downloadFolderById = async (req, res) => {
 	if(hasExpiredFile){
 		const folderPath = path.join(UPLOAD_DIR, folderId);
 		if (await fsExtra.pathExists(folderPath)) {	
-			await fsExtra.remove(folderPath); // This removes the entire folder recursively
-			logger.info(`[UPLOADS FOLDER] Entire folder removed: ${folderPath}`);
+			await fsExtra.remove(folderPath);
 		}
 		// Find the folder by ID
 		return res.status(404).json({ message: 'One or more files have expired' });
@@ -681,7 +645,7 @@ export const downloadFolderById = async (req, res) => {
 		for (const fileMeta of files) {
 			const { folderPath } = fileMeta;
 			const chunksDir = path.join(UPLOAD_DIR, folderId, folderPath + '_chunks');
-			const filePathInZip = folderPath.replace(/\\/g, '/'); // for cross-platform zip path
+			const filePathInZip = folderPath.replace(/\\/g, '/');
 
 			if (!fs.existsSync(chunksDir)) {
 				logger.warn(`Skipped: Missing chunks dir ${chunksDir}`);
@@ -707,98 +671,296 @@ export const downloadFolderById = async (req, res) => {
 		}
 
 		await archive.finalize();
-		logger.info(`Folder ${folderId} streamed as zip`);
 	} catch (err) {
 		logger.error('Failed to stream folder zip ' + err.message);
 		res.status(500).json({ message: 'Download failed' });
 	}
 };
-
 export const getAllFolders = async (req, res) => {
-	const userId = req.user.id;
-	if (!userId) return res.status(400).json({ message: 'User ID is required' });
-	try {
-		const allUserFiles = await File.find({ userId ,fileType:"folder"}).lean();
 
-		const folderGroups = new Map();
+	const userId = req.user.id;
+
+	if (!userId)
+		return res
+			.status(400)
+			.json({
+				message: "User ID is required"
+			});
+
+	const cacheKey =
+		`user_folders:${userId}`;
+
+	try {
+
+		/* -------------------------
+		   1. CHECK REDIS CACHE
+		-------------------------- */
+
+		const cached =
+			await redis.get(cacheKey);
+
+		if (cached) {
+
+			console.log("CACHE HIT: folders");
+
+			return res.status(200).json(
+				JSON.parse(cached)
+			);
+
+		}
+
+		console.log("CACHE MISS: folders");
+
+		/* -------------------------
+		   2. FETCH FILES
+		-------------------------- */
+
+		const allUserFiles =
+			await File.find({
+				userId,
+				fileType: "folder"
+			}).lean();
+
+		const folderGroups =
+			new Map();
 
 		for (const file of allUserFiles) {
-			if (!folderGroups.has(file.fileId)) {
-				folderGroups.set(file.fileId, []);
+
+			if (!folderGroups.has(
+				file.fileId
+			)) {
+
+				folderGroups.set(
+					file.fileId,
+					[]
+				);
+
 			}
-			folderGroups.get(file.fileId).push(file);
+
+			folderGroups
+				.get(file.fileId)
+				.push(file);
+
 		}
 
 		const response = [];
 
+		/* -------------------------
+		   TREE BUILDER
+		-------------------------- */
+
 		function buildTree(files) {
+
 			const root = [];
-			const pathMap = new Map();
+			const pathMap =
+				new Map();
+
 			let totalSize = 0;
 
-			const sortedFiles = files.sort((a, b) =>
-				a.folderPath.localeCompare(b.folderPath)
-			);
+			const sortedFiles =
+				files.sort(
+					(a, b) =>
+						a.folderPath
+							.localeCompare(
+								b.folderPath
+							)
+				);
 
 			for (const file of sortedFiles) {
-				const pathParts = file.folderPath.split('/');
-				let currentPath = '';
-				let currentParent = root;
 
-				pathParts.forEach((part, index) => {
-					const isLast = index === pathParts.length - 1;
-					currentPath = currentPath ? `${currentPath}/${part}` : part;
+				const pathParts =
+					file.folderPath.split(
+						"/"
+					);
 
-					if (!pathMap.has(currentPath)) {
-						const node = {
-							type: isLast ? 'file' : 'folder',
-							name: part,
-							...(isLast ? { size: file.size } : { children: [] })
-						};
-						pathMap.set(currentPath, node);
-						currentParent.push(node);
+				let currentPath = "";
 
-						if (isLast && file.size) {
-							totalSize += file.size;
+				let currentParent =
+					root;
+
+				pathParts.forEach(
+					(part, index) => {
+
+						const isLast =
+							index ===
+							pathParts.length - 1;
+
+						currentPath =
+							currentPath
+								? `${currentPath}/${part}`
+								: part;
+
+						if (
+							!pathMap.has(
+								currentPath
+							)
+						) {
+
+							const node = {
+
+								type:
+									isLast
+										? "file"
+										: "folder",
+
+								name: part,
+
+								...(isLast
+									? {
+											size:
+												file.size
+									  }
+									: {
+											children:
+												[]
+									  })
+
+							};
+
+							pathMap.set(
+								currentPath,
+								node
+							);
+
+							currentParent.push(
+								node
+							);
+
+							if (
+								isLast &&
+								file.size
+							) {
+
+								totalSize +=
+									file.size;
+
+							}
+
 						}
+
+						if (!isLast) {
+
+							currentParent =
+								pathMap.get(
+									currentPath
+								).children;
+
+						}
+
 					}
 
-					if (!isLast) {
-						currentParent = pathMap.get(currentPath).children;
-					}
-				});
+				);
+
 			}
 
-			return { tree: root, totalSize };
+			return {
+				tree: root,
+				totalSize
+			};
+
 		}
 
-		for (const [folderId, files] of folderGroups.entries()) {
-			const sample = files[0];
+		/* -------------------------
+		   BUILD RESPONSE
+		-------------------------- */
 
-			const { tree, totalSize } = buildTree(files);
+		for (
+			const [folderId, files]
+			of folderGroups.entries()
+		) {
+
+			const sample =
+				files[0];
+
+			const {
+				tree,
+				totalSize
+			} =
+				buildTree(files);
 
 			response.push({
+
 				folderId,
-				name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
+
+				name:
+					sample.folderPath
+						?.split("/")
+						?.[0]
+					|| "Unnamed Folder",
+
 				size: totalSize,
-				filesCount: files.length,
-				shareWith: sample.sendingEmail || [],
-				shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
-				createdAt: sample.uploadedAt || sample.createdAt,
+
+				filesCount:
+					files.length,
+
+				shareWith:
+					sample.sendingEmail
+					|| [],
+
+				shareUrl:
+					sample.shareUrl
+					|| `${process.env.CLIENT_URL}/download/${folderId}`,
+
+				createdAt:
+					sample.uploadedAt
+					|| sample.createdAt,
+
 				tree,
-				totalFolderSize: totalSize
+
+				totalFolderSize:
+					totalSize
+
 			});
+
 		}
 
-		return res.status(200).json({
+		const result = {
+
 			success: true,
-			message: 'All folders fetched successfully',
+
+			message:
+				"All folders fetched successfully",
+
 			folders: response
-		});
+
+		};
+
+		/* -------------------------
+		   3. STORE IN REDIS
+		-------------------------- */
+
+		await redis.set(
+
+			cacheKey,
+
+			JSON.stringify(result),
+
+			"EX",
+
+			60 // seconds
+
+		);
+
+		return res
+			.status(200)
+			.json(result);
+
 	} catch (err) {
-		logger.error('Error in getAllFolders:' + err.message);
-		return res.status(500).json({ message: 'Failed to fetch folders' });
+
+		logger.error(
+			"Error in getAllFolders: "
+			+ err.message
+		);
+
+		return res
+			.status(500)
+			.json({
+				message:
+					"Failed to fetch folders"
+			});
+
 	}
+
 };
 
 
@@ -880,7 +1042,7 @@ export const getRecentFoldersByUniqueId = async (req, res) => {
 			unlockTime: sample.unlockTime || null,
 			expiresAt: sample.expiresAt || null,
 			shareWith: sample.sendingEmail || [],
-			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/download/${folderId}`,
 			createdAt: sample.uploadedAt || sample.createdAt,
 			updatedAt: sample.updatedAt,
 			deleteAfterDownload: sample.deleteAfterDownload || false,
@@ -914,8 +1076,7 @@ export const deleteFolderBullkUnique = async (req, res) => {
 
 			try {
 				if (await pathExists(folderPath)) {
-					await remove(folderPath); // This removes the entire folder recursively
-					logger.info(`[WORKER][FOLDER DELETED] Entire folder removed: ${folderPath}`);
+					await remove(folderPath);
 				} else {
 					logger.warn(`[WORKER][SKIP] Folder already missing: ${folderPath}`);
 				}
@@ -944,10 +1105,7 @@ export const deleteFolderBullk = async (req, res) => {
 
 			try {
 				if (await pathExists(folderPath)) {
-					await remove(folderPath); // This removes the entire folder recursively
-					logger.info(`[WORKER][FOLDER DELETED] Entire folder removed: ${folderPath}`);
-				} else {
-					logger.warn(`[WORKER][SKIP] Folder already missing: ${folderPath}`);
+					await remove(folderPath);
 				}
 			} catch (err) {
 				logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
@@ -969,13 +1127,10 @@ export const deleteFolderByUniqueId = async (req, res) => {
 		if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
 		const folderPath = path.join(UPLOAD_DIR, folderId);
 		if (await fsExtra.pathExists(folderPath)) {	
-			await fsExtra.remove(folderPath); // This removes the entire folder recursively
-			logger.info(`[UPLOADS FOLDER] Entire folder removed: ${folderPath}`);
+			await fsExtra.remove(folderPath);
 		}
-		// Find the folder by ID
 		const folder = await File.deleteMany({ fileId: { $in: [folderId] }, uniqueId:{$in: [uniqueId]}});
 		if (!folder) return res.status(404).json({ message: 'Folder not found' });
-		logger.info(`[DATABASE] Folder records deleted for folderId: ${folderId}`);
 		return res.status(200).json({
 			success: true,
 			message: 'Folder deleted successfully',
@@ -994,13 +1149,10 @@ export const deleteFolderById = async (req, res) => {
 		if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
 		const folderPath = path.join(UPLOAD_DIR, folderId);
 		if (await fsExtra.pathExists(folderPath)) {	
-			await fsExtra.remove(folderPath); // This removes the entire folder recursively
-			logger.info(`[UPLOADS FOLDER] Entire folder removed: ${folderPath}`);
+			await fsExtra.remove(folderPath);
 		}
-		// Find the folder by ID
 		const folder = await File.deleteMany({ fileId: { $in: [folderId] } });
 		if (!folder) return res.status(404).json({ message: 'Folder not found' });
-		logger.info(`[DATABASE] Folder records deleted for folderId: ${folderId}`);
 		return res.status(200).json({
 			success: true,
 			message: 'Folder deleted successfully',
@@ -1012,9 +1164,6 @@ export const deleteFolderById = async (req, res) => {
 		return res.status(500).json({ message: 'Internal server error' });
 	}
 };
-
-
-
 
 export const mergeFilesIntoZipUniqueId = async (req, res) => {
 	try {
@@ -1048,10 +1197,8 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		// Find all files by IDs
 		const files = await File.find({ fileId: { $in: fileIds }});
 
-		// Set Redis lock for all files being merged
-		logger.info(`Setting Redis lock for zip merge with uniqueId: ${uniqueId} and fileIds: ${fileIds.join(',')}`);
 		const zipLockKey = `zipmerge:${fileIds.sort().join(',')}`;
-		await redis.set(zipLockKey, 'locked', 'EX', 60 * 60); // 1 hour expiry (adjust as needed)
+		await redis.set(zipLockKey, 'locked', 'EX', 60 * 60);
 		if (!files || files.length <= 0) {
 			logger.warn('mergeFilesIntoZipUniqueId: No files found for provided Unique IDs');
 			return res.status(404).json({ message: 'No files found for provided for Unique IDs' });
@@ -1069,10 +1216,8 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		const archive = archiver('zip', { zlib: { level: 9 } });
 		const output = fs.createWriteStream(zipFilePath);
 
-		// Pipe archive to file
 		archive.pipe(output);
 
-		// Add each file to the archive
 		for (const file of files) {
 			if (fs.existsSync(file.filePath)) {
 				archive.file(file.filePath, { name: file.filename });
@@ -1083,13 +1228,11 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 
 		await archive.finalize();
 
-		// Wait for zip to finish writing
 		await new Promise((resolve, reject) => {
 			output.on('close', resolve);
 			output.on('error', reject);
 		});
 
-		// Remove original files from collection and disk
 		for (const file of files) {
 			try {
 				await File.deleteOne({ _id: file._id });
@@ -1101,13 +1244,10 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 			}
 		}
 
-		// Clear Redis lock after merge
 		await redis.del(zipLockKey);
 
-		// Hash password if provided
 		const hashedPassword = password ? bcrypt.hashSync(password, bcrypt.genSaltSync(10)) : '';
 
-		// Calculate zip size
 		let zipSize = 0;
 		try {
 			const stat = await fs.promises.stat(zipFilePath);
@@ -1116,7 +1256,6 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 			logger.error('Failed to stat zip file: ' + e.message);
 		}
 
-		// Create new File collection entry for the zip
 		const expireTime = getExpiresTime(expiration || '30m');
 		if(unlockTime){
 			if(expireTime && new Date(unlockTime) > new Date(expireTime)){
@@ -1129,22 +1268,13 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		} catch (err) {
 			logger.error('Failed to hash file: ' + err.message);
 		}
-		/* const requestedSlug = normalizeCustomLink(req.body.customLink);
-		let customLink = null;
-		if (requestedSlug) {
-			const exists = await File.findOne({ customLink: requestedSlug }).select('_id').lean();
-			if (!exists) customLink = requestedSlug;
-		} */
 		const newFile = await File.create({
 			fileId: zipFileId,
 			uploadedBy: uploadedBy || '',
 			filename: zipFilename,
 			filePath: zipFilePath,
 			size: zipSize,
-			shareUrl: `${process.env.CLIENT_URL}/d/${zipFileId}`,
-			/* shareUrl: customLink
-				? `${process.env.CLIENT_URL}/c/${customLink}`
-				: `${process.env.CLIENT_URL}/d/${zipFileId}`, */
+			shareUrl: `${process.env.CLIENT_URL}/download/${zipFileId}`,
 			fileUrl: `${process.env.API_URL}/api/files/${path.basename(zipFilePath)}`,
 			downloadCount: 0,
 			encrypted: !!isEncrypted,
@@ -1177,29 +1307,22 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 				if (cached) {
 					let parsed = JSON.parse(cached);
 
-					// 🔹 Remove duplicate if exists
 					parsed = parsed.filter(file => file._id !== newFile._id);
 
-					// 🔹 Add new file at top (latest first)
 					parsed.unshift(newFile);
 
-					// 🔹 Keep only latest 10 files
 					parsed = parsed.slice(0, 10);
 
 					await redis.set(keyBase, JSON.stringify(parsed), 'EX', 60 * 60);
 
-					logger.info(`Updated recent uploads cache for ${keyBase}`, parsed);
 				}else{
-					// If no cache exists, set it with the new file as the first entry
 					await redis.set(keyBase, JSON.stringify([newFile]), 'EX', 60 * 60);
-					logger.info(`Initialized recent uploads cache for ${keyBase} with first entry`, newFile);
 				}
 			} catch (err) {
 				logger.error('Failed to update recent uploads cache:', err);
 			}
 		}
 		
-		// Email notifications
 		if (sendingEmails?.length > 0) {
 			try {
 				const { branding, emailTemplate } = await getSettingsFull();
@@ -1207,7 +1330,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 				const sendTasks = sendingEmails.map(email => {
 					const data = {
 						filename: zipFilename,
-						link: `${process.env.CLIENT_URL}/d/${zipFileId}`,
+						link: `${process.env.CLIENT_URL}/download/${zipFileId}`,
 						note: note || '',
 						copyright: `${branding.copyright}`,
 					};
@@ -1236,7 +1359,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 export const mergeFilesIntoZip = async (req, res) => {
 	try{
 		const userId = req.user.id;
-		if(!userId) return res.status(400).json({ message: 'userId is required' });
+		if(!userId) return res.status(401).json({ message: 'userId is required' });
 		const {
 			mergeFileName,
 			fileIds,
@@ -1259,7 +1382,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 		if (!fileIds || !Array.isArray(fileIds) || fileIds.length <= 0) {
 			return res.status(400).json({ message: 'fileIds array required' });
 		}
-		// Find all files by IDs
 		const files = await File.find({ fileId: { $in: fileIds }, userId: { $in: [userId] }});
 		if (!files || files.length <= 0) {
 			return res.status(404).json({ message: 'No files found for provided IDs' });
@@ -1268,7 +1390,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 			return res.status(400).json({ message: 'All selected files have expired' });
 		}
 		const prefix = mergeFileName ? `${sanitizeFilename(mergeFileName)}` : '';
-		// Prepare zip archive
 		const zipFileId = `${prefix}_openbeam_zip_${generateId()}`;
 		const zipFilename = `${zipFileId}.zip`;
 		const zipFilePath = path.join(UPLOAD_DIR, zipFilename);
@@ -1339,7 +1460,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 			filePath: zipFilePath,
 			uploadedBy: uploadedBy || '',
 			size: zipSize,
-			shareUrl: `${process.env.CLIENT_URL}/d/${zipFileId}`,
+			shareUrl: `${process.env.CLIENT_URL}/download/${zipFileId}`,
 			fileUrl: `${process.env.API_URL}/api/files/${path.basename(zipFilePath)}`,
 			downloadCount: 0,
 			encrypted: !!isEncrypted,
@@ -1394,7 +1515,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 				const sendTasks = sendingEmails.map(email => {
 					const data = {
 						filename: zipFilename,
-						link: `${process.env.CLIENT_URL}/d/${zipFileId}`,
+						link: `${process.env.CLIENT_URL}/download/${zipFileId}`,
 						note: note || '',
 						copyright: `${branding.copyright}`,
 					};
@@ -1417,7 +1538,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 	}
 };
 
-// Discard all uploaded chunks for a fileId
 export const cancelUpload = async (req, res) => {
 	try {
 		const fileId = req.body?.fileId || req.query?.fileId;
@@ -1507,7 +1627,6 @@ export const deleteFile = async (req, res) => {
 		const cachedRecentFiles = await redis.get(`recent_uploads:${file.userId || file.uniqueId}`);
 		if (cachedRecentFiles) {
 			const recentFiles = JSON.parse(cachedRecentFiles);
-			logger.info(`Updating recent uploads cache for userId: ${file.userId} after deletion of fileId: ${fileId}`,recentFiles);
 			const updatedRecentFiles = recentFiles.filter(f => f.fileId !== fileId);
 			if(updatedRecentFiles.length > 0){
 				await redis.set(`recent_uploads:${file.userId}`, JSON.stringify(updatedRecentFiles), 'EX', 60 * 60);
@@ -1731,9 +1850,7 @@ export const getDropZoneUserFiles = async(req,res)=>{
 	return res.status(200).json({success:true,message:"Files fetched successfully!", files});
 }
 
-export const getUsersShareFiles = async(req,res)=>{
-	   
-
+/* export const getUsersShareFiles = async(req,res)=>{
 	const {
 		page = 1,
 		limit = 10,
@@ -1773,10 +1890,9 @@ export const getUsersShareFiles = async(req,res)=>{
 		];
 	}
 	if (fileType && fileType !== 'all') {
-		filter.fileType = { $regex: `^${fileType}`, $options: 'i' }; // allows partial matches like "image/"
+		filter.fileType = { $regex: `^${fileType}`, $options: 'i' };
 	}
 
-	// Redis cache key (include filters for uniqueness)
 	const cacheKey = `user_share_files:${req.user.id}:${pageInt}:${limitInt}:${sortBy}:${sortDirection}:${keyword || ''}:${fileType || ''}:${dateRangeStart || ''}:${dateRangeEnd || ''}:${sizeRangeMin || ''}:${sizeRangeMax || ''}`;
 	let files = null;
 	let total = null;
@@ -1804,7 +1920,7 @@ export const getUsersShareFiles = async(req,res)=>{
 		total = result[1];
 		await redis.set(cacheKey, JSON.stringify({ files, total }), 'EX', 60);
 	}
-	res.status(200).json({
+	return res.status(200).json({
 		success: true,
 		message: "Files fetched successfully",
 		files,
@@ -1815,7 +1931,253 @@ export const getUsersShareFiles = async(req,res)=>{
 			totalPages: Math.ceil(total / limitInt),
 		},
 	});
-}
+} */
+
+
+export const getUsersShareFiles = async (req, res) => {
+
+	const sortFilesFromCache = (
+		files,
+		sortBy = "createdAt",
+		sortDirection = "desc"
+	) => {
+		if (!Array.isArray(files) || files.length === 0)
+			return files;
+
+		const allowedSortFields = [
+			"createdAt",
+			"filename",
+			"size",
+			"expiresAt"
+		];
+
+		const sortField = allowedSortFields.includes(sortBy)
+			? sortBy
+			: "createdAt";
+
+		const direction =
+			sortDirection === "asc" ? 1 : -1;
+
+		return files.sort((a, b) => {
+			let valA = a?.[sortField];
+			let valB = b?.[sortField];
+
+			if (valA === undefined) return 1;
+			if (valB === undefined) return -1;
+
+			// Numeric sorting (size)
+			if (sortField === "size") {
+				valA = Number(valA);
+				valB = Number(valB);
+				return (valA - valB) * direction;
+			}
+
+			// Date sorting
+			if (
+				sortField === "createdAt" ||
+				sortField === "expiresAt"
+			) {
+				valA = new Date(valA).getTime();
+				valB = new Date(valB).getTime();
+				return (valA - valB) * direction;
+			}
+
+			// String sorting
+			return (
+				String(valA).localeCompare(
+					String(valB),
+					undefined,
+					{
+						numeric: true,
+						sensitivity: "base"
+					}
+				) * direction
+			);
+		});
+	};
+	const {
+		page = 1,
+		limit = 10,
+		keyword,
+		sortBy = "createdAt",
+		sortDirection = "desc",
+		dateRangeStart,
+		dateRangeEnd,
+		fileType,
+		sizeRangeMin,
+		sizeRangeMax,
+	} = req.query;
+
+	const pageInt = parseInt(page);
+	const limitInt = parseInt(limit);
+
+	const sort = {};
+	const filter = {
+		userId: req.user.id,
+		fileType: { $ne: "folder" },
+	};
+
+	/* SORT */
+
+	if (sortBy) {
+		sort[sortBy] =
+			sortDirection === "asc" ? 1 : -1;
+	}
+
+	/* KEYWORD */
+
+	if (keyword?.trim()) {
+
+		const currentKeyword =
+			keyword.trim();
+
+		filter.$or = [
+			{
+				filename: {
+					$regex: currentKeyword,
+					$options: "i",
+				},
+			},
+			{
+				$expr: {
+					$regexMatch: {
+						input: {
+							$toString: "$size",
+						},
+						regex: currentKeyword,
+						options: "i",
+					},
+				},
+			},
+		];
+
+	}
+
+	/* FILE TYPE */
+
+	if (fileType && fileType !== "all") {
+
+		filter.fileType = {
+			$regex: `^${fileType}`,
+			$options: "i",
+		};
+
+	}
+
+	/* DATE RANGE */
+
+	if (dateRangeStart || dateRangeEnd) {
+
+		filter.createdAt = {};
+
+		if (dateRangeStart) {
+			filter.createdAt.$gte =
+				new Date(dateRangeStart);
+		}
+
+		if (dateRangeEnd) {
+			filter.createdAt.$lte =
+				new Date(dateRangeEnd);
+		}
+
+	}
+
+	/* SIZE RANGE */
+
+	if (sizeRangeMin || sizeRangeMax) {
+
+		filter.size = {};
+
+		if (sizeRangeMin) {
+			filter.size.$gte =
+				Number(sizeRangeMin);
+		}
+
+		if (sizeRangeMax) {
+			filter.size.$lte =
+				Number(sizeRangeMax);
+		}
+
+	}
+
+	const cacheKey =
+		`user_share_files:
+		${req.user.id}:
+		${pageInt}:
+		${limitInt}:
+		${sortBy}:
+		${sortDirection}:
+		${keyword || ""}:
+		${fileType || ""}:
+		${dateRangeStart || ""}:
+		${dateRangeEnd || ""}:
+		${sizeRangeMin || ""}:
+		${sizeRangeMax || ""}`;
+
+	let files;
+	let total;
+
+	const cached = await redis.get(cacheKey);
+
+	if (cached) {
+		const parsed = JSON.parse(cached);
+
+		files = parsed.files;
+		total = parsed.total;
+		files = sortFilesFromCache(
+			files,
+			sortBy,
+			sortDirection
+		);
+
+	} else {
+		const sort = {
+			[sortBy]:
+				sortDirection === "asc" ? 1 : -1
+		};
+
+		files = await File.find(filter)
+			.sort(sort)
+			.skip((page - 1) * limit)
+			.limit(limit)
+			.populate("userId")
+			.lean();
+
+		total = await File.countDocuments(
+			filter
+		);
+
+		await redis.set(
+			cacheKey,
+			JSON.stringify({
+				files,
+				total
+			}),
+			"EX",
+			60
+		);
+	}
+
+	return res.status(200).json({
+
+		success: true,
+		message:
+			"Files fetched successfully",
+
+		files,
+
+		pagination: {
+			total,
+			page: pageInt,
+			limit: limitInt,
+			totalPages:
+				Math.ceil(
+					total / limitInt
+				),
+		},
+
+	});
+};
 
 export const getRecentUploadsByUniqueId = async (req, res) => {
     const { uniqueId } = req.query;
@@ -1886,7 +2248,6 @@ export const getRecentUploads = async (req, res) => {
 
         const cacheKey = `recent_uploads:${userId}`;
 
-        // 🔹 Try cache first
         const cached = await redis.get(cacheKey);
         if (cached) {
             const files = JSON.parse(cached);
@@ -1901,7 +2262,6 @@ export const getRecentUploads = async (req, res) => {
             });
         }
 
-        // 🔹 Fetch from DB
         const files = await File.find({
             userId,
             fileType: "file"
@@ -1911,7 +2271,6 @@ export const getRecentUploads = async (req, res) => {
 
         logger.info(`Queried recent uploads for userId ${userId} from DB - ${files.length} files`);
 
-        // 🔹 Cache result
         if (files.length > 0) {
             await redis.set(cacheKey, JSON.stringify(files), 'EX', 60);
         }
@@ -1935,12 +2294,11 @@ export const getRecentUploads = async (req, res) => {
 
 export const updateFileLifecycle = async (req, res) => {
 	const userId = req.user.id;
-	const { id } = req.params; // fileId
+	const { id } = req.params;
 	if(!id) return res.status(400).json({ message: 'Missing id' });
 	const file = await File.findOne({ fileId: id, userId});
 	if(!file) return res.status(404).json({ message: 'File not found' });
 
-	// Optional ownership check (only if authenticated user present)
 	if(req.user && file.userId && file.userId.toString() !== req.user.id){
 		return res.status(403).json({ message: 'Not allowed to modify this file' });
 	}
@@ -1958,7 +2316,6 @@ export const updateFileLifecycle = async (req, res) => {
 	let changed = false;
 	for(const f of fields){
 		if(Object.prototype.hasOwnProperty.call(req.body, f)){
-			// Normalize values
 			switch(f){
 				case 'deleteAfterDownload':
 				case 'autoExtend':
@@ -1985,8 +2342,6 @@ export const updateFileLifecycle = async (req, res) => {
 	if(!changed){
 		return res.status(400).json({success:false, message: 'No lifecycle fields provided' });
 	}
-
-	// Immediate enforcement checks
 	const totalAccesses = (file.downloadCount || 0) + (file.shareCount || 0);
 	if(file.deleteAfterFirstView && totalAccesses > 0){
 		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterFirstView '+e.message); }

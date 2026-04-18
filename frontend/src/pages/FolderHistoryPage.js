@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, lazy } from 'react';
 import { useNavigate, useSearchParams ,useLocation} from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -26,11 +26,11 @@ import { Card, CardContent } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchAllFolders, removeFolder, removeFoldersBulk } from '../store-slice/upload-slice';
-import { LazyLoadImage } from 'react-lazy-load-image-component';
-import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { isBrowser } from '../utils/browser';
+const FolderCard = lazy(()=> import('../components/common/FolderCard'));
+const EmptyFolderState = lazy(()=> import('../components/common/EmptyFolderState'));
 
 export const FolderHistoryPage = () => {
 	const{
@@ -77,7 +77,7 @@ export const FolderHistoryPage = () => {
 		}
 
 		if (currentValue !== value) {
-			newParams.set(key, value); // Encoded automatically
+			newParams.set(key, value);
 			setSearchParams(newParams);
 		}
 	};
@@ -177,6 +177,39 @@ export const FolderHistoryPage = () => {
 	const refreshAllUploads = ()=>{
 		dispatch(fetchAllFolders({page,limit:10}));
 	}
+	const isEmpty = useMemo(()=> folderTree?.length <= 0, [folderTree]);
+
+	const renderedFolders = useMemo(() => {
+
+		return folderTree.map(
+			(folder, index) => (
+
+				<FolderCard
+					key={folder.folderId}
+					folder={folder}
+					index={index}
+					viewMode={viewMode}
+					isSelected={
+						selectedFolders.includes(
+							folder.folderId
+						)
+					}
+					toggleFolderSelection={
+						toggleFolderSelection
+					}
+					handlePreviewFolder={
+						handlePreviewFolder
+					}
+				/>
+
+			)
+		);
+
+	}, [
+		folderTree,
+		selectedFolders,
+		viewMode
+	]);
 	useEffect(()=>{
 		refreshAllUploads?.();
 	},[page,searchParams])
@@ -429,205 +462,33 @@ export const FolderHistoryPage = () => {
 					</motion.div>
 				)}
 
-				{/* Folders Display */}
-				{folderTree.length === 0 ? (
-					<Card>
-						<CardContent className="p-12 text-center">
-							<FolderOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-							<h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-								No folders found
-							</h3>
-							<p className="text-gray-500 dark:text-gray-400">
-								{hasActiveFilters() 
-									? 'Try adjusting your filters or search terms.'
-									: 'Upload some folders to get started!'
-								}
-							</p>
-							{hasActiveFilters() && (
-								<Button
-									variant="outline"
-									className="mt-4"
-									onClick={clearFilters}
-								>
-									Clear All Filters
-								</Button>
-							)}
-						</CardContent>
-					</Card>
-				) : viewMode === 'grid' ? (
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-						{folderTree && folderTree.length > 0 && folderTree.map((folder, index) => (
-							<motion.div
-								key={folder?.folderId}
-								initial={{ opacity: 0, scale: 0.9 }}
-								animate={{ opacity: 1, scale: 1 }}
-								transition={{ duration: 0.2, delay: index * 0.05 }}
-							>
-								<Card className={`cursor-pointer transition-all hover:shadow-lg ${
-									selectedFolders.includes(folder?.folderId) ? 'ring-2 ring-primary-500' : ''
-								}`}>
-									<div
-										className="relative aspect-video"
-										onClick={() => toggleFolderSelection(folder.folderId)}
-									>
-										{folder.thumbnail ? (
-											<LazyLoadImage
-												src={folder.thumbnail}
-												alt={folder.name}
-												className="w-full h-full object-cover rounded-t-lg"
-											/>
-										) : (
-											<div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-t-lg">
-												<FolderOpen className="h-16 w-16 text-gray-400" />
-											</div>
-										)}
-									</div>
-									<CardContent className="p-4">
-										<div className="flex items-start justify-between mb-2">
-											<div className="flex-1 min-w-0">
-												<h3 className="text-lg font-medium text-gray-900 dark:text-white truncate">
-													{folder?.name}
-												</h3>
-												<p className="text-sm text-gray-500 dark:text-gray-400 truncate">
-													{folder?.description}
-												</p>
-											</div>
-											<Button
-												variant="ghost"
-												size="sm"
-												className="ml-2"
-											>
-											<MoreVertical className="h-4 w-4" />
-											</Button>
-										</div>
-										
-										<div className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-											<div className="flex items-center justify-between">
-												<span className="flex items-center">
-													<FileText className="h-4 w-4 mr-1" />
-													{folder.totalFiles} files
-												</span>
-												<span className="flex items-center">
-													<HardDrive className="h-4 w-4 mr-1" />
-													{formatBytes(folder?.totalFolderSize)}
-												</span>
-											</div>
-											<div className="flex items-center justify-between">
-												<span className="flex items-center">
-													<Download className="h-4 w-4 mr-1" />
-													{folder.downloadCount} downloads
-												</span>
-												<span className="flex items-center">
-													<Share2 className="h-4 w-4 mr-1" />
-													{folder.shareCount} shares
-												</span>
-											</div>
-											<div className="flex items-center text-xs">
-												<Clock className="h-3 w-3 mr-1" />
-												Uploaded {new Date(folder.createdAt).toLocaleDateString()}
-											</div>
-										</div>
+				{isEmpty ? (
 
-										{/* {folder.tags.length > 0 && (
-											<div className="mt-3 flex flex-wrap gap-1">
-											{folder.tags.slice(0, 3).map((tag, tagIndex) => (
-												<span
-													key={tagIndex}
-													className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs rounded-full"
-												>
-												{tag}
-												</span>
-											))}
-												{folder.tags.length > 3 && (
-													<span className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs rounded-full">
-													+{folder.tags.length - 3}
-													</span>
-												)}
-											</div>
-										)} */}
+					<EmptyFolderState
+						hasActiveFilters={hasActiveFilters}
+						clearFilters={clearFilters}
+					/>
 
-										<Button
-											variant="outline"
-											size="sm"
-											fullWidth
-											onClick={() => handlePreviewFolder(folder.folderId)}
-											leftIcon={<Eye className="h-4 mt-4 w-full flex space-x-2" />}
-										>
-											Preview
-										</Button>
-									</CardContent>
-								</Card>
-							</motion.div>
-						))}
+				) : viewMode === "grid" ? (
+
+					<div className="
+						grid
+						grid-cols-1
+						sm:grid-cols-2
+						lg:grid-cols-3
+						gap-6
+					">
+						{renderedFolders}
 					</div>
+
 				) : (
+
 					<Card>
-						<div className="divide-y divide-gray-200 dark:divide-gray-700">
-							{folderTree.map((folder, index) => (
-								<motion.div
-									key={index}
-									initial={{ opacity: 0, y: 10 }}
-									animate={{ opacity: 1, y: 0 }}
-									transition={{ duration: 0.25, delay: index * 0.05 }}
-									className={`group flex items-center p-4 rounded-lg transition-colors ${
-									selectedFolders.includes(folder.folderId)
-										? 'bg-primary-50 dark:bg-primary-900/20'
-										: 'hover:bg-gray-50 dark:hover:bg-gray-800'
-									} cursor-pointer`}
-									onClick={() => toggleFolderSelection(folder.folderId)}
-								>
-									{/* Thumbnail */}
-									<div className="flex-shrink-0 h-12 w-12">
-									{folder.thumbnail ? (
-										<LazyLoadImage
-										src={folder.thumbnail}
-										alt={folder.name}
-										className="h-12 w-12 rounded-lg object-cover shadow-sm"
-										effect="blur"
-										/>
-									) : (
-										<div className="h-12 w-12 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center shadow-sm">
-										<FolderOpen className="h-6 w-6 text-gray-400" />
-										</div>
-									)}
-									</div>
-
-									{/* Info */}
-									<div className="ml-4 flex-1 min-w-0">
-										<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-											{folder.name}
-										</p>
-										<p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-											{folder?.description || 'No description'}
-										</p>
-
-										{/* Meta */}
-										<div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
-											<span>{folder.totalFiles} files</span>
-											<span>{formatBytes(folder.totalFolderSize)}</span>
-											<span>{new Date(folder.createdAt).toLocaleDateString()}</span>
-										</div>
-									</div>
-
-									{/* Actions */}
-									<div className="ml-4 opacity-0 group-hover:opacity-100 transition-opacity">
-										<Button
-											variant="outline"
-											size="sm"
-											onClick={(e) => {
-												e.stopPropagation();
-												handlePreviewFolder(folder.folderId);
-											}}
-											className="flex items-center gap-1"
-										>
-											<Eye className="h-4 w-4" />
-											Preview
-										</Button>
-									</div>
-								</motion.div>
-							))}
+						<div className="divide-y">
+							{renderedFolders}
 						</div>
 					</Card>
+
 				)}
 			</div>
 		</div>

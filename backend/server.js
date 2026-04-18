@@ -5,7 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import { connectToDb } from './lib/connectDB.js';
-import { UPLOAD_DIR } from './lib/multer.utils.js';
+import { UPLOAD_DIR } from './middleware/uploader.middleware.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import { allowedOrigins } from './lib/other.utils.js';
 import { startKeepAlive } from './lib/utils/keepAlive.utils.js';

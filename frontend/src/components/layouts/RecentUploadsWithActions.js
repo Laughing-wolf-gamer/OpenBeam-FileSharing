@@ -15,7 +15,7 @@ const RecentUploadsWithActions = ({ file, index, onCopy, onSelect, selectedFiles
     const isExpired = useMemo(() => expirationText === 'Expired', [expirationText]);
     const visitDownloadPage = useCallback(() => {
 		if(isBrowser){
-        	window.open(`/d/${file.fileId}`, '_blank');
+        	window.open(`/download/${file.fileId}`, '_blank');
 		}
     }, [file.fileId]);
 

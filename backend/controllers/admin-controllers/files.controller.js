@@ -1,5 +1,5 @@
-import { UPLOAD_DIR } from "../../lib/multer.utils.js";
 import logger from "../../lib/winston.utils.js";
+import { UPLOAD_DIR } from "../../middleware/uploader.middleware.js";
 import File from "../../models/File.model.js";
 import fsExtra from 'fs-extra';
 import path from 'path';
@@ -178,7 +178,7 @@ export const getAllFoldersByTree = async(req,res)=>{
 			size: totalSize,
 			filesCount: files.length,
 			shareWith: sample.sendingEmail || [],
-			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/download/${folderId}`,
 			createdAt: sample.uploadedAt || sample.createdAt,
 			uploadedBy: sample.uploadedBy || (sample.userId ? sample.userId.email : 'Unknown'),
 			expiresAt: sample.expiresAt || null,

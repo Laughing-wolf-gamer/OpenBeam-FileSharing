@@ -2,7 +2,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import fs from "fs";
 import Busboy from "busboy";
-import logger from "./winston.utils.js";
+import logger from "../lib/winston.utils.js";
 import crypto from "crypto";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,7 +20,7 @@ export function upload(req, res, next) {
     req.files = {};
     req.body = {};
 
-    const writeOperations = []; // track all async writes
+    const writeOperations = [];
 
     busboy.on("file", (fieldname, file, info) => {
         const { filename, mimeType } = info;
@@ -34,7 +34,6 @@ export function upload(req, res, next) {
 
         file.pipe(writeStream);
 
-        // store promise so we wait for all writes
         const writePromise = new Promise((resolve, reject) => {
             writeStream.on("finish", resolve);
             writeStream.on("error", reject);
