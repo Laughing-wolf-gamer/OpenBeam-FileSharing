@@ -147,6 +147,7 @@ const startServer = async () => {
         server.listen(PORT, () => {
             logger.info(`Server & Socket.IO is running on ${process.env.API_URL}`);
         });
+		server.timeout = 30 * 60 * 1000;
         try {
             startKeepAlive(`${process.env.API_URL}/api/health-check`)
         } catch (error) {
