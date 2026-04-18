@@ -684,7 +684,7 @@ export const downloadFolderById = async (req, res) => {
 			const filePathInZip = folderPath.replace(/\\/g, '/'); // for cross-platform zip path
 
 			if (!fs.existsSync(chunksDir)) {
-				logger.warn(`❌ Skipped: Missing chunks dir ${chunksDir}`);
+				logger.warn(`Skipped: Missing chunks dir ${chunksDir}`);
 				continue;
 			}
 
@@ -703,13 +703,13 @@ export const downloadFolderById = async (req, res) => {
 				});
 			}
 			passThroughStream.end();
-			logger.info(`✅ Added ${filePathInZip} to zip`);
+			logger.info(`Added ${filePathInZip} to zip`);
 		}
 
 		await archive.finalize();
-		logger.info(`📦 Folder ${folderId} streamed as zip`);
+		logger.info(`Folder ${folderId} streamed as zip`);
 	} catch (err) {
-		logger.error('❌ Failed to stream folder zip ' + err.message);
+		logger.error('Failed to stream folder zip ' + err.message);
 		res.status(500).json({ message: 'Download failed' });
 	}
 };
@@ -786,7 +786,7 @@ export const getAllFolders = async (req, res) => {
 				shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
 				createdAt: sample.uploadedAt || sample.createdAt,
 				tree,
-				totalFolderSize: totalSize // ✅ New field added
+				totalFolderSize: totalSize
 			});
 		}
 

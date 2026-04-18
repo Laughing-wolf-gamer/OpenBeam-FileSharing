@@ -183,6 +183,7 @@ export const FolderHistoryPage = () => {
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<SEOManager
+				pageType='download'
 				title={"Folder History - Openbeam"}
 				description={
 					"View the history of your uploaded folders on Openbeam. Track changes, access previous versions, and manage your folder uploads with ease."

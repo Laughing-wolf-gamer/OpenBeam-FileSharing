@@ -342,6 +342,7 @@ export const ContactUsPage = () => {
 	return (
 		<div className="bg-gray-50 dark:bg-gray-900">
 			<SEOManager
+				pageType='webpage'
 				title={contactFormMeta?.title}
 				description={contactFormMeta?.description}
 				keywords={contactFormMeta?.keywords}

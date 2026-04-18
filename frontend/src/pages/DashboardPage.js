@@ -150,6 +150,7 @@ export const DashboardPage = () => {
 	return (
 		<div className="bg-gray-50 dark:bg-gray-900">
 			<SEOManager
+				playeType='profile'
 				title="Dashboard - Openbeam"
 				description="Manage and organize your files on Openbeam."
 				keywords="dashboard, file management, Openbeam, secure file sharing, online collaboration, cloud storage, file organization, file access, file retrieval, file sharing"

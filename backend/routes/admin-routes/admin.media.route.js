@@ -16,6 +16,7 @@ import { upload } from "../../lib/cloudinary.utils.js";
 
 
 const router = express.Router();
+router.use(verifyLoginToken);
 router.get("/fetch-all", fetchAllMedia);
 
 router.post(
@@ -25,8 +26,6 @@ router.post(
 	createNewMedia
 );
 
-
-// 1️⃣ Upload chunk
 router.post(
 	"/upload-chunk",
 	upload.single("file"),

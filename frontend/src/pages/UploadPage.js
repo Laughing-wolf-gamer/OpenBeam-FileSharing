@@ -617,6 +617,7 @@ export const UploadPage = () => {
 			<div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">			
 				<div className="text-center space-y-3 mb-8 sm:mb-10">
 					<SEOManager
+						pageType='webpage'
 						title={seoSettings?.UploadPageSeo?.title || "Upload Files - Openbeam"}
 						description={
 							seoSettings?.UploadPageSeo?.description ||

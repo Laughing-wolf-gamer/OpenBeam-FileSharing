@@ -105,6 +105,7 @@ export default function CustomLinkDownloadPage() {
     <div className="min-h-screen flex items-center justify-center px-4">
       <NetworkStatusPopup />
       <SEOManager
+	  	pageType='webpage'
         title={`Download Your File – Openbeam`}
         description={`Securely download your files with Openbeam. No registration required.`}
         keywords={`file download, secure file transfer, Openbeam`}

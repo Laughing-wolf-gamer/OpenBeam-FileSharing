@@ -720,7 +720,7 @@ export const LiveRoomPage = () => {
 	return (
         <div className="bg-gray-50 dark:bg-gray-900 min-h-screen flex flex-col">
             <SEOManager
-
+				
                 title={
 					seoSettings?.LiveRoomPageSeo?.title ||
 					"Live Room - Openbeam"

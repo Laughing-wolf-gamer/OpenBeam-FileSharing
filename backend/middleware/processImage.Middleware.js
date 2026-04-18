@@ -8,6 +8,8 @@ import {
 } from "../lib/cloudinary.utils.js";
 import { Readable } from "stream";
 import logger from "../lib/winston.utils.js";
+
+
 const chunksDir = path.resolve("cloud/temp/chunks");
 if (!fs.existsSync(chunksDir)) fs.mkdirSync(chunksDir, { recursive: true });
 
@@ -198,46 +200,115 @@ export const uploadChunkMiddleware = async (req, res, next) => {
 			const chunkData = fs.readFileSync(req.file.path);
 			fs.appendFileSync(tempFilePath, chunkData);
 			await fs.promises.unlink(req.file.path).catch(() => {});
-
-			// If this is the last chunk, process the full file
 			if (numericIndex === numericTotal - 1) {
 				let fileToUpload = tempFilePath;
-				const publicId = `openbeam/${Date.now()}-${path.basename(fileToUpload)}`;
+				const publicId = `open-beam/${Date.now()}-${path.basename(fileToUpload)}`;
 				const result = await uploadToCloudinary(fileToUpload, {
-					folder: "openbeam/media",
+					folder: "open-beam/media",
 					publicId,
 					resourceType: type === "video" ? "video" : "image",
 				});
 
-				// Cleanup assembled chunk file and any leftover .part
 				await fs.promises.unlink(tempFilePath).catch(() => {});
-				// return res.json({ url: result.url, publicId: result.publicId });
 				req.uploadedFile = result;
-				req.metadata = metadata ? JSON.parse({
-					...metadata,
-					resource_type: type === "video" ? "video" : "image"
-				}) : {};
+				let parsedMetadata = {};
+
+				try {
+
+					if (typeof metadata === "string") {
+
+						parsedMetadata =
+							JSON.parse(metadata);
+
+					}
+					else if (
+						typeof metadata === "object" &&
+						metadata !== null
+					) {
+
+						parsedMetadata =
+							metadata;
+
+					}
+
+				}
+				catch (err) {
+
+					logger.error(
+						"Metadata parse error:",
+						err
+					);
+
+					parsedMetadata = {};
+				}
+
+				req.metadata = {
+					...parsedMetadata,
+
+					resource_type:
+						type === "video"
+							? "video"
+							: type === "image"
+							? "image"
+							: "raw"
+				};
 				return next();
 			}
 
-			// If not last chunk, just acknowledge
 			return res.json({ message: `Chunk ${chunkIndex} received` });
 		}
 
-		// Normal single-file upload (image/video)
 		const filePath = req.file.path;
-		const publicId = `openbeam/${Date.now()}-${req.file.originalname}`;
+		const publicId = `open-beam/${Date.now()}-${req.file.originalname}`;
 		const result = await uploadToCloudinary(filePath, {
-			folder: "openbeam/media",
+			folder: "open-beam/media",
 			publicId,
 			resourceType: type === "video" ? "video" : "image",
 		});
 
 		req.uploadedFile = result;
-		req.metadata = metadata ? JSON.parse({
-			...metadata,
-			resource_type: type === "video" ? "video" : "image"
-		}) : {};
+		console.log("Uploaded file result:", typeof metadata);
+		let parsedMetadata = {};
+
+		try {
+
+			if (typeof metadata === "string") {
+
+				parsedMetadata =
+					JSON.parse(metadata);
+
+			}
+			else if (
+				typeof metadata === "object" &&
+				metadata !== null
+			) {
+
+				parsedMetadata =
+					metadata;
+
+			}
+
+		}
+		catch (err) {
+
+			logger.error(
+				"Metadata parse error:",
+				err
+			);
+
+			parsedMetadata = {};
+		}
+
+		req.metadata = {
+			...parsedMetadata,
+
+			resource_type:
+				type === "video"
+					? "video"
+					: type === "image"
+					? "image"
+					: "raw"
+		};
 		next();
 	} catch (error) {
 		logger.error("Chunk upload error:", error);

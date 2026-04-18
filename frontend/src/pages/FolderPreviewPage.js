@@ -410,6 +410,7 @@ export const FolderPreviewPage = () => {
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<SEOManager
+				pageType='download'
 				title={`${selectedFolderTree?.name || "Folder Preview"} – Openbeam`}
 				description={selectedFolderTree?.notes || "Preview and manage uploaded folders securely with Openbeam. Organize files, control access, and share folders with end-to-end encryption."}
 				keywords="folder preview, uploaded folders, secure folder sharing, encrypted file management, Openbeam, file organization"

@@ -128,6 +128,7 @@ export const FolderUploadPage = () => {
 	return (
 		<div className="bg-gray-50 dark:bg-gray-900">
 			<SEOManager
+				pageType='webpage'
 				title={
 					seoSettings?.FolderUploadPageSeo?.title ||
 					"Folder Upload – Openbeam"

@@ -3,9 +3,97 @@ import { useSettings } from "../contexts/SettingContext";
 import { inProduction } from "../config";
 import logger from "../utils/logger.utils";
 import { isBrowser } from "../utils/browser";
+function generateStructuredData({
+	pageType,
+	title,
+	description,
+	image,
+	url,
+	Setting
+}) {
+	const seo = Setting?.seo || {};
+	const branding = Setting?.branding || {};
 
+	const socialLinks = [
+		seo.facebook,
+		seo.twitter,
+		seo.instagram,
+		seo.linkedin,
+		seo.github,
+		seo.reddit
+	].filter(Boolean);
+
+	const siteUrl = branding?.canonicalUrl || window.location.origin;
+
+	const graph = [];
+	graph.push({
+		"@type": "Organization",
+		name: seo.siteTitle,
+		url: siteUrl,
+		logo: seo.metaImage,
+		description: seo.siteDescription,
+		sameAs: socialLinks
+	});
+	graph.push({
+		"@type": "WebSite",
+		name: seo.siteTitle,
+		url: siteUrl,
+		description: seo.siteDescription,
+		potentialAction: {
+			"@type": "SearchAction",
+			target:
+				`${siteUrl}/search?q={search_term_string}`,
+			"query-input":
+				"required name=search_term_string"
+		}
+	});
+	if (pageType === "download") {
+		graph.push({
+			"@type": "DigitalDocument",
+			name: title,
+			description,
+			contentUrl: url,
+			encodingFormat:
+				"application/octet-stream",
+			datePublished:
+				new Date().toISOString()
+		});
+	}
+
+	if (pageType === "article") {
+		graph.push({
+			"@type": "Article",
+			headline: title,
+			description,
+			image,
+			datePublished:
+				new Date().toISOString(),
+			author: {
+				"@type": "Organization",
+				name: seo.siteTitle
+			}
+		});
+	}
+
+	if (pageType === "product") {
+		graph.push({
+			"@type": "SoftwareApplication",
+			name: title,
+			description,
+			image,
+			applicationCategory:
+				"WebApplication"
+		});
+	}
+
+	return {
+		"@context": "https://schema.org",
+		"@graph": graph
+	};
+}
 export default function SEOManager({
 	title,
+	pageType ="website",
 	description,
 	keywords,
 	image,
@@ -33,7 +121,7 @@ export default function SEOManager({
 			metaTitle,
 			metaDescription,
 			metaKeywords,
-			structuredData, // For JSON-LD structured data 
+			structuredData,
 		} = Setting.seo || {};
 
 		// -------- Title --------
@@ -69,7 +157,7 @@ export default function SEOManager({
 		}
 
 		// -------- Structured Data --------
-		if (structuredData) {
+		/* if (structuredData) {
 			let script = document.querySelector("#structured-data");
 			if (!script) {
 				script = document.createElement("script");
@@ -78,7 +166,15 @@ export default function SEOManager({
 				document.head.appendChild(script);
 			}
 			script.innerHTML = JSON.stringify(structuredData);
-		}
+		} */
+		generateStructuredData({
+			pageType,
+			title: metaTitle || finalTitle,
+			description: metaDescription || finalDescription,
+			image: metaImage,
+			url: finalCanonical,
+			Setting
+		})
 		if(metaTitle || metaDescription || metaKeywords){
 			updateMetaTag("title", metaTitle || finalTitle || '');
 			updateMetaTag("description", metaDescription || finalDescription || '');
@@ -101,13 +197,12 @@ export default function SEOManager({
 			setThemeColorMeta('(prefers-color-scheme: light)', primaryColor || '#4f46e5');
 			setThemeColorMeta('(prefers-color-scheme: dark)', darkPrimaryColor || primaryColor || '#1f2937');
 		}
-
 		// -------- Open Graph --------
 		const finalImage = image || metaImage;
 		if (finalTitle) updateMetaProperty("og:title", finalTitle);
 		if (finalDescription) updateMetaProperty("og:description", finalDescription);
 		if (finalImage) updateMetaProperty("og:image", finalImage);
-		if (ogType) updateMetaProperty("og:type", ogType);
+		if (ogType) updateMetaProperty("og:type", ogType ?? pageType);
 
 		// -------- Twitter Card --------
 		if (finalTitle) updateMetaProperty("twitter:title", finalTitle);

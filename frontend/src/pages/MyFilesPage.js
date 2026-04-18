@@ -253,6 +253,7 @@ export const MyFilesPage = () => {
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
 			<SEOManager
+				pageType='webpage'
 				title={"My Files - Openbeam"}
 				description={
 					"Manage and organize your uploaded files on Openbeam."

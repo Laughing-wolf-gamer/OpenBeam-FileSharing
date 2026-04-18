@@ -292,6 +292,7 @@ export const SharePage = () => {
 	return (
 		<div className="bg-gray-50 dark:bg-gray-900">
 			<SEOManager
+				pageType='download'
 				title={seoSettings?.SharePageSeo?.title || "Share Your Files Securely"}
 				description={
 					seoSettings?.SharePageSeo?.description ||

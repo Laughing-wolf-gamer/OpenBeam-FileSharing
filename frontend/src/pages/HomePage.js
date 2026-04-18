@@ -98,7 +98,10 @@ export const HomePage = () => {
 	}, [activeTabs, searchParams, updateActiveTabs]);
     return (
       <main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
-        <SEOManager canonical={`${CLIENT_URL}/`} />
+        <SEOManager
+			pageType='website'
+			canonical={`${CLIENT_URL}/`} 
+		/>
 		<HeroUploadSection
 			mounted={mounted}
 			blob1Y={blob1Y}

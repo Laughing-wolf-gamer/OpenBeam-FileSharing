@@ -188,6 +188,7 @@ export const CookieSettingsPage = () => {
 		<div className='bg-gray-50 dark:bg-gray-900 w-full min-h-screen'>
 			<div className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
 				<SEOManager
+					pageType='webpage'
 					title={seoSettings?.CookiesPageSeo?.title || "Cookies Policy – Openbeam"}
 					description={
 						seoSettings?.CookiesPageSeo?.description ||

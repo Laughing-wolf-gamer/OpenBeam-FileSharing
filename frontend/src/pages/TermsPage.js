@@ -88,6 +88,7 @@ export const TermsPage = () => {
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<SEOManager
+				pageType='webpage'
 				title={termsOfServiceMeta?.title}
 				description={termsOfServiceMeta?.description}
 				keywords={termsOfServiceMeta?.keywords}

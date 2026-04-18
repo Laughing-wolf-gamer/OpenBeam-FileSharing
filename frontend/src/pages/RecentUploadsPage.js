@@ -124,6 +124,7 @@ export const RecentUploadsPage = () => {
 		<div className="bg-gray-50 dark:bg-gray-900 min-h-screen">
 			<div className="max-w-6xl mx-auto py-6 sm:py-10 px-3 sm:px-4">
 				<SEOManager
+					pageType='download'
 					title={seoSettings?.UploadPageSeo?.title || ""}
 					description={seoSettings?.UploadPageSeo?.description || ""}
 					keywords={seoSettings?.UploadPageSeo?.keywords || ""}

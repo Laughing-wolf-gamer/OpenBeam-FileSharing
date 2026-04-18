@@ -198,6 +198,7 @@ export const LiveSharePage = () => {
 	return (
         <div className="bg-gray-50 dark:bg-gray-900">
 			<SEOManager
+				pageType='webpage'
 				title={"Live Share - Openbeam"}
 				description={
 					"Join the live share on Openbeam. Collaborate with others in real-time and manage your files seamlessly."

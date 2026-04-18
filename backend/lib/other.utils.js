@@ -13,7 +13,70 @@ export const getAvatarUrl = (name,gender = "male") => {
 	const querys = `accessories=eyepatch,sunglasses,wayfarers`
 	return `https://api.dicebear.com/9.x/${style}/svg?seed=${encoded}&gender=${gender}`;
 };
-// Limit to 5 requests per 15 minutes
+export const generateStructuredData = (seo = {}) => {
+    const socialLinks = [
+        seo.facebook,
+        seo.twitter,
+        seo.instagram,
+        seo.linkedin,
+        seo.github,
+        seo.reddit
+    ].filter(Boolean);
+
+    const siteUrl =
+        process.env.FRONTEND_URL || "";
+
+    return {
+        "@context": "https://schema.org",
+
+        "@graph": [
+
+            {
+                "@type": "Organization",
+
+                name:
+                    seo.siteTitle || "",
+
+                url:
+                    siteUrl,
+
+                logo:
+                    seo.metaImage || "",
+
+                description:
+                    seo.siteDescription || "",
+
+                sameAs:
+                    socialLinks
+            },
+
+            {
+                "@type": "WebSite",
+
+                name:
+                    seo.siteTitle || "",
+
+                url:
+                    siteUrl,
+
+                description:
+                    seo.siteDescription || "",
+
+                potentialAction: {
+                    "@type":
+                        "SearchAction",
+
+                    target:
+                        `${siteUrl}/search?q={search_term_string}`,
+
+                    "query-input":
+                        "required name=search_term_string"
+                }
+            }
+
+        ]
+    };
+};
 export const loginLimiter = rateLimit({
     windowMs: 2 * 60 * 1000, // 15 minutes
     max: Number(process.env.MAX_ATTEMPTS), // limit each IP to 5 login requests per windowMs

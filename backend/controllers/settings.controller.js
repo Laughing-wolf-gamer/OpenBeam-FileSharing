@@ -1,7 +1,9 @@
 import NewsletterSubscriber from "../models/newsLetter.model.js";
 import Settings from "../models/site.settings.model.js";
 import CryptoJS from 'crypto-js';
-import { cacheWithRedis } from "../lib/connectRed.js";
+import redis, { cacheWithRedis } from "../lib/connectRed.js";
+import { generateStructuredData } from "../lib/other.utils.js";
+import logger from "../lib/winston.utils.js";
 
 async function getOrCreateSettings() {
     let settings = await Settings.findOne();
@@ -83,9 +85,7 @@ export const updateEmailSettings = async (req, res) => {
 
     settings.emailSettings = settings.emailSettings || {};
 
-    // Encrypt smtpPass if provided
     if (smtpPass) {
-        // const encrypted = CryptoJS.AES.encrypt(smtpPass, process.env.EMAIL_PASSWORD_KEY).toString();
         settings.emailSettings.smtpPass = smtpPass;
     }
 
@@ -115,7 +115,7 @@ export const updateBrandingSettings = async (req,res)=>{
     res.status(200).json({ success:true, message:'Branding settings updated successfully', settings: updatedSettings });
 }
 
-export const updateSeoSettings = async (req,res)=>{
+/* export const updateSeoSettings = async (req,res)=>{
     const {
 		siteTitle,
 		siteDescription,
@@ -153,7 +153,140 @@ export const updateSeoSettings = async (req,res)=>{
     if(parsedKeywords !== undefined) settings.seo.siteKeywords = parsedKeywords;
     const updatedSettings = await settings.save();
     res.status(200).json({ success:true, message:'SEO settings updated successfully', settings: updatedSettings });
-}
+} */
+export const updateSeoSettings = async (req, res) => {
+    try {
+
+        let settings =
+            await getOrCreateSettings();
+
+        settings.seo =
+            settings.seo || {};
+
+        const {
+            siteTitle,
+            siteDescription,
+            siteKeywords,
+
+            facebook,
+            twitter,
+            instagram,
+            linkedin,
+            github,
+            reddit,
+
+            metaTitle,
+            metaDescription,
+            metaKeywords,
+            metaImage
+        } = req.body;
+        const parseKeywords = (
+            keywords
+        ) => {
+
+            if (
+                Array.isArray(
+                    keywords
+                )
+            )
+                return keywords;
+
+            if (
+                typeof keywords ===
+                "string"
+            )
+                return keywords
+                    .split(",")
+                    .map(k =>
+                        k.trim()
+                    )
+                    .filter(Boolean);
+
+            return undefined;
+        };
+        const updates = {
+
+            siteTitle,
+            siteDescription,
+
+            facebook,
+            twitter,
+            instagram,
+            linkedin,
+            github,
+            reddit,
+
+            metaTitle,
+            metaDescription,
+            metaImage
+        };
+
+        Object.entries(
+            updates
+        ).forEach(([k, v]) => {
+
+            if (
+                v !== undefined
+            )
+                settings.seo[k] =
+                    v;
+
+        });
+        const parsedSiteKeywords =
+            parseKeywords(
+                siteKeywords
+            );
+
+        if (
+            parsedSiteKeywords
+        )
+            settings.seo.siteKeywords =
+                parsedSiteKeywords;
+
+        const parsedMetaKeywords =
+            parseKeywords(
+                metaKeywords
+            );
+
+        if (
+            parsedMetaKeywords
+        )
+		settings.seo.metaKeywords = parsedMetaKeywords;
+        settings.seo.structuredData =generateStructuredData(settings.seo);
+
+        const updatedSettings = await settings.save();
+        if (redis)
+            await redis.del(
+                "full_settings"
+            );
+
+        res.status(200).json({
+
+            success: true,
+
+            message:
+                "SEO settings updated successfully",
+
+            settings:
+                updatedSettings
+
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        res.status(500).json({
+
+            success: false,
+
+            message:
+                "Failed to update SEO settings"
+
+        });
+
+    }
+};
 
 export const subscribeUserToNewsletter = async (req,res)=>{
     const { email } = req.body;
