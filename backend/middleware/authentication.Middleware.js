@@ -1,6 +1,8 @@
 import"dotenv/config.js";
 import jwt from 'jsonwebtoken'
 import logger from '../lib/winston.utils.js';
+
+
 function getBearerToken(req) {
     const auth = req.headers?.authorization;
     if (!auth || typeof auth !== 'string') return null;

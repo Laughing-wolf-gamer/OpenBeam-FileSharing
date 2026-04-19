@@ -13,7 +13,7 @@ import { startKeepAlive } from './lib/utils/keepAlive.utils.js';
 import logger from './lib/winston.utils.js';
 
 import { applyMiddlewares } from './middleware/index.js';
-import { registerRoutes } from './routes/index.js';
+import { registerProcessHandlers, registerRoutes } from './routes/index.js';
 import { startCleanupScheduler } from './lib/cleanupScheduler.js';
 
 import './lib/connectRed.js';
@@ -110,6 +110,7 @@ app.get('/sitemap.xml', async (req, res) => {
 });
 applyMiddlewares(app,UPLOAD_DIR);
 registerRoutes(app, UPLOAD_DIR);
+registerProcessHandlers();
 
 app.get('/api/health-check', (req, res) => {
     res.status(200).json({ message: "Server is running" });

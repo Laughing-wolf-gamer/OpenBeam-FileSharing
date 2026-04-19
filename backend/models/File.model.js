@@ -4,7 +4,7 @@ const { Schema } = mongoose;
 
 const fileSchema = new Schema(
 	{
-		fileId: { type: String, required: true, index: true },
+		fileId: { type: String, unique: true, required: true, index: true },
 		filename: { type: String, required: true },
 		fileType: { type: String, enum: ["file", "folder"], default: "file" },
 		size: { type: Number },

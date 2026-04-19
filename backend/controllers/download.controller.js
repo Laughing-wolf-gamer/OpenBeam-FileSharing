@@ -5,16 +5,16 @@ import { generateOTP } from "../lib/utils/keepAlive.utils.js";
 import File from "../models/File.model.js";
 import mime from 'mime-types';
 import fsExtra from 'fs-extra';
-import { getExpiresTime, normalizeCustomLink } from '../lib/other.utils.js';
+import { getExpiresTime, normalizeCustomLink, sanitizeFilename } from '../lib/other.utils.js';
 import logger from '../lib/winston.utils.js';
 import fs from 'fs';
-const { remove } = fsExtra;
 import { createDecipheriv } from 'crypto';
 import archiver from 'archiver';
 import path from 'path';
 import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
-const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex');
 
+const { remove } = fsExtra;
+const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex');
 
 
 export const requestAccess = async(req,res)=>{
@@ -77,7 +77,6 @@ export const requestAccess = async(req,res)=>{
 	res.status(200).json({ success: true, message: 'OTP sent to your email', otpSent: true ,otp});
 }
 
-// Client calls after successful full download assembly (chunked or otherwise)
 export const markDownloadComplete = async (req,res) => {
 	const { id } = req.params;
 	if(!id) return res.status(400).json({ message:'Missing id' });
@@ -188,7 +187,11 @@ export const downloadChunkedFile = async (req, res) => {
 
 export const getDownloadUrl = async(req,res)=>{
 	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
-	const file = await File.findOne({ fileId: req.params.id }).populate('userId','_id name email');
+	const file = await File.findOne({
+		fileId: req.params.id,
+		dropzoneFile: { $ne: true },
+		fileType: { $ne: 'folder' },
+	}).populate('userId','_id name email');
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
@@ -266,10 +269,9 @@ export const getDownloadUrl = async(req,res)=>{
 
 export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
-	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
+	const file = await File.findOne({ fileId: id }).populate('userId','_id name email')
 	if (!file) return res.status(404).json({ message: 'File not found' });
 
-	// Smart expiry: inactivity & auto-extend for chunk streaming
 	const nowChunk = new Date();
 	if(file.inactivityDays && file.lastAccessAt){
 		const inactiveMs = nowChunk - new Date(file.lastAccessAt);
@@ -283,7 +285,6 @@ export const downloadChunkFiles = async (req, res) => {
 		if(totalLifetimeMs>0 && remainingMs/ totalLifetimeMs < 0.25 && file.autoExtendedCount < 3){
 			if((file.downloadCount + file.shareCount) >= file.autoExtendThreshold){
 				try {
-					// const { getExpiresTime } = await import('../lib/other.utils.js');
 					const newExpire = getExpiresTime(file.autoExtendBy);
 					file.expiresAt = new Date(newExpire);
 					file.autoExtendedCount += 1;
@@ -295,7 +296,7 @@ export const downloadChunkFiles = async (req, res) => {
 	file.lastAccessAt = nowChunk;
 	await file.save();
 
-	const CHUNK_SIZE = 1024 * 1024; // 1MB
+	const CHUNK_SIZE = 1024 * 1024;
 	const index = Number(chunkIndex);
 	if (!Number.isInteger(index) || index < 0) {
 		return res.status(400).json({ success:false, message: 'Invalid chunk index' });
@@ -337,7 +338,6 @@ export const downloadChunkFiles = async (req, res) => {
 	});
 };
 
-// Chunked zip streaming for folders by folderId
 export const downloadFolderZipChunk = async (req, res) => {
 	try {
 		const { folderId } = req.params;
@@ -345,7 +345,11 @@ export const downloadFolderZipChunk = async (req, res) => {
 		if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
 
 		// Find all files in the folder
-		const files = await File.find({ fileId: folderId });
+		const files = await File.find({ 
+			fileId: folderId,
+			fileType: { $ne: 'folder' },
+			dropzoneFile: { $ne: true }
+		}).sort({ folderPath: 1, filename: 1 }); // Sort to maintain tree structure
 		if (!files || files.length === 0) {
 			return res.status(404).json({ message: 'No files found in folder' });
 		}
@@ -355,7 +359,6 @@ export const downloadFolderZipChunk = async (req, res) => {
 		const end = start + Number(chunkSize);
 		const chunkFiles = files.slice(start, end);
 
-		// Set response headers before piping archive
 		res.setHeader('Content-Type', 'application/zip');
 		res.setHeader('Content-Disposition', `attachment; filename=folder_${folderId}_chunk_${Number(chunkIndex) + 1}.zip`);
 
@@ -421,19 +424,16 @@ export const downloadMultipleFiles = async (req, res) => {
             if (!res.headersSent) res.status(500).end();
         });
 
-        // Pipe archive to response
         archive.pipe(res);
 
-		// Ensure zip entry names are relative and use forward slashes
 		const toZipPath = (p) => {
 			const s = String(p || '').replace(/\\/g, '/');
-			// prevent absolute paths or leading slashes inside archive
 			return s.replace(/^(\.\.\/|\/)+/g, '').replace(/^\/+/, '');
 		};
 
         for (const file of files) {
 			const absPath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
-			const entryName = toZipPath(file.folderPath || file.filename); // preserve tree; fallback to filename
+			const entryName = toZipPath(file.folderPath || file.filename);
 			logger.info(`Adding to zip: disk="${absPath}" -> entry="${entryName}"`);
 			if (fs.existsSync(absPath)) {
 				archive.file(absPath, { name: entryName });
@@ -442,7 +442,6 @@ export const downloadMultipleFiles = async (req, res) => {
 			}
         }
 
-        // Finalize the archive and ensure it's sent
         await archive.finalize();
     } catch (err) {
         logger.error(`ZIP Full Folder download failed: ${err.message}`);
@@ -460,7 +459,11 @@ export const downloadFolderFileById = async (req, res) => {
 		return res.status(400).json({ message: 'Missing folderId or fileId' });
 	}
 
-	const file = await File.findOne({ _id: fileId });
+	const file = await File.findOne({ 
+		_id: fileId,
+		fileType: { $ne: 'folder' },
+		dropzoneFile: { $ne: true },
+	});
 	if (!file) {
 		return res.status(404).json({ message: 'File not found' });
 	}
@@ -487,8 +490,13 @@ export const getFolderForUniqueId = async (req, res) => {
 	if(!uniqueId) return res.status(404).json({success:false, message: 'Missing uniqueId' });
 	if (!folderId) return res.status(404).json({success:true, message: 'Missing folderId' });
 
-	const files = await File.find({ fileId: folderId,uniqueId:uniqueId});
-	if(!files || files.length === 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
+	const files = await File.find({ 
+		fileId: folderId,
+		uniqueId:uniqueId,
+		fileType: { $ne: 'folder' },
+		dropzoneFile: { $ne: true },
+	});
+	if(!files || files.length <= 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
 	const status = {
 		images: 0,
 		videos: 0,
@@ -528,6 +536,7 @@ export const getFolderForUniqueId = async (req, res) => {
 		);
 
 		for (const file of sortedFiles) {
+			const fileNameFileId = ()=> { return `${sanitizeFilename(file.filename)}-${Date.now()}`; };
 			const pathParts = file.folderPath.split('/');
 			let currentPath = '';
 			let currentParent = root;
@@ -539,7 +548,7 @@ export const getFolderForUniqueId = async (req, res) => {
 				if (!pathMap.has(currentPath)) {
 					const node = {
 						type: isLast ? 'file' : 'folder',
-						id:uuidv4(),
+						id:fileNameFileId(),
 						isExpanded: true,
 						name: part,
 						...(isLast ? {

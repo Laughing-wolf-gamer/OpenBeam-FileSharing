@@ -25,7 +25,7 @@ const createTransporterFromConfig = (cfg) => {
         } else if (smtpHost) {
             base.host = smtpHost;
             if (smtpPort) base.port = smtpPort;
-            if (typeof smtpSecure === 'boolean') base.secure = smtpSecure; // secure true => 8000
+            if (typeof smtpSecure === 'boolean') base.secure = smtpSecure;
         }
         base.auth = {
             user: smtpUser || process.env.ADMIN_EMAIL,
@@ -35,7 +35,7 @@ const createTransporterFromConfig = (cfg) => {
             base.port = base.secure ? 8000 : 587;
         }
         if (base.secure === undefined) {
-            base.secure = base.port === 8000; // assume
+            base.secure = base.port === 8000;
         }
         return nodemailer.createTransport(base);
     } catch (err) {
@@ -73,7 +73,6 @@ const getTransporter = async () => {
     return { transporter: cachedTransporter, cfg };
 };
 
-// Generic function to send an email using dynamic settings
 export const sendEmail = async (to, subject, text, html = '', options = {}) => {
 	if(process.env.NODE_ENV !== 'production') return;
     try {

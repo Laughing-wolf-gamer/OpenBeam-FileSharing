@@ -229,7 +229,7 @@ export const UploadPage = () => {
 	}, [mergeingFileIds, mergeFileNames]);
 
     const onDrop = useCallback((acceptedFiles) => {
-        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: slugifyFileName(f.name) + '-' + generateId() }));
+        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: `${slugifyFileName(f.name)}-${generateId()}-${Date.now()}` }));
         setFiles(prev => [...prev, ...newFiles]);
     }, []);
 
@@ -418,7 +418,7 @@ export const UploadPage = () => {
 					recipientEmails: sendingEmails,
 					files,
 					totalBytes: files.reduce((s, f) => s + (f.size || 0), 0),
-					note,
+					note: note.trim(),
 					zipMerged: (mergeingFileIds?.length || 0) > 1,
 				});
 			} catch (error) {
@@ -491,9 +491,7 @@ export const UploadPage = () => {
 					autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
 					requiredAccess: user ? requiredAccess : false,
 					willMergeZip: mergeingFileIds.length > 0 ? mergeingFileIds.includes(id): false,
-				};
-				
-				logger.info(`Uploaded file `,shareDetails);
+				};				
 				const { fileUrl, fileId: returnedId } = await uploadFile(shareDetails) || {};
 				if (fileUrl) {
 					const finalId = returnedId || id;

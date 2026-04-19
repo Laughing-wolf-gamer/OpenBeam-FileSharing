@@ -54,11 +54,6 @@ export const AuthProvider = ({ children }) => {
 	const updateSettings = useCallback((data) => {
 		dispatch(updateUserSettings(data));
 	}, [dispatch]);
-
-	const generateDropZone = useCallback(() => {
-		dispatch(generateDropZoneId());
-	}, [dispatch]);
-
 	const authUsingGithub = useCallback(() => {
 		if (isBrowser) {
 			window.location.href = `${BASE_URL}/auth/github`;
@@ -128,7 +123,6 @@ export const AuthProvider = ({ children }) => {
 		loginWithToken,
 		UpdatePassword: updatePasswordData,
 		UpdateUser: updateUserData,
-		GenerateDropZoneId: generateDropZone,
 		updateUserSettings: updateSettings,
 		loginWithGoogleToken,
 	}), [
@@ -143,7 +137,6 @@ export const AuthProvider = ({ children }) => {
 		loginWithToken,
 		updatePasswordData,
 		updateUserData,
-		generateDropZone,
 		updateSettings,
 		loginWithGoogleToken
 	]);

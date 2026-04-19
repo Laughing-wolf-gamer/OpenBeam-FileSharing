@@ -7,7 +7,6 @@ import React, {
 	useRef,
 	useMemo
 } from "react";
-import { v4 as uuidv4 } from "uuid";
 import { BASE_URL, getOrCreateVisitorId, inProduction } from "../config";
 import { useAuth } from "./AuthContext";
 import logger from "../utils/logger.utils";
@@ -26,6 +25,7 @@ import {
 } from "../utils/uploadEvents";
 import { useSettings } from "./SettingContext";
 import { useToast } from "../hooks/use-toast";
+import { generateSeoFolderId } from "../utils/share.utils";
 
 const CHUNK_SIZE = 1 * 1024 * 1024;
 const MAX_PARALLEL_CHUNKS = 4;
@@ -45,8 +45,6 @@ const requestJSON = async (url, method = "GET", body, token) => {
 
 	return data;
 };
-
-/* ================= HELPERS ================= */
 const runWithConcurrency = async (tasks, limit) => {
 	const results = [];
 	let index = 0;
@@ -302,7 +300,7 @@ export const FolderUploadProvider = ({ children }) => {
 		uploadedBytesRef.current = 0;
 		lastProgressRef.current = 0;
 
-		const folderId = folderIdRef.current || uuidv4();
+		const folderId = folderIdRef.current || generateSeoFolderId();
 		folderIdRef.current = folderId;
 
 		let attemptIdLocal = null;
@@ -406,7 +404,7 @@ export const FolderUploadProvider = ({ children }) => {
 		dispatch(clearMessage());
 	}, [message]);
 	const fetchRecentFolders = () => {
-		if (user) dispatch(fetchAllFolders({ page: 1, limit: 10 }));
+		if (user) dispatch(fetchAllFolders({ page: 1, limit: 4 }));
 		else dispatch(fetchRecentFoldersByUniqueId(getOrCreateVisitorId()));
 	}
 

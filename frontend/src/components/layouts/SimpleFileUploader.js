@@ -349,12 +349,6 @@ const SimpleFileUploader = () => {
             });
             return;
         }
-
-        toast({
-            title: 'Info',
-            description: files.length > 1 ? 'Uploading files sequentially...' : 'Uploading file...',
-            variant: 'info',
-        });
 		setIsFullLoading(true);
         try {
 			createUploadAttempt({
@@ -362,6 +356,7 @@ const SimpleFileUploader = () => {
 				guestEmail,
 				recipientEmails: sendingEmails,
 				files,
+				totalBytes: files.reduce((s, f) => s + (f.size || 0), 0),
 				note: note.trim(),
 				zipMerged: (mergingFileIds?.length || 0) > 1,
 			});
@@ -440,15 +435,13 @@ const SimpleFileUploader = () => {
                     const finalId = returnedId || id;
                     uploadedIds.push(finalId);
                     setShareIds(prev => ({ ...prev, [tempId]: finalId }));
-                   // Persist progress for pending merge across reloads
-                   if (Array.isArray(mergingFileIds) && mergingFileIds.includes(finalId)) {
-                       const state = readMerge();
-                       const uploaded = new Set([...(state.uploaded || []), finalId]);
-                       saveMerge({ fileIds: mergingFileIds, name: mergeFileNames, uploaded: Array.from(uploaded) });
-                   }
+					if (Array.isArray(mergingFileIds) && mergingFileIds.includes(finalId)) {
+						const state = readMerge();
+						const uploaded = new Set([...(state.uploaded || []), finalId]);
+						saveMerge({ fileIds: mergingFileIds, name: mergeFileNames, uploaded: Array.from(uploaded) });
+					}
                 } else break;
             }
-           // If user selected files to merge, proceed only when all are uploaded
            if (mergingFileIds.length > 0) {
                const state = readMerge();
                const uploadedSet = new Set(state.uploaded || uploadedIds);

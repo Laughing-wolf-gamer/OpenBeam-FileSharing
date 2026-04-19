@@ -21,6 +21,9 @@ export function validateShareBasics({ files, sendingEmails, isLocked, unlockTime
 	}
 	return true;
 }
+export const generateSeoFolderId = () => {
+	return `f_${Math.random().toString(36).substr(2, 9)}-${Date.now()}`;
+}
 
 export async function shareFilesSequentially(opts) {
 	const {
@@ -58,15 +61,6 @@ export async function shareFilesSequentially(opts) {
 	}
 
 	try {
-		/* createUploadAttempt?.({
-			userId: userIdForUpload ?? user?._id,
-			guestEmail: user ? null : guestEmail,
-			recipientEmails: sendingEmails,
-			files,
-			note,
-			zipMerged: false,
-		}); */
-
 		const uploadedIds = [];
 		if (files.length === 1) {
 			const f = files[0];

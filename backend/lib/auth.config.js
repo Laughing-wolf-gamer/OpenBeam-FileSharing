@@ -27,7 +27,6 @@ passport.deserializeUser((obj, done) => {
 export const oAuthGoogleClient = new google.auth.OAuth2(
 	GOOGLE_CLIENT_ID,
 	GOOGLE_CLIENT_SECRET,
-	// GOOGLE_CALLBACK_URL
 );
 export const oauth2 = google.oauth2({
 	auth: oAuthGoogleClient,

@@ -2,7 +2,6 @@ import express from 'express';
 import passport from 'passport';
 import {
 	authenticateGithub,
-	// getGithubUser,
 	getUser,
 	logInUser,
 	registerUser,
@@ -11,7 +10,6 @@ import {
 	requestPasswordReset,
 	verifyPasswordResetOtp,
 	finalizePasswordReset,
-	generateDropZoneId,
 	updateUserSettings,
 	logInUsingGoogle,
 	refreshSession,
@@ -57,7 +55,6 @@ router.get('/get-user',verifyLoginToken, requireAuth, safe(getUser));
 router.put('/update-user', verifyLoginToken, requireAuth, safe(updateUser));
 router.put('/update-password', verifyLoginToken, requireAuth, safe(updatePassword));
 
-router.post('/generate-dropzone',verifyLoginToken, dropzoneLimiter, safe(generateDropZoneId));
 router.put('/update-user-settings', verifyLoginToken, requireAuth, safe(updateUserSettings));
 
 export default router;

@@ -5,7 +5,6 @@ import bcrypt from "bcryptjs"
 import crypto from 'crypto'
 import { sendVerificationEmail } from "../lib/email.controller.js";
 import Settings from "../models/site.settings.model.js";
-import QRCode from "qrcode";
 import logger from "../lib/winston.utils.js"
 import { oauth2, oAuthGoogleClient } from "../lib/auth.config.js"
 
@@ -79,28 +78,6 @@ export const registerUser = async(req,res)=>{
 			notifications:user?.notifications,
 		}
 	})
-}
-
-export const generateDropZoneId = async(req,res)=>{
-	const user = await User.findById(req.user.id);
-	if(!user){
-		return res.status(400).json({
-			success:false,
-			message:"User not found"
-		})
-	}
-	// Generate secure Drop Zone ID
-    // Convert to QR image (Base64 PNG)
-    const qrCodeImage = await QRCode.toDataURL(`${process.env.CLIENT_URL}/drop-zone/${user._id}`);
-    // Save to user
-    user.qrCode = qrCodeImage;
-
-    await user.save();
-	return res.status(200).json({
-		success:true,
-		message:"DropZone ID generated successfully",
-		qrCodeImage: qrCodeImage,
-	});
 }
 export const logInUsingGoogle = async(req,res)=>{
 	const {token} = req.query;

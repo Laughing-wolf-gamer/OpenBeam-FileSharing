@@ -62,8 +62,8 @@ router.delete('/folders/delete/:folderId',downloadDataLimiter, deleteFolderById)
 router.get('/folders/all-folders',downloadDataLimiter, getAllFolders);
 router.get('/get-uploads-user',downloadDataLimiter, getUsersShareFiles)
 router.get('/get-recent-uploads',downloadDataLimiter, getRecentUploads)
-router.delete('/delete/:id',downloadDataLimiter, deleteFile)
 router.delete('/delete-bulk',downloadDataLimiter, deleteBulk)
-router.get('/drop-zone-files',downloadDataLimiter, getDropZoneUserFiles);
+router.delete('/delete/:id', deleteFile)
+router.get('/drop-zone-files', getDropZoneUserFiles);
 
 export default router;

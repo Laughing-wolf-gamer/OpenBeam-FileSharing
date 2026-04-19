@@ -6,8 +6,8 @@ import {
   updateSubscriber,
   deleteSubscriber,
   exportSubscribersCsv,
-} from "../controllers/newsletter.controller.js";
-import { protectAdminRoute } from "../middleware/authentication.Middleware.js";
+} from "../../controllers/newsletter.controller.js";
+import { protectAdminRoute } from "../../middleware/authentication.Middleware.js";
 
 const router = Router();
 router.use(protectAdminRoute)

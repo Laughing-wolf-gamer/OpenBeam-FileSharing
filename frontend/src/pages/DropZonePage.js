@@ -1,36 +1,37 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import { Clock, ChevronLeft } from 'lucide-react';
 import { Link as LinkIcon, Copy, RefreshCw, Download } from 'lucide-react';
 import { formatBytes } from '../utils/fileUtils';
-
-import { useUploading } from '../contexts/UploadingContext';
-import { useSettings } from '../contexts/SettingContext';
-
-import FileDropZone from '../components/layouts/FileDropZone';
-import SelectedFilesList from '../components/layouts/SelectedFilesList';
-import TagInputForm from '../components/layouts/TagInputForm';
 import { Button } from '../components/ui/Button';
-import { CLIENT_URL, fileExpires, generateId } from '../config';
-import logger from '../utils/logger.utils';
-import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
 import { useAuth } from '../contexts/AuthContext';
-import {shareFilesSequentially} from '../utils/share.utils';
-import DropZoneFilesList from '../components/dropzone/DropZoneFilesList';
-import PromoBanner from '../components/download/PromoBanner';
-import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
-import UploadTotalsBar from '../components/layouts/UploadTotalsBar';
 import { getOrigin } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
+import logger from '../utils/logger.utils';
+import { CLIENT_URL, fileExpires, generateId } from '../config';
+import { useUploading } from '../contexts/UploadingContext';
+import { useSettings } from '../contexts/SettingContext';
+import {shareFilesSequentially} from '../utils/share.utils';
+
+const FileDropZone =lazy(()=> import('../components/layouts/FileDropZone'));
+const SelectedFilesList =lazy(()=> import('../components/layouts/SelectedFilesList'));
+const TagInputForm =lazy(()=> import('../components/layouts/TagInputForm'));
+const UploadButtonWithProgress =lazy(()=> import('../components/layouts/UploadButtonWithProgress'));
+const DropZoneFilesList =lazy(()=> import('../components/dropzone/DropZoneFilesList'));
+const PromoBanner =lazy(()=> import('../components/download/PromoBanner'));
+const UploadLoadingOverlay =lazy(()=> import('../components/layouts/UploadLoadingOverlay'));
+const UploadTotalsBar =lazy(()=> import('../components/layouts/UploadTotalsBar'));
+const ShareQRCode =lazy(()=> import('../components/layouts/ShareQRCode'));
 export const DropZonePage = () => {
 	const { ownerId: ownerIdParam } = useParams();
 	const navigate = useNavigate();
 	const { Setting } = useSettings();
 	const { toast } = useToast();
-	const { user,isLoading:authLoading,UpdateUser, UpdatePassword, GenerateDropZoneId, } = useAuth();
+	const { user,isLoading:authLoading,UpdateUser, UpdatePassword } = useAuth();
 	
 	const {
+		isLoading: filesLoading,
 		dropZoneFiles,
 		uploadFile,
 		uploading,
@@ -56,19 +57,30 @@ export const DropZonePage = () => {
 	}, [ownerIdParam]);
 
 	useEffect(() => {
-		const id = setInterval(() => setNow(Date.now()), 30_000); // refresh every 30s
+		const id = setInterval(() => setNow(Date.now()), 30_000);
 		return () => clearInterval(id);
 	}, []);
-	const MAX_TOTAL_SIZE = 100 * 1024 * 1024; // 100MB
+	const MAX_TOTAL_SIZE = 100 * 1024 * 1024;
 
 	const totalBytes = useMemo(
 		() => files.reduce((sum, f) => sum + (f.size || 0), 0),
 		[files]
 	);
-	// Dynamic max limit (GB -> bytes)
-	const maxGb = useMemo(() => user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1), [user, Setting]);
-	const maxBytes = useMemo(() => Math.max(0, maxGb * 1024 * 1024 * 1024), [maxGb]);
+	const maxGb = useMemo(() => MAX_TOTAL_SIZE, [user, Setting]);
+	const maxBytes = useMemo(() => Math.max(0, maxGb), [maxGb]);
+	const validator = useCallback(
+		(file) => {
+			if (totalBytes + file.size > maxBytes) {
+				return {
+					code: "total-size-exceeded",
+					message: `Maximum upload size is ${formatBytes(maxBytes)}`,
+				}
+			}
 
+			return null
+		},
+		[totalBytes, maxBytes]
+	)
 	const onDropValidator = useCallback(
 		(file) => {
 			const newTotal = totalBytes + file.size;
@@ -76,11 +88,11 @@ export const DropZonePage = () => {
 			if (newTotal > MAX_TOTAL_SIZE) {
 				return {
 					code: "total-size-exceeded",
-					message: "Total upload size must be 2MB or less",
+					message: `Total upload size must be ${formatBytes(MAX_TOTAL_SIZE)} or less`,
 				};
 			}
 
-			return null; // valid
+			return null;
 		},
 		[totalBytes]
 	);
@@ -119,15 +131,23 @@ export const DropZonePage = () => {
 	const removeFile = useCallback((id) => setFiles(f => f.filter(x => x.id !== id)), []);
 	const clearAllFiles = useCallback(() => setFiles([]), []);
 
-	// Single percentage for overall progress (0-100)
 	const totalProgress = useMemo(() => {
-		if (!files.length || !getFileProgress) return 0;
-		const vals = files
-		.map(f => Number(getFileProgress(f.id) || 0))
-		.filter(v => Number.isFinite(v));
-		if (!vals.length) return 0;
-		return Math.round(vals.reduce((s, v) => s + v, 0) / vals.length);
-	}, [files, getFileProgress]);
+		if (!files.length) return 0
+
+		let sum = 0
+		let count = 0
+
+		for (const file of files) {
+			const progress = getFileProgress(file.id)
+
+			if (Number.isFinite(progress)) {
+				sum += progress
+				count++
+			}
+		}
+
+		return count ? Math.round(sum / count) : 0
+	}, [files, getFileProgress])
 
 	const validate = () => {
 		if (!ownerId || ownerId.trim().length === 0) {
@@ -160,12 +180,13 @@ export const DropZonePage = () => {
 
 	const handleSubmit = useCallback(async () => {
 		if (!validate()) return;
-		if (uploading || isFullLoading) return; // prevent double-fire
+		if (uploading || isFullLoading) return;
 		setIsFullLoading(true);
 		try {
 			const uploadedIds = await shareFilesSequentially({
 				files,
 				user,
+				dropzoneFile:true,
 				guestEmail: null,
 				sendingEmails,
 				expiration,
@@ -182,8 +203,8 @@ export const DropZonePage = () => {
 				autoExtendBy: '1d',
 				requiredAccess: false,
 				note: 'DropZone upload',
-				uploadedBy: `DropZone:${ownerId}`,   // was uploadedByLabel
-				userIdForUpload: ownerId,            // receiver’s userId
+				uploadedBy: `DropZone:${ownerId}`,
+				userIdForUpload: ownerId,
 				uploadFile,
 				toast,
 				dropzoneFile: true,
@@ -218,19 +239,24 @@ export const DropZonePage = () => {
 		uploading,
 		isFullLoading,
 	]);
-	const dropZoneUrl = user?._id ? `${CLIENT_URL}/drop-zone/${user._id}` : '';
-	
-	const handleGenerateQr = () => {
-		if (!authLoading) GenerateDropZoneId();
-	};
-
-	const handleCopyLink = () => {
+	const dropZoneUrl = useMemo(()=> user?._id ? `${CLIENT_URL}/drop-zone/${user._id}` : '', [user]);
+	const handleCopyLink = useCallback(async () => {
 		if (!dropZoneUrl) return;
-		navigator.clipboard.writeText(dropZoneUrl).then(()=>{
-			setCopied(true);
-			setTimeout(()=>setCopied(false),1500);
-		});
-	};
+		setCopied(true);
+		try {
+			await navigator.clipboard.writeText(dropZoneUrl);
+		} catch (error) {
+			logger.error('Failed to copy DropZone link', error);
+			toast({
+				title: 'Error',
+				description: 'Failed to copy link. Please try manually copying: ' + dropZoneUrl,
+				variant: 'destructive',
+			});
+		}finally{
+			setTimeout(() => setCopied(false), 2000);	
+		}
+
+	},[dropZoneUrl, toast])
 	useEffect(()=>{
 		getDropZoneFiles?.();
 	},[user])
@@ -258,7 +284,7 @@ export const DropZonePage = () => {
 										user={null}
 										Setting={Setting}
 										disabled={uploading || isFullLoading}
-										maximumUploadSize={formatBytes(MAX_TOTAL_SIZE)}
+										maximumUploadSize={formatBytes(maxGb)}
 									/>
 									<div className="h-full flex flex-col">
 										{
@@ -291,11 +317,11 @@ export const DropZonePage = () => {
 
 										<div className="mt-6 space-y-4">
 											<UploadTotalsBar
-													filesCount={files.length}
-													totalBytes={totalBytes}
-													maxBytes={maxBytes}
-													barBaseColor="emerald"
-												/>
+												filesCount={files.length}
+												totalBytes={totalBytes}
+												maxBytes={maxBytes}
+												barBaseColor="emerald"
+											/>
 											<div>
 												<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 													Owner userId
@@ -351,7 +377,6 @@ export const DropZonePage = () => {
 													uploading={uploading || isFullLoading}
 													files={files}
 												/>
-												
 											</div>
 										</div>
 									</div>
@@ -382,7 +407,6 @@ export const DropZonePage = () => {
 				</div>
 				<PromoBanner/>
 				<div className="mt-2 grid grid-cols-1 lg:grid-cols-2 gap-6">
-					{/* Share DropZone section */}
 					{!ownerIdParam && (
 						<div className="max-w-3xl mx-auto mb-8">
 							<div className="flex flex-col items-center gap-4 py-8">
@@ -390,28 +414,13 @@ export const DropZonePage = () => {
 								<p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
 									Others can send files directly to you by scanning your QR code or using your DropZone link.
 								</p>
-								{user?.qrCode ? (
-									<div className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-										<img
-											src={user.qrCode.startsWith('data:') ? user.qrCode : `data:image/png;base64,${user.qrCode}`}
-											alt="DropZone QR Code"
-											className="h-48 w-48 object-contain"
-										/>
-									</div>
-								) : (
-									<div className="h-48 w-48 flex items-center justify-center rounded-lg border border-dashed border-gray-300 dark:border-gray-600">
-										<span className="text-xs text-gray-500 dark:text-gray-400">No QR code yet</span>
-									</div>
-								)}
+								<ShareQRCode
+									shareUrl={dropZoneUrl}
+									lable = {`QR Code to Send Files to My DropZone`}
+									shareText={`Scan to send files to my OpenBeam DropZone\n\nLink: ${dropZoneUrl}\n\nPowered by OpenBeam`}
+									fileName={`openbeam-dropzone-qr-${user._id}.png`}
+								/>
 								<div className="flex flex-wrap gap-3">
-									<Button
-										variant="outline"
-										onClick={handleGenerateQr}
-										leftIcon={<RefreshCw className="h-4 w-4" />}
-										disabled={authLoading}
-									>
-										{authLoading ? 'Generating...' : 'Generate QR'}
-									</Button>
 									<Button
 										variant="outline"
 										onClick={handleCopyLink}
@@ -428,9 +437,9 @@ export const DropZonePage = () => {
 							</div>
 						</div>
 					)}
-					{/* DropZone received files section */}
 					<div className={`mt-8 rounded-xl border p-4 bg-white dark:bg-gray-800 ${ownerIdParam ? "hidden":""}`}>
 						<DropZoneFilesList
+							filesLoading={filesLoading}
 							files={dropZoneFiles}
 							onRefresh={getDropZoneFiles}
 							refreshDisabled={uploading || isFullLoading}

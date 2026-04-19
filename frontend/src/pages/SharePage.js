@@ -331,7 +331,10 @@ export const SharePage = () => {
 
 				{/* Grid Layout */}
 				<div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-					<ShareQRCode shareUrl={brandedLink || shareFile?.shareUrl} className="w-full" />
+					<ShareQRCode 
+						shareUrl={brandedLink || shareFile?.shareUrl} 
+						className="w-full lg:sticky lg:top-4 h-fit" 
+					/>
 					<motion.div
 						initial={{ opacity: 0, scale: 0.9 }}
 						animate={{ opacity: 1, scale: 1 }}

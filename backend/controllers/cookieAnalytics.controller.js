@@ -71,8 +71,6 @@ export const summary = async (req,res) => {
 	const result = await CookieAnalyticsEvent.aggregate(pipeline);
 	return res.json({ success:true, summary: result[0] || { totalEvents:0, pageviews:0, clicks:0, uniqueVisitors:0 } });
 };
-
-// GET /analytics/events?event=click&limit=50
 export const listEvents = async (req,res) => {
     const { event, limit=50, skip=0 } = req.query;
     const q = {};

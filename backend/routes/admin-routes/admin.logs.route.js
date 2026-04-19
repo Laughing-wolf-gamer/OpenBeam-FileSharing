@@ -17,7 +17,6 @@ router.get('/', protectAdminRoute, (req, res) => {
 	}
 });
 
-// Get log file content (tail last N lines)
 router.get('/:filename', protectAdminRoute, (req, res) => {
 	const filePath = path.join(logDir, req.params.filename);
 	if (!filePath.startsWith(logDir)) return res.sendStatus(400);
@@ -26,7 +25,6 @@ router.get('/:filename', protectAdminRoute, (req, res) => {
 	res.type('text/plain').send(content);
 });
 
-// Delete a log file
 router.delete('/:filename', protectAdminRoute, (req, res) => {
 	const filePath = path.join(logDir, req.params.filename);
 	if (!filePath.startsWith(logDir)) return res.sendStatus(400);

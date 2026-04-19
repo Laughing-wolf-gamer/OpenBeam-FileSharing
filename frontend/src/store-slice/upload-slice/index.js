@@ -328,33 +328,43 @@ const uploadsSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
+            .addCase(fetchRecentUploads.pending, (state, action) => {
+                state.isLoading = true;
+				state.RecentUploads = [];
+            })
+            .addCase(fetchRecentUploadsByUniqueId.pending, (state, action) => {
+                state.isLoading = true;
+            })
+            .addCase(tryDownloadFile.pending, (state, _) => {
+                state.downloadingFile = null;
+            })
+			.addCase(fetchAllFolders.pending, (state) => {
+				state.isLoading = true;
+                state.folderTree = [];
+			})
+			.addCase(fetchDropZoneFiles.pending, (state, action) => {
+				state.isLoading = true;
+			})
+			.addCase(fetchRecentFoldersByUniqueId.pending, (state) => {
+				state.isLoading = true;
+				state.folderTree = [];
+			})
             .addCase(fetchAllUploads.fulfilled, (state, action) => {
                 state.Pagination = action.payload?.pagination;
                 state.files = action.payload?.files;
-            })
-            .addCase(fetchRecentUploads.pending, (state, action) => {
-                state.isLoading = true;
             })
             .addCase(fetchRecentUploads.fulfilled, (state, action) => {
                 state.RecentUploads = action.payload.files;
             })
 			.addCase(fetchRecentUploads.rejected, (state, action) => {
 				state.RecentUploads = [];
-				logger.error(`Failed to fetch recent uploads: ${action.payload?.message || action.error.message}`);
-			})
-			
-            .addCase(fetchRecentUploadsByUniqueId.pending, (state, action) => {
-                state.isLoading = true;
-            })
+			})			
             .addCase(fetchRecentUploadsByUniqueId.fulfilled, (state, action) => {
                 state.RecentUploads = action.payload.files;
 				state.isLoading = false;
             })
             .addCase(fetchRecentUploadsByUniqueId.rejected, (state, action) => {
 				state.isLoading = false;
-            })
-            .addCase(tryDownloadFile.pending, (state, _) => {
-                state.downloadingFile = null;
             })
             .addCase(tryDownloadFile.fulfilled, (state, action) => {
                 state.downloadingFile = action.payload;
@@ -366,24 +376,11 @@ const uploadsSlice = createSlice({
             .addCase(fetchShareFile.fulfilled, (state, action) => {
                 state.shareFile = action.payload;
             })
-			.addCase(fetchAllFolders.pending, (state) => {
-				state.isLoading = true;
-                state.folderTree = [];
-			})
             .addCase(fetchAllFolders.fulfilled, (state, action) => {
                 state.folderTree = action.payload?.folders;
 				state.isLoading = false;
             })
-			.addCase(fetchAllFolders.rejected, (state, action) => {
-				state.isLoading = false;
-			})
-			.addCase(fetchRecentFoldersByUniqueId.pending, (state) => {
-				state.isLoading = true;
-				state.folderTree = [];
-			})
-			.addCase(fetchRecentFoldersByUniqueId.rejected, (state) => {
-				state.isLoading = false;
-			})
+			
             .addCase(fetchRecentFoldersByUniqueId.fulfilled, (state, action) => {
                 state.folderTree = action.payload?.folders;
 				state.isLoading = false;
@@ -450,6 +447,7 @@ const uploadsSlice = createSlice({
             .addCase(deleteUploadUnique.fulfilled, (state, action) => {
                 state.RecentUploads = state.RecentUploads?.filter((f) => f.fileId !== action.payload?.fileId);
                 state.uploadedFiles = state.uploadedFiles?.filter((f) => f.fileId !== action.payload?.fileId);
+				logger.info("Deleted file with unique ID:", action.payload?.fileId);
             })
             .addCase(mergeFileToZip.fulfilled, (state, action) => {
                 state.message = action.payload?.message;
@@ -457,8 +455,19 @@ const uploadsSlice = createSlice({
             .addCase(mergeFileToZipUniqueId.fulfilled, (state, action) => {
                 state.message = action.payload?.message;
             })
+			
 			.addCase(fetchDropZoneFiles.fulfilled, (state, action) => {
 				state.dropZoneFiles = action.payload?.files;
+				state.isLoading = false;
+			})
+			.addCase(fetchDropZoneFiles.rejected, (state, action) => {
+				state.isLoading = false;
+			})
+			.addCase(fetchAllFolders.rejected, (state, action) => {
+				state.isLoading = false;
+			})
+			.addCase(fetchRecentFoldersByUniqueId.rejected, (state) => {
+				state.isLoading = false;
 			});
 
         builder.addMatcher(isUploadsPending, (state) => {
