@@ -12,6 +12,7 @@ import { createDecipheriv } from 'crypto';
 import archiver from 'archiver';
 import path from 'path';
 import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
+import { DownloadingLocation } from '../models/downloading-location.model.js';
 
 const { remove } = fsExtra;
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex');
@@ -189,30 +190,27 @@ export const getDownloadUrl = async(req,res)=>{
 	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
 	const file = await File.findOne({
 		fileId: req.params.id,
-		dropzoneFile: { $ne: true },
 		fileType: { $ne: 'folder' },
 	}).populate('userId','_id name email');
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
-
-	// Save download location if latitude and longitude are provided
 	const latitude = req.query?.latitude || req.body?.latitude || req.params?.latitude;
 	const longitude = req.query?.longitude || req.body?.longitude || req.params?.longitude;
 	const accuracy = req.query?.accuracy || req.body?.accuracy || req.params?.accuracy;
+	console.log(`Download request for fileId=${file.fileId} from IP=${req.ip} with location lat=${latitude} lon=${longitude} acc=${accuracy}`);
 	if(latitude && longitude) {
 		try {
-			file.accessLocations = file.accessLocations || [];
-			if(!file.accessLocations.includes({ latitude: Number(latitude), longitude: Number(longitude) })) {
-				file.accessLocations.push({
-					geoCoords: {
-						latitude: Number(latitude),
-						longitude: Number(longitude),
-						accuracy: accuracy ? Number(accuracy) : undefined
-					}
-				});
-				await file.save();
-			}
+			DownloadingLocation.create({
+				fileId: file.fileId,
+				fileName: file.filename,
+				location: {
+					latitude: Number(latitude),
+					longitude: Number(longitude),
+					accuracy: accuracy ? Number(accuracy) : undefined
+				},
+				ipAddress: req.ip
+			})
 		} catch (e) {
 			logger.error('Failed to save download location', e);
 		}
@@ -222,7 +220,6 @@ export const getDownloadUrl = async(req,res)=>{
         await File.deleteOne({ _id: file._id });
         return res.status(404).json({ message: 'File has expired and was removed' });
     }
-	// Smart expiry: inactivity
 	const now = new Date();
 	if(file.inactivityDays && file.lastAccessAt){
 		const inactiveMs = now - new Date(file.lastAccessAt);
@@ -232,7 +229,6 @@ export const getDownloadUrl = async(req,res)=>{
 			return res.status(404).json({ message: 'File removed after inactivity' });
 		}
 	}
-	// Auto-extend if near expiry and active
 	if(file.autoExtend && file.expiresAt){
 		const remainingMs = new Date(file.expiresAt) - now;
 		const totalLifetimeMs = (new Date(file.expiresAt) - new Date(file.uploadedAt));

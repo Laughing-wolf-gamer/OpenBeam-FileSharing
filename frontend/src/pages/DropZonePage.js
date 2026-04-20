@@ -264,13 +264,13 @@ export const DropZonePage = () => {
 		<div className="bg-gray-50 dark:bg-gray-900 py-10">
 			<div className="max-w-5xl mx-auto px-4 sm:px-6">
 				<div className={`mb-8 ${ownerIdParam ? "hidden":""}`}>
-					<h1 className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white mb-1">Drop Zone</h1>
-					<p className="text-sm text-gray-600 dark:text-gray-300">Send files directly to the specified owner. Limit: 50GB total.</p>
+					<h2 className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white mb-1">Drop Zone</h2>
+					<p className="text-sm text-gray-600 dark:text-gray-300">Send files directly to the specified owner. Limit: 100MB total.</p>
 				</div>
 
 				<div className={`rounded-xl relative border p-4 mx-auto bg-white dark:bg-gray-800 overflow-hidden ${ownerIdParam ? "":"hidden"}`}>
-					<h1 className="text-xl font-semibold text-gray-900 dark:text-white mb-1">Drop Zone</h1>
-					<p className="text-sm text-gray-600 dark:text-gray-300 mb-4">Send files directly to the specified owner. Limit: 50GB total.</p>
+					<h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-1">Drop Zone</h2>
+					<p className="text-sm text-gray-600 dark:text-gray-300 mb-4">Send files directly to the specified owner. Limit: 100MB total.</p>
 
 					<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 						<div className="lg:col-span-2">
