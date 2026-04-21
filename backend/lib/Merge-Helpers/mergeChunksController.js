@@ -108,49 +108,42 @@ export async function createFileRecord({
 	}
 	return File.create(fileRecordPayload)
 }
-export async function updateRecentUploadsCache(
-	userId,
-	fileRecord,
-	keyPrefix
-) {
+export async function trackChunkUpload({ fileId, chunkNumber, totalChunks, filename, userId }) {
+	// Add chunk number to Redis set
+	await redis.sadd(`upload:${fileId}:chunks`, chunkNumber);
+
+	// Update metadata in Redis hash
+	const metaUpdates = {};
+	if (totalChunks) metaUpdates.totalChunks = totalChunks;
+	if (filename) metaUpdates.filename = filename;
+	if (userId) metaUpdates.userId = userId;
+	if (Object.keys(metaUpdates).length > 0) {
+		await redis.hset(`upload:${fileId}:meta`, metaUpdates);
+	}
+
+	// Return the number of uploaded chunks and meta
+	const uploadedChunks = await redis.scard(`upload:${fileId}:chunks`);
+	const meta = await redis.hgetall(`upload:${fileId}:meta`);
+	return { uploadedChunks, meta };
+}
+export async function updateRecentUploadsCache(userId, fileRecord, keyPrefix) {
 	try {
-		const key = `${keyPrefix}:${userId}`
-			logger.info(`Updating recent uploads cache for userId: ${userId} with file: ${fileRecord.filename}`)
-		const cached =
-			await redis.get(key)
-		
-		if(cached){
-			let files = cached ? JSON.parse(cached) : []
-			logger.info(`Current cached files for userId ${userId}: ${files.map(f => f.filename).join(', ')}`)
-			files = files.filter(
-				file =>
-					file.fileId !==
-					fileRecord.fileId
-			)
+		const key = `${keyPrefix}:${userId}`;
+		logger.info(`Updating recent uploads cache for userId: ${userId} with file: ${fileRecord.filename}`);
+		const cached = await redis.get(key);
 
-			files.unshift(fileRecord)
-
-			files = files.slice(0, 10)
-
-			await redis.set(
-				key,
-				JSON.stringify(files),
-				"EX",
-				3600
-			)
-		}else{
-			await redis.set(
-				key,
-				JSON.stringify([fileRecord]),
-				"EX",
-				3600
-			)
+		let files = [];
+		if (cached) {
+			files = JSON.parse(cached);
+			files = files.filter(file => file.fileId !== fileRecord.fileId);
 		}
+		files.unshift(fileRecord);
+		files = files.slice(0, 10);
+
+		await redis.set(key, JSON.stringify(files), "EX", 3600);
+		logger.info(`Redis set key: ${key}, value: ${JSON.stringify(files)}`);
 	} catch (err) {
-		logger.error(
-			"Redis cache error:",
-			err
-		)
+		logger.error("Redis cache error:", err);
 	}
 }
 export async function cleanupChunksSafe(

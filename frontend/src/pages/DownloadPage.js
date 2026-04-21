@@ -121,16 +121,16 @@ export const DownloadPage = () => {
     }, [downloadingFile, fetchExpirationTime]);
 
     useEffect(() => {
-		if (id) {
-			dispatch(
-				tryDownloadFile({
-					id,
-					options: location
-				})
-			);
+		if (!id) {
+			return;
 		}
-		logger.info("Geolocation error: ", geoError);
-	}, [id]);
+		dispatch(
+			tryDownloadFile({
+				id,
+				options: location
+			})
+		);
+	}, []);
     useEffect(() => {
 		if(!isBrowser) return;
         if (downloadingFile) {

@@ -18,7 +18,6 @@ export default memo(function SelectedFilesList({
 	mergeTozipFileIds,
 	setMergeToZip,
 }) {
-	logger.debug("Rendering SelectedFilesList with files:", files);
 	const { getFileProgress } = useUploading();
 
 	const [zipPreference, setZipPreference] = useState(() => {

@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearError, clearMessage, fetchShareFile, removeFileById, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
+import { clearError, clearMessage, clearShareFiled, fetchShareFile, removeFileById, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
 import { useAuth } from '../contexts/AuthContext';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
@@ -135,11 +135,13 @@ export const SharePage = () => {
     }, [id,fileLoading, shareFile]);
 
 	
-	useEffect(()=>{
-		if(id){
-			dispatch(fetchShareFile(id));
-		}
-	},[id])
+	useEffect(() => {
+		if (!id) return;
+
+		if (shareFile?.id === id) return;
+
+		dispatch(fetchShareFile(id));
+	}, [id, shareFile?.id, dispatch]);
     useEffect(()=>{
         if(error){
             toast({
@@ -153,20 +155,6 @@ export const SharePage = () => {
             return ()=> clearTimeout(timer); 
         }
     },[error])
-    useEffect(()=>{
-        if(message){
-            toast({
-                title: "Info",
-                description: message,
-                variant: "info",
-            });
-            const timer = setTimeout(() => {
-                dispatch(clearMessage());
-            }, 3000);
-            return ()=> clearTimeout(timer); 
-        }
-    },[message])
-
 	const handleCopy = async (url) => {
 		try {
 			setCopied(true);

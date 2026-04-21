@@ -317,6 +317,9 @@ const uploadsSlice = createSlice({
         clearSelectedFolder: (state) => {
             state.selectedFolderTree = null;
         },
+		clearShareFiled: (state) => {
+			state.shareFile = null;
+		},
 		clearRecentUploads: (state) => {
 			state.RecentUploads = [];
 		},
@@ -373,7 +376,12 @@ const uploadsSlice = createSlice({
 				state.downloadingFile = null;
 				state.error = action.payload?.message || action.error.message || "Failed to download file";
 			})
+			.addCase(fetchShareFile.pending, (state, action) => {
+				state.isLoading = true;
+				state.shareFile = null;
+			})
             .addCase(fetchShareFile.fulfilled, (state, action) => {
+				state.isLoading = false;
                 state.shareFile = action.payload;
             })
             .addCase(fetchAllFolders.fulfilled, (state, action) => {
@@ -494,7 +502,8 @@ export const {
     clearDownloadingFile,
     clearSelectedFolder,
     removeFileById,
-	clearRecentUploads
+	clearRecentUploads,
+	clearShareFiled
 } = uploadsSlice.actions;
 
 export const selectUploadsState = (state) => state.uploads;

@@ -13,7 +13,8 @@ import redis from '../lib/connectRed.js';
 import { mergeQueue } from '../lib/mergeQueue.js';
 import bcrypt from "bcryptjs"
 import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
-import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileRecord, mergeChunksStream, updateRecentUploadsCache } from '../lib/Merge-Helpers/mergeChunksController.js';
+import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileRecord, mergeChunksStream, trackChunkUpload, updateRecentUploadsCache } from '../lib/Merge-Helpers/mergeChunksController.js';
+import { tryCatch } from 'bullmq';
 
 const { ensureDir, readdir, createWriteStream, remove } = fsExtra;
 const ACTIVE_UPLOAD_MARKER = path.join(UPLOAD_DIR, '.uploads-active');
@@ -72,7 +73,7 @@ const clearActiveMarkerIfNoLocks = async () => {
 };
 
 // === uploadChunk ===
-export const uploadChunk = async (req, res) => {
+/* export const uploadChunk = async (req, res) => {
 	const { settings } = await getSettingsFull();
     if (settings?.maintainanceMode?.isInMaintainance) {
         return res.status(503).json({ message: 'Uploads are disabled during maintenance.' });
@@ -139,10 +140,223 @@ export const uploadChunk = async (req, res) => {
 		logger.error(`Failed to save chunk ${chunkNumber} for fileId ${fileId}: ${e.message}`);
 		return res.status(500).json({ message: 'Failed to save chunk', error: e.message });
 	}
+}; */
+/* export const uploadChunk = async (req, res) => {
+	try {
+		const { settings } = await getSettingsFull();
+
+		if (settings?.maintainanceMode?.isInMaintainance) {
+			return res.status(503).json({
+				message: 'Uploads are disabled during maintenance.'
+			});
+		}
+
+		const fileId = req.headers['file-id'];
+		const chunkNumber = Number(req.headers['chunk-number']);
+		const totalChunks = Number(req.headers['total-chunks']);
+		const canceled = req.headers['x-cancel'] === 'true';
+
+		const headerChunkSize =
+			req.headers['x-chunk-size']
+				? Number(req.headers['x-chunk-size'])
+				: null;
+
+		if (!fileId || Number.isNaN(chunkNumber)) {
+			return res.status(400).json({
+				message: 'Missing file-id or chunk-number'
+			});
+		}
+
+		const chunkDir = path.join(UPLOAD_DIR, fileId);
+
+		if (canceled) {
+			await cleanupChunks(fileId);
+			return res.sendStatus(200);
+		}
+
+		await ensureDir(chunkDir);
+		await touchLockFile(fileId);
+		await touchActiveMarker();
+
+		const outPath = path.join(chunkDir, String(chunkNumber));
+
+		const incoming = req.files?.chunk;
+
+		if (!incoming?.path) {
+			return res.status(400).json({
+				message: 'No chunk data received'
+			});
+		}
+
+		// Fast atomic move
+		await fsExtra.move(incoming.path, outPath, {
+			overwrite: true
+		});
+
+		// Validate chunk size
+		if (headerChunkSize !== null) {
+			const st = await fsExtra.stat(outPath);
+
+			if (st.size !== headerChunkSize) {
+				await fsExtra.remove(outPath).catch(() => {});
+
+				return res.status(400).json({
+					message:
+						`Chunk size mismatch at ${chunkNumber}: ` +
+						`got=${st.size}, expected=${headerChunkSize}`
+				});
+			}
+		}
+
+		const chunksKey = `upload:${fileId}:chunks`;
+		const metaKey = `upload:${fileId}:meta`;
+		const counterKey = `upload:${fileId}:count`;
+		const mergeFlagKey = `upload:${fileId}:merge_started`;
+
+		const pipeline = redis.multi();
+
+		// Track chunk
+		pipeline.sadd(chunksKey, chunkNumber);
+
+		// Fast counter
+		pipeline.incr(counterKey);
+
+		// Metadata updates
+		if (totalChunks) {
+			pipeline.hset(metaKey, 'totalChunks', totalChunks);
+		}
+
+		if (req.headers['x-filename']) {
+			pipeline.hset(
+				metaKey,
+				'filename',
+				req.headers['x-filename']
+			);
+		}
+
+		if (req.user?.id) {
+			pipeline.hset(
+				metaKey,
+				'userId',
+				req.user.id
+			);
+		}
+
+		const results = await pipeline.exec();
+
+		const uploadedChunks =
+			results[1][1]; // result of INCR
+
+
+		if (
+			totalChunks &&
+			uploadedChunks === totalChunks
+		) {
+			const mergeStarted =
+				await redis.setnx(
+					mergeFlagKey,
+					1
+				);
+
+			if (mergeStarted) {
+				const meta =
+					await redis.hgetall(metaKey);
+
+				await mergeQueue.add(
+					'merge',
+					{
+						fileId,
+						meta
+					},
+					{
+						removeOnComplete: true
+					}
+				);
+			}
+		}
+
+		return res.sendStatus(200);
+
+	} catch (e) {
+		logger.error(
+			`Failed to save chunk: ${e.message}`
+		);
+
+		return res.status(500).json({
+			message: 'Failed to save chunk',
+			error: e.message
+		});
+	}
+}; */
+export const uploadChunk = async (req, res) => {
+  try {
+    const { settings } = await getSettingsFull();
+    if (settings?.maintainanceMode?.isInMaintainance) {
+      return res.status(503).json({ message: 'Uploads are disabled during maintenance.' });
+    }
+
+    const fileId = req.headers['file-id'];
+    const chunkNumber = req.headers['chunk-number'];
+    const totalChunks = req.headers['total-chunks'];
+    const canceled = req.headers['x-cancel'] === 'true';
+    const headerChunkSize = req.headers['x-chunk-size'] ? Number(req.headers['x-chunk-size']) : null;
+
+    if (!fileId || chunkNumber == null) {
+      return res.status(400).json({ message: 'Missing file-id or chunk-number' });
+    }
+
+    const chunkDir = path.join(UPLOAD_DIR, fileId);
+
+    if (canceled) {
+      await cleanupChunks(fileId);
+      return res.sendStatus(200);
+    }
+
+    await ensureDir(chunkDir);
+    await touchLockFile(fileId);
+    await touchActiveMarker();
+
+    const outPath = path.join(chunkDir, String(chunkNumber));
+
+    const incoming = req.files?.chunk;
+    if (!incoming || !incoming.path) {
+      return res.status(400).json({ message: 'No chunk data received' });
+    }
+
+    await fsExtra.move(incoming.path, outPath, { overwrite: true });
+
+    if (headerChunkSize !== null) {
+      const st = await fsExtra.stat(outPath);
+      if (st.size !== headerChunkSize) {
+        await fsExtra.remove(outPath).catch(() => {});
+        return res.status(400).json({
+          message: `Chunk size mismatch at ${chunkNumber}: got=${st.size}, expected=${headerChunkSize}`,
+        });
+      }
+    }
+
+    // Use the helper for Redis chunk tracking and metadata
+    const { uploadedChunks, meta } = await trackChunkUpload({
+      fileId,
+      chunkNumber,
+      totalChunks,
+      filename: req.headers['x-filename'],
+      userId: req.user?.id
+    });
+
+    if (uploadedChunks === Number(totalChunks)) {
+    }
+
+    return res.sendStatus(200);
+
+  } catch (e) {
+    logger.error(`Failed to save chunk: ${e.message}`);
+    return res.status(500).json({ message: 'Failed to save chunk', error: e.message });
+  }
 };
 
 
-export const mergeChunks = async (req, res) => {
+/* export const mergeChunks = async (req, res) => {
 	const { settings } = await getSettingsFull();
     if (settings?.maintainanceMode?.isInMaintainance) {
         return res.status(503).json({ message: 'Uploads are disabled during maintenance.' });
@@ -188,7 +402,7 @@ export const mergeChunks = async (req, res) => {
 
 	// Sanitize the filename before saving
 	const sanitizedBaseName = sanitizeFilename(filename);
-	const finalFilename = `${Date.now()}-${sanitizedBaseName}`;
+	const finalFilename = `${sanitizedBaseName}-${Date.now()}`;
 	const finalFilePath = path.join(UPLOAD_DIR, finalFilename);
 	const chunkFiles = (await readdir(chunkDir)).sort((a, b) => Number(a) - Number(b));
 
@@ -369,9 +583,9 @@ export const mergeChunks = async (req, res) => {
 		filePath: finalFilePath,
 		downloadUrl: fileRecord.shareUrl,
 	});
-};
+}; */
 
-/* export const mergeChunks = async (
+export const mergeChunks = async (
 	req,
 	res
 ) => {
@@ -501,7 +715,7 @@ export const mergeChunks = async (req, res) => {
 		if (lockKey)
 			await redis.del(lockKey)
 	}
-} */
+}
 
 const cleanupFolderChunks = async (folderId) => {
 	const parentDir = path.join(UPLOAD_DIR, folderId);
@@ -1242,7 +1456,7 @@ export const deleteFolderBullk = async (req, res) => {
 		return res.status(200).json({ success: true, message: 'Folders deleted successfully', folderIds });
 		
 	} catch (error) {
-		logger.error('Error in deleteFolderBullk: ' + error.message);
+		logger.error('Error in deleteFolderBullk: ',error);
 		return res.status(500).json({ message: 'Internal server error' });
 	}
 };
@@ -1736,8 +1950,9 @@ export const deleteFileByUniqueId = async (req, res) => {
 export const deleteFile = async (req, res) => {
 	try {
 		const userId = req.user.id;
+		if(!userId) return res.status(400).json({ message: 'User ID is required' });
 		const fileId = req.params.id;
-		const uniqueId = req.query.uniqueId;
+		await redis.del(`recent_uploads:${userId}`);
 		if(!fileId) return res.status(404).json({ message: 'File not found' });
 		let file = await File.findOneAndDelete({
 			fileId,
@@ -1838,7 +2053,11 @@ export const deleteBulk = async (req, res) => {
 	}
 	const filesPaths = await Promise.all(
 		ids.map(async (id) => {
-			const file = await File.findOne({fileId:id,userId});
+			const file = await File.findOne({
+				fileId:id,
+				userId,
+				fileType: { $ne: 'folder' },
+			});
 			return file?.filePath || null;
 		})
 	);
@@ -1847,21 +2066,23 @@ export const deleteBulk = async (req, res) => {
 		filesPaths.filter(Boolean).map((filePath) => fsExtra.remove(filePath))
 	);
 
-	// Find and delete all files with the given IDs
 	for (const path of filesPaths) {
 		if (path && await fsExtra.pathExists(path)) {
 			await fsExtra.remove(path);
 		}
 	}
 	await File.deleteMany({ fileId: { $in: ids }, userId: { $in: [userId] }, fileType: { $ne: 'folder' } });
-	await redis.del(`recent_uploads:${userId}`);
-	// Remove user_share_files cache for this userId
-	const userShareFilesPattern = `user_share_files:${userId}:*`;
-	const keys = await redis.keys(userShareFilesPattern);
-	if (keys && keys.length > 0) {
-		await redis.del(...keys);
+	try {
+		await redis.del(`recent_uploads:${userId}`);
+		const userShareFilesPattern = `user_share_files:${userId}:*`;
+		const keys = await redis.keys(userShareFilesPattern);
+		if (keys && keys.length > 0) {
+			await redis.del(...keys);
+		}
+	} catch (error) {
+		logger.error('Failed to update recent uploads cache after bulk deletion:', error);
 	}
-	res.status(200).json({ message: 'Files deleted successfully',ids });
+	return res.status(200).json({ message: 'Files deleted successfully',ids });
 };
 
 export const tryDecryptFile = async(req,res)=>{
