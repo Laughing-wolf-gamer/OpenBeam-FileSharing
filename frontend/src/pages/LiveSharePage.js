@@ -101,7 +101,7 @@ export const LiveSharePage = () => {
 			maxUsers: parseInt(maxUsers),
 			currentUsers: 1,
 			createdAt: new Date().toISOString(),
-			expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
+			expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
 			isActive: true,
 			createdBy: user._id || 'anonymous',
 			userId: user._id
@@ -290,17 +290,15 @@ export const LiveSharePage = () => {
                                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                                                         Maximum Users
                                                     </label>
-                                                    <select
-                                                        value={maxUsers}
-                                                        onChange={(e) => setMaxUsers(e.target.value)}
-                                                        className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
-                                                    >
-                                                        <option value="2">2 users</option>
-                                                        <option value="5">5 users</option>
-                                                        <option value="10">10 users</option>
-                                                        <option value="20">20 users</option>
-                                                        <option value="50">50 users</option>
-                                                    </select>
+													<input
+														type="number"
+														min={2}
+														max={10}
+														step={1}
+														value={maxUsers}
+														onChange={(e) => setMaxUsers(e.target.value)}
+														className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
+													/>
                                                 </div>
                                                 
                                                 <div>
