@@ -37,9 +37,9 @@ export const registerUser = async(req,res)=>{
 	}
 	let user = await User.findOne({email,provider:'email',authType:'email'});
 	if(user){
-		return res.status(400).json({
+		return res.status(402).json({
 			success:false,
-			message:"User already exists"
+			message:"User already exists: please log in instead!"
 		})
 	}
 	const salt = bcrypt.genSaltSync(10);

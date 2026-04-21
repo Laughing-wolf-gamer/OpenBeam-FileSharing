@@ -12,7 +12,7 @@ const SignupAuth = lazy(()=> import('../layouts/SignupAuth').then(m => ({ defaul
 export const AuthOverlayContext = React.createContext({ open: () => {}, close: () => {} });
 
 export const AuthOverlayProvider = ({ children }) => {
-	const { user } = useAuth();
+	const { user,error,message } = useAuth();
 	const { uploading } = useUploading();
 	const location = useLocation();
 
@@ -63,14 +63,12 @@ export const AuthOverlayProvider = ({ children }) => {
 			{children}
 			{openState.open && !user && createPortal(
 				<div className="fixed inset-0 z-[1000]">
-
 					<div
 						className="absolute inset-0 bg-black/40 backdrop-blur-md transition-opacity"
 						onClick={close}
 					/>
 
 					<div className="absolute inset-0 flex items-center justify-center p-4">
-
 						<div
 							onClick={(e) => e.stopPropagation()}
 							className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl shadow-2xl p-6 animate-in fade-in zoom-in-95"

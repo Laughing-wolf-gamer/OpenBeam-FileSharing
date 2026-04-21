@@ -82,7 +82,7 @@ export const AuthProvider = ({ children }) => {
 			toast({
 				title: 'Error',
 				description: 'GitHub login failed. Please try again.',
-				variant: 'distructive',
+				variant: 'destructive',
 			})
 		}
 	}, [dispatch, toast]);
@@ -94,11 +94,11 @@ export const AuthProvider = ({ children }) => {
 	useEffect(() => {
 		if (!error && !message) return;
 
-		const type = error ? 'error' : 'success';
+		const type = error ? 'destructive' : 'success';
 		const text = error || message;
 
 		toast({
-			title: type === 'error' ? 'Error' : 'Success',
+			title: type === 'destructive' ? 'Error' : 'Success',
 			description: text,
 			variant: type,
 		});

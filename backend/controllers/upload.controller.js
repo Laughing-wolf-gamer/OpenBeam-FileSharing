@@ -2463,10 +2463,10 @@ export const getRecentUploadsByUniqueId = async (req, res) => {
         });
     }
 
-    const cacheKey = `recent_uploads:${uniqueId}`;
 
     try {
-        // const cached = await redis.get(cacheKey);
+    	const cacheKey = `recent_uploads:${uniqueId}`;
+        const cached = await redis.get(cacheKey);
 
         if (cached) {
             return res.status(200).json({
@@ -2479,7 +2479,7 @@ export const getRecentUploadsByUniqueId = async (req, res) => {
         const files = await File.find({
             uniqueId,
             fileType: "file",
-			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
+			dropzoneFile: { $ne: true }
         })
         .sort({ createdAt: -1 })
         .limit(10);
@@ -2496,9 +2496,10 @@ export const getRecentUploadsByUniqueId = async (req, res) => {
         });
 
     } catch (err) {
+		logger.error(`Error fetching recent uploads for uniqueId ${uniqueId}:`,err);
         return res.status(500).json({
             success: false,
-            message: 'Server error'
+            message: 'Unique ID Internal Server Error'
         });
     }
 };
