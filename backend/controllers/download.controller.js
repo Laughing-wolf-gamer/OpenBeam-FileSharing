@@ -739,13 +739,15 @@ export const downloadFolderFileById = async (req, res) => {
 
 
 export const getFolderTree = async (req, res) => {
-	const userId = req.user.id;
-	if(!userId) return res.status(403).json({success:false, message: 'Not authorized' });
 	const { folderId } = req.params;
 	if (!folderId) return res.status(404).json({success:true, message: 'Missing folderId' });
 
-	const files = await File.find({ fileId: folderId,userId });
-	if(!files || files.length === 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
+	const files = await File.find({
+		fileId: folderId,
+		fileType: { $ne: 'folder' },
+		dropzoneFile: { $ne: true }, 
+	}).lean();
+	if(!files || files.length <= 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
 	const status = {
 		images: 0,
 		videos: 0,
