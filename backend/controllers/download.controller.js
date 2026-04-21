@@ -598,7 +598,7 @@ export const downloadFolderFileById = async (req, res) => {
 };
 
 
-export const getFolderForUniqueId = async (req, res) => {
+/* export const getFolderForUniqueId = async (req, res) => {
 	const { uniqueId } = req.query;
 	const { folderId } = req.params;
 	if(!uniqueId) return res.status(404).json({success:false, message: 'Missing uniqueId' });
@@ -735,7 +735,7 @@ export const getFolderForUniqueId = async (req, res) => {
 			tree,
 		}
 	});
-};
+}; */
 
 
 export const getFolderTree = async (req, res) => {

@@ -27,7 +27,7 @@ import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearSelectedFolder, fetchFolderById, fetchFolderByIdForUniqueId } from '../store-slice/upload-slice';
+import { clearSelectedFolder, fetchFolderById } from '../store-slice/upload-slice';
 import streamSaver from 'streamsaver';
 import { BASE_URL, CLIENT_URL } from '../config';
 import axios from 'axios';
@@ -104,14 +104,9 @@ export const FolderPreviewPage = () => {
 		if(!folderId){
 			navigate(from,{replace:true});
 		}else{
-			if(user){
-				logger.info("Dispatching fetch for folderId:", folderId);
-				dispatch(fetchFolderById(folderId));
-			}else{
-				dispatch(fetchFolderByIdForUniqueId(folderId))
-			}
+			dispatch(fetchFolderById(folderId));
 		}
-	},[folderId,user]);
+	},[folderId]);
 	useEffect(()=>{
 		if(selectedFolderTree){
 			const initialExpanded = new Set();

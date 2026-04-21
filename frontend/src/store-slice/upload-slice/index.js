@@ -209,7 +209,7 @@ export const fetchFolderById = createAsyncThunk("/uploads/folder", async (id, { 
     }
 });
 
-export const fetchFolderByIdForUniqueId = createAsyncThunk(
+/* export const fetchFolderByIdForUniqueId = createAsyncThunk(
     "/uploads/folder/unique",
     async (folderId, { rejectWithValue }) => {
         try {
@@ -222,7 +222,7 @@ export const fetchFolderByIdForUniqueId = createAsyncThunk(
             return rejectWithValue({ message: errMsg });
         }
     }
-);
+); */
 
 export const removeFoldersBulk = createAsyncThunk("/uploads/folders/remove-bulk", async (folderIds, { rejectWithValue }) => {
     try {
@@ -396,9 +396,9 @@ const uploadsSlice = createSlice({
             .addCase(fetchFolderById.fulfilled, (state, action) => {
                 state.selectedFolderTree = action.payload?.metaData;
             })
-            .addCase(fetchFolderByIdForUniqueId.fulfilled, (state, action) => {
+            /* .addCase(fetchFolderByIdForUniqueId.fulfilled, (state, action) => {
                 state.selectedFolderTree = action.payload?.metaData;
-            })
+            }) */
             .addCase(updateLifecycle.fulfilled, (state, action) => {
                 if (action.payload?.deleted) {
                     if (state.shareFile && state.shareFile.fileId === action.meta.arg.id) {
