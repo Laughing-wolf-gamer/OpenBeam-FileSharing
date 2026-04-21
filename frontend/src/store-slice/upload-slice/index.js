@@ -395,6 +395,7 @@ const uploadsSlice = createSlice({
             })
             .addCase(fetchFolderById.fulfilled, (state, action) => {
                 state.selectedFolderTree = action.payload?.metaData;
+				logger.info("Fetched folder tree for folderId:", action.payload?.metaData?.folderId, "with", action.payload?.metaData?.files?.length, "files");
             })
             .addCase(fetchFolderByIdForUniqueId.fulfilled, (state, action) => {
                 state.selectedFolderTree = action.payload?.metaData;

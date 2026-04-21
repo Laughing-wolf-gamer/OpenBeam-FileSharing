@@ -103,12 +103,13 @@ export const FolderPreviewPage = () => {
 			navigate(from,{replace:true});
 		}else{
 			if(user){
+				logger.info("Dispatching fetch for folderId:", folderId);
 				dispatch(fetchFolderById(folderId));
 			}else{
 				dispatch(fetchFolderByIdForUniqueId(folderId))
 			}
 		}
-	},[folderId]);
+	},[folderId,user]);
 	useEffect(()=>{
 		if(selectedFolderTree){
 			const initialExpanded = new Set();
