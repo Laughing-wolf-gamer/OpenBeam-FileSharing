@@ -289,70 +289,64 @@ const clearActiveMarkerIfNoLocks = async () => {
 	}
 }; */
 export const uploadChunk = async (req, res) => {
-  try {
-    const { settings } = await getSettingsFull();
-    if (settings?.maintainanceMode?.isInMaintainance) {
-      return res.status(503).json({ message: 'Uploads are disabled during maintenance.' });
-    }
+	try {
+		const fileId = req.headers['file-id'];
+		const chunkNumber = req.headers['chunk-number'];
+		const totalChunks = req.headers['total-chunks'];
+		const canceled = req.headers['x-cancel'] === 'true';
+		const headerChunkSize = req.headers['x-chunk-size'] ? Number(req.headers['x-chunk-size']) : null;
 
-    const fileId = req.headers['file-id'];
-    const chunkNumber = req.headers['chunk-number'];
-    const totalChunks = req.headers['total-chunks'];
-    const canceled = req.headers['x-cancel'] === 'true';
-    const headerChunkSize = req.headers['x-chunk-size'] ? Number(req.headers['x-chunk-size']) : null;
+		if (!fileId || chunkNumber == null) {
+		return res.status(400).json({ message: 'Missing file-id or chunk-number' });
+		}
 
-    if (!fileId || chunkNumber == null) {
-      return res.status(400).json({ message: 'Missing file-id or chunk-number' });
-    }
+		const chunkDir = path.join(UPLOAD_DIR, fileId);
 
-    const chunkDir = path.join(UPLOAD_DIR, fileId);
+		if (canceled) {
+			await cleanupChunks(fileId);
+			return res.sendStatus(200);
+		}
 
-    if (canceled) {
-      await cleanupChunks(fileId);
-      return res.sendStatus(200);
-    }
+		await ensureDir(chunkDir);
+		await touchLockFile(fileId);
+		await touchActiveMarker();
 
-    await ensureDir(chunkDir);
-    await touchLockFile(fileId);
-    await touchActiveMarker();
+		const outPath = path.join(chunkDir, String(chunkNumber));
 
-    const outPath = path.join(chunkDir, String(chunkNumber));
+		const incoming = req.files?.chunk;
+		if (!incoming || !incoming.path) {
+		return res.status(400).json({ message: 'No chunk data received' });
+		}
 
-    const incoming = req.files?.chunk;
-    if (!incoming || !incoming.path) {
-      return res.status(400).json({ message: 'No chunk data received' });
-    }
+		await fsExtra.move(incoming.path, outPath, { overwrite: true });
 
-    await fsExtra.move(incoming.path, outPath, { overwrite: true });
+		if (headerChunkSize !== null) {
+			const st = await fsExtra.stat(outPath);
+			if (st.size !== headerChunkSize) {
+				await fsExtra.remove(outPath).catch(() => {});
+				return res.status(400).json({
+					message: `Chunk size mismatch at ${chunkNumber}: got=${st.size}, expected=${headerChunkSize}`,
+				});
+			}
+		}
 
-    if (headerChunkSize !== null) {
-      const st = await fsExtra.stat(outPath);
-      if (st.size !== headerChunkSize) {
-        await fsExtra.remove(outPath).catch(() => {});
-        return res.status(400).json({
-          message: `Chunk size mismatch at ${chunkNumber}: got=${st.size}, expected=${headerChunkSize}`,
-        });
-      }
-    }
+		const { uploadedChunks, meta } = await trackChunkUpload({
+			fileId,
+			chunkNumber,
+			totalChunks,
+			filename: req.headers['x-filename'],
+			userId: req.user?.id
+		});
 
-    // Use the helper for Redis chunk tracking and metadata
-    const { uploadedChunks, meta } = await trackChunkUpload({
-      fileId,
-      chunkNumber,
-      totalChunks,
-      filename: req.headers['x-filename'],
-      userId: req.user?.id
-    });
+		if (uploadedChunks === Number(totalChunks)) {
+		}
 
-    if (uploadedChunks === Number(totalChunks)) {
-    }
+		return res.sendStatus(200);
 
-    return res.sendStatus(200);
-
-  } catch (e) {
-    logger.error(`Failed to save chunk: ${e.message}`);
-    return res.status(500).json({ message: 'Failed to save chunk', error: e.message });
-  }
+	} catch (e) {
+		logger.error(`Failed to save chunk: `, e);
+		return res.status(500).json({ message: 'Failed to save chunk', error: e.message });
+	}
 };
 
 
@@ -400,9 +394,11 @@ export const uploadChunk = async (req, res) => {
 		return res.status(200).json({ fileUrl: '', fileId: '' });
 	}
 
-	// Sanitize the filename before saving
-	const sanitizedBaseName = sanitizeFilename(filename);
-	const finalFilename = `${sanitizedBaseName}-${Date.now()}`;
+	// Sanitize the filename before saving, and insert Date.now() before the extension
+	const ext = path.extname(filename);
+	const base = path.basename(filename, ext);
+	const sanitizedBaseName = sanitizeFilename(base);
+	const finalFilename = `${sanitizedBaseName}-${Date.now()}${ext}`;
 	const finalFilePath = path.join(UPLOAD_DIR, finalFilename);
 	const chunkFiles = (await readdir(chunkDir)).sort((a, b) => Number(a) - Number(b));
 
@@ -615,18 +611,12 @@ export const mergeChunks = async (
 				fileId
 			)
 
-		const sanitizedName =
-			sanitizeFilename(
-				filename
-			)
 
-		const finalFilename = `${sanitizedName}-${Date.now()}`
-
-		const finalFilePath =
-			path.join(
-				UPLOAD_DIR,
-				finalFilename
-			)
+		const ext2 = path.extname(filename);
+		const base2 = path.basename(filename, ext2);
+		const sanitizedName = sanitizeFilename(base2);
+		const finalFilename = `${sanitizedName}-${Date.now()}${ext2}`;
+		const finalFilePath = path.join(UPLOAD_DIR, finalFilename);
 
 		const chunkFiles =
 			(
@@ -672,6 +662,11 @@ export const mergeChunks = async (
 			chunkDir,
 			lockPath
 		)
+		// Clear chunk tracking keys from Redis after successful upload
+		await redis.del(`upload:${fileId}:chunks`);
+		await redis.del(`upload:${fileId}:meta`);
+		await redis.del(`upload:${fileId}:count`);
+		await redis.del(`upload:${fileId}:merge_started`);
 		let userId = req.user?.id == undefined ? payloadUserid : req.user?.id;
 		logger.info(`Received merge request from userId: ${userId}`);
 		const fileRecord = await createFileRecord({

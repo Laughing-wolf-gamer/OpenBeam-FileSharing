@@ -129,7 +129,6 @@ export async function trackChunkUpload({ fileId, chunkNumber, totalChunks, filen
 export async function updateRecentUploadsCache(userId, fileRecord, keyPrefix) {
 	try {
 		const key = `${keyPrefix}:${userId}`;
-		logger.info(`Updating recent uploads cache for userId: ${userId} with file: ${fileRecord.filename}`);
 		const cached = await redis.get(key);
 
 		let files = [];
@@ -141,7 +140,6 @@ export async function updateRecentUploadsCache(userId, fileRecord, keyPrefix) {
 		files = files.slice(0, 10);
 
 		await redis.set(key, JSON.stringify(files), "EX", 3600);
-		logger.info(`Redis set key: ${key}, value: ${JSON.stringify(files)}`);
 	} catch (err) {
 		logger.error("Redis cache error:", err);
 	}
