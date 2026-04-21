@@ -13,7 +13,7 @@ import redis from '../lib/connectRed.js';
 import { mergeQueue } from '../lib/mergeQueue.js';
 import bcrypt from "bcryptjs"
 import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
-import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileRecord, mergeChunksStream, trackChunkUpload, updateRecentUploadsCache } from '../lib/Merge-Helpers/mergeChunksController.js';
+import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileRecord, mergeChunksStream, trackChunkUpload, updateMultipleFiles, updateRecentUploadsCache } from '../lib/Merge-Helpers/mergeChunksController.js';
 import { tryCatch } from 'bullmq';
 
 const { ensureDir, readdir, createWriteStream, remove } = fsExtra;
