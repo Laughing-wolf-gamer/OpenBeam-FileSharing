@@ -744,7 +744,7 @@ export const getFolderTree = async (req, res) => {
 
 	const files = await File.find({
 		fileId: folderId,
-		fileType: { $ne: 'folder' },
+		fileType: { $ne: 'file' },
 		dropzoneFile: { $ne: true }, 
 	}).lean();
 	if(!files || files.length <= 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
