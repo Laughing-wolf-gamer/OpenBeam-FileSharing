@@ -29,7 +29,7 @@ import {
 } from '../controllers/upload.controller.js';
 
 import { checkTokenPresent, verifyLoginToken } from '../middleware/authentication.Middleware.js';
-import { downloadDataLimiter } from '../lib/other.utils.js';
+import { createLimiter, downloadDataLimiter } from '../lib/other.utils.js';
 import { upload } from '../middleware/uploader.middleware.js';
 
 const router = express.Router();
@@ -62,8 +62,16 @@ router.delete('/folders/delete/:folderId',downloadDataLimiter, deleteFolderById)
 router.get('/folders/all-folders',downloadDataLimiter, getAllFolders);
 router.get('/get-uploads-user',downloadDataLimiter, getUsersShareFiles)
 router.get('/get-recent-uploads',downloadDataLimiter, getRecentUploads)
-router.delete('/delete-bulk',downloadDataLimiter, deleteBulk)
-router.delete('/delete/:id', deleteFile)
+router.delete('/delete-bulk',createLimiter({
+	windowMs: 60_000, // 1 min
+	max: 20,
+	message: 'Too many delete requests. Please try again later.',
+}), deleteBulk)
+router.delete('/delete/:id',createLimiter({
+	windowMs: 60_000, // 1 min
+	max: 20,
+	message: 'Too many delete requests. Please try again later.',
+}), deleteFile)
 router.get('/drop-zone-files', getDropZoneUserFiles);
 
 export default router;

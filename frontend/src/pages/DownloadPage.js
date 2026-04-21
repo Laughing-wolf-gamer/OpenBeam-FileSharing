@@ -33,7 +33,6 @@ const CHUNK_SIZE_DEFAULT = 1024 * 1024; // 1MB default
 
 function applyBrandConfig(cfg){
 	if(!cfg) return;
-	console.log('[BrandConfig] Applying config:', cfg);
 	const root = document.documentElement;
 	if(cfg.primaryColor) root.style.setProperty('--brand-primary', cfg.primaryColor);
 	if(cfg.textColor) root.style.setProperty('--brand-text', cfg.textColor);

@@ -35,6 +35,9 @@ export const updateStaticSettings = async(req,res)=>{
     let settings = await getOrCreateSettings();
     Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings[k] = v; });
     const updatedSettings = await settings.save();
+	if(updatedSettings){
+		redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
+	}
     res.status(200).json({ success: true, message: "Settings updated successfully", settings: updatedSettings });
 }
 
@@ -42,27 +45,33 @@ export const updateEmailTemplates = async(req,res)=>{
     const updates = (({
         downloadNotificationEmail,
         shareDownloadLinkEmail,
-        someoneDownloadingNotificationEmail
+        someoneDownloadingNotificationEmail,
+		authWelcomeEmailTemplate
     }) => ({
         downloadNotificationEmail,
         shareDownloadLinkEmail,
-        someoneDownloadingNotificationEmail
+        someoneDownloadingNotificationEmail,
+		authWelcomeEmailTemplate
     }))(req.body);
 
     let settings = await getOrCreateSettings();
     settings.emailTemplate = settings.emailTemplate || {};
     Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.emailTemplate[k] = v; });
     const updatedSettings = await settings.save();
+	if(updatedSettings){
+		redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
+	}
     res.status(200).json({ success: true, message: "Email templates updated successfully", settings: updatedSettings });
 }
 
 export const getFullSettings = async(req,res)=>{
-    // Use Redis cache for settings
-    const settings = await cacheWithRedis(
-        'full_settings',
-        async () => await Settings.findOne({}).select("-__v -_id"),
-        60 // cache for 60 seconds
-    );
+    const cached = await redis.get('site_settings_full');
+	if(cached) return res.status(200).json({success:true,settings: JSON.parse(cached)});	
+	const settings = await Settings.findOne({}).select("-__v -_id");
+	if(settings){
+		redis.set('site_settings_full', JSON.stringify(settings), 'EX', 60); // cache for 60 seconds
+	}
+	logger
     res.status(200).json({success:true,settings});
 }
 
@@ -99,6 +108,9 @@ export const updateEmailSettings = async (req, res) => {
     if (fromName !== undefined) settings.emailSettings.fromName = fromName;
 
     const updatedSettings = await settings.save();
+	if(updatedSettings){
+		redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
+	}
     res.status(200).json({ success: true, message: 'Email settings updated successfully', settings: updatedSettings });
 }
 
@@ -112,48 +124,11 @@ export const updateBrandingSettings = async (req,res)=>{
     settings.branding = settings.branding || {};
     Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.branding[k] = v; });
     const updatedSettings = await settings.save();
+	if(updatedSettings){
+		redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
+	}
     res.status(200).json({ success:true, message:'Branding settings updated successfully', settings: updatedSettings });
 }
-
-/* export const updateSeoSettings = async (req,res)=>{
-    const {
-		siteTitle,
-		siteDescription,
-		siteKeywords,
-		facebook, 
-		twitter, 
-		instagram, 
-		linkedin, 
-		github, 
-		reddit,
-		metaTitle,
-		metaDescription,
-		metaKeywords,
-		metaImage,
-		structuredData,
-	} = req.body;
-    let settings = await getOrCreateSettings();
-    settings.seo = settings.seo || {};
-    const parsedKeywords = Array.isArray(siteKeywords)
-        ? siteKeywords
-        : (typeof siteKeywords === 'string'
-            ? siteKeywords.split(',').map(k=>k.trim()).filter(Boolean)
-            : undefined);
-    const updates = { 
-		siteTitle,
-		siteDescription,
-		facebook,
-		twitter,
-		instagram,
-		linkedin,
-		github,
-		reddit,
-		metaTitle, metaDescription, metaKeywords, metaImage, structuredData };
-    Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.seo[k] = v; });
-    if(parsedKeywords !== undefined) settings.seo.siteKeywords = parsedKeywords;
-    const updatedSettings = await settings.save();
-    res.status(200).json({ success:true, message:'SEO settings updated successfully', settings: updatedSettings });
-} */
 export const updateSeoSettings = async (req, res) => {
     try {
 
@@ -255,10 +230,9 @@ export const updateSeoSettings = async (req, res) => {
         settings.seo.structuredData =generateStructuredData(settings.seo);
 
         const updatedSettings = await settings.save();
-        if (redis)
-            await redis.del(
-                "full_settings"
-            );
+        if (updatedSettings){
+            redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
+        }
 
         res.status(200).json({
 
@@ -274,7 +248,7 @@ export const updateSeoSettings = async (req, res) => {
 
     } catch (error) {
 
-        console.error(error);
+        logger.error(error);
 
         res.status(500).json({
 
@@ -298,6 +272,7 @@ export const subscribeUserToNewsletter = async (req,res)=>{
         return res.status(400).json({ success:false, message:'Email is already subscribed' });
     }
     await NewsletterSubscriber.create({ email });
+
     res.status(200).json({ success:true, message:`Subscribed ${email} to newsletter successfully` });
 };
 
@@ -311,6 +286,9 @@ export const updateAuthSettings = async (req,res)=>{
     settings.authSettings = settings.authSettings || {};
     Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.authSettings[k] = v; });
     const updatedSettings = await settings.save();
+	if(updatedSettings){
+		redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
+	}
     res.status(200).json({ success:true, message:'Auth settings updated successfully', settings: updatedSettings });
 }
 
@@ -321,5 +299,8 @@ export const updateMaintenanceMode = async (req, res) => {
     if (typeof isInMaintainance === 'boolean') settings.maintainanceMode.isInMaintainance = isInMaintainance;
     settings.maintainanceMode.maintainceTime = maintainceTime || null; // Save as string
     const updatedSettings = await settings.save();
+	if (updatedSettings) {
+		redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
+	}
     res.status(200).json({ success: true, message: "Maintenance mode updated", settings: updatedSettings });
 };

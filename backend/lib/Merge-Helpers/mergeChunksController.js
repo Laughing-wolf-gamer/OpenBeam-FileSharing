@@ -106,7 +106,7 @@ export async function createFileRecord({
 			fileRecord,		
 		})
 	}
-	return File.create(fileRecordPayload)
+	return fileRecord;
 }
 export async function trackChunkUpload({ fileId, chunkNumber, totalChunks, filename, userId }) {
 	// Add chunk number to Redis set
@@ -144,6 +144,30 @@ export async function updateRecentUploadsCache(userId, fileRecord, keyPrefix) {
 		logger.info(`Redis set key: ${key}, value: ${JSON.stringify(files)}`);
 	} catch (err) {
 		logger.error("Redis cache error:", err);
+	}
+}
+export async function updateMultipleFiles(userId,files,keyPrefix) {
+	try {
+		const key = `${keyPrefix}:${userId}`;
+		logger.info(`Updating multiple files cache for userId: ${userId} with files: ${files.map(f => f.filename).join(', ')}`);
+		const cached = await redis.get(key);
+		let existingFiles = [];
+		if (cached) {
+			existingFiles = JSON.parse(cached);
+			const existingFileIds = new Set(existingFiles.map(file => file.fileId));
+			files.forEach(file => {
+				if (!existingFileIds.has(file.fileId)) {
+					existingFiles.unshift(file);
+				}
+			});
+			existingFiles = existingFiles.slice(0, 10);
+		} else {
+			existingFiles = files.slice(0, 10);
+		}
+		await redis.set(key, JSON.stringify(existingFiles), "EX", 3600);
+		logger.info(`Redis set key: ${key}, value: ${JSON.stringify(existingFiles)}`);
+	} catch (error) {
+		logger.error("Error updating multiple files:", error);
 	}
 }
 export async function cleanupChunksSafe(

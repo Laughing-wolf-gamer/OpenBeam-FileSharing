@@ -3,6 +3,9 @@ import { generateKeyPairSync } from 'crypto';
 import "dotenv/config";
 import Settings from '../models/site.settings.model.js';
 import rateLimit from 'express-rate-limit';
+import redis from './connectRed.js';
+import logger from './winston.utils.js';
+import { sendEmail } from './email.controller.js';
 
 export function sanitizePath(p) {
 	return p.replace(/[^\w\s\-./]/g, '').replace(/\.\.[/\\]/g, '').replace(/^[/\\]/, '');
@@ -154,29 +157,43 @@ export const accessRequestLimiter = createLimiter({
   message: 'Too many access requests. Please try again shortly.',
 });
 
-export function generateUserKeyPair() {
-	const { publicKey, privateKey } = generateKeyPairSync('rsa', {
-		modulusLength: 2048,  // secure enough for most use cases
-		publicKeyEncoding: {
-			type: 'spki',       // recommended public key encoding
-			format: 'pem'
-		},
-		privateKeyEncoding: {
-			type: 'pkcs8',      // recommended private key encoding
-			format: 'pem',
-			cipher: 'aes-256-cbc',  // encrypt the private key on disk
-			passphrase: 'your-strong-passphrase-here'  // You should protect this better in production
-		}
-	});
 
-	return { publicKey, privateKey };
-}
 export function fillTemplate(template, data) {
     return template.replace(/{(\w+)}/g, (_, key) => data[key] || '');
 }
+export const sendauthEmail = async(user,req) => {
+	const{
+		branding,
+		emailTemplate,
+	} = await getSettingsFull();
+	if(!emailTemplate){
+		logger.warn("No email template found for auth email, skipping send.");
+		return;
+	}
+	const{
+		authLoginEmailTemplate
+	} = emailTemplate;
+	if(!authLoginEmailTemplate){
+		logger.warn("No auth login email template found, skipping send.");
+		return;
+	}
 
+	const data = {
+		name: user.name,
+		device: req.useragent?.platform || 'Unknown Device',
+		location: req.ip || 'Unknown Location',
+		time: new Date().toLocaleString('en-US', { timeZone: 'UTC', hour12: true }),
+	};
+	const template = fillTemplate(authLoginEmailTemplate, data);
+	sendEmail(user.email, `${branding?.siteName || 'FileShare'} - Welcome!`,"",template);
+}
 export const getSettingsFull = async()=>{
+	const cached = await redis.get('site_settings_full');
+	if(cached) return JSON.parse(cached);	
 	const settings = await Settings.findOne({}).select("-__v -_id");
+	if(settings){
+		redis.set('site_settings_full', JSON.stringify(settings), 'EX', 60); // cache for 60 seconds
+	}
 	return settings;
 }
 export const getExpiresTime = (expiration) => {

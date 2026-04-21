@@ -620,8 +620,7 @@ export const mergeChunks = async (
 				filename
 			)
 
-		const finalFilename =
-			`${Date.now()}-${sanitizedName}`
+		const finalFilename = `${sanitizedName}-${Date.now()}`
 
 		const finalFilePath =
 			path.join(
@@ -1042,7 +1041,7 @@ export const getAllFolders = async (req, res) => {
 
 		if (cached) {
 
-			console.log("CACHE HIT: folders");
+			logger.info("CACHE HIT: folders");
 
 			return res.status(200).json(
 				JSON.parse(cached)
@@ -1050,7 +1049,7 @@ export const getAllFolders = async (req, res) => {
 
 		}
 
-		console.log("CACHE MISS: folders");
+		logger.info("CACHE MISS: folders");
 
 		/* -------------------------
 		   2. FETCH FILES
@@ -1656,9 +1655,9 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 			maxAccesses: maxAccesses ?? null,
 		});
 		if(newFile){
-			const keyBase = `recent_uploads:${uniqueId}`;
+			// const keyBase = `recent_uploads:${uniqueId}`;
 
-			try {
+			/* try {
 				const cached = await redis.get(keyBase);
 				logger.info("File Record", newFile, "Parsed Recent Uploads Before Update", cached,"Key Base", keyBase);
 
@@ -1678,7 +1677,8 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 				}
 			} catch (err) {
 				logger.error('Failed to update recent uploads cache:', err);
-			}
+			} */
+			await updateRecentUploadsCache(uniqueId, newFile,"recent_uploads");
 		}
 		
 		if (sendingEmails?.length > 0) {
@@ -1836,9 +1836,9 @@ export const mergeFilesIntoZip = async (req, res) => {
 			maxAccesses: maxAccesses ?? null
 		});
 		if(newFile){
-			const keyBase = `recent_uploads:${userId || req.user.id}`;
+			// const keyBase = `recent_uploads:${userId || req.user.id}`;
 
-			try {
+			/* try {
 				const cached = await redis.get(keyBase);
 				if (cached) {
 					let parsed = JSON.parse(cached);
@@ -1857,7 +1857,8 @@ export const mergeFilesIntoZip = async (req, res) => {
 				}
 			} catch (err) {
 				logger.error('Failed to update recent uploads cache:', err);
-			}
+			} */
+			await updateRecentUploadsCache(userId || req.user.id, newFile,"recent_uploads");
 		}
 		if (sendingEmails?.length > 0) {
 			try {
@@ -1930,12 +1931,7 @@ export const deleteFileByUniqueId = async (req, res) => {
 		}
 		try {
 			await redis.del(`recent_uploads:${filetoDelte.uniqueId}`);
-			const userShareFilesPattern = `user_share_files:${uniqueId}:*`;
-			const keys = await redis.keys(userShareFilesPattern);
-			if (keys && keys.length > 0) {
-				await redis.del(...keys);
-			}
-			
+			await redis.del("user_share_files");
 		} catch (error) {
 			logger.error('Failed to update recent uploads cache after deletion:', error);
 		}
@@ -1952,7 +1948,6 @@ export const deleteFile = async (req, res) => {
 		const userId = req.user.id;
 		if(!userId) return res.status(400).json({ message: 'User ID is required' });
 		const fileId = req.params.id;
-		await redis.del(`recent_uploads:${userId}`);
 		if(!fileId) return res.status(404).json({ message: 'File not found' });
 		let file = await File.findOneAndDelete({
 			fileId,
@@ -1989,11 +1984,8 @@ export const deleteFile = async (req, res) => {
 		}
 		try {
 			const idForCache = file.userId || file.uniqueId;
-			const userShareFilesPattern = `user_share_files:${idForCache}:*`;
-			const keys = await redis.keys(userShareFilesPattern);
-			if (keys && keys.length > 0) {
-				await redis.del(...keys);
-			}
+			const userShareFilesPattern = `user_share_files`;
+			await redis.del(`${userShareFilesPattern}`);// deleted the whole cache to avoid complexity of finding the right keys, since this is not a frequently used cache and will be repopulated on demand
 		} catch (error) {
 			logger.error('Failed to clear user share files cache after deletion:', error);
 		}
@@ -2074,11 +2066,7 @@ export const deleteBulk = async (req, res) => {
 	await File.deleteMany({ fileId: { $in: ids }, userId: { $in: [userId] }, fileType: { $ne: 'folder' } });
 	try {
 		await redis.del(`recent_uploads:${userId}`);
-		const userShareFilesPattern = `user_share_files:${userId}:*`;
-		const keys = await redis.keys(userShareFilesPattern);
-		if (keys && keys.length > 0) {
-			await redis.del(...keys);
-		}
+		await redis.del(`user_share_files:${userId}`);
 	} catch (error) {
 		logger.error('Failed to update recent uploads cache after bulk deletion:', error);
 	}
@@ -2478,7 +2466,7 @@ export const getRecentUploadsByUniqueId = async (req, res) => {
     const cacheKey = `recent_uploads:${uniqueId}`;
 
     try {
-        const cached = await redis.get(cacheKey);
+        // const cached = await redis.get(cacheKey);
 
         if (cached) {
             return res.status(200).json({
@@ -2497,9 +2485,8 @@ export const getRecentUploadsByUniqueId = async (req, res) => {
         .limit(10);
 
         if (files.length > 0) {
-			console.log("Fetched recent uploads for uniqueId", uniqueId, "from DB - files:", files);
-			await redis.del(cacheKey); // Clear any existing cache for this uniqueId before setting new cache
-            await redis.set(cacheKey, JSON.stringify(files), 'EX', 60);
+			logger.info("Fetched recent uploads for uniqueId", uniqueId, "from DB - files:", files);
+			await updateMultipleFiles(uniqueId, files,"recent_uploads");
         }
 
         return res.status(200).json({
@@ -2562,8 +2549,9 @@ export const getRecentUploads = async (req, res) => {
         logger.info(`Queried recent uploads for userId ${userId} from DB - ${files.length} files`);
 
         if (files.length > 0) {
-			await redis.del(cacheKey); // Clear any existing cache for this uniqueId before setting new cache
-            await redis.set(cacheKey, JSON.stringify(files), 'EX', 60);
+			await redis.del("user_share_files"); // Clear any existing cache for this uniqueId before setting new cache
+            // await redis.set(cacheKey, JSON.stringify(files), 'EX', 60);
+			await updateMultipleFiles(userId, files,"recent_uploads");
         }
 
         return res.status(200).json({

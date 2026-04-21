@@ -267,7 +267,6 @@ export const uploadChunkMiddleware = async (req, res, next) => {
 		});
 
 		req.uploadedFile = result;
-		console.log("Uploaded file result:", typeof metadata);
 		let parsedMetadata = {};
 
 		try {

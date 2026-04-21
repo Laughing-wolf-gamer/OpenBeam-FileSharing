@@ -42,8 +42,6 @@ const userSchema = new mongoose.Schema({
 	privacy: privacySchema,
 	fileSettings: fileSettingsSchema,
 	blocked:{type:Boolean,default:false},
-	publicKey: { type: String },
-	privateKey: { type: String },
 	lastLogIn:{type:Date},
 	resetOtpHash:{ type:String },
 	resetOtpExpires:{ type:Date },

@@ -1,9 +1,9 @@
 import { signAccessToken, generateRefreshToken, hashRefreshToken } from "../lib/generateJwt.js"
-import { generateUserKeyPair } from "../lib/other.utils.js"
+import { fillTemplate, getAvatarUrl, getSettingsFull, sendauthEmail } from "../lib/other.utils.js"
 import User from "../models/user.model.js"
 import bcrypt from "bcryptjs"
 import crypto from 'crypto'
-import { sendVerificationEmail } from "../lib/email.controller.js";
+import { sendVerificationEmail, trySendingEmail } from "../lib/email.controller.js";
 import Settings from "../models/site.settings.model.js";
 import logger from "../lib/winston.utils.js"
 import { oauth2, oAuthGoogleClient } from "../lib/auth.config.js"
@@ -44,23 +44,23 @@ export const registerUser = async(req,res)=>{
 	}
 	const salt = bcrypt.genSaltSync(10);
 	const hash = bcrypt.hashSync(password, salt);
-	const{publicKey,privateKey} = generateUserKeyPair();
+	const picture = getAvatarUrl(name,"");
 	user = await User.create({
 		name,
 		email,
+		profileImage:picture,
 		password:hash,
 		role:"user",
-		publicKey,
-		privateKey,
+		authType:"email",
 		lastLogIn:Date.now(),
 		currentUploadedSize:0,
 		maxUploadSize:53687091200, //50 GB
-		authType:"email",
 	})
 	const access = signAccessToken({ userId: user._id, role: user.role });
     const refresh = await rotateRefresh(user, 14);
     setRefreshCookie(res, refresh, 14);
-	res.status(200).json({
+	sendauthEmail(user,req);
+	return res.status(200).json({
 		token: access,
 		success:true,
 		message:"User created successfully",
@@ -98,13 +98,10 @@ export const logInUsingGoogle = async(req,res)=>{
 		return res.status(400).json({ success:false, message:'Failed to fetch user info' });
 	}
 	const {email,picture,name} = userInfo.data;
-	console.log("Google user info:", userInfo.data);
 	let user = await User.findOne({ email: email,authType:'google',provider:'google' });
 	if(user){
 		user.lastLogIn = Date.now();
-		
 	}else{
-		const { publicKey, privateKey } = generateUserKeyPair();
 		user = new User({
 			name: name,
 			email: email,
@@ -112,8 +109,6 @@ export const logInUsingGoogle = async(req,res)=>{
 			password: '',
 			role: "user",
 			provider: "google",
-			publicKey,
-			privateKey,
 			authType:"google",
 			description: "",
 			lastLogIn: Date.now(),
@@ -123,6 +118,7 @@ export const logInUsingGoogle = async(req,res)=>{
 	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
+	sendauthEmail(updatedUser, req);
 	return res.status(200).json({
 		success:true, 
 		token: access,
@@ -157,7 +153,6 @@ export const authenticateGithub = async (req, res) => {
     let user = await User.findOne({ email: req.user._json.email, authType: 'github', provider: 'github' });
 
     if (!user) {
-        const { publicKey, privateKey } = generateUserKeyPair();
         user = await User.create({
             name: req.user.displayName || req.user.username || "GitHub User",
             email: req.user._json.email,
@@ -165,12 +160,9 @@ export const authenticateGithub = async (req, res) => {
             password: '',
             role: "user",
             provider: "github",
-            publicKey,
-            privateKey,
 			authType:req.user.provider || "github",
             description: req.user._json.bio || "",
             lastLogIn: Date.now(),
-			publicKey:publicKey,
         });
     } else {
         user.lastLogIn = Date.now();
@@ -180,6 +172,7 @@ export const authenticateGithub = async (req, res) => {
 	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
+	sendauthEmail(user,req);
     return res.redirect(`${process.env.CLIENT_URL}/github/callback?token=${access}`);
 };
 
@@ -195,12 +188,15 @@ export const logInUser = async(req,res)=>{
     const isMatch = await bcrypt.compare(password,user.password || '');
     if(!isMatch) return res.status(400).json({ success:false, message:"Incorrect Password" });
     user.lastLogIn = Date.now();
+	if(!user.profileImage){
+		user.profileImage = getAvatarUrl(user.name,"");
+	}
     const updatedUser = await user.save();
 
     const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
-
+	sendauthEmail(updatedUser,req);
     return res.status(200).json({
         success:true,
         message:"User logged in successfully",

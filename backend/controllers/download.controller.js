@@ -198,7 +198,6 @@ export const getDownloadUrl = async(req,res)=>{
 	const latitude = req.query?.latitude || req.body?.latitude || req.params?.latitude;
 	const longitude = req.query?.longitude || req.body?.longitude || req.params?.longitude;
 	const accuracy = req.query?.accuracy || req.body?.accuracy || req.params?.accuracy;
-	console.log(`Download request for fileId=${file.fileId} from IP=${req.ip} with location lat=${latitude} lon=${longitude} acc=${accuracy}`);
 	if(latitude && longitude) {
 		try {
 			DownloadingLocation.create({
