@@ -184,24 +184,7 @@ const SimpleFolderUploader = () => {
 								})}
 							</select>
 						</section>
-						<section>
-							<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-								Max Subfolder Depth <span className="text-xs text-gray-500 dark:text-gray-400 ml-2">
-									Note: Setting this to a lower value can help ensure that all files are uploaded successfully, especially if you have a large number of files or very deep folder structures.
-								</span>
-							</label>
-							<select
-								value={maxSubFolder}
-								onChange={(e) => setMaxSubFolder(parseInt(e.target.value, 10))}
-								className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-							>
-								<option value={1}>1</option>
-								<option value={2}>2</option>
-								<option value={3}>3</option>
-								<option value={4}>4</option>
-								<option value={5}>5</option>
-							</select>
-						</section>
+						
 
 						<Suspense fallback={<AdvanceSkeleton />}>
 							<AdvanceSettings

@@ -17,8 +17,7 @@ import { useUnlockCountdown } from "../../hooks/useUnlockCountdown";
 import { isBrowser } from "../../utils/browser";
 import { useFolderUpload } from "../../contexts/FolderUploadContext";
 
-const FolderCard = memo(
-	({ folder, index, toggleFolderSelection, handlePreviewFolder, selectedFolders }) => {
+const FolderCard = memo(({ folder, index, toggleFolderSelection, handlePreviewFolder, selectedFolders }) => {
 		const { isUnlocked, unlockCountdown } = useUnlockCountdown(folder?.unlockTime);
 		const expirationText = useExpirationCountdown(folder?.expiresAt);
 

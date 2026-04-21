@@ -29,7 +29,7 @@ router.post('/mark-complete/:id', markDownloadComplete);
 router.get('/chunk-metadata/:id', getChunkMetadata);
 router.get('/chunked/:fileId', downloadChunkedFile);
 router.get('/download-chunk/:id/:chunkIndex', downloadChunkFiles);
-router.get('/folders/zip-chunk/:folderId', downloadFolderZipChunk);
+router.get('/folders/zip-stream/:folderId', downloadFolderZipChunk);
 router.post('/folders/download-all', downloadAllFolderFiles);
 router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
 router.get('/folders/get-by-uniqueqId/:folderId', getFolderForUniqueId);

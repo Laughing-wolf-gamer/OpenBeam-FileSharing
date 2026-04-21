@@ -9,7 +9,7 @@ export default function ShareQRCode({
 	lable = "QR Code to Start Download",
 	shareText = "Scan to download files from OpenBeam",
 	fileName = "qr-code.png",
-	className = "",
+	className
 }) {
 	const {toast} = useToast();
 	return (

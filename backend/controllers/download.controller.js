@@ -342,7 +342,6 @@ export const downloadFolderZipChunk = async (req, res) => {
 		// Find all files in the folder
 		const files = await File.find({ 
 			fileId: folderId,
-			fileType: { $ne: 'folder' },
 			dropzoneFile: { $ne: true }
 		}).sort({ folderPath: 1, filename: 1 }); // Sort to maintain tree structure
 		if (!files || files.length === 0) {
@@ -381,10 +380,130 @@ export const downloadFolderZipChunk = async (req, res) => {
 		}
 
 		await archive.finalize();
+		if (typeof res.flush === 'function') {
+			try { res.flush(); } catch (e) { /* ignore flush errors */ }
+		}
 	} catch (err) {
 		logger.error(`ZIP Folder chunk download failed: ${err.message}`);
 		if (!res.headersSent) {
 			res.status(500).json({ message: 'Download failed' });
+		}
+	}
+};
+
+export const downloadFolderZipStream = async (req, res) => {
+	try {
+		const { folderId } = req.params;
+
+		if (!folderId) {
+			return res.status(400).json({
+				message: "Missing folderId",
+			});
+		}
+
+		const files = await File.find({
+			fileId: folderId,
+			dropzoneFile: { $ne: true },
+		}).sort({
+			folderPath: 1,
+			filename: 1,
+		});
+
+		if (!files.length) {
+			return res.status(404).json({
+				message: "No files found",
+			});
+		}
+
+		const zipName = `folder_${folderId}.zip`;
+
+		res.setHeader("Content-Type", "application/zip");
+		res.setHeader(
+			"Content-Disposition",
+			`attachment; filename="${zipName}"`
+		);
+
+		res.setHeader("Transfer-Encoding", "chunked");
+		res.setHeader("Cache-Control", "no-cache");
+		res.setHeader("Connection", "keep-alive");
+		res.setHeader("X-Accel-Buffering", "no");
+
+		const archive = archiver("zip", {
+			zlib: { level: 6 },
+		});
+
+		let aborted = false;
+
+		req.on("close", () => {
+			if (!aborted) {
+				aborted = true;
+				archive.abort();
+				logger.warn("Download aborted by client");
+			}
+		});
+
+		archive.on("error", (err) => {
+			logger.error("ZIP error:", err);
+
+			if (!res.headersSent) {
+				res.status(500).end();
+			}
+		});
+
+		archive.on("warning", (err) => {
+			logger.warn(err);
+		});
+
+		archive.pipe(res);
+
+		const toZipPath = (p) => {
+			const s = String(p || "")
+				.replace(/\\/g, "/");
+
+			return s
+				.replace(/^(\.\.\/|\/)+/g, "")
+				.replace(/^\/+/, "");
+		};
+
+		for (const file of files) {
+			if (aborted) break;
+
+			const absPath = path.join(
+				UPLOAD_DIR,
+				file.fileId,
+				file.folderPath
+			);
+
+			const entryName =
+				toZipPath(
+					file.folderPath ||
+					file.filename
+				);
+
+			if (fs.existsSync(absPath)) {
+				archive.file(absPath, {
+					name: entryName,
+				});
+			} else {
+				logger.warn(
+					"Missing file:",
+					absPath
+				);
+			}
+		}
+
+		await archive.finalize();
+
+	} catch (err) {
+		logger.error(
+			"Folder ZIP download failed:",
+			err
+		);
+
+		if (!res.headersSent) {
+			res.status(500).json({
+				message: "Download failed",
+			});
 		}
 	}
 };
@@ -643,7 +762,7 @@ export const getFolderTree = async (req, res) => {
 		const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp'];
 		const videoExts = ['mp4', 'mov', 'avi', 'wmv', 'mkv', 'webm'];
 		const docExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md'];
-		const audioExts = ['mp3', 'wav', 'aac', 'ogg', 'flac'];
+		const audioExts = ['mp3', 'wav', 'aac', 'ogg', 'flac','m4a'];
 		const archiveExts = ['zip', 'rar', '7z', 'tar', 'gz'];
 		const codeExts = ['js', 'ts', 'html', 'css', 'py', 'cpp', 'java', 'json', 'xml'];
 
@@ -716,7 +835,7 @@ export const getFolderTree = async (req, res) => {
 	const { tree, totalSize } = buildTree(files);
 	const sample = files[0] || {};
 
-	res.status(200).json({
+	return res.status(200).json({
 		success: true,
 		message: "Folder tree fetched Successfully",
 		metaData: {

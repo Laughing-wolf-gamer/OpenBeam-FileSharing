@@ -943,7 +943,7 @@ export const mergeFolderChunks = async (req, res) => {
 	});
 };
 
-
+/* 
 export const downloadFolderById = async (req, res) => {
 	const { folderId } = req.params;
 
@@ -1010,7 +1010,7 @@ export const downloadFolderById = async (req, res) => {
 		logger.error('Failed to stream folder zip ' + err.message);
 		res.status(500).json({ message: 'Download failed' });
 	}
-};
+}; */
 export const getAllFolders = async (req, res) => {
 
 	const userId = req.user.id;
@@ -1031,8 +1031,7 @@ export const getAllFolders = async (req, res) => {
 		   1. CHECK REDIS CACHE
 		-------------------------- */
 
-		const cached =
-			await redis.get(cacheKey);
+		const cached = await redis.get(cacheKey);
 
 		if (cached) {
 
@@ -1053,7 +1052,8 @@ export const getAllFolders = async (req, res) => {
 		const allUserFiles =
 			await File.find({
 				userId,
-				fileType: "folder"
+				fileType:{ $ne: 'file' },
+				dropzoneFile: { $ne: true } // exclude dropzone files from recent uploads list
 			}).lean();
 
 		const folderGroups =
@@ -1303,7 +1303,11 @@ export const getRecentFoldersByUniqueId = async (req, res) => {
 	const {uniqueId} = req.query;
 	
 	if (!uniqueId) return res.status(404).json({ message: 'Unique ID is required' });
-	const allUserFiles = await File.find({ uniqueId ,fileType:"folder"}).lean();
+	const allUserFiles = await File.find({
+		uniqueId, 
+		fileType:{ $ne: 'file' },
+		dropzoneFile: { $ne: true } // exclude dropzone files from recent uploads list
+	}).lean();
 
 	const folderGroups = new Map();
 
@@ -1419,7 +1423,18 @@ export const deleteFolderBullkUnique = async (req, res) => {
 				logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
 			}
 		}
-		await File.deleteMany({ fileId: { $in: folderIds }, uniqueId: { $in: [uniqueId] } });
+		await File.deleteMany({
+			fileId: { $in: folderIds }, 
+			uniqueId: { $in: [uniqueId] } ,
+			fileType: { $ne: 'file' },
+			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
+		});
+		try {
+			const cacheKey = `user_folders:${uniqueId}`;
+			await redis.del(cacheKey);
+		} catch (error) {
+			logger.error('Failed to clear Redis cache for uniqueId: ', error);
+		}
 		return res.status(200).json({ success: true, message: 'Folders deleted successfully', folderIds });
 	} catch (error) {
 		logger.error('Error in deleteFolderBullkUnique: ' + error.message);
@@ -1446,7 +1461,18 @@ export const deleteFolderBullk = async (req, res) => {
 				logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
 			}
 		}
-		await File.deleteMany({ fileId: { $in: folderIds }, userId: { $in: [userId] } });
+		await File.deleteMany({ 
+			fileId: { $in: folderIds },
+			userId: { $in: [userId] },
+			fileType: { $ne: 'file' },
+			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list 
+		});
+		try {
+			const cacheKey = `user_folders:${userId}`;
+			await redis.del(cacheKey);
+		} catch (error) {
+			logger.error('Failed to clear Redis cache for userId: ', error);
+		}
 		return res.status(200).json({ success: true, message: 'Folders deleted successfully', folderIds });
 		
 	} catch (error) {
@@ -1470,7 +1496,7 @@ export const deleteFolderByUniqueId = async (req, res) => {
 			fileType: { $ne: 'file' },
 			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
 		});
-		const cacheKey = `user_folders:${userId}`;
+		const cacheKey = `user_folders:${uniqueId}`;
 		redis.del(cacheKey);
 		if (!folder) return res.status(404).json({ message: 'Folder not found' });
 		return res.status(200).json({

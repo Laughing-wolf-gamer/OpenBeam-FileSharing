@@ -23,7 +23,6 @@ export function useFolderUploadForm() {
 		Speed,
 		uploading,
 	} = useFolderUpload();
-	const[maxSubFolder,setMaxSubFolder] = useState(6);
 	const [folders, setFolders] = useState([]);
 	const [uploadingFolder, setUploadFolder] = useState([]);
 	const [maxUploadingSize, setMaxUploadingSize] = useState(
@@ -469,7 +468,5 @@ export function useFolderUploadForm() {
 		Elapsed, 
 		Speed,
 		uploading,
-		maxSubFolder,
-		setMaxSubFolder
 	};
 }

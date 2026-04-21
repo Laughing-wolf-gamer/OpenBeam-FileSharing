@@ -37,9 +37,10 @@ import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useAuth } from '../contexts/AuthContext';
-import { isBrowser } from '../utils/browser';
+import { getOrigin, isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
+const ShareQRCode = lazy(() => import('../components/layouts/ShareQRCode'));
 const LoadingSpinner = lazy(()=> import('../components/overlays/LoadingSpinner'));
 const ProgressBar = lazy (() => import('../components/ui/ProgressBar').then(m => ({ default: m.ProgressBar })));
 
@@ -67,6 +68,7 @@ export const FolderPreviewPage = () => {
 	const [searchQuery, setSearchQuery] = useState('');
 	const [selectedPath, setSelectedPath] = useState('');
 	const [expandedNodes, setExpandedNodes] = useState(new Set());
+	const [abortController, setAbortController] = useState(null);
 
 	const from = location.state?.from?.pathname || '/folder-upload';
 	const expirationText = useExpirationCountdown(selectedFolderTree?.expiresAt);
@@ -155,44 +157,149 @@ export const FolderPreviewPage = () => {
 	
 	const [downloadProgress, setDownloadProgress] = useState(0);
 	const [isDownloading, setIsDownloading] = useState(false);
+	const cancelDownload = () => {
 
+		if (abortController) {
+
+			abortController.abort();
+
+			setAbortController(null);
+
+			setIsDownloading(false);
+
+			setDownloadProgress(0);
+		}
+	};
 	const handleDownloadAll = async () => {
+
 		if (!isBrowser) return;
-		if (!selectedFolderTree?.folderId) return;
+
+		if (!selectedFolderTree?.folderId)
+			return;
+
+		const controller =
+			new AbortController();
+
+		setAbortController(controller);
+
 		setIsDownloading(true);
 		setDownloadProgress(0);
-		try {
-			const fileName = selectedFolderTree.zipFilename || `${selectedFolderTree.folderId}.zip`;
-			const fileStream = streamSaver.createWriteStream(fileName);
-			const writer = fileStream.getWriter();
-			let received = 0;
-			let total = 0;
 
-			const url = `${BASE_URL}/downloads/folders/zip-chunk/${selectedFolderTree.folderId}`;
-			const response = await fetch(url);
-			if (!response.body) throw new Error('No response body');
-			total = Number(response.headers.get('content-length')) || 0;
-			const reader = response.body.getReader();
-			let done, value;
-			while (true) {
-				({ done, value } = await reader.read());
-				if (done) break;
-				received += value.length;
-				await writer.write(value);
-				setDownloadProgress(total ? Math.floor((received / total) * 100) : 100);
+		try {
+
+			const fileName =
+				selectedFolderTree.zipFilename ||
+				`${selectedFolderTree.folderId}.zip`;
+
+			const url =
+				`${BASE_URL}/downloads/folders/zip-stream/${selectedFolderTree.folderId}`;
+
+			const response =
+				await fetch(url, {
+					signal: controller.signal,
+				});
+
+			if (!response.ok) {
+				throw new Error(
+					`Download failed: ${response.status}`
+				);
 			}
+
+			if (!response.body)
+				throw new Error(
+					"No response body"
+				);
+
+			const fileStream =
+				streamSaver.createWriteStream(
+					fileName
+				);
+
+			const writer =
+				fileStream.getWriter();
+
+			const reader =
+				response.body.getReader();
+
+			let received = 0;
+
+			const total =
+				Number(
+					response.headers.get(
+						"content-length"
+					)
+				) || 0;
+
+			while (true) {
+
+				const { done, value } =
+					await reader.read();
+
+				if (done) break;
+
+				await writer.write(value);
+
+				received += value.length;
+
+				if (total) {
+
+					setDownloadProgress(
+						Math.floor(
+							(received / total) * 100
+						)
+					);
+
+				} else {
+
+					setDownloadProgress(
+						null
+					);
+
+				}
+			}
+
 			await writer.close();
+
 			setDownloadProgress(100);
+
 		} catch (err) {
-			logger.error('Chunked download failed', err);
-			toast({
-				title: "Error",
-				description: `Chunked download failed for folder zip`,
-				variant: "destructive",
-			});
+
+			if (err.name === "AbortError") {
+
+				console.log(
+					"Download cancelled"
+				);
+
+			} else {
+
+				logger.error(
+					"Download failed",
+					err
+				);
+
+				toast({
+					title: "Error",
+					description:
+						err.message,
+					variant:
+						"destructive",
+				});
+			}
+
+		} finally {
+
+			setTimeout(
+				() =>
+					setIsDownloading(false),
+				1000
+			);
+
+			setTimeout(
+				() =>
+					setDownloadProgress(0),
+				2000
+			);
 		}
-		setTimeout(() => setIsDownloading(false), 1000);
-		setTimeout(() => setDownloadProgress(0), 2000);
 	};
 	const handleDownFileByFolderId = async (fileId) => {
 		if(!isBrowser) return;
@@ -516,6 +623,17 @@ export const FolderPreviewPage = () => {
 						<CardTitle>File Type Distribution</CardTitle>
 					</CardHeader>
 					<CardContent>
+						{
+							selectedFolderTree && (
+								<ShareQRCode
+									shareUrl={`${getOrigin()}/folder-preview/${selectedFolderTree?.folderId}`}
+									shareText="Share this folder with others by scanning the QR code below"
+									fileName={`Folder_${selectedFolderTree?.name || folderId}`}
+									lable ="Scan to Share Folder"
+									className="mt-6"
+								/>
+							)
+						}
 						<div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
 							{Object.entries(selectedFolderTree.stats).map(([type, count]) => {
 								const icons = {
@@ -544,6 +662,7 @@ export const FolderPreviewPage = () => {
 								);
 							})}
 						</div>
+						
 					</CardContent>
 				</Card>
 
@@ -591,7 +710,6 @@ export const FolderPreviewPage = () => {
 
 				{/* Content Display */}
 				<div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-					{/* Main Content */}
 					<div className="lg:col-span-3">
 						<Card>
 							<CardHeader>
