@@ -8,7 +8,7 @@ import { sendEmail } from '../lib/email.controller.js';
 import { hashFileStream } from '../lib/crypto.utils.js';
 import { createHash } from 'node:crypto';
 import logger from '../lib/winston.utils.js';
-import { fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizeFilename, sanitizePath } from '../lib/other.utils.js';
+import { buildTree, fillTemplate, generateId, getExpiresTime, getSettingsFull, sanitizeFilename, sanitizePath } from '../lib/other.utils.js';
 import redis from '../lib/connectRed.js';
 import { mergeQueue } from '../lib/mergeQueue.js';
 import bcrypt from "bcryptjs"
@@ -788,8 +788,6 @@ export const uploadFolderChunk = async (req, res) => {
         res.status(500).json({ error: 'Failed to save chunk' });
     }
 };
-
-
 export const mergeFolderChunks = async (req, res) => {
 	const {
 		folderId,
@@ -942,268 +940,110 @@ export const mergeFolderChunks = async (req, res) => {
 		fileCount: uploadedFiles.length,
 	});
 };
-
-/* 
-export const downloadFolderById = async (req, res) => {
-	const { folderId } = req.params;
-
-	if (!folderId) {
-		return res.status(400).json({ message: 'Missing folderId' });
-	}
-	const files = await File.find({ fileId: folderId ,fileType:"folder"}).lean();
-
-	if (!files || files.length === 0) {
-		return res.status(404).json({ message: 'No files found for this folder' });
-	}
-	const now = new Date();
-	const hasExpiredFile = files.some(file => file.expiresAt && new Date(file.expiresAt) < now);
-	if(hasExpiredFile){
-		const folderPath = path.join(UPLOAD_DIR, folderId);
-		if (await fsExtra.pathExists(folderPath)) {	
-			await fsExtra.remove(folderPath);
-		}
-		return res.status(404).json({ message: 'One or more files have expired' });
-	}
-	try {
-		res.setHeader('Content-Type', 'application/zip');
-		res.setHeader('Content-Disposition', `attachment; filename="${folderId}.zip"`);
-
-		const archive = archiver('zip', { zlib: { level: 9 } });
-		archive.on('error', (err) => {
-			logger.error(`Archiving error: ${err.message}`);
-			res.status(500).end();
-		});
-
-		archive.pipe(res);
-
-		// Add each file from chunks manually
-		for (const fileMeta of files) {
-			const { folderPath } = fileMeta;
-			const chunksDir = path.join(UPLOAD_DIR, folderId, folderPath + '_chunks');
-			const filePathInZip = folderPath.replace(/\\/g, '/');
-
-			if (!fs.existsSync(chunksDir)) {
-				logger.warn(`Skipped: Missing chunks dir ${chunksDir}`);
-				continue;
-			}
-
-			const chunkFiles = (await fs.promises.readdir(chunksDir)).sort((a, b) => Number(a) - Number(b));
-			const passThroughStream = new fs.PassThrough();
-
-			archive.append(passThroughStream, { name: filePathInZip });
-
-			for (const chunkName of chunkFiles) {
-				const chunkPath = path.join(chunksDir, chunkName);
-				await new Promise((resolve, reject) => {
-					const stream = fs.createReadStream(chunkPath);
-					stream.on('error', reject);
-					stream.on('end', resolve);
-					stream.pipe(passThroughStream, { end: false });
-				});
-			}
-			passThroughStream.end();
-			logger.info(`Added ${filePathInZip} to zip`);
-		}
-
-		await archive.finalize();
-	} catch (err) {
-		logger.error('Failed to stream folder zip ' + err.message);
-		res.status(500).json({ message: 'Download failed' });
-	}
-}; */
 export const getAllFolders = async (req, res) => {
+	const userId = req.user?.id;
 
-	const userId = req.user.id;
-
-	if (!userId)
-		return res
-			.status(400)
-			.json({
-				message: "User ID is required"
-			});
+	if (!userId) {
+		return res.status(400).json({
+			message: "User ID is required"
+		});
+	}
 
 	const cacheKey =
 		`user_folders:${userId}`;
 
 	try {
-
 		/* -------------------------
-		   1. CHECK REDIS CACHE
+		   CACHE CHECK
 		-------------------------- */
 
-		const cached = await redis.get(cacheKey);
+		const cached =
+			await redis.get(cacheKey);
 
 		if (cached) {
-
-			logger.info("CACHE HIT: folders");
+			logger.info(
+				"CACHE HIT: folders"
+			);
 
 			return res.status(200).json(
 				JSON.parse(cached)
 			);
-
 		}
 
-		logger.info("CACHE MISS: folders");
+		logger.info(
+			"CACHE MISS: folders"
+		);
 
 		/* -------------------------
-		   2. FETCH FILES
+		   FETCH FILES
 		-------------------------- */
 
 		const allUserFiles =
-			await File.find({
-				userId,
-				fileType:{ $ne: 'file' },
-				dropzoneFile: { $ne: true } // exclude dropzone files from recent uploads list
-			}).lean();
+			await File.find(
+				{
+					userId,
+					fileType: {
+						$ne: "file"
+					},
+					dropzoneFile: {
+						$ne: true
+					}
+				},
+				{
+					fileId: 1,
+					folderPath: 1,
+					size: 1,
+					sendingEmail: 1,
+					shareUrl: 1,
+					uploadedAt: 1,
+					createdAt: 1
+				}
+			).lean();
+
+		if (
+			allUserFiles.length === 0
+		) {
+			return res.status(200).json({
+				success: true,
+				folders: []
+			});
+		}
+
+		/* -------------------------
+		   GROUP FILES
+		-------------------------- */
 
 		const folderGroups =
 			new Map();
 
 		for (const file of allUserFiles) {
+			let group =
+				folderGroups.get(
+					file.fileId
+				);
 
-			if (!folderGroups.has(
-				file.fileId
-			)) {
+			if (!group) {
+				group = [];
 
 				folderGroups.set(
 					file.fileId,
-					[]
+					group
 				);
-
 			}
 
-			folderGroups
-				.get(file.fileId)
-				.push(file);
-
-		}
-
-		const response = [];
-
-		/* -------------------------
-		   TREE BUILDER
-		-------------------------- */
-
-		function buildTree(files) {
-
-			const root = [];
-			const pathMap =
-				new Map();
-
-			let totalSize = 0;
-
-			const sortedFiles =
-				files.sort(
-					(a, b) =>
-						a.folderPath
-							.localeCompare(
-								b.folderPath
-							)
-				);
-
-			for (const file of sortedFiles) {
-
-				const pathParts =
-					file.folderPath.split(
-						"/"
-					);
-
-				let currentPath = "";
-
-				let currentParent =
-					root;
-
-				pathParts.forEach(
-					(part, index) => {
-
-						const isLast =
-							index ===
-							pathParts.length - 1;
-
-						currentPath =
-							currentPath
-								? `${currentPath}/${part}`
-								: part;
-
-						if (
-							!pathMap.has(
-								currentPath
-							)
-						) {
-
-							const node = {
-
-								type:
-									isLast
-										? "file"
-										: "folder",
-
-								name: part,
-
-								...(isLast
-									? {
-											size:
-												file.size
-									  }
-									: {
-											children:
-												[]
-									  })
-
-							};
-
-							pathMap.set(
-								currentPath,
-								node
-							);
-
-							currentParent.push(
-								node
-							);
-
-							if (
-								isLast &&
-								file.size
-							) {
-
-								totalSize +=
-									file.size;
-
-							}
-
-						}
-
-						if (!isLast) {
-
-							currentParent =
-								pathMap.get(
-									currentPath
-								).children;
-
-						}
-
-					}
-
-				);
-
-			}
-
-			return {
-				tree: root,
-				totalSize
-			};
-
+			group.push(file);
 		}
 
 		/* -------------------------
 		   BUILD RESPONSE
 		-------------------------- */
 
-		for (
-			const [folderId, files]
-			of folderGroups.entries()
-		) {
+		const response = [];
 
+		for (const [
+			folderId,
+			files
+		] of folderGroups) {
 			const sample =
 				files[0];
 
@@ -1214,14 +1054,12 @@ export const getAllFolders = async (req, res) => {
 				buildTree(files);
 
 			response.push({
-
 				folderId,
 
 				name:
 					sample.folderPath
-						?.split("/")
-						?.[0]
-					|| "Unnamed Folder",
+						?.split("/")[0] ??
+					"Unnamed Folder",
 
 				size: totalSize,
 
@@ -1229,178 +1067,334 @@ export const getAllFolders = async (req, res) => {
 					files.length,
 
 				shareWith:
-					sample.sendingEmail
-					|| [],
+					sample.sendingEmail ??
+					[],
 
 				shareUrl:
-					sample.shareUrl
-					|| `${process.env.CLIENT_URL}/download/${folderId}`,
+					sample.shareUrl ??
+					`${process.env.CLIENT_URL}/download/${folderId}`,
 
 				createdAt:
-					sample.uploadedAt
-					|| sample.createdAt,
+					sample.uploadedAt ??
+					sample.createdAt,
 
 				tree,
 
 				totalFolderSize:
 					totalSize
-
 			});
-
 		}
 
 		const result = {
-
 			success: true,
-
 			message:
 				"All folders fetched successfully",
-
 			folders: response
-
 		};
 
 		/* -------------------------
-		   3. STORE IN REDIS
+		   CACHE STORE
 		-------------------------- */
 
 		await redis.set(
-
 			cacheKey,
-
 			JSON.stringify(result),
-
 			"EX",
-
-			60 // seconds
-
+			300
 		);
 
 		return res
 			.status(200)
 			.json(result);
-
 	} catch (err) {
-
 		logger.error(
-			"Error in getAllFolders: "
-			+ err.message
+			"Error in getAllFolders:",
+			err
 		);
 
-		return res
-			.status(500)
-			.json({
-				message:
-					"Failed to fetch folders"
-			});
-
-	}
-
-};
-
-
-export const getRecentFoldersByUniqueId = async (req, res) => {
-	const {uniqueId} = req.query;
-	
-	if (!uniqueId) return res.status(404).json({ message: 'Unique ID is required' });
-	const allUserFiles = await File.find({
-		uniqueId, 
-		fileType:{ $ne: 'file' },
-		dropzoneFile: { $ne: true } // exclude dropzone files from recent uploads list
-	}).lean();
-
-	const folderGroups = new Map();
-
-	for (const file of allUserFiles) {
-		if (!folderGroups.has(file.fileId)) {
-			folderGroups.set(file.fileId, []);
-		}
-		folderGroups.get(file.fileId).push(file);
-	}
-
-	const response = [];
-
-	function buildTree(files) {
-		const root = [];
-		const pathMap = new Map();
-		let totalSize = 0;
-
-		const sortedFiles = files.sort((a, b) =>
-			a.folderPath.localeCompare(b.folderPath)
-		);
-
-		for (const file of sortedFiles) {
-			const pathParts = file.folderPath.split('/');
-			let currentPath = '';
-			let currentParent = root;
-
-			pathParts.forEach((part, index) => {
-				const isLast = index === pathParts.length - 1;
-				currentPath = currentPath ? `${currentPath}/${part}` : part;
-
-				if (!pathMap.has(currentPath)) {
-					const node = {
-						type: isLast ? 'file' : 'folder',
-						name: part,
-						...(isLast ? { size: file.size } : { children: [] })
-					};
-					pathMap.set(currentPath, node);
-					currentParent.push(node);
-
-					if (isLast && file.size) {
-						totalSize += file.size;
-					}
-				}
-
-				if (!isLast) {
-					currentParent = pathMap.get(currentPath).children;
-				}
-			});
-		}
-
-		return { tree: root, totalSize };
-	}
-
-	for (const [folderId, files] of folderGroups.entries()) {
-		const sample = files[0];
-
-		const { tree, totalSize } = buildTree(files);
-
-		response.push({
-			folderId,
-			name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
-			size: totalSize,
-			filesCount: files.length,
-			tree,
-			totalFolderSize: totalSize,
-			note: sample.note || '',
-			encrypted: sample.encrypted || false,
-			fileType: sample.fileType || false,
-			password: sample.password || false,
-			isLocked: sample.isLocked || false,
-			unlockTime: sample.unlockTime || null,
-			expiresAt: sample.expiresAt || null,
-			shareWith: sample.sendingEmail || [],
-			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/download/${folderId}`,
-			createdAt: sample.uploadedAt || sample.createdAt,
-			updatedAt: sample.updatedAt,
-			deleteAfterDownload: sample.deleteAfterDownload || false,
-			inactivityDays: sample.inactivityDays || 0,
-			lastAccessAt: sample.lastAccessAt || null,
-			autoExtend: sample.autoExtend || false,
-			autoExtendThreshold: sample.autoExtendThreshold || 0,
-			autoExtendBy: sample.autoExtendBy || 0,
-			autoExtendedCount: sample.autoExtendedCount || 0,
+		return res.status(500).json({
+			message:
+				"Failed to fetch folders"
 		});
 	}
-
-	return res.status(200).json({
-		success: true,
-		message: 'All folders fetched successfully',
-		folders: response
-	});
 };
 
+export const getRecentFoldersByUniqueId =
+async (req, res) => {
+	try {
+		const { uniqueId } =
+			req.query;
+
+		if (!uniqueId) {
+			return res.status(400).json({
+				message:
+					"Unique ID is required"
+			});
+		}
+
+		const allUserFiles =
+			await File.find(
+				{
+					uniqueId,
+					fileType: {
+						$ne: "file"
+					},
+					dropzoneFile: {
+						$ne: true
+					}
+				},
+				{
+					fileId: 1,
+					folderPath: 1,
+					size: 1,
+					note: 1,
+					encrypted: 1,
+					fileType: 1,
+					password: 1,
+					isLocked: 1,
+					unlockTime: 1,
+					expiresAt: 1,
+					sendingEmail: 1,
+					shareUrl: 1,
+					uploadedAt: 1,
+					createdAt: 1,
+					updatedAt: 1,
+					deleteAfterDownload: 1,
+					inactivityDays: 1,
+					lastAccessAt: 1,
+					autoExtend: 1,
+					autoExtendThreshold: 1,
+					autoExtendBy: 1,
+					autoExtendedCount: 1
+				}
+			).lean();
+
+		if (
+			allUserFiles.length === 0
+		) {
+			return res.status(404).json({
+				message:
+					"No folders found for this unique ID"
+			});
+		}
+
+		/* -------------------------
+		   EXPIRY CHECK
+		-------------------------- */
+
+		const now = new Date();
+
+		const hasExpiredFile =
+			allUserFiles.some(
+				(file) =>
+					file.expiresAt &&
+					new Date(
+						file.expiresAt
+					) < now
+			);
+
+		if (hasExpiredFile) {
+			const folderIds = [
+				...new Set(
+					allUserFiles.map(
+						(f) => f.fileId
+					)
+				)
+			];
+
+			/* PARALLEL DELETE */
+
+			await Promise.all(
+				folderIds.map(
+					async (
+						folderId
+					) => {
+						const folderPath =
+							path.join(
+								UPLOAD_DIR,
+								folderId
+							);
+
+						if (
+							await fsExtra.pathExists(
+								folderPath
+							)
+						) {
+							await fsExtra.remove(
+								folderPath
+							);
+						}
+					}
+				)
+			);
+
+			const deleted =
+				await File.deleteMany({
+					uniqueId,
+					fileType: {
+						$ne: "file"
+					},
+					fileId: {
+						$in: folderIds
+					}
+				});
+
+			logger.info(
+				`Deleted ${deleted.deletedCount} expired folders`
+			);
+
+			return res.status(404).json({
+				message:
+					"One or more folders have expired"
+			});
+		}
+
+		/* -------------------------
+		   GROUP FILES
+		-------------------------- */
+
+		const folderGroups =
+			new Map();
+
+		for (const file of allUserFiles) {
+			let group =
+				folderGroups.get(
+					file.fileId
+				);
+
+			if (!group) {
+				group = [];
+
+				folderGroups.set(
+					file.fileId,
+					group
+				);
+			}
+
+			group.push(file);
+		}
+
+		/* -------------------------
+		   BUILD RESPONSE
+		-------------------------- */
+
+		const response = [];
+
+		for (const [
+			folderId,
+			files
+		] of folderGroups) {
+			const sample =
+				files[0];
+
+			const {
+				tree,
+				totalSize
+			} =
+				buildTree(files);
+
+			response.push({
+				folderId,
+
+				name:
+					sample.folderPath
+						?.split("/")[0] ??
+					"Unnamed Folder",
+
+				size: totalSize,
+
+				filesCount:
+					files.length,
+
+				tree,
+
+				totalFolderSize:
+					totalSize,
+
+				note:
+					sample.note ?? "",
+
+				encrypted:
+					sample.encrypted ?? false,
+
+				fileType:
+					sample.fileType ?? false,
+
+				password:
+					sample.password ?? false,
+
+				isLocked:
+					sample.isLocked ?? false,
+
+				unlockTime:
+					sample.unlockTime ?? null,
+
+				expiresAt:
+					sample.expiresAt ?? null,
+
+				shareWith:
+					sample.sendingEmail ??
+					[],
+
+				shareUrl:
+					sample.shareUrl ??
+					`${process.env.CLIENT_URL}/download/${folderId}`,
+
+				createdAt:
+					sample.uploadedAt ??
+					sample.createdAt,
+
+				updatedAt:
+					sample.updatedAt,
+
+				deleteAfterDownload:
+					sample.deleteAfterDownload ??
+					false,
+
+				inactivityDays:
+					sample.inactivityDays ??
+					0,
+
+				lastAccessAt:
+					sample.lastAccessAt ??
+					null,
+
+				autoExtend:
+					sample.autoExtend ??
+					false,
+
+				autoExtendThreshold:
+					sample.autoExtendThreshold ??
+					0,
+
+				autoExtendBy:
+					sample.autoExtendBy ??
+					0,
+
+				autoExtendedCount:
+					sample.autoExtendedCount ??
+					0
+			});
+		}
+
+		return res.status(200).json({
+			success: true,
+			message:
+				"All folders fetched successfully",
+			folders: response
+		});
+	} catch (err) {
+		logger.error(
+			"Error in getRecentFoldersByUniqueId:",
+			err
+		);
+
+		return res.status(500).json({
+			message:
+				"Failed to fetch folders"
+		});
+	}
+};
 
 export const deleteFolderBullkUnique = async (req, res) => {
 	try {
@@ -1975,6 +1969,7 @@ export const deleteFile = async (req, res) => {
 			userId,
 			fileType: { $ne: 'folder' },
 		});
+		logger.info(`Attempting to delete file with ID:`,file);
 		if(!file){
 			file = await File.findOneAndDelete({
 				fileId,
@@ -2535,15 +2530,6 @@ export const getRecentUploads = async (req, res) => {
                 message: 'User ID is required'
             });
         }
-
-        const user = await User.findById(userId).select('_id');
-        if (!user) {
-            return res.status(404).json({
-                success: false,
-                message: 'User not found'
-            });
-        }
-
         const cacheKey = `recent_uploads:${userId}`;
 
         const cached = await redis.get(cacheKey);
@@ -2562,8 +2548,8 @@ export const getRecentUploads = async (req, res) => {
 
         const files = await File.find({
             userId,
-            fileType: "file",
-			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
+            fileType:{ $ne: 'folder' },
+			dropzoneFile: { $ne: true }
         })
         .sort({ createdAt: -1 })
         .limit(10);
@@ -2571,9 +2557,10 @@ export const getRecentUploads = async (req, res) => {
         logger.info(`Queried recent uploads for userId ${userId} from DB - ${files.length} files`);
 
         if (files.length > 0) {
-			await redis.del("user_share_files"); // Clear any existing cache for this uniqueId before setting new cache
-            // await redis.set(cacheKey, JSON.stringify(files), 'EX', 60);
-			await updateMultipleFiles(userId, files,"recent_uploads");
+			await Promise.all([
+				redis.del("user_share_files"),
+				updateMultipleFiles(userId, files,"recent_uploads")
+			])
         }
 
         return res.status(200).json({
@@ -2588,7 +2575,7 @@ export const getRecentUploads = async (req, res) => {
 
         return res.status(500).json({
             success: false,
-            message: 'Server error'
+            message: "Internal Server Error!"
         });
     }
 };

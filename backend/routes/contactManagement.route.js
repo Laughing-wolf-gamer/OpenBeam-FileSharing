@@ -4,4 +4,5 @@ import { fetchContactForm, fetchContactFormSubmission, submitContactUsByUser, up
 
 const router = express.Router();
 router.post('/submit-new-form',submitContactUsByUser)
+router.get('/contact-form',fetchContactForm);
 export default router;

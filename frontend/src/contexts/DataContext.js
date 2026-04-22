@@ -51,9 +51,6 @@ export const DataContextProvider = ({ children }) => {
 	const {
 		ContactForm
 	} = contactUs;
-
-	const HomePageContent = homePage;
-
 	const {
 		saving,
 		consent,
@@ -130,7 +127,7 @@ export const DataContextProvider = ({ children }) => {
 		lastSaved,
 		loadCookieConcents,
 		saveCookieSettings,
-		HomePageContent,
+		HomePageContent:homePage,
 		contactFormMeta,
 		ContactForm,
 		handleSubmitContactQuery,
@@ -154,7 +151,7 @@ export const DataContextProvider = ({ children }) => {
 		lastSaved,
 		loadCookieConcents,
 		saveCookieSettings,
-		HomePageContent,
+		homePage,
 		contactFormMeta,
 		ContactForm,
 		handleSubmitContactQuery,

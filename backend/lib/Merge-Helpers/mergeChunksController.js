@@ -147,7 +147,6 @@ export async function updateRecentUploadsCache(userId, fileRecord, keyPrefix) {
 export async function updateMultipleFiles(userId,files,keyPrefix) {
 	try {
 		const key = `${keyPrefix}:${userId}`;
-		logger.info(`Updating multiple files cache for userId: ${userId} with files: ${files.map(f => f.filename).join(', ')}`);
 		const cached = await redis.get(key);
 		let existingFiles = [];
 		if (cached) {
@@ -162,7 +161,7 @@ export async function updateMultipleFiles(userId,files,keyPrefix) {
 		} else {
 			existingFiles = files.slice(0, 10);
 		}
-		await redis.set(key, JSON.stringify(existingFiles), "EX", 3600);
+		await redis.set(key, JSON.stringify(existingFiles), "EX", 60);
 		logger.info(`Redis set key: ${key}, value: ${JSON.stringify(existingFiles)}`);
 	} catch (error) {
 		logger.error("Error updating multiple files:", error);

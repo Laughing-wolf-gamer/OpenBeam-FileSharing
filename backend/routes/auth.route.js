@@ -31,7 +31,7 @@ router.post('/google', loginLimiter, safe(logInUsingGoogle));
 router.post('/register', loginLimiter, safe(registerUser));
 router.post('/login', loginLimiter, safe(logInUser));
 router.post('/refresh', safe(refreshSession));
-router.post('/logout', safe(logout));
+
 
 router.post('/forgot-password', oauthLimiter, safe(requestPasswordReset));
 router.post('/verify-reset-otp', oauthLimiter, safe(verifyPasswordResetOtp));
@@ -49,6 +49,7 @@ router.get(
 	authenticateGithub
 );
 router.use(verifyLoginToken);
+router.post('/logout', safe(logout));
 router.get('/github/me',verifyLoginToken, safe(getUser));
 router.get('/get-user',verifyLoginToken, requireAuth, safe(getUser));
 

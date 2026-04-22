@@ -13,19 +13,26 @@ export const connectToDb = async () => {
 export async function fixIndexes() {
 	await mongoose.connect(process.env.MONGO_URI);
 
-	const indexes = await mongoose.connection.db.collection("files").indexes();
-	logger.log("Before:", indexes);
+	const collection =
+		mongoose.connection.db.collection("files_dev");
 
-	// Drop unique index if exists
+	const indexes = await collection.indexes();
+
+	logger.info("Before indexes:");
+	logger.info(JSON.stringify(indexes, null, 2));
+
 	try {
-		await mongoose.connection.db.collection("files").dropIndex("uniqueId_1");
-		logger.log("Dropped uniqueId_1 index");
+		await collection.dropIndex("fileId_1");
+
+		logger.info("Dropped fileId_1 index");
 	} catch (err) {
-		logger.log("Index not found or already dropped:", err.message);
+		logger.warn("Index not found:", err.message);
 	}
 
-	const after = await mongoose.connection.db.collection("files").indexes();
-	logger.log("After:", after);
+	const after = await collection.indexes();
+
+	logger.info("After indexes:");
+	logger.info(JSON.stringify(after, null, 2));
 
 	await mongoose.disconnect();
 }

@@ -234,7 +234,81 @@ export const getExpiresTime = (expiration) => {
 
 	return new Date(nowMs + addMs); // UTC-safe
 };
+export const buildTree = (files) => {
+	const root = [];
+	const pathMap = new Map();
 
+	let totalSize = 0;
+
+	const sortedFiles = [...files].sort((a, b) =>
+		a.folderPath.localeCompare(b.folderPath)
+	);
+
+	for (const file of sortedFiles) {
+		const parts = file.folderPath.split("/");
+
+		let currentParent = root;
+		let currentPath = "";
+
+		for (let i = 0; i < parts.length; i++) {
+			const part = parts[i];
+			const isLast = i === parts.length - 1;
+
+			currentPath = currentPath
+				? `${currentPath}/${part}`
+				: part;
+
+			let node = pathMap.get(currentPath);
+
+			if (!node) {
+				node = isLast
+					? {
+							type: "file",
+							name: part,
+							size: file.size
+					  }
+					: {
+							type: "folder",
+							name: part,
+							children: []
+					  };
+
+				pathMap.set(currentPath, node);
+
+				currentParent.push(node);
+
+				if (isLast && file.size) {
+					totalSize += file.size;
+				}
+			}
+
+			if (!isLast) {
+				currentParent = node.children;
+			}
+		}
+	}
+
+	return {
+		tree: root,
+		totalSize
+	};
+};
+export const clearBlogCache = async (slug) => {
+	try {
+		if (slug) {
+			await redis.del(`blog:${slug}`);
+		}
+
+		const keys = await redis.keys("blogList:*");
+
+		if (keys.length) {
+			await redis.del(keys);
+		}
+
+	} catch (err) {
+		console.error("Cache clear error:", err);
+	}
+};
 export const generateId = () => {
   return Math.random().toString(36).substring(2, 15) + 
          Math.random().toString(36).substring(2, 15);

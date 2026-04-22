@@ -140,7 +140,6 @@ app.use((err, req, res, next) => {
 
     return res.status(500).json({ success: false, message: err.message || 'Internal Server Error' });
 });
-
 const startServer = async () => {
     try {
         await connectToDb();

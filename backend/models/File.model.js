@@ -1,10 +1,20 @@
-import mongoose from "mongoose";
 
+import mongoose from "mongoose";
+import 'dotenv/config';
 const { Schema } = mongoose;
+
+const getCollectionSuffix = () => {
+	const env = process.env.NODE_ENV;
+	if (env === 'production') return 'prod';
+	if (env === 'development') return 'dev';
+	return 'dev';
+};
+
+const collectionName = `files_${getCollectionSuffix()}`;
 
 const fileSchema = new Schema(
 	{
-		fileId: { type: String, unique: true, required: true, index: true },
+		fileId: { type: String, required: true, index: true },
 		filename: { type: String, required: true },
 		fileType: { type: String, enum: ["file", "folder"], default: "file" },
 		size: { type: Number },
@@ -80,5 +90,5 @@ fileSchema.methods.incrementDownload = async function () {
 	await this.save();
 };
 
-const File = mongoose.model("File", fileSchema);
+const File = mongoose.model("File", fileSchema, collectionName);
 export default File;

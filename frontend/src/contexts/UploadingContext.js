@@ -30,6 +30,7 @@ import {
 import logger from "../utils/logger.utils";
 import { useSettings } from "./SettingContext";
 import { useToast } from "../hooks/use-toast";
+import { isBrowser } from "../utils/browser";
 
 const UploadingContext = createContext();
 const formatElapsed = (seconds) => {
@@ -339,6 +340,7 @@ export const UploadingProvider = ({ children }) => {
 		}
 	};
 	useEffect(() => {
+		if(!isBrowser) return;
 		const handleBeforeUnload = (e) => {
 			if (uploading) {
 				e.preventDefault();

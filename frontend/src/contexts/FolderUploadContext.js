@@ -26,6 +26,7 @@ import {
 import { useSettings } from "./SettingContext";
 import { useToast } from "../hooks/use-toast";
 import { generateSeoFolderId } from "../utils/share.utils";
+import { isBrowser } from "../utils/browser";
 
 const CHUNK_SIZE = 1 * 1024 * 1024;
 const MAX_PARALLEL_CHUNKS = 4;
@@ -409,6 +410,7 @@ export const FolderUploadProvider = ({ children }) => {
 	}
 
 	useEffect(() => {
+		if(!isBrowser) return;
 		const handleBeforeUnload = (e) => {
 			if (uploading) {
 				e.preventDefault();

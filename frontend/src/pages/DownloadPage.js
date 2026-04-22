@@ -577,7 +577,7 @@ export const DownloadPage = () => {
 					) : !share ? (
 						<NotFoundSection navigate={navigate}/>
 					) : (
-					<div className="w-full max-w-xl mx-auto px-2 sm:px-0">
+					<div className="w-full max-w-screen-lg mx-auto px-2 sm:px-0">
 						<PromoBanner />
 						{isExpiredNow && downloadProgress > 0 && (
 							<div className="mb-3 rounded-lg border border-amber-400 bg-amber-50 text-amber-900 px-3 py-2 text-xs sm:text-sm">

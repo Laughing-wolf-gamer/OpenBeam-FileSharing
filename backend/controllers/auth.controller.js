@@ -7,6 +7,7 @@ import { sendVerificationEmail, trySendingEmail } from "../lib/email.controller.
 import Settings from "../models/site.settings.model.js";
 import logger from "../lib/winston.utils.js"
 import { oauth2, oAuthGoogleClient } from "../lib/auth.config.js"
+import redis from "../lib/connectRed.js"
 
 // Helper to set HttpOnly cookie
 function setRefreshCookie(res, token, days = 14) {
@@ -100,12 +101,15 @@ export const logInUsingGoogle = async(req,res)=>{
 	const {email,picture,name} = userInfo.data;
 	let user = await User.findOne({ email: email,authType:'google',provider:'google' });
 	if(user){
+		if(user.profileImage === undefined || user.profileImage === ''){
+			user.profileImage = picture || getAvatarUrl(name,"");
+		}
 		user.lastLogIn = Date.now();
 	}else{
 		user = new User({
 			name: name,
 			email: email,
-			profileImage:picture || '',
+			profileImage:picture || getAvatarUrl(name,""),
 			password: '',
 			role: "user",
 			provider: "google",
@@ -156,7 +160,7 @@ export const authenticateGithub = async (req, res) => {
         user = await User.create({
             name: req.user.displayName || req.user.username || "GitHub User",
             email: req.user._json.email,
-			profileImage:req.user.photos[0].value || '',
+			profileImage:req.user.photos[0]?.value || getAvatarUrl(req.user.displayName || req.user.username || "GitHub User",""),
             password: '',
             role: "user",
             provider: "github",
@@ -274,28 +278,68 @@ export const gitHubUser = async(req,res)=>{
 		}
 	})
 }
-export const getUser = async(req,res)=>{
-    const user = await User.findById(req.user.id).select("-password -__v -privateKey");
-    if(!user) return res.status(400).json({ success:false, message:"User not found" });
-    return res.status(200).json({
-        success:true,
-        message:"User fetched successfully",
-        user:{
-            _id:user._id,
-            name:user.name,
-            email:user.email,
-			profileImage: user.profileImage,
-            role:user.role,
-            publicKey:user.publicKey,
-            currentUploadedSize:user.currentUploadedSize,
-            maxUploadSize:user.maxUploadSize,
-            qrCode:user.qrCode,
-            fileSettings:user?.fileSettings,
-            privacy:user?.privacy,
-            notifications:user?.notifications,
-        }
-    })
-}
+export const getUser = async (req, res) => {
+	try {
+		const userId = req.user.id;
+
+		const cacheKey = `user:${userId}`;
+
+		// 1️⃣ Check cache first
+		const cachedUser = await redis.get(cacheKey);
+
+		if (cachedUser) {
+			return res.status(200).json(JSON.parse(cachedUser));
+		}
+
+		// 2️⃣ Fetch from DB
+		const user = await User.findById(userId)
+			.select("-password -__v -privateKey")
+			.lean();
+
+		if (!user)
+			return res.status(400).json({
+				success: false,
+				message: "User not found"
+			});
+
+		const response = {
+			success: true,
+			message: "User fetched successfully",
+			user: {
+				_id: user._id,
+				name: user.name,
+				email: user.email,
+				profileImage: user.profileImage,
+				role: user.role,
+				publicKey: user.publicKey,
+				currentUploadedSize: user.currentUploadedSize,
+				maxUploadSize: user.maxUploadSize,
+				qrCode: user.qrCode,
+				fileSettings: user?.fileSettings,
+				privacy: user?.privacy,
+				notifications: user?.notifications
+			}
+		};
+
+		// 3️⃣ Cache response
+		await redis.set(
+			cacheKey,
+			JSON.stringify(response),
+			"EX",
+			60 * 5 // Cache for 5 minutes
+		);
+
+		res.status(200).json(response);
+
+	} catch (err) {
+		console.error("getUser error:", err);
+
+		res.status(500).json({
+			success: false,
+			message: "Failed to fetch user"
+		});
+	}
+};
 
 export const updateUserSettings = async(req,res)=>{
 	const user = await User.findById(req.user.id);
@@ -486,7 +530,7 @@ export const refreshSession = async (req, res) => {
 };
 
 export const logout = async (req, res) => {
-	// Remove refresh token server-side
+	const userId = req.user.id;
 	const token = req.cookies?.refresh_token;
 	if (token) {
 		const hash = hashRefreshToken(token);
@@ -495,6 +539,8 @@ export const logout = async (req, res) => {
 			{ $unset: { refreshTokenHash: 1, refreshTokenExpiresAt: 1 } }
 		);
 	}
+	const cacheKey = `user:${userId}`;
+	await redis.del(cacheKey);
 
 	try {
 		req.session?.destroy?.(() => {});

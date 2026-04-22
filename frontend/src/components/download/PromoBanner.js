@@ -38,7 +38,7 @@ function PromoBanner() {
                     transition={{ duration: 0.3 }}
                     className="mb-4"
                 >
-                    <div className="relative overflow-hidden rounded-2xl border border-green-400/30 shadow-md bg-gradient-to-r from-green-600 via-blue-700 to-black text-white">
+                    <div className="relative overflow-hidden rounded-2xl border hidden md:flex border-green-400/30 shadow-md bg-gradient-to-r from-green-600 via-blue-700 to-black text-white">
                         {/* Decorative glow */}
                         <div
                             className="absolute inset-0 opacity-20 pointer-events-none"
@@ -75,13 +75,11 @@ function PromoBanner() {
                                     Upload Files
                                 </a>
                                 <a
-                                    href={user ? "/signup" : "/folder-upload"}
+                                    href="/folder-upload"
 									target="_blank"
                                     className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-white/70 text-white hover:bg-white/10 text-sm font-medium transition min-w-[140px]"
                                 >
-									{
-										user ? "Upload Folder" : "Create Free Account"
-									}
+									Upload Folder
                                 </a>
                             </div>
 

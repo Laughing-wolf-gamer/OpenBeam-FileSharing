@@ -10,6 +10,7 @@ import { useData } from '../contexts/DataContext';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { useToast } from '../hooks/use-toast';
+import logger from '../utils/logger.utils';
 
 export const ContactUsPage = () => {
 	const{user} = useAuth();
@@ -19,6 +20,7 @@ export const ContactUsPage = () => {
 		ContactForm,
 		handleSubmitContactQuery,
 	} = useData();
+	logger.info("Rendering ContactUsPage with contactFormMeta:", contactFormMeta);
 	const { toast } = useToast();
 
 	const [formData, setFormData] = useState({});

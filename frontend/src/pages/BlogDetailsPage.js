@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { isBrowser } from '../utils/browser';
 import { ArrowLeft } from 'lucide-react';
 import { FaBookmark, FaHeart, FaShare } from 'react-icons/fa';
+import { useToast } from '../hooks/use-toast';
 
 const  ShareMenu = lazy (()=> import('../components/blog/ShareMenu').then(m=>({ default: m.ShareMenu })));
 const  ArticleContent = lazy(()=> import('../components/blog/ArticleContent').then(m=>({ default: m.ArticleContent })));
@@ -45,8 +46,10 @@ const cld = (url, { w, q = 'auto', fmt = 'auto', dpr = 'auto' } = {}) => {
 export const BlogDetailsPage = () => {
     const { id } = useParams();
     const { user } = useAuth();
+	const{
+		toast
+	} = useToast();
     const { selectedBlog: post, relatedBlogs: relatedPosts } = useSelector(s => s.blogs);
-	logger.info('Rendering BlogDetailsPage for slug:Post found:',post);
     const commentsState = useSelector(s => (post ? s.blogs.comments[post._id] : null));
     const rootComments = commentsState?.root?.items || [];
     const rootLoading = commentsState?.root?.loading;
@@ -257,13 +260,21 @@ export const BlogDetailsPage = () => {
     const author = useMemo(() => post?.author || {}, [post]);
     const cover = useMemo(() => post?.coverImage, [post]);
 
-    // Build responsive srcsets for the LCP image
     const widths = [640, 960, 1280, 1600];
     const avifSrcSet = useMemo(() => widths.map(w => `${cld(cover, { w, fmt: 'avif', q: 'auto' })} ${w}w`).join(', '), [cover]);
     const webpSrcSet = useMemo(() => widths.map(w => `${cld(cover, { w, fmt: 'webp', q: 'auto' })} ${w}w`).join(', '), [cover]);
     const jpegFallback = useMemo(() => cld(cover, { w: 1280, fmt: 'jpg', q: 'auto' }), [cover]);
 	const pngFallback = useMemo(() => cld(cover, { w: 1280, fmt: 'png', q: 'auto' }), [cover]);
 	const finalFallback = useMemo(() => cover?.endsWith('.png') ? pngFallback : jpegFallback, [cover, pngFallback, jpegFallback]);
+	useEffect(() => {
+		if(!isBrowser) return;
+		const handleBeforeUnload = (e) => {
+			dispatch(clearSelected())
+		};
+
+		window.addEventListener("beforeunload", handleBeforeUnload);
+		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+	}, [dispatch]);
 
     return (
         <div className="bg-gray-50 dark:bg-gray-900 relative min-h-screen">
@@ -331,12 +342,9 @@ export const BlogDetailsPage = () => {
                 </div>
             </section>
 
-            {/* Main Content + Sidebar */}
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                    {/* Main */}
                     <div className="lg:col-span-8">
-                        {/* Featured media optimized for LCP */}
                         {cover && (
                             <div className="rounded-xl overflow-hidden shadow mb-6">
                                 <picture>

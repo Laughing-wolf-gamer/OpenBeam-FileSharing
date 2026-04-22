@@ -3,6 +3,7 @@ import { Button } from "../ui/Button";
 import { File, Download } from "lucide-react";
 import { formatBytes } from "../../utils/fileUtils";
 import { FaClock } from "react-icons/fa";
+import { ProgressBar } from "../ui/ProgressBar";
 
 const getFileExtension = (name = "") => {
 	const parts = name.split(".");
@@ -70,43 +71,72 @@ const FileInfoSection = ({
 					<p className="text-xs font-medium text-slate-600 dark:text-slate-300 mb-2">
 						Preview
 					</p>
-					<div className="rounded-md overflow-hidden bg-black/5 dark:bg-black/40 flex items-center justify-center max-h-80">
+
+					<div
+						className="rounded-md overflow-hidden bg-black/5 dark:bg-black/40 flex items-center justify-center max-h-80"
+						onContextMenu={(e) => e.preventDefault()}
+					>
+						{/* IMAGE */}
 						{previewType === "image" && (
 							<img
 								src={share.fileUrl}
 								alt={share.filename}
-								className="max-h-80 w-auto object-contain"
+								className="max-h-80 w-auto object-contain select-none pointer-events-none"
+								draggable={false}
 							/>
 						)}
+
+						{/* VIDEO */}
 						{previewType === "video" && (
 							<video
-								controls
-								className="w-full max-h-80"
+								className="w-full max-h-80 pointer-events-none"
 								src={share.fileUrl}
+								controls={false}
+								controlsList="nodownload noplaybackrate"
+								disablePictureInPicture
+								onContextMenu={(e) => e.preventDefault()}
 							/>
 						)}
+
+						{/* AUDIO */}
 						{previewType === "audio" && (
-							<audio controls className="w-full" src={share.fileUrl} />
+							<audio
+								className="w-full pointer-events-none"
+								src={share.fileUrl}
+								controls={false}
+								controlsList="nodownload"
+								onContextMenu={(e) => e.preventDefault()}
+							/>
 						)}
+
+						{/* PDF */}
 						{previewType === "pdf" && (
 							<iframe
 								title="PDF preview"
-								className="w-full h-80 bg-white"
+								className="w-full h-80 bg-white pointer-events-none"
 								src={share.fileUrl}
+								sandbox=""
 							/>
 						)}
+
+						{/* TEXT */}
 						{previewType === "text" && (
 							<iframe
 								title="Text preview"
-								className="w-full h-80 bg-slate-900 text-slate-50"
+								className="w-full h-80 bg-slate-900 text-slate-50 pointer-events-none"
 								src={share.fileUrl}
+								sandbox=""
 							/>
 						)}
 					</div>
+
 					<p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-						Previews may be limited for very large or protected files.
+						Preview is view-only.
 					</p>
 				</div>
+			)}
+			{typeof downloadProgress === 'number' && downloadProgress > 0 && (
+				<ProgressBar value={downloadProgress} />
 			)}
 
 			<Button
@@ -114,6 +144,7 @@ const FileInfoSection = ({
 				disabled={(unlockTime && unlockCountdown !== 'Unlocked!') || (downloadProgress > 0 && downloadProgress < 100)}
 				onClick={()=> expirationText === 'Expired' ? window.location.reload() : downloadInChunk?.()}
 				leftIcon={<Download className="h-5 w-5" />}
+				className={"my-3"}
 			>
 			{downloadProgress > 0 && downloadProgress < 100
 				? `Downloading... ${downloadProgress}%`

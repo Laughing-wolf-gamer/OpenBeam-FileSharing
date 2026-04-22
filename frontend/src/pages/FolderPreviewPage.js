@@ -101,12 +101,8 @@ export const FolderPreviewPage = () => {
         }
     }, [selectedFolderTree]);
 	useEffect(()=>{
-		if(!folderId){
-			navigate(from,{replace:true});
-		}else{
-			dispatch(fetchFolderById(folderId));
-		}
-	},[folderId]);
+		dispatch(fetchFolderById(folderId));
+	},[]);
 	useEffect(()=>{
 		if(selectedFolderTree){
 			const initialExpanded = new Set();
@@ -470,6 +466,7 @@ export const FolderPreviewPage = () => {
 	}, []);
 	useEffect(() => {
 		const handleBeforeUnload = (e) => {
+			cancelDownload();
 			if(selectedFolderTree){
 				dispatch(clearSelectedFolder())
 			}
@@ -625,7 +622,7 @@ export const FolderPreviewPage = () => {
 									shareText="Share this folder with others by scanning the QR code below"
 									fileName={`Folder_${selectedFolderTree?.name || folderId}`}
 									lable ="Scan to Share Folder"
-									className="mt-6"
+									className="my-3"
 								/>
 							)
 						}
