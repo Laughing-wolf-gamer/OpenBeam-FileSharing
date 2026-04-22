@@ -1,16 +1,6 @@
-
 import mongoose from "mongoose";
-import 'dotenv/config';
+
 const { Schema } = mongoose;
-
-const getCollectionSuffix = () => {
-	const env = process.env.NODE_ENV;
-	if (env === 'production') return 'prod';
-	if (env === 'development') return 'dev';
-	return 'dev';
-};
-
-const collectionName = `files_${getCollectionSuffix()}`;
 
 const fileSchema = new Schema(
 	{
@@ -90,5 +80,5 @@ fileSchema.methods.incrementDownload = async function () {
 	await this.save();
 };
 
-const File = mongoose.model("File", fileSchema, collectionName);
+const File = mongoose.model("File", fileSchema);
 export default File;
