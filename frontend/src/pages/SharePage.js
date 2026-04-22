@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File, Sparkles } from 'lucide-react';
@@ -17,6 +17,7 @@ import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 import logger from '../utils/logger.utils';
 import { getOrigin, isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
+import { getAutoIcon } from '../utils/getAutoIcon';
 
 const LoadingSpinner = lazy(()=> import ('../components/overlays/LoadingSpinner'));
 const ShareQRCode = lazy(()=> import ('../components/layouts/ShareQRCode'));
@@ -66,7 +67,6 @@ export const SharePage = () => {
                 autoExtendThreshold: shareFile.autoExtendThreshold ?? 5,
                 autoExtendBy: shareFile.autoExtendBy || '1d'
             });
-			logger.log('Share file branding preset:', shareFile?.brandingPreset);
 			if(shareFile?.brandingPreset){
 				setBrandedLink(`${shareFile?.shareUrl}?brand=P${shareFile.brandingPreset._id}`);
 			}else{
@@ -472,10 +472,12 @@ export const SharePage = () => {
 										<li className="py-3 flex justify-between items-center">
 											<div className="flex items-center">
 												<span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-													<File className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+													{
+														React.createElement(getAutoIcon({name: shareFile?.filename, type: shareFile?.mimetype, size: 20}) || File, { className: "h-5 w-5 text-gray-500 dark:text-gray-400" })
+													}
 												</span>
 												<div className="ml-3 flex-1 overflow-hidden">
-													<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+													<p className="text-sm font-medium text-wrap text-gray-900 dark:text-white truncate">
 														{shareFile?.filename || 'shared.zip'}
 													</p>
 													<p className="text-sm text-gray-500 dark:text-gray-400">
@@ -558,42 +560,7 @@ export const SharePage = () => {
 									</div>
 								)}
 							</CardContent>
-							<CardFooter className="flex flex-col gap-4">
-								<motion.div
-									initial={{ scale: 0.9, opacity: 0 }}
-									animate={{ scale: 1, opacity: 1 }}
-									transition={{ duration: 0.6, type: "spring" }}
-									className="w-full"
-								>
-									<Button
-										disabled={expirationText === "Expired" || fileLoading || !shareFile}
-										onClick={() => {
-											if(!isBrowser) return;
-											window.open(brandedLink || shareFile?.shareUrl, "_blank");
-										}}
-										className="relative w-full px-6 py-3 text-lg font-semibold text-white 
-												bg-gradient-to-r from-primary-600 via-purple-600 to-pink-500 
-												rounded-xl shadow-lg overflow-hidden 
-												hover:scale-105 hover:shadow-2xl 
-												transition-all duration-300 ease-out"
-									>
-										<motion.span
-											initial={{ x: -10, opacity: 0 }}
-											animate={{ x: 0, opacity: 1 }}
-											transition={{ duration: 0.4, delay: 0.2 }}
-											className="flex items-center justify-center"
-										>
-											<Download className="h-6 w-6 mr-2" />
-											Download Now
-										</motion.span>
-										<motion.div
-											className="absolute inset-0 rounded-xl bg-white/20"
-											animate={{ opacity: [0, 0.4, 0] }}
-											transition={{ duration: 2, repeat: Infinity }}
-										/>
-									</Button>
-								</motion.div>
-							</CardFooter>
+							{/* CardFooter removed: Download button will be sticky at the bottom of the page */}
 						</Card>
 					</motion.div>
 					<div className="space-y-6 lg:sticky lg:top-4 h-fit w-full">
@@ -710,6 +677,34 @@ export const SharePage = () => {
 						Upload More Files
 					</Button>
 				</div>
+
+				{/* Sticky Download Button at the bottom of the page */}
+				{shareFile && (
+					<div
+						className="fixed sm:bottom-0 bottom-20 left-0 w-full z-[45] flex justify-center py-4 px-2"
+						style={{ pointerEvents: fileLoading || expirationText === "Expired" ? 'none' : 'auto' }}
+					>
+						<motion.button
+							disabled={expirationText === "Expired" || fileLoading || !shareFile}
+							onClick={() => {
+								if(!isBrowser) return;
+								window.open(brandedLink || shareFile?.shareUrl, "_blank");
+							}}
+							className="relative w-full max-w-md px-6 py-3 bg-gradient-to-r from-primary-600 via-secondary-600 to-green-500 text-lg font-semibold text-white rounded-xl shadow-lg overflow-hidden hover:scale-105 hover:shadow-2xl transition-all duration-300 ease-out flex items-center justify-center"
+							initial={{ scale: 0.9, opacity: 0 }}
+							animate={{ scale: 1, opacity: 1 }}
+							transition={{ duration: 0.6, type: 'spring' }}
+						>
+							<Download className="h-6 w-6 mr-2" />
+							Download Now
+							<motion.div
+								className="absolute inset-0 rounded-xl bg-white/20"
+								animate={{ opacity: [0, 0.4, 0] }}
+								transition={{ duration: 2, repeat: Infinity }}
+							/>
+						</motion.button>
+					</div>
+				)}
 			</div>
 
 			{/* Feedback popup */}

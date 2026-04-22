@@ -333,7 +333,7 @@ const Header = () => {
 														</option>
 													))}
 												</select>
-												<p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+												<p className="mt-1 text-xs text-gray-900 dark:text-gray-400">
 													System follows your OS/browser preference automatically.
 												</p>
 											</div>

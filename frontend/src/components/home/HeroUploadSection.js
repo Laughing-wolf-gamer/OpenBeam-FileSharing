@@ -52,6 +52,15 @@ const HeroUploadSection = ({
 				transition={{ duration: 1 }}
 				className="w-full max-w-[30rem] sm:max-w-md mt-32 md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700"
 			>
+				<header className="sr-only text-center px-6 pt-6">
+					<h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">
+						Send Files and Folders Instantly Between Devices
+					</h1>
+
+					<p className="mt-2 text-sm sm:text-base text-gray-600 dark:text-gray-300">
+						Fast, secure device-to-device file sharing without complicated setup.
+					</p>
+				</header>
 				<div
 					role="tablist"
 					aria-label="Upload type"

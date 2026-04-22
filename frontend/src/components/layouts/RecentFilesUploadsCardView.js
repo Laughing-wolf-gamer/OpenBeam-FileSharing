@@ -1,16 +1,16 @@
 import { RefreshCcw, Trash } from "lucide-react";
-import { memo, useCallback, useState, useDeferredValue } from "react";
+import { memo, useCallback, useState, useDeferredValue, lazy } from "react";
 import { useDispatch } from "react-redux";
 import { CLIENT_URL } from "../../config";
 import { useAuth } from "../../contexts/AuthContext";
 import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, setShareFile } from "../../store-slice/upload-slice";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 import { Button } from "../ui/Button";
-import RecentUploadsWithActions from "./RecentUploadsWithActions";
 import logger from "../../utils/logger.utils";
 import { isBrowser } from "../../utils/browser";
 import { useToast } from "../../hooks/use-toast";
 import { useUploading } from "../../contexts/UploadingContext";
+const RecentUploadsWithActions = lazy (() => import("./RecentUploadsWithActions"));
 
 
 

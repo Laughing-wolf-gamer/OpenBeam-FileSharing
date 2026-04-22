@@ -194,7 +194,7 @@ export const fetchRecentFoldersByUniqueId = createAsyncThunk(
             return response.data;
         } catch (error) {
             const errMsg = error.response?.data?.message || error.message || "An error occurred";
-            return rejectWithValue({ message: errMsg });
+            return rejectWithValue({ message: "" });
         }
     }
 );

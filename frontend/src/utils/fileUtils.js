@@ -95,28 +95,6 @@ export async function getOrCreateThumbnail(file) {
 		return undefined;
 	}
 }
-/* export const generatePdfThumbnail = async (file) => {
-	try {
-		const objectUrl = URL.createObjectURL(file);
-		const pdf = await pdfjsLib.getDocument(objectUrl).promise;
-		const page = await pdf.getPage(1);
-		// Target a max width to keep memory reasonable
-		const desiredWidth = 240;
-		const unscaledViewport = page.getViewport({ scale: 1 });
-		const scale = desiredWidth / unscaledViewport.width;
-		const viewport = page.getViewport({ scale });
-		const canvas = document.createElement('canvas');
-		const context = canvas.getContext('2d');
-		canvas.width = viewport.width;
-		canvas.height = viewport.height;
-		await page.render({ canvasContext: context, viewport }).promise;
-		const dataUrl = canvas.toDataURL('image/png');
-		URL.revokeObjectURL(objectUrl);
-		return dataUrl;
-	} catch (err) {
-		return undefined;
-	}
-}; */
 export const generateVideoThumbnail = async (file) => {
 	return new Promise((resolve, reject) => {
 		const video = document.createElement('video');
