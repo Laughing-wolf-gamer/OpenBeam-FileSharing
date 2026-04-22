@@ -7,6 +7,7 @@ import { useData } from '../contexts/DataContext';
 import { useNavigate } from 'react-router-dom'
 import SEOManager from '../hooks/SEOManager';
 import html2pdf from "html2pdf.js";
+import { CLIENT_URL } from '../config';
 
 const getIcon = (iconName) => {
 		const icons = {
@@ -73,18 +74,6 @@ export const TermsPage = () => {
 
 		html2pdf().set(options).from(element).save();
 	};
-	if (!termsOfServiceMeta) {
-		return (
-			<div className='bg-gray-50 dark:bg-gray-900'>
-				<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-					<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Terms of Service Not Available</h1>
-					<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
-						We're unable to load the terms of service at this time. Please try again later.
-					</p>
-				</div>
-			</div>
-		);
-	}
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<SEOManager
@@ -92,6 +81,7 @@ export const TermsPage = () => {
 				title={termsOfServiceMeta?.title}
 				description={termsOfServiceMeta?.description}
 				keywords={termsOfServiceMeta?.keywords}
+				canonical={`${CLIENT_URL}/terms-of-service`}
 			/>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				{/* Header */}
@@ -113,7 +103,7 @@ export const TermsPage = () => {
 							Legal terms and conditions for using OpenBeam
 						</p>
 						<div className="flex items-center justify-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
-							<span>Last Updated: {new Date(termsOfServiceMeta.lastUpdated).toLocaleDateString()}</span>
+							<span>Last Updated: {new Date(termsOfServiceMeta?.lastUpdated).toLocaleDateString()}</span>
 						</div>
 					</motion.div>
 				</div>

@@ -1945,8 +1945,8 @@ export const deleteFileByUniqueId = async (req, res) => {
 			await fsExtra.remove(filetoDelte.filePath);
 		}
 		try {
-			await redis.del(`recent_uploads:${filetoDelte.uniqueId}`);
 			await redis.del("user_share_files");
+			await redis.del(`recent_uploads:${filetoDelte.uniqueId}`);
 		} catch (error) {
 			logger.error('Failed to update recent uploads cache after deletion:', error);
 		}
@@ -1969,7 +1969,6 @@ export const deleteFile = async (req, res) => {
 			userId,
 			fileType: { $ne: 'folder' },
 		});
-		logger.info(`Attempting to delete file with ID:`,file);
 		if(!file){
 			file = await File.findOneAndDelete({
 				fileId,

@@ -87,7 +87,7 @@ export const FolderUploadProvider = ({ children }) => {
 	const dispatch = useDispatch();
 	const { Setting } = useSettings();
 	const { toast } = useToast();
-	const { user } = useAuth();
+	const { user,isLoading: authLoading } = useAuth();
 
 	const {
 		folderTree,
@@ -391,7 +391,7 @@ export const FolderUploadProvider = ({ children }) => {
 
 	useEffect(() => {
 		fetchRecentFolders?.()
-	}, [user, dispatch]);
+	}, [user, dispatch,authLoading]);
 
 	useEffect(() => {
 		if (!error) return;
@@ -404,10 +404,11 @@ export const FolderUploadProvider = ({ children }) => {
 		toast({ title: "Success", description: message });
 		dispatch(clearMessage());
 	}, [message]);
-	const fetchRecentFolders = () => {
+	const fetchRecentFolders = useCallback(()=>{
+		if(authLoading)return;
 		if (user) dispatch(fetchAllFolders({ page: 1, limit: 4 }));
-		else dispatch(fetchRecentFoldersByUniqueId(getOrCreateVisitorId()));
-	}
+		else dispatch(fetchRecentFoldersByUniqueId());
+	},[user, dispatch, authLoading]);
 
 	useEffect(() => {
 		if(!isBrowser) return;

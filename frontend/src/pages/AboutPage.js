@@ -127,7 +127,7 @@ export const AboutPage = () => {
                 />
                 <div className="max-w-6xl mx-auto px-4 sm:px-8 py-16 sm:py-24">
                     <div className="text-center dark:text-white text-gray-700">
-                        <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">{heroTitle}</h1>
+                        <h3 className="text-3xl sm:text-5xl font-extrabold tracking-tight">{heroTitle}</h3>
                         {heroDescription && (
                             <p className="mt-3 text-base sm:text-lg opacity-90">{heroDescription}</p>
                         )}

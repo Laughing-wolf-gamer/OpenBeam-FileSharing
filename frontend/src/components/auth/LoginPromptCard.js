@@ -28,9 +28,9 @@ const LoginPromptCard = ({
 						<p className="text-xs font-semibold tracking-[0.2em] uppercase text-primary-600 dark:text-primary-400 mb-1">
 							{badgeLabel}
 						</p>
-						<h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
+						<h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
 							{title}
-						</h1>
+						</h2>
 					</div>
 					<p className="mt-1 text-sm sm:text-base text-gray-600 dark:text-gray-300 max-w-md">
 						{description}

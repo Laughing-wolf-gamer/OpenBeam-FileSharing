@@ -61,7 +61,7 @@ router.delete('/folders/delete-bulk',downloadDataLimiter, deleteFolderBullk)
 router.delete('/folders/delete/:folderId',downloadDataLimiter, deleteFolderById)
 router.get('/folders/all-folders',downloadDataLimiter, getAllFolders);
 router.get('/get-uploads-user',downloadDataLimiter, getUsersShareFiles)
-router.get('/get-recent-uploads',downloadDataLimiter, getRecentUploads)
+router.get('/get-recent-uploads', getRecentUploads)
 router.delete('/delete-bulk',createLimiter({
 	windowMs: 60_000, // 1 min
 	max: 20,

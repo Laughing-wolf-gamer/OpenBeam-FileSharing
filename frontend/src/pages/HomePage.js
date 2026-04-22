@@ -100,7 +100,6 @@ export const HomePage = () => {
       <main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
         <SEOManager
 			pageType='website'
-			canonical={`${CLIENT_URL}/`} 
 		/>
 		<HeroUploadSection
 			mounted={mounted}

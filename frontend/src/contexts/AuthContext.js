@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useCallback, useMemo } from 'react';
+import { createContext, useContext, useEffect, useCallback, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
 	clearError,
@@ -16,16 +16,16 @@ import {
 	logOutbackend
 } from '../store-slice/auth-slice';
 import { BASE_URL } from '../config';
-import logger from '../utils/logger.utils';
 import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
+import logger from '../utils/logger.utils';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
 	const dispatch = useDispatch();
 	const { toast } = useToast();
-
+	const[isAuthenticatingGithub, setIsAuthenticatingGithub] = useState(false);
 	const { user, isLoading, error, message } = useSelector(
 		state => state.auth
 	);
@@ -58,7 +58,8 @@ export const AuthProvider = ({ children }) => {
 		if (isBrowser) {
 			window.location.href = `${BASE_URL}/auth/github`;
 		}
-	}, []);
+		setIsAuthenticatingGithub(true);
+	}, [isBrowser]);
 
 	const loginWithGoogleToken = useCallback((token) => {
 		dispatch(logInWithGoogle(token));
@@ -84,6 +85,8 @@ export const AuthProvider = ({ children }) => {
 				description: 'GitHub login failed. Please try again.',
 				variant: 'destructive',
 			})
+		}finally{
+			setIsAuthenticatingGithub(false);
 		}
 	}, [dispatch, toast]);
 
@@ -113,7 +116,7 @@ export const AuthProvider = ({ children }) => {
 
 	const value = useMemo(() => ({
 		user,
-		isLoading,
+		isLoading:isLoading || isAuthenticatingGithub,
 		error,
 		message,
 		login,
@@ -128,6 +131,7 @@ export const AuthProvider = ({ children }) => {
 	}), [
 		user,
 		isLoading,
+		isAuthenticatingGithub,
 		error,
 		message,
 		login,

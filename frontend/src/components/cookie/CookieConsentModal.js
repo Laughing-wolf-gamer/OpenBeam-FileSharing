@@ -196,7 +196,7 @@ export default function CookieConsentModal() {
             </p>
 
             <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-medium text-primary-600 dark:text-primary-400">
-              <Link to="/privacy" className="hover:underline">
+              <Link to="/privacy-policy" className="hover:underline">
                 Privacy Policy
               </Link>
 

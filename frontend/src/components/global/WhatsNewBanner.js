@@ -14,21 +14,20 @@ export default function WhatsNewBanner() {
 	const latest = useSelector(selectLatestUpdate);
 
 	useEffect(() => {
-		// Fetch latest update on mount
+		if(latest) return;
 		dispatch(fetchLatestUpdate());
-	}, [dispatch]);
+	}, [dispatch,latest]);
 	const first = useMemo(()=>{
 		return isBrowser && latest;
 	},[latest])
-
-	logger.debug('Latest update:', latest);
+	logger.info('Latest update fetched:', latest);
 
 	const hasHighlights = useMemo(() => latest && Array.isArray(latest?.highlights) && latest.highlights.length > 0, [latest]);
 	const badgeLabel = useMemo(()=> latest && latest?.badge ? latest.badge : 'Update',[latest]);
 	if (!latest) return null;
 
 	const lastSeenId = isBrowser
-		? window.sessionStorage.getItem(STORAGE_KEY)
+		? sessionStorage.getItem(STORAGE_KEY)
 		: null;
 
 	const isNew = lastSeenId !== latest._id;
@@ -38,11 +37,10 @@ export default function WhatsNewBanner() {
 	const handleDismiss = () => {
 		try {
 			if (isBrowser) {
-				window.sessionStorage.setItem(STORAGE_KEY, latest._id);
+				sessionStorage.setItem(STORAGE_KEY, latest._id);
 			}
-		} catch {
-			// ignore storage errors
-			logger.error('Failed to save last seen release ID to sessionStorage');
+		} catch (error) {
+			logger.error('Failed to save last seen release ID to sessionStorage', error);
 		}
 		setDismissed(true);
 	};

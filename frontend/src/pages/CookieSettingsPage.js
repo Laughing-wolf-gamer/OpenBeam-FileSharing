@@ -169,21 +169,6 @@ export const CookieSettingsPage = () => {
 			setTimeout(()=> setSaveStatus('idle'),5000);
 		}
 	};
-
-	if (isLoading) {
-		return<LoadingSpinner/>
-	}
-
-	if (!cookiePolicy) {
-		return (
-			<div className="py-12 px-4 sm:px-6 lg:px-8 bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
-				<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Cookie Settings Not Available</h1>
-				<h3 className="mt-4 text-xl text-gray-600 dark:text-gray-300">
-					We're unable to load the cookie settings at this time. Please try again later.
-				</h3>
-			</div>
-		);
-	}
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900 w-full min-h-screen'>
 			<div className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
@@ -225,11 +210,11 @@ export const CookieSettingsPage = () => {
 							Manage your cookie preferences and privacy settings
 						</p>
 						<div className="flex items-center justify-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
-							<span>Version {cookiePolicy.version}</span>
+							<span>Version {cookiePolicy?.version}</span>
 							<span>•</span>
-							<span>Effective: {new Date(cookiePolicy.effectiveDate).toLocaleDateString()}</span>
+							<span>Effective: {new Date(cookiePolicy?.effectiveDate).toLocaleDateString()}</span>
 							<span>•</span>
-							<span>Last Updated: {new Date(cookiePolicy.lastUpdated).toLocaleDateString()}</span>
+							<span>Last Updated: {new Date(cookiePolicy?.lastUpdated).toLocaleDateString()}</span>
 						</div>
 					</motion.div>
 				</div>
@@ -287,7 +272,7 @@ export const CookieSettingsPage = () => {
 											<ChevronRight className="h-3 w-3 ml-auto flex-shrink-0" />
 										</button>
 										
-										{cookiePolicy.categories.map((category) => {
+										{cookiePolicy && cookiePolicy.categories && cookiePolicy.categories.map((category) => {
 											const Icon = getIcon(category.icon);
 											return (
 												<button
@@ -343,9 +328,7 @@ export const CookieSettingsPage = () => {
 						</div>
 					</div>
 
-					{/* Content */}
 					<div className="lg:col-span-3">
-						{/* Overview Section */}
 						<motion.div
 							initial={{ opacity: 0, y: 20 }}
 							animate={{ opacity: 1, y: 0 }}
@@ -366,7 +349,7 @@ export const CookieSettingsPage = () => {
 												What are cookies?
 											</h4>
 											<p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-												{cookiePolicy.generalInfo.whatAreCookies}
+												{cookiePolicy?.generalInfo?.whatAreCookies}
 											</p>
 										</div>
 										
@@ -375,16 +358,16 @@ export const CookieSettingsPage = () => {
 												Why we use cookies
 											</h4>
 											<p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-												{cookiePolicy.generalInfo.whyWeUseCookies}
+												{cookiePolicy?.generalInfo?.whyWeUseCookies}
 											</p>
 										</div>
 										
 										<div>
 											<h4 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-											How to control cookies
+												How to control cookies
 											</h4>
 											<p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-												{cookiePolicy.generalInfo.howToControlCookies}
+												{cookiePolicy?.generalInfo?.howToControlCookies}
 											</p>
 										</div>
 									</div>
@@ -392,9 +375,8 @@ export const CookieSettingsPage = () => {
 							</Card>
 						</motion.div>
 
-						{/* Cookie Categories */}
 						<div className="space-y-8">
-							{cookiePolicy.categories.map((category, index) => (
+							{cookiePolicy?.categories?.map((category, index) => (
 								<motion.div
 								key={category._id}
 								initial={{ opacity: 0, y: 20 }}
@@ -403,14 +385,13 @@ export const CookieSettingsPage = () => {
 								>
 									<CookieCategory
 										category={category}
-										isEnabled={cookieSettings[category.name]}
+										isEnabled={cookieSettings?.[category.name]}
 										onToggle={toggleCookieCategory}
 									/>
 								</motion.div>
 							))}
 						</div>
 
-						{/* Cookie Consent Information */}
 						<div className="mt-12">
 							<Card>
 								<CardHeader>
@@ -418,7 +399,7 @@ export const CookieSettingsPage = () => {
 								</CardHeader>
 								<CardContent>
 									<p className="text-gray-600 dark:text-gray-300 leading-relaxed">
-										{cookiePolicy.generalInfo.cookieConsent}
+										{cookiePolicy?.generalInfo?.cookieConsent}
 									</p>
 								</CardContent>
 							</Card>

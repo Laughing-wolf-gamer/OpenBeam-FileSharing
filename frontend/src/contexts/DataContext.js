@@ -95,11 +95,16 @@ export const DataContextProvider = ({ children }) => {
 		const fetchAllData = async () => {
 			try {
 				await Promise.all([
-					dispatch(fetchLegalSettings()),
-					loadCookieConcents(),
-					dispatch(fetchHomePageContent()),
-					dispatch(fetchContactUsFormData()),
-					dispatch(fetchAllBlogs({ page: 1, limit: 6 }))
+					!privacyPolicyMeta && dispatch(fetchLegalSettings()),
+
+					!consent && loadCookieConcents(),
+
+					!homePage && dispatch(fetchHomePageContent()),
+
+					!ContactForm && dispatch(fetchContactUsFormData()),
+
+					(!blogs || blogs.length === 0) &&
+						dispatch(fetchAllBlogs({ page: 1, limit: 6 }))
 				]);
 			} catch (error) {
 				logger.error("Failed to fetch initial data:", error);
@@ -107,7 +112,15 @@ export const DataContextProvider = ({ children }) => {
 		};
 
 		fetchAllData();
-	}, [dispatch, loadCookieConcents]);
+	}, [
+		dispatch,
+		loadCookieConcents,
+		privacyPolicyMeta,
+		consent,
+		homePage,
+		ContactForm,
+		blogs
+	]);
 
 	const value = useMemo(() => ({
 		isLoading,

@@ -32,7 +32,7 @@ async function rotateRefresh(user, days = 14) {
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
 	// Enforce auth settings
-	const settings = await Settings.findOne();
+	const settings = await getSettingsFull()
 	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
 		return res.status(403).json({ success:false, message:'Email/password registration disabled' });
 	}
@@ -82,7 +82,7 @@ export const registerUser = async(req,res)=>{
 }
 export const logInUsingGoogle = async(req,res)=>{
 	const {token} = req.query;
-	const settings = await Settings.findOne();
+	const settings = await getSettingsFull()
 	// Enforce auth settings
 	if(settings && settings.authSettings && settings.authSettings.allowedGoogleLogin === false){
 		return res.status(403).json({ success:false, message:'Google login disabled' });
@@ -146,7 +146,7 @@ export const logInUsingGoogle = async(req,res)=>{
 }
 
 export const authenticateGithub = async (req, res) => {
-	const settings = await Settings.findOne();
+	const settings = await getSettingsFull()
 	if(settings && settings.authSettings && !settings.authSettings.allowGitLogin){
 		return res.redirect(`${process.env.CLIENT_URL}/github/callback?error=GitHubLoginDisabled`);
 	}
@@ -154,13 +154,13 @@ export const authenticateGithub = async (req, res) => {
         return res.redirect(`${process.env.CLIENT_URL}/github/callback?error=EmailNotFound`);
     }
 
-    let user = await User.findOne({ email: req.user._json.email, authType: 'github', provider: 'github' });
+    let user = await User.findOne({ email: req.user._json.email});
 
     if (!user) {
         user = await User.create({
             name: req.user.displayName || req.user.username || "GitHub User",
             email: req.user._json.email,
-			profileImage:req.user.photos[0]?.value || getAvatarUrl(req.user.displayName || req.user.username || "GitHub User",""),
+			profileImage:req?.user?.photos[0]?.value || getAvatarUrl(req.user.displayName || req.user.username || "GitHub User",""),
             password: '',
             role: "user",
             provider: "github",
@@ -182,7 +182,7 @@ export const authenticateGithub = async (req, res) => {
 
 
 export const logInUser = async(req,res)=>{
-	const settings = await Settings.findOne();
+	const settings = await getSettingsFull()
 	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
 		return res.status(403).json({ success:false, message:'Email/password login disabled' });
 	}

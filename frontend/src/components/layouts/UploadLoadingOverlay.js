@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 
 const TotalProgressView = lazy(() => import('./TotalProgressView'));
-const MiniDinoGame = lazy(() => import('../MiniDinoGame'));
 const FUN_FACTS = [
 	"Did you know? The first 1GB hard drive weighed over 500 pounds.",
 	"Fun fact: The word 'byte' was coined in 1956.",
@@ -71,41 +70,44 @@ const UploadLoadingOverlay = ({
 
 				
 
-				<div className="flex items-center justify-center gap-3 py-4">
-					<svg
-						className="animate-spin h-6 w-6 text-indigo-600"
-						viewBox="0 0 24 24"
-						fill="none"
-					>
-						<circle
-							className="opacity-25"
-							cx="12"
-							cy="12"
-							r="10"
-							stroke="currentColor"
-							strokeWidth="4"
-						/>
-						<path
-							className="opacity-75"
-							fill="currentColor"
-							d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-						/>
-					</svg>
-				</div>
-				<div className="flex flex-col py-2 items-center">
-					<button
-						onClick={() => window.open("https://coffeegameonline.com", "_blank")}
-						className="group relative mt-4 inline-flex items-center gap-2 px-5 py-2.5 
-									bg-gradient-to-r from-indigo-500 to-purple-500 
-									text-white text-sm font-semibold rounded-full 
-									shadow-md hover:shadow-lg 
-									transition-all duration-300 ease-in-out 
-									hover:scale-105 active:scale-95"
+				<div
+					className={`my-6 text-sm text-gray-700 dark:text-gray-200 ${isFactPopping ? 'animate-pulse' : ''}`}
+				>
+					<div className="flex items-center justify-center gap-3">
+						<svg
+							className="animate-spin h-6 w-6 text-indigo-600"
+							viewBox="0 0 24 24"
+							fill="none"
 						>
-						🎮 Play More Games
-
-						<span className="absolute inset-0 rounded-full bg-white/10 opacity-0 group-hover:opacity-100 transition"></span>
-					</button>
+							<circle
+								className="opacity-25"
+								cx="12"
+								cy="12"
+								r="10"
+								stroke="currentColor"
+								strokeWidth="4"
+							/>
+							<path
+								className="opacity-75"
+								fill="currentColor"
+								d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+							/>
+						</svg>
+					</div>
+					<div className="flex flex-col items-center">
+						<button
+							onClick={() => window.open("https://coffeegameonline.com", "_blank")}
+							className="group relative mt-4 inline-flex items-center gap-2 px-5 py-2.5 
+										bg-gradient-to-r from-indigo-500 to-purple-500 
+										text-white text-sm font-semibold rounded-full 
+										shadow-md hover:shadow-lg 
+										transition-all duration-300 ease-in-out 
+										hover:scale-105 active:scale-95"
+							>
+								Play Coffee Game, While You Wait!
+							<span className="absolute inset-0 rounded-full bg-white/10 opacity-0 group-hover:opacity-100 transition"></span>
+						</button>
+					</div>
 				</div>
 
 

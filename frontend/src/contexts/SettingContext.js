@@ -7,6 +7,7 @@ import {
 	subscribeToNewsLetter,
 } from "../store-slice/setting-slice";
 import { useToast } from "../hooks/use-toast";
+import logger from "../utils/logger.utils";
 
 const SettingContext = createContext(undefined);
 
@@ -16,6 +17,8 @@ export const SettingsProvider = ({ children }) => {
 
 	const {
 		Setting,
+		hasLoaded,
+		isSubscribing,
 		isLoading,
 		error,
 		message,
@@ -29,9 +32,10 @@ export const SettingsProvider = ({ children }) => {
 	);
 
 	useEffect(() => {
-		dispatch(fetchFullSettings());
-	}, [dispatch]);
-
+		if (!hasLoaded) {
+			dispatch(fetchFullSettings());
+		}
+	}, [Setting, isLoading, dispatch]);
 	useEffect(() => {
 		if (!error && !message) return;
 
@@ -57,9 +61,9 @@ export const SettingsProvider = ({ children }) => {
 			value={{
 				Setting,
 				isLoading,
+				isSubscribing,
 				authFlags,
-				subscribeToNewsletter:
-				subscribeToNewsletterHandler,
+				subscribeToNewsletter:subscribeToNewsletterHandler,
 			}}
 		>
 			{children}

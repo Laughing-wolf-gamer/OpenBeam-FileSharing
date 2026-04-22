@@ -2,12 +2,13 @@ import { lazy, useCallback, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSettings } from "../../contexts/SettingContext";
 import { useAuthOverlay } from "../overlays/AuthOverlay";
-import { redirect } from "react-router-dom";
 import { BASE_URL } from "../../config";
 import { useToast } from "../../hooks/use-toast";
 import useRememberMe from "../../hooks/useRememberMe";
 import useAuthRedirect from "../../hooks/useAuthRedirect";
 import CardWrapper from "../ui/CardWrapper";
+import { isBrowser } from "../../utils/browser";
+import logger from "../../utils/logger.utils";
 
 const SocialAuthButtons = lazy(()=> import("../common/SocialAuthButtons"));
 const AuthDivider = lazy(()=> import("../auth/AuthDivider"));
@@ -17,7 +18,7 @@ const EmailAuthForm = lazy(()=> import("../auth/EmailAuthForm"));
 
 export const LoginAuth = () => {
 	const { open } = useAuthOverlay();
-	const { login, loginWithGoogleToken, user, isLoading } = useAuth();
+	const { login, loginWithGoogleToken,authUsingGithub, user, isLoading } = useAuth();
 	const { authFlags } = useSettings();
 	const { toast } = useToast();
 
@@ -59,7 +60,7 @@ export const LoginAuth = () => {
 			<SocialAuthButtons
 				allowGit={authFlags.allowGitLogin}
 				allowGoogle={authFlags.allowedGoogleLogin}
-				onGithub={() => redirect(`${BASE_URL}/auth/github`)}
+				onGithub={authUsingGithub}
 				onGoogle={loginWithGoogleToken}
 				isLoading={isLoading}
 			/>
