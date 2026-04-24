@@ -38,7 +38,7 @@ function PromoBanner() {
                     transition={{ duration: 0.3 }}
                     className="mb-4"
                 >
-                    <div className="relative overflow-hidden rounded-2xl border hidden md:flex border-green-400/30 shadow-md bg-gradient-to-r from-green-600 via-blue-700 to-black text-white">
+                    <div className="relative overflow-hidden rounded-2xl border hidden md:flex border-green-400/30 shadow-md bg-primary-500 text-white">
                         {/* Decorative glow */}
                         <div
                             className="absolute inset-0 opacity-20 pointer-events-none"
@@ -60,7 +60,7 @@ function PromoBanner() {
                                     </div>
                                     <div className="text-sm opacity-90 leading-snug mt-1">
                                         Fast, secure file sharing. Upload your files instantly or
-                                        create a free account to track and manage your transfers.
+										share folders with ease. Try it now!
                                     </div>
                                 </div>
                             </div>

@@ -72,6 +72,16 @@ export const DownloadPage = () => {
     const { id } = useParams();
     const dispatch = useDispatch();
     const navigate = useNavigate();
+	const downloadStartTimeRef = useRef(0);
+	const lastSpeedCheckAtRef = useRef(0);
+	const SLOW_SPEED_THRESHOLD_MBPS = 0.25;
+	const SPEED_CHECK_INTERVAL_MS = 10000;
+	const downloadStartTime = performance.now();
+	let lastSpeedCheckAt = downloadStartTime;
+
+	const speedSamplesRef = useRef([]);
+	const MAX_CONCURRENT_REF = useRef(3);
+	
     const { isLoading, downloadingFile, error } = useSelector(state => state.uploads);
     const { preset } = useSelector((state) => state.branding);
     const { toast } = useToast();
@@ -95,6 +105,7 @@ export const DownloadPage = () => {
 	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
 	const [downloadSpeed,setDownloadSpeed] = useState(null);
 	const [downloadEta, setDownloadEta] = useState(null);
+	
 	const {
 		requestAccess: rawRequestAccess,
 		requestAccessLoading,
@@ -234,15 +245,7 @@ export const DownloadPage = () => {
 		}
     }, [share, isPasswordCorrect, dispatch, id, password, downloadingFile, toast]);
 
-	const downloadStartTimeRef = useRef(0);
-	const lastSpeedCheckAtRef = useRef(0);
-	const SLOW_SPEED_THRESHOLD_MBPS = 0.25;
-	const SPEED_CHECK_INTERVAL_MS = 10000;
-	const downloadStartTime = performance.now();
-	let lastSpeedCheckAt = downloadStartTime;
-
-	const speedSamplesRef = useRef([]);
-	const MAX_CONCURRENT_REF = useRef(3);
+	
 
 	
 	const resetDownloadStats = () => {
@@ -256,34 +259,6 @@ export const DownloadPage = () => {
 
 
 	const checkDownloadSpeed = (receivedBytes, totalBytes) => {
-		if (!receivedBytes || !totalBytes) return;
-		const now = performance.now();
-		if (now - lastSpeedCheckAt < SPEED_CHECK_INTERVAL_MS) return;
-
-		const elapsedSeconds = (now - downloadStartTime) / 1000;
-		if (elapsedSeconds <= 0) return;
-
-		const bytesPerSecond = receivedBytes / elapsedSeconds;
-		const mbPerSecond = bytesPerSecond / (1024 * 1024);
-
-		logger.info(`Current download speed: ${mbPerSecond.toFixed(2)} MB/s`);
-		lastSpeedCheckAt = now;
-		setDownloadSpeed(mbPerSecond.toFixed(2));
-
-		const remainingBytes = Math.max(0, totalBytes - receivedBytes);
-		const secondsLeft = remainingBytes / bytesPerSecond;
-		const etaLabel = formatEta(secondsLeft);
-		setDownloadEta(etaLabel);
-
-		if (mbPerSecond < SLOW_SPEED_THRESHOLD_MBPS) {
-			toast({
-				title: "Slow connection detected",
-				description: `Your current download speed is about ${mbPerSecond.toFixed(2)} MB/s.`,
-				variant: "warning",
-			});
-		}
-	};
-	/* const checkDownloadSpeed = (receivedBytes, totalBytes) => {
 		if (!receivedBytes || !totalBytes) return;
 
 		const now = performance.now();
@@ -329,156 +304,7 @@ export const DownloadPage = () => {
 				variant: "warning",
 			});
 		}
-	}; */
-	/* const downloadInChunk = useCallback(async () => {
-		if (!share?.fileUrl) {
-			toast({ title: "Error", description: "File not found!", variant: "destructive" });
-			return;
-		}
-
-		if (unlockTime && unlockCountdown !== 'Unlocked!') {
-			toast({ title: "Error", description: "File is Locked!", variant: "destructive" });
-			return;
-		}
-
-		const fileId = downloadingFile.fileId;
-		const fileName = share.filename;
-
-		let totalChunks = 0;
-		let totalSize = share.size || 0;
-
-		try {
-			const res = await fetch(`${BASE_URL}/downloads/chunk-metadata/${fileId}`);
-			if (res.ok) {
-				const meta = await res.json();
-				totalChunks = meta.totalChunks;
-				totalSize = meta.size;
-			}
-		} catch (e) {
-			logger.error("Metadata fetch failed", e);
-		}
-
-		const useStreaming = totalSize > 1e9;
-
-		let receivedBytes = 0;
-		let nextIndex = 0;
-		const active = new Set();
-
-		downloadStartTimeRef.current = performance.now();
-
-		// STREAM WRITER
-		let writer;
-		if (useStreaming) {
-			const fileStream = streamSaver.createWriteStream(fileName);
-			writer = fileStream.getWriter();
-		}
-
-		const fetchChunk = async (index) => {
-			const res = await fetch(`${BASE_URL}/downloads/download-chunk/${fileId}/${index}`);
-			if (res.status === 416) return { done: true };
-			if (!res.ok) throw new Error(`Chunk ${index} failed`);
-			return { buffer: await res.arrayBuffer() };
-		};
-
-		const handleChunk = async (index, buffer) => {
-			if (useStreaming) {
-				await writer.write(new Uint8Array(buffer));
-			} else {
-				chunkBuffers[index] = buffer;
-			}
-
-			receivedBytes += buffer.byteLength;
-
-			const progress = totalSize
-				? Math.min(100, Math.round((receivedBytes / totalSize) * 100))
-				: 0;
-
-			setDownloadProgress(progress);
-			checkDownloadSpeed(receivedBytes, totalSize);
-		};
-
-		const startNext = async () => {
-			if (nextIndex >= totalChunks) return;
-
-			const index = nextIndex++;
-
-			const p = fetchChunk(index)
-				.then(({ buffer, done }) => {
-					if (done || !buffer) return;
-					return handleChunk(index, buffer);
-				})
-				.catch(err => {
-					logger.error(`Chunk ${index} failed`, err);
-				})
-				.finally(() => {
-					active.delete(p);
-				});
-
-			active.add(p);
-		};
-
-		// BUFFER MODE STORAGE
-		const chunkBuffers = !useStreaming ? [] : null;
-
-		try {
-			// INITIAL FILL
-			while (nextIndex < totalChunks && active.size < MAX_CONCURRENT_REF.current) {
-				await startNext();
-			}
-
-			// MAIN LOOP
-			while (active.size > 0) {
-				await Promise.race(active);
-
-				while (
-					nextIndex < totalChunks &&
-					active.size < MAX_CONCURRENT_REF.current
-				) {
-					await startNext();
-				}
-			}
-
-			// FINALIZE
-			if (useStreaming) {
-				await writer.close();
-			} else {
-				const merged = new Uint8Array(
-					chunkBuffers.reduce((sum, b) => sum + b.byteLength, 0)
-				);
-
-				let offset = 0;
-				for (const b of chunkBuffers) {
-					merged.set(new Uint8Array(b), offset);
-					offset += b.byteLength;
-				}
-
-				const blob = new Blob([merged]);
-				const link = document.createElement("a");
-				link.href = URL.createObjectURL(blob);
-				link.download = fileName;
-				link.click();
-			}
-
-			toast({
-				title: "Success",
-				description: "Download complete!",
-				variant: "success",
-			});
-
-		} catch (err) {
-			logger.error("Download failed", err);
-			toast({
-				title: "Error",
-				description: err.message,
-				variant: "destructive",
-			});
-
-			if (writer) await writer.abort(err);
-		} finally {
-			setTimeout(resetDownloadStats, 3000);
-		}
-	}, [share, unlockTime, unlockCountdown, downloadingFile]); */
-
+	};
 	const downloadInChunk = useCallback(async () => {
 		if (!share) {
 			toast({

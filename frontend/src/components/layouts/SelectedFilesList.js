@@ -18,6 +18,11 @@ export default memo(function SelectedFilesList({
 	mergeTozipFileIds,
 	setMergeToZip,
 }) {
+	const clearAll = useCallback(() => {
+		if (files.length === 0) return;
+		setMergeToZip([]);
+		clearAllFiles?.()
+	},[files,shareIds,removeFile,mergeTozipFileIds,setMergeToZip]);
 	const { getFileProgress } = useUploading();
 
 	const [zipPreference, setZipPreference] = useState(() => {
@@ -95,7 +100,7 @@ export default memo(function SelectedFilesList({
 			<div className="flex flex-col sm:flex-row justify-between items-center gap-3 mb-3">
 				<div className={`flex items-center gap-4 ${files.length < 2 ? 'hidden' : ''}`}>
 					<button
-						onClick={clearAllFiles}
+						onClick={clearAll}
 						className="flex items-center text-xs sm:text-sm text-red-500 hover:text-red-600"
 					>
 						<FaTrash className="w-4 h-4 mr-1" />
