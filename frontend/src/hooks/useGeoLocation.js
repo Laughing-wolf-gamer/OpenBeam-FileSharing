@@ -10,7 +10,11 @@ export function useGeoLocation(options) {
 			return;
 		}
 
+		let isMounted = true;
+
 		const onSuccess = (position) => {
+			if (!isMounted) return;
+
 			setLocation({
 				latitude: position.coords.latitude,
 				longitude: position.coords.longitude,
@@ -19,17 +23,21 @@ export function useGeoLocation(options) {
 		};
 
 		const onError = (err) => {
+			if (!isMounted) return;
 			setError(err.message);
 		};
 
-		const watcher = navigator.geolocation.getCurrentPosition(onSuccess, onError, options);
+		navigator.geolocation.getCurrentPosition(
+			onSuccess,
+			onError,
+			options
+		);
 
 		return () => {
-			if (watcher && navigator.geolocation.clearWatch) {
-				navigator.geolocation.clearWatch(watcher);
-			}
+			isMounted = false;
 		};
-  	}, [options]);
 
-  	return { location, error };
+	}, [options]);
+
+	return { location, error };
 }

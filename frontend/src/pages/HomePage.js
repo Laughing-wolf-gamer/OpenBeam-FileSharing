@@ -11,8 +11,8 @@ import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 
 import useDragScroll from '../hooks/useDragScroll';
+import HeroUploadSection from '../components/home/HeroUploadSection';
 
-const HeroUploadSection = lazy(()=> import('../components/home/HeroUploadSection')) 
 const WhyChooseUsSection = lazy(()=> import('../components/home/WhyChooseUsSection')) 
 const HowItWorksSection = lazy(()=> import('../components/home/HowItWorksSection')) 
 const BlogSection = lazy(()=> import('../components/home/BlogSection')) 

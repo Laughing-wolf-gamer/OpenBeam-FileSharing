@@ -288,67 +288,6 @@ const clearActiveMarkerIfNoLocks = async () => {
 		});
 	}
 }; */
-export const uploadChunk = async (req, res) => {
-	try {
-		const fileId = req.headers['file-id'];
-		const chunkNumber = req.headers['chunk-number'];
-		const totalChunks = req.headers['total-chunks'];
-		const canceled = req.headers['x-cancel'] === 'true';
-		const headerChunkSize = req.headers['x-chunk-size'] ? Number(req.headers['x-chunk-size']) : null;
-
-		if (!fileId || chunkNumber == null) {
-		return res.status(400).json({ message: 'Missing file-id or chunk-number' });
-		}
-
-		const chunkDir = path.join(UPLOAD_DIR, fileId);
-
-		if (canceled) {
-			await cleanupChunks(fileId);
-			return res.sendStatus(200);
-		}
-
-		await ensureDir(chunkDir);
-		await touchLockFile(fileId);
-		await touchActiveMarker();
-
-		const outPath = path.join(chunkDir, String(chunkNumber));
-
-		const incoming = req.files?.chunk;
-		if (!incoming || !incoming.path) {
-		return res.status(400).json({ message: 'No chunk data received' });
-		}
-
-		await fsExtra.move(incoming.path, outPath, { overwrite: true });
-
-		if (headerChunkSize !== null) {
-			const st = await fsExtra.stat(outPath);
-			if (st.size !== headerChunkSize) {
-				await fsExtra.remove(outPath).catch(() => {});
-				return res.status(400).json({
-					message: `Chunk size mismatch at ${chunkNumber}: got=${st.size}, expected=${headerChunkSize}`,
-				});
-			}
-		}
-
-		const { uploadedChunks, meta } = await trackChunkUpload({
-			fileId,
-			chunkNumber,
-			totalChunks,
-			filename: req.headers['x-filename'],
-			userId: req.user?.id
-		});
-
-		if (uploadedChunks === Number(totalChunks)) {
-		}
-
-		return res.sendStatus(200);
-
-	} catch (e) {
-		logger.error(`Failed to save chunk: `, e);
-		return res.status(500).json({ message: 'Failed to save chunk', error: e.message });
-	}
-};
-
 
 /* export const mergeChunks = async (req, res) => {
 	const { settings } = await getSettingsFull();
@@ -580,6 +519,69 @@ export const uploadChunk = async (req, res) => {
 		downloadUrl: fileRecord.shareUrl,
 	});
 }; */
+
+
+export const uploadChunk = async (req, res) => {
+	try {
+		const fileId = req.headers['file-id'];
+		const chunkNumber = req.headers['chunk-number'];
+		const totalChunks = req.headers['total-chunks'];
+		const canceled = req.headers['x-cancel'] === 'true';
+		const headerChunkSize = req.headers['x-chunk-size'] ? Number(req.headers['x-chunk-size']) : null;
+
+		if (!fileId || chunkNumber == null) {
+		return res.status(400).json({ message: 'Missing file-id or chunk-number' });
+		}
+
+		const chunkDir = path.join(UPLOAD_DIR, fileId);
+
+		if (canceled) {
+			await cleanupChunks(fileId);
+			return res.sendStatus(200);
+		}
+
+		await ensureDir(chunkDir);
+		await touchLockFile(fileId);
+		await touchActiveMarker();
+
+		const outPath = path.join(chunkDir, String(chunkNumber));
+
+		const incoming = req.files?.chunk;
+		if (!incoming || !incoming.path) {
+		return res.status(400).json({ message: 'No chunk data received' });
+		}
+
+		await fsExtra.move(incoming.path, outPath, { overwrite: true });
+
+		if (headerChunkSize !== null) {
+			const st = await fsExtra.stat(outPath);
+			if (st.size !== headerChunkSize) {
+				await fsExtra.remove(outPath).catch(() => {});
+				return res.status(400).json({
+					message: `Chunk size mismatch at ${chunkNumber}: got=${st.size}, expected=${headerChunkSize}`,
+				});
+			}
+		}
+
+		const { uploadedChunks, meta } = await trackChunkUpload({
+			fileId,
+			chunkNumber,
+			totalChunks,
+			filename: req.headers['x-filename'],
+			userId: req.user?.id
+		});
+
+		if (uploadedChunks === Number(totalChunks)) {
+		}
+
+		return res.sendStatus(200);
+
+	} catch (e) {
+		logger.error(`Failed to save chunk: `, e);
+		return res.status(500).json({ message: 'Failed to save chunk', error: e.message });
+	}
+};
+
 
 export const mergeChunks = async (
 	req,

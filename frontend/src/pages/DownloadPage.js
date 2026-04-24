@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Clock, Sparkles } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
+import { tryDecryptFile, tryDownloadFile, updateDownloadingFileLocation } from '../store-slice/upload-slice';
 import { BASE_URL, CLIENT_URL } from '../config';
 import logger from '../utils/logger.utils';
 import { isBrowser } from '../utils/browser';
@@ -62,12 +62,13 @@ const DEFAULT_BRAND = {
 
 
 export const DownloadPage = () => {
+	const geoOptions = useMemo(() => ({
+		enableHighAccuracy: false,
+	}), []);
 	const{
 		location, 
 		error: geoError
-	} = useGeoLocation({
-		enableHighAccuracy: true,
-	});
+	} = useGeoLocation(geoOptions);
     const { id } = useParams();
     const dispatch = useDispatch();
     const navigate = useNavigate();
@@ -120,16 +121,15 @@ export const DownloadPage = () => {
     }, [downloadingFile, fetchExpirationTime]);
 
     useEffect(() => {
-		if (!id) {
-			return;
-		}
 		dispatch(
-			tryDownloadFile({
-				id,
-				options: location
-			})
+			tryDownloadFile(id)
 		);
 	}, []);
+	useEffect(()=>{
+		if(location){
+			dispatch(updateDownloadingFileLocation({id, location}))
+		}
+	},[location]);
     useEffect(() => {
 		if(!isBrowser) return;
         if (downloadingFile) {
@@ -140,7 +140,7 @@ export const DownloadPage = () => {
                 dispatch(fetchBrandingPreset(brandId));
             }
         }
-    }, [id, downloadingFile, dispatch,isBrowser]);
+    }, [id, downloadingFile,isBrowser]);
 
     useEffect(() => {
         if (preset && downloadingFile) {
@@ -505,7 +505,6 @@ export const DownloadPage = () => {
 	};
 
 	const bgStyle = useMemo(() => {
-		// If preset is present, use the CSS variables set by applyBrandConfig
 		if (preset) {
 			const root = document.documentElement;
 			const hasBrandImage = getComputedStyle(root).getPropertyValue('--brand-background-image').trim() !== 'none';
@@ -535,10 +534,6 @@ export const DownloadPage = () => {
 			background: fallbackGradient,
 		};
 	}, [isDarkMode, preset]);
-
-    if (isLoading) {
-		return <LoadingSpinner/>
-	}
 	return (
 		<div className="min-h-screen flex items-center justify-center px-4" style={bgStyle}>
 			<SEOManager

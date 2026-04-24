@@ -128,10 +128,20 @@ export const deleteBulk = createAsyncThunk("/uploads/delete-bulk", async (ids, {
     }
 });
 
-export const tryDownloadFile = createAsyncThunk("/uploads/download", async ({id,options = {}}, { rejectWithValue }) => {
+export const updateDownloadingFileLocation = createAsyncThunk("/uploads/download-location", async ({id, location}, { rejectWithValue }) => {
     try {
 		if(!id) throw new Error("File ID is required for download");
-        const response = await axiosInstance.get(`${BASE_URL}/downloads/download-data/${id}`, { params: options });
+        const response = await axiosInstance.put(`${BASE_URL}/downloads/download/loc/${id}`, location);
+        return response.data;
+    } catch (error) {
+        const errMsg = error.response?.data?.message || error.message || "An error occurred";
+        return rejectWithValue({ message: errMsg });
+    }
+});
+export const tryDownloadFile = createAsyncThunk("/uploads/download", async (id, { rejectWithValue }) => {
+    try {
+		if(!id) throw new Error("File ID is required for download");
+        const response = await axiosInstance.get(`${BASE_URL}/downloads/download-data/${id}`);
         return response.data;
     } catch (error) {
         const errMsg = error.response?.data?.message || error.message || "An error occurred";
@@ -370,10 +380,12 @@ const uploadsSlice = createSlice({
 				state.isLoading = false;
             })
             .addCase(tryDownloadFile.fulfilled, (state, action) => {
+				state.isLoading = false;
                 state.downloadingFile = action.payload;
             })
 			.addCase(tryDownloadFile.rejected, (state, action) => {
 				state.downloadingFile = null;
+				state.isLoading = false;
 				state.error = action.payload?.message || action.error.message || "Failed to download file";
 			})
 			.addCase(fetchShareFile.pending, (state, action) => {

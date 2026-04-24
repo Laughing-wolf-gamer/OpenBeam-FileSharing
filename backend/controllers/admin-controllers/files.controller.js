@@ -204,7 +204,6 @@ export const getAllFoldersByTree = async(req,res)=>{
 
 	res.status(200).json({
 		success: true,
-		// message: 'All folders fetched successfully',
 		folders: response,
 		pagination: {
 			total,
@@ -256,14 +255,17 @@ export const removeFileById = async(req,res)=>{
 	const file = await File.findByIdAndDelete(fileId).lean();
 	logger.info(`[DATABASE] File record deleted for fileId: ${fileId}`, { file });
 	if(!file) return res.status(404).json({ message: 'File not found' });
-	if(file.userId || file.uniqueId){
-		const keyBase = `recent_uploads:${file.userId || file.uniqueId}`;
-		await redis.del(keyBase);
+	try {
+		if(file.userId || file.uniqueId){
+			const keyBase = `recent_uploads:${file.userId || file.uniqueId}`;
+			await redis.del(keyBase);
+			await redis.del(`drop_zone_recent:${file.userId}`);
+		}
+	} catch (error) {
+		logger.error(`[ERROR] Failed to update cache after deleting fileId: ${fileId}`, error);
 	}
 	if(file.filePath && await pathExists(file.filePath)) {
 		await remove(file.filePath);
 	}
-	logger.info(`[FILESYSTEM] File removed from path: ${file.filePath}`);
-
 	res.status(200).json({ message: 'File deleted successfully' });
 }

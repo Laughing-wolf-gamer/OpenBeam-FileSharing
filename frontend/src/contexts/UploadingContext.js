@@ -241,8 +241,6 @@ export const UploadingProvider = ({ children }) => {
 				setFileProgresses((p) => ({ ...p, [fileId]: pct }));
 			}
 
-			logger.info('Upload successful, refreshing recent uploads',shareDetails);
-			logger.info('Upload successful, refreshing user',user);
 			const res = await apiRequest(`${BASE_URL}/upload/merge`, "POST", {
 				fileId,
 				userId: user?._id,
@@ -268,7 +266,7 @@ export const UploadingProvider = ({ children }) => {
 
 
 	const createUploadAttempt = async (payload) => {
-		// if (!inProduction) return;
+		if (!inProduction) return;
 		const { attempt } = await apiRequest(
 			`${BASE_URL}/upload-attempts`,
 			"POST",

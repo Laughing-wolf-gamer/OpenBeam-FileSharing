@@ -15,6 +15,7 @@ import {
   checkCustomLinkAvailability,
   moveToCustomLinkDownload,
   downloadFolderZipChunk,
+  updateDownloadLocation,
 } from "../controllers/download.controller.js";
 import { accessRequestLimiter, downloadDataLimiter } from "../lib/other.utils.js";
 
@@ -33,9 +34,8 @@ router.get('/folders/zip-stream/:folderId', downloadFolderZipChunk);
 router.post('/folders/download-all', downloadAllFolderFiles);
 router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
 router.get('/folders/folder/:folderId', getFolderTree);
-// router.get('/folders/get-by-uniqueqId/:folderId', getFolderForUniqueId);
 router.get('/c/:slug',moveToCustomLinkDownload);
-
+router.put('/download/loc',downloadDataLimiter,updateDownloadLocation);
 router.get('/download-data/:id', downloadDataLimiter, getDownloadUrl);
 router.use(verifyLoginToken);
 

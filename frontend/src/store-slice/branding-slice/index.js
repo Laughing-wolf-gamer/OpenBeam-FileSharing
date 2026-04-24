@@ -57,16 +57,12 @@ const brandingSlice = createSlice({
 			state.error = action?.payload?.message || 'An error occurred';
 		})
 		.addCase(fetchBrandingPreset.pending, state => {
-			state.loading = true;
 			state.error = null;
 		})
 		.addCase(fetchBrandingPreset.fulfilled, (state, action) => {
-			state.loading = false;
 			state.preset = action.payload?.preset;
 		})
 		.addCase(fetchBrandingPreset.rejected, (state, action) => {
-			state.loading = false;
-			logger.log('Error fetching branding preset:', action.payload);
 			state.error = action.payload?.message;
 		});
 	}

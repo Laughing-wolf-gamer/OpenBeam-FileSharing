@@ -688,6 +688,7 @@ export const SharePage = () => {
 							disabled={expirationText === "Expired" || fileLoading || !shareFile}
 							onClick={() => {
 								if(!isBrowser) return;
+								dispatch(clearShareFiled());
 								window.open(brandedLink || shareFile?.shareUrl, "_blank");
 							}}
 							className="relative w-full max-w-md px-6 py-3 bg-gradient-to-r from-primary-600 via-secondary-600 to-green-500 text-lg font-semibold text-white rounded-xl shadow-lg overflow-hidden hover:scale-105 hover:shadow-2xl transition-all duration-300 ease-out flex items-center justify-center"
@@ -696,7 +697,7 @@ export const SharePage = () => {
 							transition={{ duration: 0.6, type: 'spring' }}
 						>
 							<Download className="h-6 w-6 mr-2" />
-							Download Now
+								Download Now
 							<motion.div
 								className="absolute inset-0 rounded-xl bg-white/20"
 								animate={{ opacity: [0, 0.4, 0] }}

@@ -15,7 +15,6 @@ const DownloadHeader = memo(({
 	downloadEta, 
 }) => {
 	const speedLabel = formatSpeed(downloadSpeed);
-	logger.debug("DownloadHeader render", { isUnlocked, downloadSpeed, downloadEta, speedLabel });
 	return (
 		<>
 			<div className="w-full max-w-3xl mx-auto px-4 sm:px-6">

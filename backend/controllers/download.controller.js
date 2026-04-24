@@ -185,16 +185,13 @@ export const downloadChunkedFile = async (req, res) => {
 
 	readStream.pipe(decipher).pipe(res);
 };
-
-export const getDownloadUrl = async(req,res)=>{
-	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
+export const updateDownloadLocation = async(req,res)=>{
+	const { id } = req.params;
+	if(!id) return res.status(400).json({ message:'Missing id' });
 	const file = await File.findOne({
 		fileId: req.params.id,
 		fileType: { $ne: 'folder' },
-	}).populate('userId','_id name email');
-	if(!file){
-		return res.status(404).json({ message: 'File not found' });
-	}
+	}).select('filename');
 	const latitude = req.query?.latitude || req.body?.latitude || req.params?.latitude;
 	const longitude = req.query?.longitude || req.body?.longitude || req.params?.longitude;
 	const accuracy = req.query?.accuracy || req.body?.accuracy || req.params?.accuracy;
@@ -214,6 +211,20 @@ export const getDownloadUrl = async(req,res)=>{
 			logger.error('Failed to save download location', e);
 		}
 	}
+	return res.status(200).json({ success:true, message:'Location updated' });
+}
+
+export const getDownloadUrl = async(req,res)=>{
+	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
+	const file = await File.findOne({
+		fileId: req.params.id,
+		fileType: { $ne: 'folder' },
+	}).populate('userId','_id name email');
+	logger.info(`Download requested for fileId=${req.params.id} from IP=${req.ip}`);
+	if(!file){
+		return res.status(404).json({ message: 'File not found' });
+	}
+	
     if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
         await fsExtra.remove(file.filePath)
         await File.deleteOne({ _id: file._id });
