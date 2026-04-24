@@ -244,7 +244,46 @@ export const DownloadPage = () => {
 	const speedSamplesRef = useRef([]);
 	const MAX_CONCURRENT_REF = useRef(3);
 
+	
+	const resetDownloadStats = () => {
+		setDownloadProgress(0);
+		setDownloadSpeed(0);
+		setDownloadEta("");
+
+		downloadStartTimeRef.current = 0;
+		lastSpeedCheckAtRef.current = 0;
+	};
+
+
 	const checkDownloadSpeed = (receivedBytes, totalBytes) => {
+		if (!receivedBytes || !totalBytes) return;
+		const now = performance.now();
+		if (now - lastSpeedCheckAt < SPEED_CHECK_INTERVAL_MS) return;
+
+		const elapsedSeconds = (now - downloadStartTime) / 1000;
+		if (elapsedSeconds <= 0) return;
+
+		const bytesPerSecond = receivedBytes / elapsedSeconds;
+		const mbPerSecond = bytesPerSecond / (1024 * 1024);
+
+		logger.info(`Current download speed: ${mbPerSecond.toFixed(2)} MB/s`);
+		lastSpeedCheckAt = now;
+		setDownloadSpeed(mbPerSecond.toFixed(2));
+
+		const remainingBytes = Math.max(0, totalBytes - receivedBytes);
+		const secondsLeft = remainingBytes / bytesPerSecond;
+		const etaLabel = formatEta(secondsLeft);
+		setDownloadEta(etaLabel);
+
+		if (mbPerSecond < SLOW_SPEED_THRESHOLD_MBPS) {
+			toast({
+				title: "Slow connection detected",
+				description: `Your current download speed is about ${mbPerSecond.toFixed(2)} MB/s.`,
+				variant: "warning",
+			});
+		}
+	};
+	/* const checkDownloadSpeed = (receivedBytes, totalBytes) => {
 		if (!receivedBytes || !totalBytes) return;
 
 		const now = performance.now();
@@ -290,20 +329,8 @@ export const DownloadPage = () => {
 				variant: "warning",
 			});
 		}
-	};
-
-
-	const resetDownloadStats = () => {
-		setDownloadProgress(0);
-		setDownloadSpeed(0);
-		setDownloadEta("");
-
-		downloadStartTimeRef.current = 0;
-		lastSpeedCheckAtRef.current = 0;
-	};
-
-
-	const downloadInChunk = useCallback(async () => {
+	}; */
+	/* const downloadInChunk = useCallback(async () => {
 		if (!share?.fileUrl) {
 			toast({ title: "Error", description: "File not found!", variant: "destructive" });
 			return;
@@ -449,6 +476,302 @@ export const DownloadPage = () => {
 			if (writer) await writer.abort(err);
 		} finally {
 			setTimeout(resetDownloadStats, 3000);
+		}
+	}, [share, unlockTime, unlockCountdown, downloadingFile]); */
+
+	const downloadInChunk = useCallback(async () => {
+		if (!share) {
+			toast({
+				title: "Error",
+				description: "File is not found!",
+				variant: "destructive",
+			});
+			return;
+		}
+		if (!share.fileUrl) {
+			toast({
+				title: "Error",
+				description: "File URL not found!",
+				variant: "destructive",
+			});
+			return;
+		}
+		if (unlockTime && unlockCountdown !== 'Unlocked!') {
+			toast({
+				title: "Error",
+				description: "File is Locked!",
+				variant: "destructive",
+			});
+			return;
+		}
+
+		
+
+		
+
+		const fileId = downloadingFile.fileId;
+		const fileName = share.filename;
+
+		let authoritativeTotalChunks = null;
+		let authoritativeChunkSize = null;
+		let authoritativeSize = null;
+		downloadStartTimeRef.current = performance.now();
+		try {
+			const metaRes = await fetch(`${BASE_URL}/downloads/chunk-metadata/${fileId}`);
+			if (metaRes.ok) {
+				const meta = await metaRes.json();
+				authoritativeTotalChunks = meta.totalChunks;
+				authoritativeChunkSize = meta.chunkSize;
+				authoritativeSize = meta.size;
+				logger.info(`Using authoritative metadata: totalChunks=${authoritativeTotalChunks} size=${authoritativeSize}`);
+			} else {
+				logger.error('Metadata fetch failed status=' + metaRes.status);
+				toast({
+					title: "Warning",
+					description: "Failed to fetch file metadata.",
+					variant: "destructive",
+				});
+			}
+		} catch (e) {
+			logger.error('Metadata fetch error: ', e);
+			toast({
+				title: "Warning",
+				description: "Failed to fetch file metadata.",
+				variant: "destructive",
+			});
+		}
+
+		let serverReportedTotalChunks = authoritativeTotalChunks;
+		let CHUNK_SIZE = authoritativeChunkSize || CHUNK_SIZE_DEFAULT;
+		let totalSizeFromProgress = authoritativeSize || share.size || 0;
+		const expectedChunksFromMeta = (authoritativeTotalChunks)
+			? authoritativeTotalChunks
+			: (share.size ? Math.ceil(share.size / CHUNK_SIZE) : null);
+
+		const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+		const fetchChunk = async (index) => {
+			if (expectedChunksFromMeta && index >= expectedChunksFromMeta + 2) {
+				logger.warn(`Prevented request for chunk ${index} beyond expected meta bound ${expectedChunksFromMeta}`);
+				return { done: true };
+			}
+			for (let attempt = 1; attempt <= MAX_RETRIES_PER_CHUNK; attempt++) {
+				try {
+					const controller = new AbortController();
+					const timeoutId = setTimeout(() => controller.abort(), 30000);
+					const res = await fetch(`${BASE_URL}/downloads/download-chunk/${fileId}/${index}`, { signal: controller.signal });
+					clearTimeout(timeoutId);
+					if (res.status === 416) {
+						logger.info(`416 at chunk ${index} => completion`);
+						return { done: true };
+					}
+					if (!res.ok) throw new Error(`Status ${res.status}`);
+
+					if (serverReportedTotalChunks == null) {
+						const headerTotal = res.headers.get('x-total-chunks');
+						const headerChunkSize = res.headers.get('x-chunk-size');
+						if (headerChunkSize) {
+							const parsedSize = parseInt(headerChunkSize, 10);
+							if (!Number.isNaN(parsedSize) && parsedSize > 0) CHUNK_SIZE = parsedSize;
+						}
+						if (headerTotal) {
+							const parsed = parseInt(headerTotal, 10);
+							if (!Number.isNaN(parsed)) serverReportedTotalChunks = parsed;
+						}
+						const contentRange = res.headers.get('content-range');
+						if (contentRange) {
+							const match = /bytes\s+\d+-\d+\/(\d+)/i.exec(contentRange);
+							if (match) {
+								const parsedTotal = parseInt(match[1], 10);
+								if (!Number.isNaN(parsedTotal)) totalSizeFromProgress = parsedTotal;
+							}
+						}
+					}
+
+					const buf = await res.arrayBuffer();
+					return { buffer: buf };
+				} catch (err) {
+					logger.error(`Chunk ${index} attempt ${attempt} failed: ${err.message}`);
+					if (attempt === MAX_RETRIES_PER_CHUNK) throw err;
+					const backoff = RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1) + Math.random() * 200;
+					await sleep(backoff);
+				}
+			}
+		};
+
+		const useStreaming = (share.size && share.size > 1e9);
+
+		if (useStreaming) {
+			logger.info(`Streaming download for ${fileName} (${share.size} bytes)`);
+
+			const fileStream = streamSaver.createWriteStream(fileName);
+			const writer = fileStream.getWriter();
+
+			let receivedBytes = 0;
+			let index = 0;
+
+			try {
+				while (true) {
+					if (serverReportedTotalChunks != null && index >= serverReportedTotalChunks) break;
+
+					const { buffer, done } = await fetchChunk(index) || {};
+					if (done) break;
+					if (!buffer) break;
+
+					await writer.write(new Uint8Array(buffer));
+					receivedBytes += buffer.byteLength;
+					index++;
+
+					const progress = totalSizeFromProgress > 0
+						? Math.min(100, Math.round((receivedBytes / totalSizeFromProgress) * 100))
+						: 0;
+					setDownloadProgress(progress);
+					checkDownloadSpeed(receivedBytes,totalSizeFromProgress);
+				}
+
+				await writer.close();
+				toast({
+					title: "Success",
+					description: "Download complete!",
+					variant: "success",
+				});
+				setAttemptForFeedback({
+					_id: '',
+					userId: user?._id || user?.id || '',
+					shareIds: downloadingFile?.fileId ? [downloadingFile.fileId] : [],
+				});
+				setShowFeedback(true);
+			} catch (err) {
+				toast({
+					title: "Error",
+					description: `Download failed: ${err.message}`,
+					variant: "destructive",
+				});
+				logger.error(`Streaming download failed: ${err.message}`);
+				await writer.abort(err);
+			} finally {
+				setDownloadProgress(0);
+				resetDownloadStats();
+			}
+		} else {
+			logger.info(`Buffering download for ${fileName} (small file)`);
+
+			const chunkBuffers = [];
+			let receivedBytes = 0;
+			let failed = false;
+			let index = 0;
+
+			while (true) {
+				if (serverReportedTotalChunks != null && index >= serverReportedTotalChunks) break;
+
+				try {
+					const { buffer, done } = await fetchChunk(index) || {};
+					if (done) break;
+					if (!buffer) {
+						failed = true;
+						toast({
+							title: "Error",
+							description: `Chunk ${index + 1} missing.`,
+							variant: "destructive",
+						});
+						break;
+					}
+
+					chunkBuffers[index] = buffer;
+					receivedBytes += buffer.byteLength;
+					index++;
+
+					const progress = totalSizeFromProgress > 0
+						? Math.min(100, Math.round((receivedBytes / totalSizeFromProgress) * 100))
+						: 0;
+					setDownloadProgress(progress);
+					checkDownloadSpeed(receivedBytes,totalSizeFromProgress);
+				} catch (err) {
+					failed = true;
+					toast({
+						title: "Error",
+						description: `Download failed at chunk ${index + 1}.`,
+						variant: "destructive",
+					});
+					logger.error(`Failed at chunk ${index}: ${err.message}`);
+					resetDownloadStats();
+					break;
+				}
+			}
+
+			if (failed) return;
+
+			try {
+				const totalLength = chunkBuffers.reduce((sum, b) => sum + (b?.byteLength || 0), 0);
+				const merged = new Uint8Array(totalLength);
+				let offset = 0;
+				for (const b of chunkBuffers) {
+					if (!b) continue;
+					merged.set(new Uint8Array(b), offset);
+					offset += b.byteLength;
+				}
+				const blob = new Blob([merged.buffer], { type: 'application/octet-stream' });
+				const link = document.createElement('a');
+				link.href = URL.createObjectURL(blob);
+				link.download = fileName;
+				document.body.appendChild(link);
+				link.click();
+				document.body.removeChild(link);
+				URL.revokeObjectURL(link.href);
+
+				toast({
+					title: "Success",
+					description: "Download complete!",
+					variant: "success",
+				});
+				setAttemptForFeedback({
+					_id: '',
+					userId: user?._id || user?.id || '',
+					shareIds: downloadingFile?.fileId ? [downloadingFile.fileId] : [],
+				});
+				setShowFeedback(true);
+			} catch (err) {
+				logger.error('Failed merging chunks: ',err);
+				toast({
+					title: "Error",
+					description: "Failed to assemble file",
+					variant: "destructive",
+				});
+			} finally {
+				setDownloadProgress(0);
+				resetDownloadStats();
+			}
+		}
+		try {
+			const resp = await fetch(`${BASE_URL}/downloads/mark-complete/${fileId}`, { method: 'POST' });
+			if (resp.ok) {
+				const json = await resp.json();
+				if (json.deleted) {
+					toast({
+						title: "Info",
+						description: "File deleted after download",
+						variant: "info",
+					});
+					setTimeout(() => navigate('/upload'), 1000);
+				}
+			}else{
+				logger.warn('mark-complete failed status=' + resp.status);
+				toast({
+					title: "Warning",
+					description: "Could not confirm download completion with server.",
+					variant: "destructive",
+				});
+			}
+		} catch (e) {
+			logger.warn('mark-complete failed ' + e.message);
+			toast({
+				title: "Warning",
+				description: "Could not confirm download completion with server.",
+				variant: "destructive",
+			});
+		}finally{
+			setDownloadProgress(0);
+			resetDownloadStats();
 		}
 	}, [share, unlockTime, unlockCountdown, downloadingFile]);
 
