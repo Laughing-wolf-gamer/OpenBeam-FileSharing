@@ -5,13 +5,12 @@ import Engagement from "../../models/engagement.model.js";
 import { sendEmail } from "../../lib/email.controller.js";
 import redis from "../../lib/connectRed.js";
 import { cacheWithRedis } from "../../lib/connectRed.js";
-// Helpers
+import { DownloadingLocation } from "../../models/downloading-location.model.js";
 const parseIntQ = (v, d) => {
     const n = parseInt(v, 10);
     return Number.isFinite(n) ? n : d;
 };
 
-// Compute avg expire time via aggregation (faster than loading docs)
 const calcAvgExpireDaysAgg = async (startDate, endDate) => {
     const [row] = await File.aggregate([
         {
@@ -31,7 +30,6 @@ const calcAvgExpireDaysAgg = async (startDate, endDate) => {
     return avgMs / (1000 * 60 * 60 * 24);
 };
 
-// Internal service fns (reused by summary)
 const svcAverageUserIncrease = async (days) => {
     const now = new Date();
     const currentStart = new Date(now); currentStart.setDate(now.getDate() - days);
@@ -333,6 +331,23 @@ export const getUserById = async (req, res) => {
     const user = await User.findById(id).lean();
     if (!user) return res.status(404).json({ message: "User not found" });
     res.status(200).json({ user, success: true, message: "User fetched successfully" });
+};
+
+export const getAllFilesDownloadedLocation = async (req, res) => {
+	const{
+		days = 7,
+	} = req.query;
+	const now = new Date();
+	const since = new Date(now);
+	since.setDate(since.getDate() - parseIntQ(days, 7));
+	try {
+		const data = await DownloadingLocation.find({ createdAt: { $gte: since, $lt: now } })
+		.sort({ createdAt: -1 })
+		.lean();
+		res.status(200).json({ data, success: true, message: "Downloading locations fetched successfully" });
+	} catch (e) {
+		res.status(500).json({ success: false, message: "Failed to fetch downloading locations", error: e.message });
+	}
 };
 
 export const getAllUser = async (req, res) => {

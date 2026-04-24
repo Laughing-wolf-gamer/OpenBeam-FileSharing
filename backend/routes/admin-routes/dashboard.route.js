@@ -17,6 +17,7 @@ import {
     getVisitorEngament,
     getFolderUploadFrequency,
     getDashboardSummary,
+	getAllFilesDownloadedLocation
 } from "../../controllers/admin-controllers/dashboard.controller.js";
 
 const router = express.Router();
@@ -40,5 +41,5 @@ router.get('/visitor-engagement', getVisitorEngament);
 router.delete('/user/:id', removeUserById);
 router.patch('/user-ban/:id', banUserById);
 router.get('/summary', getDashboardSummary);
-
+router.get('/downloading-file-stats',getAllFilesDownloadedLocation)
 export default router

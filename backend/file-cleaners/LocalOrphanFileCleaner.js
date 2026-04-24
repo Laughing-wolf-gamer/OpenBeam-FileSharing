@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import 'dotenv/config';
 import File from '../models/File.model.js';
-import { UPLOAD_DIR } from '../lib/multer.utils.js';
+import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
 
 
 const MONGO_URI =

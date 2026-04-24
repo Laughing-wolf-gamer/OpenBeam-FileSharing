@@ -1,10 +1,14 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, lazy } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingContext';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
-import GuestEmailSection from '../common/GuestEmailSection';
-import AdvancedToggleSection from '../common/AdvancedToggleSection';
-import UploadSection from '../common/UploadSection';
+import { RotateCcw } from 'lucide-react';
+import { Button } from '../ui/Button';
+
+const GuestEmailSection = lazy(()=> import('../common/GuestEmailSection'))
+const AdvancedToggleSection = lazy(()=> import('../common/AdvancedToggleSection'))
+const UploadSection = lazy(()=> import('../common/UploadSection'))
+const TurnstilWidget = lazy(()=> import('../auth/TurnstilWidget'))
 
 const AdvanceSettings = ({
 	uploadType = 'file',
@@ -40,12 +44,14 @@ const AdvanceSettings = ({
 	totalProgress,
 	handleSubmit,
 	uploadButtonClassName = '',
+	handleHumanVerify,
 }) => {
 	const { open } = useAuthOverlay();
 	const [showAdvanced, setShowAdvanced] = useState(false);
 	const { Setting } = useSettings();
 	const [guestEmail, setGuestEmail] = useState('');
 	const [emailError, setEmailError] = useState('');
+	const [isHuman, setIsHuman] = useState(false);
 	const { user } = useAuth();
 
 	const isValidEmail = useMemo(
@@ -68,6 +74,10 @@ const AdvanceSettings = ({
 		},
 		[user, guestEmail, isValidEmail, handleSubmit]
 	);
+
+	useEffect(() => {
+		handleHumanVerify?.(isHuman);
+	}, [isHuman, handleHumanVerify]);
 
 	useEffect(() => {
 		if (!user) {
@@ -125,7 +135,17 @@ const AdvanceSettings = ({
 				/>
 			)}
 
-
+			{/* Human Verification */}
+			<div className="mb-6">
+				<TurnstilWidget
+					onVerify={(ok) => {
+						setIsHuman(!!ok);
+					}}
+					onError={() => {
+						setIsHuman(false);
+					}}
+				/>
+			</div>
 			<UploadSection
 				uploadType={uploadType}
 				handleUpload={handleUpload}
@@ -136,6 +156,7 @@ const AdvanceSettings = ({
 				uploadButtonClassName={uploadButtonClassName}
 				uploadingFolder={uploadingFolder}
 				folderUploadProgress={folderUploadProgress}
+				disableUpload={!isHuman}
 			/>
 		</div>
 	);

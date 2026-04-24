@@ -1,72 +1,145 @@
-import { useEffect } from "react";
-import { isBrowser } from "../utils/browser";
+import { Helmet } from "react-helmet-async";
+import { CLIENT_URL } from "../config";
 
 export const BlogSEO = ({ post }) => {
-    useEffect(() => {
-		if(!isBrowser) return;
-        if (!post) return;
-        const { seo} = post;
-		if(!seo) return;
-        const title = seo.metaTitle || post.title;
-        const description = seo.metaDescription || post.excerpt || '';
-        const keywords = (seo.keywords && seo.keywords.length) ? seo.keywords.join(', ') : undefined;
-        const url = window.location.href;
-        const image = post.coverImage;
-	
-        const prevTitle = document.title;
-        document.title = title;
+  if (!post) return null;
 
-        const upsertName = (name, content) => {
-            if (!content) return;
-            let tag = document.querySelector(`meta[name="${name}"]`);
-            if (!tag) {
-                tag = document.createElement('meta');
-                tag.setAttribute('name', name);
-                document.head.appendChild(tag);
-            }
-            tag.setAttribute('content', content);
-        };
-        const upsertProp = (property, content) => {
-            if (!content) return;
-            let tag = document.querySelector(`meta[property="${property}"]`);
-            if (!tag) {
-                tag = document.createElement('meta');
-                tag.setAttribute('property', property);
-                document.head.appendChild(tag);
-            }
-            tag.setAttribute('content', content);
-        };
+  const { seo } = post;
 
-        upsertName('description', description);
-        if (keywords) upsertName('keywords', keywords);
+  const title =
+    seo?.metaTitle || post.title;
 
-        // Basic Open Graph
-        upsertProp('og:title', title);
-        upsertProp('og:description', description);
-        upsertProp('og:type', 'article');
-        upsertProp('og:url', url);
-        if (image) upsertProp('og:image', image);
+  const description =
+    seo?.metaDescription ||
+    post.excerpt ||
+    "";
 
-        // Twitter Card
-        upsertName('twitter:card', 'summary_large_image');
-        upsertName('twitter:title', title);
-        upsertName('twitter:description', description);
-        if (image) upsertName('twitter:image', image);
+  const keywords =
+    seo?.keywords?.length
+      ? seo.keywords.join(", ")
+      : undefined;
 
-        // Canonical link
-        let canon = document.querySelector('link[rel="canonical"]');
-        if (!canon) {
-            canon = document.createElement('link');
-            canon.setAttribute('rel', 'canonical');
-            document.head.appendChild(canon);
+  // IMPORTANT: Always normalize canonical
+  const url = `${CLIENT_URL}/blog/${post.slug}`;
+
+  const image = post.coverImage;
+
+  const author =
+    post.author?.name || "";
+
+  const datePublished =
+    post.publishedAt ||
+    post.createdAt;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+
+    headline: title,
+    description: description,
+
+    image: image
+      ? [image]
+      : undefined,
+
+    author: author
+      ? {
+          "@type": "Person",
+          name: author,
         }
-        canon.setAttribute('href', url);
+      : undefined,
 
-        // Cleanup title on unmount (optional)
-        return () => {
-            document.title = prevTitle;
-        };
-    }, [post]);
+    datePublished: datePublished,
 
-    return null;
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": url,
+    },
+
+    url: url,
+  };
+
+  return (
+    <Helmet>
+
+      {/* Title */}
+      <title>{title}</title>
+
+      {/* Basic SEO */}
+      <meta
+        name="description"
+        content={description}
+      />
+
+      {keywords && (
+        <meta
+          name="keywords"
+          content={keywords}
+        />
+      )}
+
+      {/* Canonical */}
+      <link
+        rel="canonical"
+        href={url}
+      />
+
+      {/* Open Graph */}
+      <meta
+        property="og:title"
+        content={title}
+      />
+
+      <meta
+        property="og:description"
+        content={description}
+      />
+
+      <meta
+        property="og:type"
+        content="article"
+      />
+
+      <meta
+        property="og:url"
+        content={url}
+      />
+
+      {image && (
+        <meta
+          property="og:image"
+          content={image}
+        />
+      )}
+
+      {/* Twitter */}
+      <meta
+        name="twitter:card"
+        content="summary_large_image"
+      />
+
+      <meta
+        name="twitter:title"
+        content={title}
+      />
+
+      <meta
+        name="twitter:description"
+        content={description}
+      />
+
+      {image && (
+        <meta
+          name="twitter:image"
+          content={image}
+        />
+      )}
+
+      {/* JSON-LD */}
+      <script type="application/ld+json">
+        {JSON.stringify(jsonLd)}
+      </script>
+
+    </Helmet>
+  );
 };

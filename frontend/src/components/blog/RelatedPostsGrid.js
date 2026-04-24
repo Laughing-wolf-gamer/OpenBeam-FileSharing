@@ -24,7 +24,7 @@ export const RelatedPostsGrid = memo(function RelatedPostsGrid({ posts = [], cat
                                     <span className="text-xs text-gray-500">•</span>
                                     <span className="text-xs text-gray-500">{p.readTime} min read</span>
                                 </div>
-                                <h1 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2">{p.title}</h1>
+                                <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 line-clamp-2">{p.title}</h2>
                                 <p className="text-gray-600 dark:text-gray-300 text-xs sm:text-sm line-clamp-3 mb-4">{p.excerpt}</p>
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center space-x-2">

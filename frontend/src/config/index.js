@@ -232,7 +232,13 @@ export const fontType = [
     {value:'Lucida Console',label:'Lucida Console'},
     {value:'Courier New',label:'Courier New'},
 ]
-
+export const slugifyFileName = (fileName) => {
+  return fileName
+    .toLowerCase()
+    .replace(/\.[^/.]+$/, "") // remove extension
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+};
 
 export const generateId = () => {
   	return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);

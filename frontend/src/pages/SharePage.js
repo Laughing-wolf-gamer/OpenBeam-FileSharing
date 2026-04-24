@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File, Sparkles } from 'lucide-react';
@@ -6,29 +6,33 @@ import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearError, clearMessage, fetchShareFile, removeFileById, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
-import { BrandingCustomizer } from '../components/BrandingCustomizer';
+import { clearError, clearMessage, clearShareFiled, fetchShareFile, removeFileById, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
 import { useAuth } from '../contexts/AuthContext';
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { useSettings } from '../contexts/SettingContext';
-import ShareQRCode from '../components/layouts/ShareQRCode';
 import { useData } from '../contexts/DataContext';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
-import UploadFeedbackPopup from '../components/feedback/UploadFeedbackPopup';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 import logger from '../utils/logger.utils';
 import { getOrigin, isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
+import { getAutoIcon } from '../utils/getAutoIcon';
+
+const LoadingSpinner = lazy(()=> import ('../components/overlays/LoadingSpinner'));
+const ShareQRCode = lazy(()=> import ('../components/layouts/ShareQRCode'));
+const UploadFeedbackPopup = lazy(()=> import ('../components/feedback/UploadFeedbackPopup'));
+const InviteEarnPopup = lazy(()=> import ('../components/share/InviteEarnPopup'));
+const BrandingCustomizer = lazy(()=> import ('../components/BrandingCustomizer'));
 
 export const SharePage = () => {
-	const {open} = useAuthOverlay();
 	const [showFeedback, setShowFeedback] = useState(false);
 	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
+	const [showInviteEarn, setShowInviteEarn] = useState(true);
 	const{
 		seoSettings
 	} = useData();
+	const {open} = useAuthOverlay();
 	const { id } = useParams();
 	const {user} = useAuth();
 	const navigate = useNavigate();
@@ -63,7 +67,6 @@ export const SharePage = () => {
                 autoExtendThreshold: shareFile.autoExtendThreshold ?? 5,
                 autoExtendBy: shareFile.autoExtendBy || '1d'
             });
-			logger.log('Share file branding preset:', shareFile?.brandingPreset);
 			if(shareFile?.brandingPreset){
 				setBrandedLink(`${shareFile?.shareUrl}?brand=P${shareFile.brandingPreset._id}`);
 			}else{
@@ -75,7 +78,7 @@ export const SharePage = () => {
 		if(shareFile){
 			return shareFile.shareUrl;
 		}
-		return `${getOrigin()}/d/${id}`
+		return `${getOrigin()}/download/${id}`
 	},[id,shareFile]);
 
 	useEffect(()=>{
@@ -118,8 +121,6 @@ export const SharePage = () => {
     };
     useEffect(() => {
         if (!id && fileLoading) return;
-
-        // If fetch is complete and shareFile is still null
         if (shareFile === null || shareFile === undefined) {
             const timer = setTimeout(() => {
             	toast({
@@ -134,11 +135,13 @@ export const SharePage = () => {
     }, [id,fileLoading, shareFile]);
 
 	
-	useEffect(()=>{
-		if(id){
-			dispatch(fetchShareFile(id));
-		}
-	},[id])
+	useEffect(() => {
+		if (!id) return;
+
+		if (shareFile?.id === id) return;
+
+		dispatch(fetchShareFile(id));
+	}, [id, shareFile?.id, dispatch]);
     useEffect(()=>{
         if(error){
             toast({
@@ -152,20 +155,6 @@ export const SharePage = () => {
             return ()=> clearTimeout(timer); 
         }
     },[error])
-    useEffect(()=>{
-        if(message){
-            toast({
-                title: "Info",
-                description: message,
-                variant: "info",
-            });
-            const timer = setTimeout(() => {
-                dispatch(clearMessage());
-            }, 3000);
-            return ()=> clearTimeout(timer); 
-        }
-    },[message])
-
 	const handleCopy = async (url) => {
 		try {
 			setCopied(true);
@@ -202,7 +191,6 @@ export const SharePage = () => {
 		setShowFeedback(false);
 		setAttemptForFeedback(null);
 	};
-	// Open feedback form
 	const openFeedback = () => {
 		setAttemptForFeedback({
 			_id: '',
@@ -212,27 +200,22 @@ export const SharePage = () => {
 		setShowFeedback(true);
 	};
 
-	// Auto-open Feedback on page view when share is ready
-	/* useEffect(() => {
-		if (!shareFile?.fileId) return;
-		// prepare attempt and show popup
-		setAttemptForFeedback({
-			_id: '',
-			userId: user?._id || user?.id || '',
-			shareIds: [shareFile.fileId],
-		});
-		setShowFeedback(true);
-	}, [shareFile?.fileId]); */
-
     const handleCopyBranded = async () => {
         if(!brandedLink) return;
 		setBrandCopied(true);
         try {
             await navigator.clipboard.writeText(brandedLink);
-            toast('success','Branded link copied');
-            
+            toast({
+				title: "Success",
+				description: "Branded link copied to clipboard!",
+				variant: "success",
+			});
         } catch(e){
-            toast('error','Failed to copy branded link');
+            toast({
+				title: "Error",
+				description: "Failed to copy branded link",
+				variant: "destructive",
+			});
         }finally{
 			setTimeout(()=> setBrandCopied(false),100);
 		}
@@ -248,9 +231,32 @@ export const SharePage = () => {
         return container.innerHTML;
     };
 	async function handleCopyLink() {
-		await navigator.clipboard.writeText(getOrigin());
-		toast("success", "Referral link copied!");
+		try {
+			await navigator.clipboard.writeText(getOrigin());
+			toast({
+				title: "Success",
+				description: "Referral link copied to clipboard!",
+				variant: "success",
+			});
+		} catch (error) {
+			logger.error('Clipboard copy failed:', error);
+			toast({
+				title: "Error",
+				description: "Failed to copy referral link",
+				variant: "destructive",
+			});
+		}
 	}
+	useEffect(() => {
+			const handleBeforeUnload = (e) => {
+				if(shareFile){
+					dispatch(removeFileById(id));
+				}
+			};
+	
+			window.addEventListener("beforeunload", handleBeforeUnload);
+			return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+		}, [shareFile]);
 	if (fileLoading) {
 		return <LoadingSpinner/>
 	}
@@ -274,6 +280,7 @@ export const SharePage = () => {
 	return (
 		<div className="bg-gray-50 dark:bg-gray-900">
 			<SEOManager
+				pageType='download'
 				title={seoSettings?.SharePageSeo?.title || "Share Your Files Securely"}
 				description={
 					seoSettings?.SharePageSeo?.description ||
@@ -302,9 +309,9 @@ export const SharePage = () => {
 					transition={{ duration: 0.5 }}
 					className="text-center mb-12"
 				>
-					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
+					<h2 className="text-3xl font-extrabold text-gray-900 dark:text-white sm:text-4xl">
 						Your Files Are Ready To Share
-					</h1>
+					</h2>
 					<h3 className="mt-3 max-w-2xl mx-auto text-lg text-gray-600 dark:text-gray-300">
 						Share this secure link with anyone you want to access these files.
 					</h3>
@@ -312,7 +319,10 @@ export const SharePage = () => {
 
 				{/* Grid Layout */}
 				<div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-					<ShareQRCode shareUrl={brandedLink || shareFile?.shareUrl} className="w-full" />
+					<ShareQRCode 
+						shareUrl={brandedLink || shareFile?.shareUrl} 
+						className="w-full lg:sticky lg:top-4 h-fit" 
+					/>
 					<motion.div
 						initial={{ opacity: 0, scale: 0.9 }}
 						animate={{ opacity: 1, scale: 1 }}
@@ -462,10 +472,12 @@ export const SharePage = () => {
 										<li className="py-3 flex justify-between items-center">
 											<div className="flex items-center">
 												<span className="flex-shrink-0 h-10 w-10 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-													<File className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+													{
+														React.createElement(getAutoIcon({name: shareFile?.filename, type: shareFile?.mimetype, size: 20}) || File, { className: "h-5 w-5 text-gray-500 dark:text-gray-400" })
+													}
 												</span>
 												<div className="ml-3 flex-1 overflow-hidden">
-													<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+													<p className="text-sm font-medium text-wrap text-gray-900 dark:text-white truncate">
 														{shareFile?.filename || 'shared.zip'}
 													</p>
 													<p className="text-sm text-gray-500 dark:text-gray-400">
@@ -548,42 +560,7 @@ export const SharePage = () => {
 									</div>
 								)}
 							</CardContent>
-							<CardFooter className="flex flex-col gap-4">
-								<motion.div
-									initial={{ scale: 0.9, opacity: 0 }}
-									animate={{ scale: 1, opacity: 1 }}
-									transition={{ duration: 0.6, type: "spring" }}
-									className="w-full"
-								>
-									<Button
-										disabled={expirationText === "Expired" || fileLoading || !shareFile}
-										onClick={() => {
-											if(!isBrowser) return;
-											window.open(brandedLink || shareFile?.shareUrl, "_blank");
-										}}
-										className="relative w-full px-6 py-3 text-lg font-semibold text-white 
-												bg-gradient-to-r from-primary-600 via-purple-600 to-pink-500 
-												rounded-xl shadow-lg overflow-hidden 
-												hover:scale-105 hover:shadow-2xl 
-												transition-all duration-300 ease-out"
-									>
-										<motion.span
-											initial={{ x: -10, opacity: 0 }}
-											animate={{ x: 0, opacity: 1 }}
-											transition={{ duration: 0.4, delay: 0.2 }}
-											className="flex items-center justify-center"
-										>
-											<Download className="h-6 w-6 mr-2" />
-											Download Now
-										</motion.span>
-										<motion.div
-											className="absolute inset-0 rounded-xl bg-white/20"
-											animate={{ opacity: [0, 0.4, 0] }}
-											transition={{ duration: 2, repeat: Infinity }}
-										/>
-									</Button>
-								</motion.div>
-							</CardFooter>
+							{/* CardFooter removed: Download button will be sticky at the bottom of the page */}
 						</Card>
 					</motion.div>
 					<div className="space-y-6 lg:sticky lg:top-4 h-fit w-full">
@@ -687,85 +664,7 @@ export const SharePage = () => {
 									</Button>
 								</CardContent>
 							</Card>
-						</motion.div>
-                        <motion.div
-                            initial={{ opacity: 0, y: 30 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.6, delay: 0.2 }}
-                        >
-                            <Card className="w-full">
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2">
-                                        <Sparkles className="h-5 w-5 text-primary-500" />
-                                        Invite & Earn
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                                        Share your referral link and invite friends to try{" "}
-                                    <span className="font-semibold text-primary-600">OpenBeam</span>.  
-                                        Unlock faster transfers and extra storage when they join 🚀
-                                    </p>
-
-                                    {/* Referral Link */}
-                                    <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded-lg px-3 py-2 border border-gray-200 dark:border-gray-700">
-                                        <span className="truncate text-xs text-gray-700 dark:text-gray-300">
-                                            {getOrigin()}
-                                        </span>
-                                        <Button
-                                            size="sm"
-                                            variant="secondary"
-                                            onClick={handleCopyLink}
-                                        >
-                                            Copy
-                                        </Button>
-                                    </div>
-
-                                    {/* Share Buttons */}
-                                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                        <Button
-                                            variant="outline"
-                                            className="flex items-center justify-center gap-2"
-                                            onClick={() =>{
-												if(!isBrowser) return;
-                                                window.open(
-                                                    `mailto:?subject=Try OpenBeam&body=Check out OpenBeam: ${window.location.origin}`
-                                                )
-											}}
-                                        >
-                                            <Mail className="h-4 w-4" /> Email
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            className="flex items-center justify-center gap-2"
-                                            onClick={() =>{
-												if(!isBrowser) return;
-												window.open(
-                                                    `https://wa.me/?text=Try OpenBeam for free file sharing: ${getOrigin()}`
-                                                )
-											}}
-                                        >
-                                            <Phone className="h-4 w-4" /> WhatsApp
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            className="flex items-center justify-center gap-2"
-                                            onClick={() =>
-                                                navigator.share &&
-                                                navigator.share({
-                                                    title: "OpenBeam Referral",
-                                                    text: "Check out OpenBeam for fast, free file sharing",
-                                                    url: getOrigin(),
-                                                })
-                                            }
-                                        >
-                                            <Share2 className="h-4 w-4" /> More
-                                        </Button>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </motion.div>
-						
+						</motion.div>						
 					</div>
 				</div>
 
@@ -778,6 +677,35 @@ export const SharePage = () => {
 						Upload More Files
 					</Button>
 				</div>
+
+				{/* Sticky Download Button at the bottom of the page */}
+				{shareFile && (
+					<div
+						className="fixed sm:bottom-0 bottom-20 left-0 w-full z-[45] flex justify-center py-4 px-2"
+						style={{ pointerEvents: fileLoading || expirationText === "Expired" ? 'none' : 'auto' }}
+					>
+						<motion.button
+							disabled={expirationText === "Expired" || fileLoading || !shareFile}
+							onClick={() => {
+								if(!isBrowser) return;
+								dispatch(clearShareFiled());
+								window.open(brandedLink || shareFile?.shareUrl, "_blank");
+							}}
+							className="relative w-full max-w-md px-6 py-3 bg-gradient-to-r from-primary-600 via-secondary-600 to-green-500 text-lg font-semibold text-white rounded-xl shadow-lg overflow-hidden hover:scale-105 hover:shadow-2xl transition-all duration-300 ease-out flex items-center justify-center"
+							initial={{ scale: 0.9, opacity: 0 }}
+							animate={{ scale: 1, opacity: 1 }}
+							transition={{ duration: 0.6, type: 'spring' }}
+						>
+							<Download className="h-6 w-6 mr-2" />
+								Download Now
+							<motion.div
+								className="absolute inset-0 rounded-xl bg-white/20"
+								animate={{ opacity: [0, 0.4, 0] }}
+								transition={{ duration: 2, repeat: Infinity }}
+							/>
+						</motion.button>
+					</div>
+				)}
 			</div>
 
 			{/* Feedback popup */}
@@ -788,6 +716,11 @@ export const SharePage = () => {
 					attempt={attemptForFeedback}
 				/>
 			)}
+			<InviteEarnPopup
+				open={showInviteEarn}
+				onClose={() => setShowInviteEarn(false)}
+				toast={toast}
+			/>
         </div>
 	);
 

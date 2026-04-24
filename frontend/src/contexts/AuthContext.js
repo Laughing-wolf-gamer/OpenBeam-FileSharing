@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useCallback, useMemo } from 'react';
+import { createContext, useContext, useEffect, useCallback, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
 	clearError,
@@ -16,16 +16,16 @@ import {
 	logOutbackend
 } from '../store-slice/auth-slice';
 import { BASE_URL } from '../config';
-import logger from '../utils/logger.utils';
 import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
+import logger from '../utils/logger.utils';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
 	const dispatch = useDispatch();
 	const { toast } = useToast();
-
+	const[isAuthenticatingGithub, setIsAuthenticatingGithub] = useState(false);
 	const { user, isLoading, error, message } = useSelector(
 		state => state.auth
 	);
@@ -54,16 +54,12 @@ export const AuthProvider = ({ children }) => {
 	const updateSettings = useCallback((data) => {
 		dispatch(updateUserSettings(data));
 	}, [dispatch]);
-
-	const generateDropZone = useCallback(() => {
-		dispatch(generateDropZoneId());
-	}, [dispatch]);
-
 	const authUsingGithub = useCallback(() => {
 		if (isBrowser) {
 			window.location.href = `${BASE_URL}/auth/github`;
 		}
-	}, []);
+		setIsAuthenticatingGithub(true);
+	}, [isBrowser]);
 
 	const loginWithGoogleToken = useCallback((token) => {
 		dispatch(logInWithGoogle(token));
@@ -73,11 +69,7 @@ export const AuthProvider = ({ children }) => {
 		try {
 			const remember = localStorage.getItem('remember-me') === 'true';
 
-			if (remember) {
-				localStorage.setItem('token', token);
-			} else {
-				sessionStorage.setItem('token', token);
-			}
+			localStorage.setItem('token', token);
 
 			await dispatch(logInWithTokenGithub()).unwrap();
 
@@ -91,8 +83,10 @@ export const AuthProvider = ({ children }) => {
 			toast({
 				title: 'Error',
 				description: 'GitHub login failed. Please try again.',
-				variant: 'distructive',
+				variant: 'destructive',
 			})
+		}finally{
+			setIsAuthenticatingGithub(false);
 		}
 	}, [dispatch, toast]);
 
@@ -103,11 +97,11 @@ export const AuthProvider = ({ children }) => {
 	useEffect(() => {
 		if (!error && !message) return;
 
-		const type = error ? 'error' : 'success';
+		const type = error ? 'destructive' : 'success';
 		const text = error || message;
 
 		toast({
-			title: type === 'error' ? 'Error' : 'Success',
+			title: type === 'destructive' ? 'Error' : 'Success',
 			description: text,
 			variant: type,
 		});
@@ -122,7 +116,7 @@ export const AuthProvider = ({ children }) => {
 
 	const value = useMemo(() => ({
 		user,
-		isLoading,
+		isLoading:isLoading || isAuthenticatingGithub,
 		error,
 		message,
 		login,
@@ -132,12 +126,12 @@ export const AuthProvider = ({ children }) => {
 		loginWithToken,
 		UpdatePassword: updatePasswordData,
 		UpdateUser: updateUserData,
-		GenerateDropZoneId: generateDropZone,
 		updateUserSettings: updateSettings,
 		loginWithGoogleToken,
 	}), [
 		user,
 		isLoading,
+		isAuthenticatingGithub,
 		error,
 		message,
 		login,
@@ -147,7 +141,6 @@ export const AuthProvider = ({ children }) => {
 		loginWithToken,
 		updatePasswordData,
 		updateUserData,
-		generateDropZone,
 		updateSettings,
 		loginWithGoogleToken
 	]);

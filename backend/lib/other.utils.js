@@ -1,9 +1,12 @@
+
 import { generateKeyPairSync } from 'crypto';
-import dotenv from 'dotenv';
+import "dotenv/config";
 import Settings from '../models/site.settings.model.js';
 import rateLimit from 'express-rate-limit';
+import redis from './connectRed.js';
+import logger from './winston.utils.js';
+import { sendEmail } from './email.controller.js';
 
-dotenv.config();
 export function sanitizePath(p) {
 	return p.replace(/[^\w\s\-./]/g, '').replace(/\.\.[/\\]/g, '').replace(/^[/\\]/, '');
 }
@@ -13,37 +16,104 @@ export const getAvatarUrl = (name,gender = "male") => {
 	const querys = `accessories=eyepatch,sunglasses,wayfarers`
 	return `https://api.dicebear.com/9.x/${style}/svg?seed=${encoded}&gender=${gender}`;
 };
-// Limit to 5 requests per 15 minutes
+export const generateStructuredData = (seo = {}) => {
+    const socialLinks = [
+        seo.facebook,
+        seo.twitter,
+        seo.instagram,
+        seo.linkedin,
+        seo.github,
+        seo.reddit
+    ].filter(Boolean);
+
+    const siteUrl =
+        process.env.FRONTEND_URL || "";
+
+    return {
+        "@context": "https://schema.org",
+
+        "@graph": [
+
+            {
+                "@type": "Organization",
+
+                name:
+                    seo.siteTitle || "",
+
+                url:
+                    siteUrl,
+
+                logo:
+                    seo.metaImage || "",
+
+                description:
+                    seo.siteDescription || "",
+
+                sameAs:
+                    socialLinks
+            },
+
+            {
+                "@type": "WebSite",
+
+                name:
+                    seo.siteTitle || "",
+
+                url:
+                    siteUrl,
+
+                description:
+                    seo.siteDescription || "",
+
+                potentialAction: {
+                    "@type":
+                        "SearchAction",
+
+                    target:
+                        `${siteUrl}/search?q={search_term_string}`,
+
+                    "query-input":
+                        "required name=search_term_string"
+                }
+            }
+
+        ]
+    };
+};
 export const loginLimiter = rateLimit({
-    windowMs: 2 * 60 * 1000, // 15 minutes
-    max: Number(process.env.MAX_ATTEMPTS), // limit each IP to 5 login requests per windowMs
+    windowMs: 2 * 60 * 1000,
+    max: Number(process.env.MAX_ATTEMPTS),
     message: {
         success: false,
         message: 'Too many login attempts from this IP, please try again after 15 minutes',
     },
-    standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
-    legacyHeaders: false, // Disable the `X-RateLimit-*` headers
-});
-
-// Generic helper: create a limiter with custom window and max
-export const createLimiter = ({ windowMs = 60_000, max = 60, message = 'Too many requests, please try again later.' } = {}) =>
-  rateLimit({
-    windowMs,
-    max,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { success: false, message },
-  });
+});
+
+export const createLimiter = ({ windowMs = 60_000, max = 60, message = 'Too many requests, please try again later.' } = {}) =>
+	rateLimit({
+		windowMs,
+		max,
+		standardHeaders: true,
+		legacyHeaders: false,
+		message: { success: false, message },
+});
+export const downloadDataLimiter = createLimiter({
+	windowMs: 60_000,
+	max: 20,
+	message: 'Too many download data requests. Please try again later.',
+});
 
 // Focused limiters for specific routes
 export const oauthLimiter = createLimiter({
-	windowMs: 60_000,  // 1 min
+	windowMs: 60_000,
 	max: 10,
 	message: 'Too many OAuth requests. Please retry in a minute.',
 });
 
 export const profileReadLimiter = createLimiter({
-  windowMs: 30_000,  // 30s
+  windowMs: 30_000,
   max: 30,
   message: 'Profile requests throttled. Slow down a bit.',
 });
@@ -87,29 +157,43 @@ export const accessRequestLimiter = createLimiter({
   message: 'Too many access requests. Please try again shortly.',
 });
 
-export function generateUserKeyPair() {
-	const { publicKey, privateKey } = generateKeyPairSync('rsa', {
-		modulusLength: 2048,  // secure enough for most use cases
-		publicKeyEncoding: {
-			type: 'spki',       // recommended public key encoding
-			format: 'pem'
-		},
-		privateKeyEncoding: {
-			type: 'pkcs8',      // recommended private key encoding
-			format: 'pem',
-			cipher: 'aes-256-cbc',  // encrypt the private key on disk
-			passphrase: 'your-strong-passphrase-here'  // You should protect this better in production
-		}
-	});
 
-	return { publicKey, privateKey };
-}
 export function fillTemplate(template, data) {
     return template.replace(/{(\w+)}/g, (_, key) => data[key] || '');
 }
+export const sendauthEmail = async(user,req) => {
+	const{
+		branding,
+		emailTemplate,
+	} = await getSettingsFull();
+	if(!emailTemplate){
+		logger.warn("No email template found for auth email, skipping send.");
+		return;
+	}
+	const{
+		authLoginEmailTemplate
+	} = emailTemplate;
+	if(!authLoginEmailTemplate){
+		logger.warn("No auth login email template found, skipping send.");
+		return;
+	}
 
+	const data = {
+		name: user.name,
+		device: req.useragent?.platform || 'Unknown Device',
+		location: req.ip || 'Unknown Location',
+		time: new Date().toLocaleString('en-US', { timeZone: 'UTC', hour12: true }),
+	};
+	const template = fillTemplate(authLoginEmailTemplate, data);
+	sendEmail(user.email, `${branding?.siteName || 'FileShare'} - Welcome!`,"",template);
+}
 export const getSettingsFull = async()=>{
+	const cached = await redis.get('site_settings_full');
+	if(cached) return JSON.parse(cached);	
 	const settings = await Settings.findOne({}).select("-__v -_id");
+	if(settings){
+		redis.set('site_settings_full', JSON.stringify(settings), 'EX', 60); // cache for 60 seconds
+	}
 	return settings;
 }
 export const getExpiresTime = (expiration) => {
@@ -150,7 +234,81 @@ export const getExpiresTime = (expiration) => {
 
 	return new Date(nowMs + addMs); // UTC-safe
 };
+export const buildTree = (files) => {
+	const root = [];
+	const pathMap = new Map();
 
+	let totalSize = 0;
+
+	const sortedFiles = [...files].sort((a, b) =>
+		a.folderPath.localeCompare(b.folderPath)
+	);
+
+	for (const file of sortedFiles) {
+		const parts = file.folderPath.split("/");
+
+		let currentParent = root;
+		let currentPath = "";
+
+		for (let i = 0; i < parts.length; i++) {
+			const part = parts[i];
+			const isLast = i === parts.length - 1;
+
+			currentPath = currentPath
+				? `${currentPath}/${part}`
+				: part;
+
+			let node = pathMap.get(currentPath);
+
+			if (!node) {
+				node = isLast
+					? {
+							type: "file",
+							name: part,
+							size: file.size
+					  }
+					: {
+							type: "folder",
+							name: part,
+							children: []
+					  };
+
+				pathMap.set(currentPath, node);
+
+				currentParent.push(node);
+
+				if (isLast && file.size) {
+					totalSize += file.size;
+				}
+			}
+
+			if (!isLast) {
+				currentParent = node.children;
+			}
+		}
+	}
+
+	return {
+		tree: root,
+		totalSize
+	};
+};
+export const clearBlogCache = async (slug) => {
+	try {
+		if (slug) {
+			await redis.del(`blog:${slug}`);
+		}
+
+		const keys = await redis.keys("blogList:*");
+
+		if (keys.length) {
+			await redis.del(keys);
+		}
+
+	} catch (err) {
+		console.error("Cache clear error:", err);
+	}
+};
 export const generateId = () => {
   return Math.random().toString(36).substring(2, 15) + 
          Math.random().toString(36).substring(2, 15);
@@ -178,5 +336,6 @@ export function normalizeCustomLink(slug) {
 export const allowedOrigins = [
     process.env.API_URL,
     process.env.CLIENT_URL,
+    process.env.CLIENT_URL_WWW,
     process.env.ADMIN_CLIENT_URL,
 ];

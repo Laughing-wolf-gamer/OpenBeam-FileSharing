@@ -13,12 +13,12 @@ import { QRCodeScannerModal } from '../QRCodeScannerModal';
 import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
 
-export const Header = () => {
+const Header = () => {
 	const {toast} = useToast();
 	const[searchParams] = useSearchParams();
 	const { open } = useAuthOverlay();
 	const { isDarkMode,mode, toggleTheme,setThemeMode, modes } = useTheme();
-	const { user, logout } = useAuth();
+	const { user,isLoading, logout } = useAuth();
 	const { Setting } = useSettings();
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -42,20 +42,63 @@ export const Header = () => {
 		}
 		navigate(`?${param.toString()}`, { replace: true });
 	}
-	const navLinks = useMemo(()=>{
+	const [activeDropdown, setActiveDropdown] = useState(null);
+	/* const navLinks = useMemo(()=>{
 		return [
 			{ path: '/upload', label: 'Upload Files' },
 			{ path: '/folder-upload', label: 'Upload Folders' },
 			{ path: '/live-share', label: 'Real-Time' },
 			{ path: '/blog', label: 'Blogs' },
-			...(user
+			...(user || isLoading
 				? [
+					{ path: '/folder-history', label: 'Folders' },
 					{ path: '/files', label: 'Files' },
 					{ path: '/drop-zone', label: 'Drop Zone' },
 				]
 			: [])
 		]
-	},[user]);
+	},[user,isLoading]); */
+	const navLinks = [
+		{ path: '/upload', label: 'Upload Files' },
+		{ path: '/folder-upload', label: 'Upload Folders' },
+		{ path: '/live-share', label: 'Real-Time' },
+		{ path: '/blog', label: 'Blogs' },
+
+		// Always visible
+		{ path: '/files', label: 'Files' },
+		{ path: '/folder-history', label: 'Folders' },
+		{ path: '/drop-zone', label: 'Drop Zone' },
+	];
+	const navGroups = [
+		{
+			label: "Upload",
+			items: [
+				{ path: "/upload", label: "Upload Files" },
+				{ path: "/folder-upload", label: "Upload Folders" },
+				{ path: "/drop-zone", label: "Drop Zone" }
+			]
+		},
+		{
+			label: "Real-Time",
+			path: "/live-share"
+		},
+		{
+			label: "Resources",
+			items: [
+				{ path: "/blog", label: "Blogs" },
+				{ path: "/files", label: "Files" },
+				{ path: "/folder-history", label: "Folders" }
+			]
+		},
+		{
+			label: "Learn More",
+			items: [
+				{ path: "/privacy-policy", label: "Privacy Policy" },
+				{ path: "/terms-of-service", label: "Terms of Service" },
+				{ path: "/contact", label: "Contact" }
+			]
+		}
+	];
 	return (
 		<header className="bg-white dark:bg-gray-800 shadow-sm sticky top-0 z-50">
 			<div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -81,22 +124,95 @@ export const Header = () => {
 						</motion.div>
 
 						{/* Nav */}
-						<nav className="hidden lg:flex items-center gap-6">
-							{navLinks.map((link,index) => (
-								<Link
+						<nav className="hidden lg:flex items-center gap-6 relative">
+
+							{navGroups.map((group, index) => {
+
+								// Simple link (no dropdown)
+								if (group.path) {
+								return (
+									<Link
 									key={index}
-									to={link.path}
-									className="relative text-[10px] md:text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
+									to={group.path}
+									className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
+									>
+									{group.label}
+									</Link>
+								);
+								}
+
+								// Dropdown group
+								return (
+								<div
+									key={index}
+									className="relative"
+									onMouseEnter={() => setActiveDropdown(index)}
+									onMouseLeave={() => setActiveDropdown(null)}
 								>
-									{link.label}
-									<span
-										className={`absolute left-0 -bottom-1 h-[2px] bg-primary-500 transition-all duration-300 ${
-											isActive(link.path) ? "w-full" : "w-0 group-hover:w-full"
-										}`}
-									/>
-								</Link>
-							))}
-						</nav>
+
+									{/* Trigger */}
+									<button
+									className="flex items-center gap-1 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
+									>
+									{group.label}
+									<span className="text-xs">▼</span>
+									</button>
+
+									{/* Dropdown */}
+									<AnimatePresence>
+									{activeDropdown === index && (
+										<motion.div
+										initial={{ opacity: 0, y: 8 }}
+										animate={{ opacity: 1, y: 0 }}
+										exit={{ opacity: 0, y: 8 }}
+										transition={{ duration: 0.18 }}
+										className="
+											absolute
+											left-0
+											top-10
+											min-w-[220px]
+											bg-white
+											dark:bg-gray-900
+											border
+											border-gray-200
+											dark:border-gray-700
+											rounded-xl
+											shadow-xl
+											p-2
+											z-50
+										"
+										>
+
+										{group.items.map((item) => (
+											<Link
+											key={item.path}
+											to={item.path}
+											className="
+												block
+												px-4
+												py-2
+												rounded-lg
+												text-sm
+												text-gray-700
+												dark:text-gray-300
+												hover:bg-gray-100
+												dark:hover:bg-gray-800
+												transition
+											"
+											>
+											{item.label}
+											</Link>
+										))}
+
+										</motion.div>
+									)}
+									</AnimatePresence>
+
+								</div>
+								);
+							})}
+
+							</nav>
 					</div>
 
 					<div className="flex items-center gap-3">
@@ -175,9 +291,9 @@ export const Header = () => {
 						<button
 							onClick={toggleTheme}
 							aria-label="Toggle theme"
-							className="p-2 rounded-full hidden lg:block hover:bg-gray-100 dark:hover:bg-gray-800 transition text-gray-500 dark:text-gray-300"
+							className={`p-2 rounded-full hidden lg:block hover:bg-gray-100 dark:hover:bg-gray-800 transition ${mode === 'dark' ? 'text-white' : mode === 'light' ? 'text-gray-700' : 'text-yellow-300'}`}
 						>
-							{mode === 'system' ? <SunMoon size={18} /> : isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
+							{mode === 'dark' ? <Moon size={20} /> : mode === 'light' ? <Sun size={20} /> : <SunMoon size={20} />}
 						</button>
 						<button
 							onClick={() => toggleQrScanner()}
@@ -186,13 +302,17 @@ export const Header = () => {
 							<QrCodeIcon />
 						</button>
 
-						{user ? (
+						{user || isLoading ? (
 							<div className="relative">
 								<button
 									onClick={() => setProfileMenuOpen(v => !v)}
 									className="h-9 w-9 rounded-full bg-gray-200 dark:bg-gray-700 dark:text-slate-50 p-1 flex items-center justify-center text-sm font-bold hover:ring-2 hover:ring-primary-500"
 								>
-									{getInitials(user?.name || user?.email)}
+									{
+										user?.profileImage ? <img src={user.profileImage} alt="Profile" className="h-full w-full rounded-full object-cover" />:(
+											<>{getInitials(user?.name || user?.email)}</>
+										)
+									}
 								</button>
 
 								{profileMenuOpen && (
@@ -319,7 +439,7 @@ export const Header = () => {
 												<select
 													value={mode}
 													onChange={(e) => setThemeMode(e.target.value)}
-													className="w-full py-2 px-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-white"
+													className="w-full py-2 px-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-800 dark:text-slate-100"
 													aria-label="Select theme mode"
 												>
 													{modes.map((m) => (
@@ -328,7 +448,7 @@ export const Header = () => {
 														</option>
 													))}
 												</select>
-												<p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+												<p className="mt-1 text-xs text-gray-900 dark:text-gray-400">
 													System follows your OS/browser preference automatically.
 												</p>
 											</div>
@@ -337,6 +457,7 @@ export const Header = () => {
 												variant="outline"
 												fullWidth
 												onClick={toggleTheme}
+												className={`w-full flex items-center justify-center gap-2 text-xs ${mode === 'dark' ? 'text-yellow-300' : mode === 'light' ? 'text-white' : 'text-white'}`}
 												leftIcon={
 													mode === 'system' ? (
 														<SunMoon size={20} />
@@ -475,13 +596,18 @@ export const Header = () => {
 										{Setting?.branding?.copyright || '© 2025 OpenBeam. All rights reserved.'}
 									</p>
 									<div className="mt-2 flex gap-3 text-xs">
-										<a href="/terms" target="_blank" onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+										<a 
+											href="/terms-of-service" 
+											target="_blank"
+											title="Terms of Service"
+											aria-label='Terms of Service'  
+											onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
 											Terms
 										</a>
-										<a href="/privacy" target="_blank" onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+										<a href="/privacy" target="_blank" title="Privacy Policy" aria-label="Privacy Policy" onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
 											Privacy
 										</a>
-										<a href="/contact" target="_blank" onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+										<a href="/contact" target="_blank" title="Contact Us" aria-label="Contact Us" onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
 											Contact
 										</a>
 									</div>
@@ -539,3 +665,4 @@ export const Header = () => {
 		</header>
 	);
 };
+export default Header;

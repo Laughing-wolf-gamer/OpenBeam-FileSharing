@@ -1,3 +1,4 @@
+import '../styles/scrollbar.css';
 import { useState, useCallback, useEffect, useMemo, lazy, Suspense, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
@@ -7,12 +8,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSettings } from '../contexts/SettingContext';
 import { useUploading } from '../contexts/UploadingContext';
 import { generateRandomPassword } from '../utils/fileUtils';
-import { CLIENT_URL, formatBytes, generateId, getExpiresTime } from '../config';
+import { CLIENT_URL, formatBytes, generateId, getExpiresTime, slugifyFileName } from '../config';
 import { mergeFileToZip, mergeFileToZipUniqueId } from '../store-slice/upload-slice';
 import { useData } from '../contexts/DataContext';
 import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
-import '../styles/scrollbar.css';
 import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 
@@ -29,7 +29,6 @@ const AdvanceSettings = lazy(() => import('../components/layouts/AdvanceSettings
 const SKELETON_ITEMS = Array.from({ length: 5 });
 
 const MERGE_NS = 'ob:merge:v1';
-// New: persist upload form settings tied to resume state
 const FORM_NS = 'ob:upload-form:v1';
 const RESUME_NS = 'ob:resume:v1';
 
@@ -65,6 +64,8 @@ const hasResumePending = () => {
 };
 
 export const UploadPage = () => {
+	const [isHuman, setIsHuman] = useState(false);
+	const [verifyError, setVerifyError] = useState('');
 	const{
 		seoSettings,
 	} = useData();
@@ -75,7 +76,6 @@ export const UploadPage = () => {
 		uploading, 
 		fileProgresses,
 		getFileProgress, 
-		RecentUploads, 
 		createUploadAttempt,
 		markUploadSuccess,
 		markUploadFail,
@@ -111,7 +111,7 @@ export const UploadPage = () => {
     const [autoExtend, setAutoExtend] = useState(false);
     const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
-	const[mergeFileNames,setMergeFileNames] = useState("");
+	const [mergeFileNames,setMergeFileNames] = useState("");
 
 	useEffect(() => {
 		const pending = hasResumePending();
@@ -135,7 +135,6 @@ export const UploadPage = () => {
 			);
 			setAutoExtendBy(form.autoExtendBy ?? '1d');
 
-			// Also restore merge selection if present
 			const mergeState = readMerge();
 			if (Array.isArray(mergeState.fileIds) && mergeState.fileIds.length > 0) {
 				setMergeingFileIds(mergeState.fileIds);
@@ -145,10 +144,8 @@ export const UploadPage = () => {
 			clearForm();
 			clearMerge();
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	// Persist current form settings whenever they change
 	useEffect(() => {
 		saveForm({
 			note,
@@ -189,12 +186,10 @@ export const UploadPage = () => {
 		mergeFileNames,
 	]);
 
-	// React when resume entries are discarded or changed (from banner)
 	useEffect(() => {
 		if(!isBrowser) return;
 		const onResumeChanged = () => {
 			if (!hasResumePending()) {
-				// No resumable uploads → discard saved data and reset form to defaults
 				clearForm();
 				clearMerge();
 
@@ -221,22 +216,20 @@ export const UploadPage = () => {
 		return () => window.removeEventListener('resume:changed', onResumeChanged);
 	}, [user]);
 
-	// Restore pending ZIP merge selection after reload
 	useEffect(() => {
 		const state = readMerge();
 		if (Array.isArray(state.fileIds) && state.fileIds.length > 0) {
-		setMergeingFileIds(state.fileIds);
+			setMergeingFileIds(state.fileIds);
 		}
 		if (state.name) setMergeFileNames(state.name);
 	}, []);
 
-	// Persist merge selection
 	useEffect(() => {
 		saveMerge({ fileIds: mergeingFileIds, name: mergeFileNames });
 	}, [mergeingFileIds, mergeFileNames]);
 
     const onDrop = useCallback((acceptedFiles) => {
-        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
+        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: `${slugifyFileName(f.name)}-${generateId()}-${Date.now()}` }));
         setFiles(prev => [...prev, ...newFiles]);
     }, []);
 
@@ -275,9 +268,27 @@ export const UploadPage = () => {
     }, [user, password]);
 
 	const uploadAndMergeToZip = useCallback(async (options) => {
-		toast('info', 'Merging files to zip and uploading. Please wait...');
+		if (!isHuman) {
+			setVerifyError('Please verify you are human before uploading.');
+			toast({
+				title: 'Human verification required',
+				description: 'Please complete the human verification (CAPTCHA) before uploading.',
+				variant: 'destructive',
+			});
+			return;
+		}
+		setVerifyError('');
+		toast({
+			title: 'Merging files to ZIP',
+			description: 'Merging files to zip and uploading. Please wait...',
+			variant: 'info',
+		});
 		if (mergeingFileIds.length < 2) {
-			toast('warning', 'Please select at least 2 files to merge.');
+			toast({
+				title: 'Insufficient files',
+				description: 'Please select at least 2 files to merge.',
+				variant: 'warning',
+			});
 			return;
 		}
 		if (!files.length) return;
@@ -292,7 +303,11 @@ export const UploadPage = () => {
 		// Emails
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 		if (!sendingEmails.every(e => emailRegex.test(e))) {
-			toast('error', 'Invalid email addresses');
+			toast({
+				title: 'Invalid email addresses',
+				description: 'Please provide valid email addresses.',
+				variant: 'error',
+			})
 			return;
 		}
 		try {
@@ -313,12 +328,16 @@ export const UploadPage = () => {
 			markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
 		} catch (err) {
 			logger.error('Zip upload failed', err);
-			toast('error', err.message || 'Upload failed');
+			toast({
+				title: 'Upload failed',
+				description: err.message || 'Upload failed',
+				variant: 'destructive',
+			});
 			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
 		} finally {
 			setMergeingFileIds([]);
 			setMergeFileNames('');
-			clearMerge(); // clear persisted merge session on success
+			clearMerge();
 			navigate(`/recent-file`);
 		}
 	},[
@@ -335,21 +354,47 @@ export const UploadPage = () => {
 		user,
 		setMergeingFileIds,
 		markUploadSuccess,
-		runAsUploading
+		runAsUploading,
+		isHuman
 	])
 
-    const handleSubmit = useCallback(async (guestEmail,extra = {}) => {
-		if (Setting?.maintainanceMode?.isInMaintainance) {
-			toast("warning", "Uploads are disabled during maintenance. Sorry for the inconvenience.");
+	const handleSubmit = useCallback(async (guestEmail,extra = {}) => {
+		if (!isHuman) {
+			setVerifyError('Please verify you are human before uploading.');
+			toast({
+				title: 'Human verification required',
+				description: 'Please complete the human verification (CAPTCHA) before uploading.',
+				variant: 'destructive',
+			});
 			return;
 		}
-        if (!files.length) return;
+		setVerifyError('');
+		if (Setting?.maintainanceMode?.isInMaintainance) {
+			toast({
+				title: 'Uploads disabled',
+				description: 'Uploads are disabled during maintenance. Sorry for the inconvenience.',
+				variant: 'warning',
+			});
+			return;
+		}
+        if (!files.length){
+			toast({
+				title: 'No files selected',
+				description: 'Please select files to upload.',
+				variant: 'warning',
+			})
+			return;
+		};
 		
         if (isLocked && unlockTime) {
             const unlockDate = new Date(unlockTime);
             const expiresAt = getExpiresTime(expiration);
             if (expiresAt.getTime() <= unlockDate.getTime()) {
-                toast('error', 'Expiration time must be later than the unlock time.');
+                toast({
+                    title: 'Invalid expiration time',
+                    description: 'Expiration time must be later than the unlock time.',
+                    variant: 'error',
+                });
                 return;
             }
         }
@@ -357,7 +402,11 @@ export const UploadPage = () => {
         // Emails
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!sendingEmails.every(e => emailRegex.test(e))) {
-            toast('error', 'Invalid email addresses');
+            toast({
+                title: 'Invalid email addresses',
+                description: 'Please provide valid email addresses.',
+                variant: 'error',
+            });
             return;
         }
 		setIsFullLoading(true);
@@ -368,7 +417,8 @@ export const UploadPage = () => {
 					guestEmail,
 					recipientEmails: sendingEmails,
 					files,
-					note,
+					totalBytes: files.reduce((s, f) => s + (f.size || 0), 0),
+					note: note.trim(),
 					zipMerged: (mergeingFileIds?.length || 0) > 1,
 				});
 			} catch (error) {
@@ -376,7 +426,7 @@ export const UploadPage = () => {
 			}
             if (files.length === 1) {
                 const tempId = files[0].id;
-                const id = files[0].id; // generateId();
+                const id = files[0].id;
                 setShareIds(prev => ({ ...prev, [tempId]: id }));
                 const shareDetails = {
                     id,
@@ -400,7 +450,7 @@ export const UploadPage = () => {
                     autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
                     autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
                     requiredAccess: user ? requiredAccess : false,
-                    // customLink: extra?.customLink || ''
+					willMergeZip: mergeingFileIds.length > 0 ? mergeingFileIds.includes(id): false,
                 };
                 
                 const { fileUrl, fileId } = await uploadFile(shareDetails) || {};
@@ -440,33 +490,32 @@ export const UploadPage = () => {
 					autoExtendThreshold: user ? (autoExtend ? parseInt(autoExtendThreshold,10) : null) : null,
 					autoExtendBy: user ? (autoExtend ? autoExtendBy : null) : null,
 					requiredAccess: user ? requiredAccess : false,
-					willMergeZip: Array.isArray(mergeingFileIds) && mergeingFileIds.includes(id),
-				};
-				
+					willMergeZip: mergeingFileIds.length > 0 ? mergeingFileIds.includes(id): false,
+				};				
 				const { fileUrl, fileId: returnedId } = await uploadFile(shareDetails) || {};
 				if (fileUrl) {
 					const finalId = returnedId || id;
 					uploadedIds.push(finalId);
 					setShareIds(prev => ({ ...prev, [tempId]: finalId }));
-					// Persist progress for pending merge across reloads
-					if (Array.isArray(mergeingFileIds) && mergeingFileIds.includes(finalId)) {
-						const state = readMerge();
-						const uploaded = new Set([...(state.uploaded || []), finalId]);
-						saveMerge({ fileIds: mergeingFileIds, name: mergeFileNames, uploaded: Array.from(uploaded) });
-					}
+						if (Array.isArray(mergeingFileIds) && mergeingFileIds.includes(finalId)) {
+							const state = readMerge();
+							const uploaded = new Set([...(state.uploaded || []), finalId]);
+							saveMerge({ fileIds: mergeingFileIds, name: mergeFileNames, uploaded: Array.from(uploaded) });
+						}
 					} else {
 					break;
 				}
 			}
-			logger.info('Uploaded files, checking for merge...', { uploadedIds, mergeingFileIds });
 			if(mergeingFileIds.length > 0){
-				// Check whether all selected files have been uploaded, using persisted progress
 				const state = readMerge();
 				const uploadedSet = new Set(state.uploaded || uploadedIds);
 				const allReady = mergeingFileIds.every(fid => uploadedSet.has(fid));
 				if (!allReady) {
-					// Keep session so user can resume later
-					toast('info', 'ZIP merge pending. Upload remaining selected files to finish.');
+					toast({
+						title: 'Waiting for uploads to complete',
+						description: 'Merging to ZIP will start automatically once all selected files are uploaded.',
+						variant: 'info',
+					});
 					setIsFullLoading(false);
 					return;
 				}
@@ -494,12 +543,14 @@ export const UploadPage = () => {
 				setIsFullLoading(false);
 				markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
 				navigate(`/recent-file`);
-				
 			}
 			
         } catch (err) {
-            logger.error('Sequential upload failed', err);
-            toast('error', err.message || 'Upload failed');
+            toast({
+				title: 'Upload failed',
+				description: err.message || 'Upload failed',
+				variant: 'destructive',
+			});
 			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
         }
     }, [
@@ -526,7 +577,8 @@ export const UploadPage = () => {
 		uploadAndMergeToZip,
 		isFullLoading,
 		setIsFullLoading,
-		Setting
+		Setting,
+		isHuman
     ]);
 	const totalProgress = useMemo(() => {
 		if (!files || files.length === 0) return 0;
@@ -548,17 +600,22 @@ export const UploadPage = () => {
 		if (!maxBytes) return;
 		const isOver = totalBytes > maxBytes;
 		if (isOver && !didToastOverLimitRef.current) {
-			toast('error', `Total selected size ${formatBytes(totalBytes)} exceeds limit ${formatBytes(maxBytes)}. Remove files to proceed.`);
+			toast({
+				title: 'File size limit exceeded',
+				description: `Total file size (${formatBytes(totalBytes)}) exceeds the maximum allowed (${formatBytes(maxBytes)}). Please remove some files or reduce their size.`,
+				variant: 'destructive',
+			});
 			didToastOverLimitRef.current = true;
 		} else if (!isOver && didToastOverLimitRef.current) {
 			didToastOverLimitRef.current = false;
 		}
 	}, [totalBytes, maxBytes, toast]);
-    return (
+	return (
 		<div className="bg-gray-50 dark:bg-gray-900 py-8 sm:py-10 lg:py-12">
 			<div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">			
 				<div className="text-center space-y-3 mb-8 sm:mb-10">
 					<SEOManager
+						pageType='webpage'
 						title={seoSettings?.UploadPageSeo?.title || "Upload Files - Openbeam"}
 						description={
 							seoSettings?.UploadPageSeo?.description ||
@@ -568,9 +625,9 @@ export const UploadPage = () => {
 						canonical={seoSettings?.UploadPageSeo?.cannonical || `${CLIENT_URL}/upload`}
 					/>
 
-					<h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 dark:text-white">
+					<h3 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 dark:text-white">
 						Upload & Share Files
-					</h1>
+					</h3>
 
 					<p className="text-sm sm:text-base lg:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
 						Securely share files with anyone, anywhere.
@@ -578,28 +635,40 @@ export const UploadPage = () => {
 				</div>
 
 				<div className="py-12 flex flex-col relative md:flex-row gap-8">
-					{/* Quick Navigation */}
 					<main className="mx-auto max-w-7xl w-full">
 						<Card>
 							<CardHeader>
 								<CardTitle>Select Files</CardTitle>
 							</CardHeader>
 
-							<CardContent className="relative space-y-6">
-							
-
+								<CardContent className="relative space-y-6">
+								<div className="mb-6">
+									{verifyError && (
+										<div className="text-red-500 text-sm mt-2">{verifyError}</div>
+									)}
+								</div>
 								<Suspense
 									fallback={
 										<div className="h-32 sm:h-40 rounded-xl border-2 border-dashed animate-pulse" />
 									}
 								>
-									<FileDropZone {...{ getRootProps, getInputProps, isDragActive }} />
+									<FileDropZone 
+										getRootProps = {getRootProps}
+										getInputProps = {getInputProps} 
+										isDragActive = {isDragActive}
+										user = {user}
+										Setting = {Setting}
+										maximumUploadSize = {`${user
+												? (Setting?.maximumUploadSizeRegistered ?? 1)
+												: (Setting?.maximumUploadSizeOffline ?? 1)} GB`}
+									/>
 								</Suspense>
 
 								<ResumeUploadBanner onResume={(file, fileId) => {
-									const withId = Object.assign(file, { id: fileId });
-									setFiles(prev => [...prev, withId]);
-								}} />
+										const withId = Object.assign(file, { id: fileId });
+										setFiles(prev => [...prev, withId]);
+									}} 
+								/>
 
 								<UploadTotalsBar
 									filesCount={files.length}
@@ -611,32 +680,31 @@ export const UploadPage = () => {
 									<Suspense fallback={<div className="h-40 animate-pulse rounded-xl" />}>
 										<SelectedFilesList {...{
 											files,
-												isExpanded,
-												toggleExpand: () => setIsExpanded(!isExpanded),
-												removeFile,
-												clearAllFiles: () => setFiles([]),
-												shareIds,
-												disabledFiles,
-												onCrossRemove: handleCrossRemove,
-												mergeTozipFileIds: mergeingFileIds,
-												setMergeToZip: setMergeingFileIds
+											isExpanded,
+											toggleExpand: () => setIsExpanded(!isExpanded),
+											removeFile,
+											clearAllFiles: () => setFiles([]),
+											shareIds,
+											disabledFiles,
+											onCrossRemove: handleCrossRemove,
+											mergeTozipFileIds: mergeingFileIds,
+											setMergeToZip: setMergeingFileIds
 										}} />
 									</Suspense>
 								)}
 
 								{mergeingFileIds?.length > 0 && (
 									<div className="space-y-1">
-									<label className="text-sm font-medium">ZIP file name</label>
-									<input
-										value={mergeFileNames}
-										onChange={(e) => setMergeFileNames(e.target.value)}
-										className="w-full rounded-md border p-2 text-sm"
-										placeholder="project-assets.zip"
-									/>
+										<label className="text-sm font-medium">ZIP file name</label>
+										<input
+											value={mergeFileNames}
+											onChange={(e) => setMergeFileNames(e.target.value)}
+											className="w-full rounded-md border p-2 text-sm"
+											placeholder="project-assets.zip"
+										/>
 									</div>
 								)}
 
-								{/* Forms */}
 								<div className="space-y-5">
 									
 									<Suspense fallback={<div className="h-20 bg-gray-100 rounded" />}>
@@ -659,37 +727,41 @@ export const UploadPage = () => {
 										))}
 									</select>
 
-									{/* Advanced */}
 									<Suspense fallback={<div className="h-40 animate-pulse" />}>
-										<AdvanceSettings {...{
-											unlockTime, setUnlockTime,
-											isLocked, setIsLocked,
-											isEncrypted, toggleEncryption,
-											password, setPassword,
-											deleteAfterDownload, setDeleteAfterDownload,
-											deleteAfterFirstView, setDeleteAfterFirstView,
-											maxAccesses, setMaxAccesses,
-											autoExtend, setAutoExtend,
-											autoExtendThreshold, setAutoExtendThreshold,
-											autoExtendBy, setAutoExtendBy,
-											inactivityDays, setInactivityDays,
-											requiredAccess, setRequiredAccess,
-											handleSubmit,
-											uploading: uploading || isFullLoading,
-											files,
-											progresses:fileProgresses,
-											totalProgress
-										}} />
+										<AdvanceSettings
+											unlockTime={unlockTime}
+											setUnlockTime={setUnlockTime}
+											isLocked={isLocked}
+											setIsLocked={setIsLocked}
+											isEncrypted={isEncrypted}
+											toggleEncryption={toggleEncryption}
+											password={password}
+											setPassword={setPassword}
+											deleteAfterDownload={deleteAfterDownload}
+											setDeleteAfterDownload={setDeleteAfterDownload}
+											deleteAfterFirstView={deleteAfterFirstView}
+											setDeleteAfterFirstView={setDeleteAfterFirstView}
+											maxAccesses={maxAccesses}
+											setMaxAccesses={setMaxAccesses}
+											autoExtend={autoExtend}
+											setAutoExtend={setAutoExtend}
+											autoExtendThreshold={autoExtendThreshold}
+											setAutoExtendThreshold={setAutoExtendThreshold}
+											autoExtendBy={autoExtendBy}
+											setAutoExtendBy={setAutoExtendBy}
+											inactivityDays={inactivityDays}
+											setInactivityDays={setInactivityDays}
+											requiredAccess={requiredAccess}
+											setRequiredAccess={setRequiredAccess}
+											handleSubmit={handleSubmit}
+											uploading={uploading || isFullLoading}
+											files={files}
+											progresses={fileProgresses}
+											totalProgress={totalProgress}
+											handleHumanVerify={setIsHuman}
+										/>
 									</Suspense>
-
 								</div>
-								<UploadLoadingOverlay
-									Elapsed={Elapsed}
-									Speed={Speed}
-									uploading={uploading}
-									isFullLoading={isFullLoading}
-									totalProgress={totalProgress}
-								/>
 							</CardContent>
 						</Card>
 					</main>
@@ -702,8 +774,8 @@ export const UploadPage = () => {
 										{SKELETON_ITEMS.map(
 											(_, i) => (
 												<div
-												key={i}
-												className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse"
+													key={i}
+													className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse"
 												/>
 											)
 										)}
@@ -711,12 +783,19 @@ export const UploadPage = () => {
 								</div>
 							}
 						>
-							<RecentFilesUploadsCardView RecentUploads={RecentUploads} />
+							<RecentFilesUploadsCardView />
 						</Suspense>
 						<QuickNavButton/>
 					</aside>
-
 				</div>
+				<UploadLoadingOverlay
+					Elapsed={Elapsed}
+					Speed={Speed}
+					uploading={uploading}
+					isFullLoading={isFullLoading}
+					totalProgress={totalProgress}
+					className="w-full h-full"
+				/>
 			</div>
 		</div>
 	);

@@ -36,7 +36,7 @@ const QuickNavButton = memo(({
 				</CardHeader>
 
 				<CardContent>
-					<div className="flex md:flex-col flex-row justify-between items-center gap-3 sm:gap-4">
+					<div className="flex flex-col justify-between items-center gap-3 sm:gap-4">
 						{quickNavItems.map((item, index) => (
 							<a
 								key={index}

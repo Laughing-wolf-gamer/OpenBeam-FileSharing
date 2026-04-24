@@ -3,27 +3,18 @@ import fs from 'fs/promises';
 import path from 'path';
 import 'dotenv/config';
 import File from '../models/File.model.js';
-import { UPLOAD_DIR } from '../lib/multer.utils.js';
+import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
 
 
-// Prefer env var, fallback to existing value
 const MONGO_URI = process.env.MONGO_URI || `mongodb+srv://laughingwolfgamer:Amsp99@cluster0.zydvape.mongodb.net/beam-drop?retryWrites=true&w=majority&appName=Cluster0`;
 function normalizePath(p) {
   return path.normalize(p).replace(/\\/g, '/').toLowerCase();
 }
-
-/**
- * Resolve a filePath from DB to an absolute local path under UPLOAD_DIR if needed.
- */
 function resolveFilePath(filePath) {
   if (!filePath) return null;
   const absolute = path.isAbsolute(filePath) ? filePath : path.join(UPLOAD_DIR, filePath);
   return normalizePath(absolute);
 }
-
-/**
- * Recursively list all files under a directory.
- */
 async function listAllFiles(rootDir) {
   const result = [];
   const stack = [rootDir];

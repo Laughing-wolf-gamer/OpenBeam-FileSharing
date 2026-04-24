@@ -1,29 +1,35 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Clock } from 'lucide-react';
+import { Clock, Sparkles } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { tryDecryptFile, tryDownloadFile } from '../store-slice/upload-slice';
+import { tryDecryptFile, tryDownloadFile, updateDownloadingFileLocation } from '../store-slice/upload-slice';
 import { BASE_URL, CLIENT_URL } from '../config';
 import logger from '../utils/logger.utils';
+import { isBrowser } from '../utils/browser';
+import { useToast } from '../hooks/use-toast';
 
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import streamSaver from "streamsaver";
 import SEOManager from '../hooks/SEOManager';
 import { fetchBrandingPreset } from '../store-slice/branding-slice';
-import NetworkStatusPopup from '../components/ui/NetworkStatusPopup';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useTheme } from '../contexts/ThemeContext';
-import DownloadCard from '../components/download/DownloadCard';
-import NotFoundSection from '../components/download/NotFoundSection';
-import PromoBanner from '../components/download/PromoBanner';
-import { isBrowser } from '../utils/browser';
-import { useToast } from '../hooks/use-toast';
+import { Button } from '../components/ui/Button';
+import { useAuth } from '../contexts/AuthContext';
+import { formatEta } from '../utils/fileUtils';
+import useFileAccessRequest from '../hooks/useFileAccessRequest';
+import { useGeoLocation } from '../hooks/useGeoLocation';
+
+
+const LoadingSpinner = lazy(()=> import('../components/overlays/LoadingSpinner')) 
+const DownloadCard = lazy(()=> import('../components/download/DownloadCard')) 
+const NotFoundSection = lazy(()=> import('../components/download/NotFoundSection')) 
+const PromoBanner = lazy(()=> import('../components/download/PromoBanner')) 
+const UploadFeedbackPopup = lazy(()=> import('../components/feedback/UploadFeedbackPopup')) 
 
 const MAX_RETRIES_PER_CHUNK = 3;
 const RETRY_BASE_DELAY_MS = 500;
 const CHUNK_SIZE_DEFAULT = 1024 * 1024; // 1MB default
-
 
 function applyBrandConfig(cfg){
 	if(!cfg) return;
@@ -56,13 +62,31 @@ const DEFAULT_BRAND = {
 
 
 export const DownloadPage = () => {
+	const geoOptions = useMemo(() => ({
+		enableHighAccuracy: false,
+	}), []);
+	const{
+		location, 
+		error: geoError
+	} = useGeoLocation(geoOptions);
     const { id } = useParams();
     const dispatch = useDispatch();
     const navigate = useNavigate();
+	const downloadStartTimeRef = useRef(0);
+	const lastSpeedCheckAtRef = useRef(0);
+	const SLOW_SPEED_THRESHOLD_MBPS = 0.25;
+	const SPEED_CHECK_INTERVAL_MS = 10000;
+	const downloadStartTime = performance.now();
+	let lastSpeedCheckAt = downloadStartTime;
+
+	const speedSamplesRef = useRef([]);
+	const MAX_CONCURRENT_REF = useRef(3);
+	
     const { isLoading, downloadingFile, error } = useSelector(state => state.uploads);
     const { preset } = useSelector((state) => state.branding);
     const { toast } = useToast();
     const { isDarkMode } = useTheme();
+	const { user } = useAuth();
 
     const [share, setShare] = useState(null);
     const [password, setPassword] = useState('');
@@ -72,26 +96,33 @@ export const DownloadPage = () => {
     const [unlockTime, setUnlockTime] = useState(null);
     const [isPasswordCorrect, setIsPasswordCorrect] = useState(false);
     const [unlockCountdown, setUnlockCountdown] = useState('');
-    const [requiredAccess, setRequiredAccess] = useState(false);
-    const [requestAccessLoading, setRequestAccessLoading] = useState(false);
-    const [otpSentAccess, setOtpSentAccess] = useState(false);
+	const [requiredAccess, setRequiredAccess] = useState(false);
     const [accessOtp, setAccessOtp] = useState('');
-    const [otp, setOtp] = useState('');
-    const [accessOtpError, setAccessOtpError] = useState('');
-    const [isAccessVerified, setIsAccessVerified] = useState(false);
+	const [otp, setOtp] = useState('');
+	const [accessOtpError, setAccessOtpError] = useState('');
+	const [isAccessVerified, setIsAccessVerified] = useState(false);
+	const [showFeedback, setShowFeedback] = useState(false);
+	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
+	const [downloadSpeed,setDownloadSpeed] = useState(null);
+	const [downloadEta, setDownloadEta] = useState(null);
+	
+	const {
+		requestAccess: rawRequestAccess,
+		requestAccessLoading,
+		otpSentAccess,
+		resetAccessState,
+		otp: serverOtp,
+	} = useFileAccessRequest(id, toast);
 
-    const expirationText = useExpirationCountdown(downloadingFile?.expiresAt);
-
-    // Memoize share object
-    const memoizedShare = useMemo(() => downloadingFile, [downloadingFile]);
+	const expirationText = useExpirationCountdown(downloadingFile?.expiresAt);
 
     const fetchExpirationTime = useCallback(async () => {
-        setShare(memoizedShare);
-        if (!memoizedShare) return;
-        if (!memoizedShare.encrypted) {
+        setShare(downloadingFile);
+        if (!downloadingFile) return;
+        if (!downloadingFile.encrypted) {
             setIsUnlocked(true);
-        }		
-    }, [memoizedShare]);
+        }
+    }, [downloadingFile]);
 
     useEffect(() => {
         if (downloadingFile) {
@@ -101,11 +132,15 @@ export const DownloadPage = () => {
     }, [downloadingFile, fetchExpirationTime]);
 
     useEffect(() => {
-        if (id) {
-            dispatch(tryDownloadFile(id));
-        }
-    }, [id]);
-
+		dispatch(
+			tryDownloadFile(id)
+		);
+	}, []);
+	useEffect(()=>{
+		if(location){
+			dispatch(updateDownloadingFileLocation({id, location}))
+		}
+	},[location]);
     useEffect(() => {
 		if(!isBrowser) return;
         if (downloadingFile) {
@@ -116,7 +151,7 @@ export const DownloadPage = () => {
                 dispatch(fetchBrandingPreset(brandId));
             }
         }
-    }, [id, downloadingFile, dispatch,isBrowser]);
+    }, [id, downloadingFile,isBrowser]);
 
     useEffect(() => {
         if (preset && downloadingFile) {
@@ -147,6 +182,7 @@ export const DownloadPage = () => {
     }, [error]);
 
 
+	const isExpiredNow = useMemo(()=> expirationText === 'Expired', [expirationText]);
     useEffect(() => {
         if (downloadingFile?.isLocked && downloadingFile?.unlockTime) {
             const unlockDate = new Date(downloadingFile.unlockTime);
@@ -156,22 +192,21 @@ export const DownloadPage = () => {
                 const now = new Date();
                 const diff = unlockDate.getTime() - now.getTime();
 
-                // If unlock time is in the future, file is locked
                 if (diff > 0) {
                     const hours = Math.floor(diff / (1000 * 60 * 60));
                     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
                     const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
                     setUnlockCountdown(`${hours}h ${minutes}m ${seconds}s`);
-                    setIsUnlocked(false); // File is still locked
+                    setIsUnlocked(false);
                 } else {
                     setUnlockCountdown('Unlocked!');
-                    setIsUnlocked(true); // File is now unlocked
+                    setIsUnlocked(true);
                     clearInterval(intervalId);
                 }
             };
 
-            updateCountdown(); // Initial call
+            updateCountdown();
             intervalId = setInterval(updateCountdown, 1000);
 
             return () => clearInterval(intervalId);
@@ -210,7 +245,67 @@ export const DownloadPage = () => {
 		}
     }, [share, isPasswordCorrect, dispatch, id, password, downloadingFile, toast]);
 
-    const downloadInChunk = useCallback(async () => {
+	
+
+	
+	const resetDownloadStats = () => {
+		setDownloadProgress(0);
+		setDownloadSpeed(0);
+		setDownloadEta("");
+
+		downloadStartTimeRef.current = 0;
+		lastSpeedCheckAtRef.current = 0;
+	};
+
+
+	const checkDownloadSpeed = (receivedBytes, totalBytes) => {
+		if (!receivedBytes || !totalBytes) return;
+
+		const now = performance.now();
+
+		// store sample
+		speedSamplesRef.current.push({ time: now, bytes: receivedBytes });
+
+		// keep last 5 seconds
+		speedSamplesRef.current = speedSamplesRef.current.filter(
+			s => now - s.time < 5000
+		);
+
+		if (speedSamplesRef.current.length < 2) return;
+
+		const first = speedSamplesRef.current[0];
+		const last = speedSamplesRef.current[speedSamplesRef.current.length - 1];
+
+		const bytesDiff = last.bytes - first.bytes;
+		const timeDiff = (last.time - first.time) / 1000;
+
+		if (timeDiff <= 0) return;
+
+		const mbPerSecond = (bytesDiff / timeDiff) / (1024 * 1024);
+
+		setDownloadSpeed(mbPerSecond.toFixed(2));
+
+		// Adaptive concurrency
+		if (mbPerSecond > 5) MAX_CONCURRENT_REF.current = 8;
+		else if (mbPerSecond > 2) MAX_CONCURRENT_REF.current = 5;
+		else if (mbPerSecond > 1) MAX_CONCURRENT_REF.current = 3;
+		else MAX_CONCURRENT_REF.current = 2;
+
+		// ETA
+		const remainingBytes = Math.max(0, totalBytes - receivedBytes);
+		const secondsLeft = remainingBytes / (mbPerSecond * 1024 * 1024);
+		setDownloadEta(formatEta(secondsLeft));
+
+		// Slow warning
+		if (mbPerSecond < 0.25) {
+			toast({
+				title: "Slow connection detected",
+				description: `Speed: ${mbPerSecond.toFixed(2)} MB/s`,
+				variant: "warning",
+			});
+		}
+	};
+	const downloadInChunk = useCallback(async () => {
 		if (!share) {
 			toast({
 				title: "Error",
@@ -236,13 +331,17 @@ export const DownloadPage = () => {
 			return;
 		}
 
+		
+
+		
+
 		const fileId = downloadingFile.fileId;
 		const fileName = share.filename;
 
-		// Metadata
 		let authoritativeTotalChunks = null;
 		let authoritativeChunkSize = null;
 		let authoritativeSize = null;
+		downloadStartTimeRef.current = performance.now();
 		try {
 			const metaRes = await fetch(`${BASE_URL}/downloads/chunk-metadata/${fileId}`);
 			if (metaRes.ok) {
@@ -260,7 +359,7 @@ export const DownloadPage = () => {
 				});
 			}
 		} catch (e) {
-			logger.error('Metadata fetch error: ' + e.message);
+			logger.error('Metadata fetch error: ', e);
 			toast({
 				title: "Warning",
 				description: "Failed to fetch file metadata.",
@@ -353,6 +452,7 @@ export const DownloadPage = () => {
 						? Math.min(100, Math.round((receivedBytes / totalSizeFromProgress) * 100))
 						: 0;
 					setDownloadProgress(progress);
+					checkDownloadSpeed(receivedBytes,totalSizeFromProgress);
 				}
 
 				await writer.close();
@@ -361,6 +461,12 @@ export const DownloadPage = () => {
 					description: "Download complete!",
 					variant: "success",
 				});
+				setAttemptForFeedback({
+					_id: '',
+					userId: user?._id || user?.id || '',
+					shareIds: downloadingFile?.fileId ? [downloadingFile.fileId] : [],
+				});
+				setShowFeedback(true);
 			} catch (err) {
 				toast({
 					title: "Error",
@@ -371,6 +477,7 @@ export const DownloadPage = () => {
 				await writer.abort(err);
 			} finally {
 				setDownloadProgress(0);
+				resetDownloadStats();
 			}
 		} else {
 			logger.info(`Buffering download for ${fileName} (small file)`);
@@ -404,6 +511,7 @@ export const DownloadPage = () => {
 						? Math.min(100, Math.round((receivedBytes / totalSizeFromProgress) * 100))
 						: 0;
 					setDownloadProgress(progress);
+					checkDownloadSpeed(receivedBytes,totalSizeFromProgress);
 				} catch (err) {
 					failed = true;
 					toast({
@@ -412,6 +520,7 @@ export const DownloadPage = () => {
 						variant: "destructive",
 					});
 					logger.error(`Failed at chunk ${index}: ${err.message}`);
+					resetDownloadStats();
 					break;
 				}
 			}
@@ -441,15 +550,22 @@ export const DownloadPage = () => {
 					description: "Download complete!",
 					variant: "success",
 				});
+				setAttemptForFeedback({
+					_id: '',
+					userId: user?._id || user?.id || '',
+					shareIds: downloadingFile?.fileId ? [downloadingFile.fileId] : [],
+				});
+				setShowFeedback(true);
 			} catch (err) {
+				logger.error('Failed merging chunks: ',err);
 				toast({
 					title: "Error",
 					description: "Failed to assemble file",
 					variant: "destructive",
 				});
-				logger.error('Failed merging chunks: ' + err.message);
 			} finally {
 				setDownloadProgress(0);
+				resetDownloadStats();
 			}
 		}
 		try {
@@ -462,13 +578,28 @@ export const DownloadPage = () => {
 						description: "File deleted after download",
 						variant: "info",
 					});
-					setTimeout(() => navigate('/upload'), 1500);
+					setTimeout(() => navigate('/upload'), 1000);
 				}
+			}else{
+				logger.warn('mark-complete failed status=' + resp.status);
+				toast({
+					title: "Warning",
+					description: "Could not confirm download completion with server.",
+					variant: "destructive",
+				});
 			}
 		} catch (e) {
 			logger.warn('mark-complete failed ' + e.message);
+			toast({
+				title: "Warning",
+				description: "Could not confirm download completion with server.",
+				variant: "destructive",
+			});
+		}finally{
+			setDownloadProgress(0);
+			resetDownloadStats();
 		}
-	}, [share, unlockTime, unlockCountdown, toast, downloadingFile, navigate]);
+	}, [share, unlockTime, unlockCountdown, downloadingFile]);
 
     const formatHtmlWithImageResize = useCallback((html) => {
         const container = document.createElement('div');
@@ -481,38 +612,10 @@ export const DownloadPage = () => {
         return container.innerHTML;
     }, []);
 
-    const requestAccess = useCallback(async () => {
-		if(!requiredAccess || requestAccessLoading || otpSentAccess) return;
-		setRequestAccessLoading(true);
-		try {
-			const resp = await fetch(`${BASE_URL}/downloads/request-access/${id}`, {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json',
-				},
-			});
-			if (resp.ok) {
-				const json = await resp.json();
-				if (json.otpSent) {
-					setOtpSentAccess(true);
-					setOtp(json.otp);
-					toast({
-						title: "Success",
-						description: "Request access Sent",
-						variant: "success",
-					});
-				}
-			}
-		} catch (error) {
-			toast({
-				title: "Error",
-				description: "Failed to request access",
-				variant: "destructive",
-			});
-		} finally {
-			setRequestAccessLoading(false);
-		}
-	}, [requiredAccess, requestAccessLoading, otpSentAccess, id, toast]);
+	const requestAccess = useCallback(async () => {
+		if (!requiredAccess || requestAccessLoading || otpSentAccess) return;
+		await rawRequestAccess();
+	}, [requiredAccess, requestAccessLoading, otpSentAccess, rawRequestAccess]);
 
 	const verifyAccessOtp = useCallback(async () => {
 		if (!accessOtp) {
@@ -520,55 +623,75 @@ export const DownloadPage = () => {
 			return;
 		}
 		setAccessOtpError('');
-		if(accessOtp !== otp){
+		const expectedOtp = serverOtp || otp;
+		if(accessOtp !== expectedOtp){
 			setAccessOtpError('Invalid OTP');
 			return;
 		}
 		setIsAccessVerified(true);
 		setRequiredAccess(false);
 		setOtp('');
-		setOtpSentAccess(false);
+		resetAccessState();
 		toast({
 			title: "Success",
 			description: "Access granted",
 			variant: "success",
 		});
-	}, [accessOtp, otp, toast]);
+	}, [accessOtp, otp, serverOtp, toast, resetAccessState]);
 
-	// Compute background style based on brand image presence and theme
+	const closeFeedback = () => {
+		setShowFeedback(false);
+		setAttemptForFeedback(null);
+	};
+
+	const openFeedback = () => {
+		setAttemptForFeedback({
+			_id: '',
+			userId: user?._id || user?.id || '',
+			shareIds: downloadingFile?.fileId ? [downloadingFile.fileId] : [],
+		});
+		setShowFeedback(true);
+	};
+
 	const bgStyle = useMemo(() => {
-       const root = document.documentElement;
-       const hasBrandImage = getComputedStyle(root).getPropertyValue('--brand-background-image').trim() !== 'none';
-       const fallbackGradient = isDarkMode
-           ? 'linear-gradient(135deg, #0f172a, #1e293b)'
-           : 'linear-gradient(to bottom right, #f8fafc, #ffffff)';
-       return hasBrandImage
-           ? {
-               color: 'var(--brand-text)',
-               backgroundImage: 'var(--brand-background-image)',
-               backgroundSize: 'cover',
-               backgroundPosition: 'center',
-               backgroundRepeat: 'no-repeat',
+		if (preset) {
+			const root = document.documentElement;
+			const hasBrandImage = getComputedStyle(root).getPropertyValue('--brand-background-image').trim() !== 'none';
+			if (hasBrandImage) {
+				return {
+					color: 'var(--brand-text)',
+					backgroundImage: 'var(--brand-background-image)',
+					backgroundSize: 'cover',
+					backgroundPosition: 'center',
+					backgroundRepeat: 'no-repeat',
+					backgroundColor: 'var(--brand-primary)',
+				};
+			} else {
+				return {
+					color: 'var(--brand-text)',
+					background: 'var(--brand-bg-gradient)',
+					backgroundColor: 'var(--brand-primary)',
+				};
 			}
-           : {
-               color: 'var(--brand-text)',
-               background: fallbackGradient,
-			};
-   }, [isDarkMode, preset]);
-
-    if (isLoading) {
-		return <LoadingSpinner/>
-	}
+		}
+		// Fallback to default logic if no preset
+		const fallbackGradient = isDarkMode
+			? 'linear-gradient(135deg, #0f172a, #1e293b)'
+			: 'linear-gradient(to bottom right, #f8fafc, #ffffff)';
+		return {
+			color: 'var(--brand-text)',
+			background: fallbackGradient,
+		};
+	}, [isDarkMode, preset]);
 	return (
 		<div className="min-h-screen flex items-center justify-center px-4" style={bgStyle}>
-			<NetworkStatusPopup />
 			<SEOManager
+				pageType='download'
 				title={`Download Your File – Openbeam`}
 				description={`Securely download your files with Openbeam. No registration required.`}
 				keywords={`file download, secure file transfer, Openbeam`}
 				canonical={`${CLIENT_URL}/download/${downloadingFile?.fileId}`}
 			/>
-			{/* Expiration/Unlock Time - Top & Bold, Responsive */}
 			<div className={`fixed bottom-0 left-0 w-full z-50 flex justify-center`}>
 				<div className="w-full flex justify-center items-center py-3 px-2 sm:py-4 sm:px-0">
 					<span className="text-base sm:text-xl font-bold text-primary-700 dark:text-primary-400 bg-primary-100 dark:bg-primary-900 rounded-lg px-3 sm:px-6 py-2 shadow w-full max-w-xs sm:max-w-md text-center">
@@ -577,7 +700,6 @@ export const DownloadPage = () => {
 					</span>
 				</div>
 			</div>
-			{/* Show logo if present in brand config */}
 			<div className="absolute top-20 left-1/2 -translate-x-1/2 z-10 flex justify-center items-center">
 				<div
 					style={{
@@ -596,48 +718,91 @@ export const DownloadPage = () => {
 					<div className="animate-spin rounded-full h-14 w-14 border-t-4 border-primary-600 border-opacity-70 mx-auto mb-4" />
 					<p className="text-gray-700 dark:text-gray-300">Loading your files...</p>
 				</div>
-			) : !share ? (
-				<NotFoundSection navigate={navigate}/>
-			) : (
-				<div className="w-full max-w-xl mx-auto px-2 sm:px-0">
-					<PromoBanner />
-					<motion.div
-						initial={{ opacity: 0, y: 10 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.4 }}
-					>
-						<DownloadCard
-							isUnlocked={isUnlocked}
-							isPasswordCorrect={isPasswordCorrect}
-							share={share}
-							encrypted={share?.encrypted}
-							unlockTime={unlockTime}
-							unlockCountdown={unlockCountdown}
-							password={password}
-							setPassword={setPassword}
-							passwordError={passwordError}
-							unlockFiles={unlockFiles}
-							requiredAccess={requiredAccess}
-							isAccessVerified={isAccessVerified}
-							otpSentAccess={otpSentAccess}
-							requestAccess={requestAccess}
-							requestAccessLoading={requestAccessLoading}
-							accessOtp={accessOtp}
-							setAccessOtp={setAccessOtp}
-							verifyAccessOtp={verifyAccessOtp}
-							accessOtpError={accessOtpError}
-							otp={otp}
-							formatHtmlWithImageResize={formatHtmlWithImageResize}
-							downloadProgress={downloadProgress}
-							downloadInChunk={downloadInChunk}
-							expirationText={expirationText}
-						/>
-					</motion.div>
+					) : !share ? (
+						<NotFoundSection navigate={navigate}/>
+					) : (
+					<div className="w-full max-w-screen-lg mx-auto px-2 sm:px-0">
+						<PromoBanner />
+						{isExpiredNow && downloadProgress > 0 && (
+							<div className="mb-3 rounded-lg border border-amber-400 bg-amber-50 text-amber-900 px-3 py-2 text-xs sm:text-sm">
+								<div className="font-semibold mb-1">
+									This file has already expired
+								</div>
+								<div>
+									You can finish this download, but after it completes the file will be deleted and no longer available.
+								</div>
+							</div>
+						)}
+						<div>
+						<motion.div
+							initial={{ opacity: 0, y: 10 }}
+							animate={{ opacity: 1, y: 0 }}
+							transition={{ duration: 0.4 }}
+						>
+							<DownloadCard
+								downloadSpeed = {downloadSpeed}
+								downloadEta={downloadEta}
+								isUnlocked={isUnlocked}
+								isPasswordCorrect={isPasswordCorrect}
+								share={share}
+								encrypted={share?.encrypted}
+								unlockTime={unlockTime}
+								unlockCountdown={unlockCountdown}
+								password={password}
+								setPassword={setPassword}
+								passwordError={passwordError}
+								unlockFiles={unlockFiles}
+								requiredAccess={requiredAccess}
+								isAccessVerified={isAccessVerified}
+								otpSentAccess={otpSentAccess}
+								requestAccess={requestAccess}
+								requestAccessLoading={requestAccessLoading}
+								accessOtp={accessOtp}
+								setAccessOtp={setAccessOtp}
+								verifyAccessOtp={verifyAccessOtp}
+								accessOtpError={accessOtpError}
+								otp={otp}
+								formatHtmlWithImageResize={formatHtmlWithImageResize}
+								downloadProgress={downloadProgress}
+								downloadInChunk={downloadInChunk}
+								expirationText={expirationText}
+							/>
+						</motion.div>
+						<div className="mt-4">
+							<div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-sm p-4 flex flex-col gap-2">
+								<div className="flex items-center gap-2">
+									<Sparkles className="h-4 w-4 text-primary-500" />
+									<div>
+										<p className="text-sm font-medium text-slate-900 dark:text-slate-50">
+											How was your download experience?
+										</p>
+										<p className="text-xs text-slate-500 dark:text-slate-400">
+											Share quick feedback to help us improve OpenBeam.
+										</p>
+									</div>
+								</div>
+								<Button
+									variant="primary"
+									className="mt-2 w-full sm:w-auto"
+									onClick={openFeedback}
+									disabled={!downloadingFile}
+								>
+									Give Feedback
+								</Button>
+							</div>
+						</div>
+					</div>
 				</div>
+			)}
+			{showFeedback && (
+				<UploadFeedbackPopup
+					open={showFeedback}
+					onClose={closeFeedback}
+					attempt={attemptForFeedback}
+				/>
 			)}
 		</div>
 	);
-
 };
 
 export default DownloadPage;

@@ -7,7 +7,7 @@ export default function TotalProgressView({ value = 0, compact = false, showLabe
 		<div
 			className={`relative w-full overflow-hidden rounded-full ${
 				compact ? 'h-2' : 'h-5'
-			} bg-gradient-to-r from-gray-200 via-gray-100 to-gray-300 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800 shadow-lg ${className}`}
+			} bg-gradient-to-r from-gray-200 via-gray-100 to-gray-300 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800 dark:border-[0.5px] dark:border-gray-50 shadow-lg ${className}`}
 			style={{ boxShadow: '0 2px 8px 0 rgba(0,0,0,0.07)' }}
 		>
 			{/* Progress Fill */}

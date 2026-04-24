@@ -1,9 +1,17 @@
-import { UPLOAD_DIR } from "../../lib/multer.utils.js";
+import redis from "../../lib/connectRed.js";
 import logger from "../../lib/winston.utils.js";
+import { UPLOAD_DIR } from "../../middleware/uploader.middleware.js";
 import File from "../../models/File.model.js";
 import fsExtra from 'fs-extra';
 import path from 'path';
 const { pathExists,remove } = fsExtra
+export const getFileById= async(req,res)=>{
+	const { id } = req.params;
+	if(!id) return res.status(400).json({ message: 'File not found' });
+	const file = await File.findById(id).populate('userId','name email').lean();
+	if(!file) return res.status(404).json({ message: 'File not found' });
+	res.status(200).json({ file });
+}
 export const getAllFiles = async(req,res)=>{
 	const {page = 1,limit = 10,keyWord,sortBy = "new"} = req.query
 	const pageInt = parseInt(page);
@@ -49,10 +57,17 @@ export const getAllFiles = async(req,res)=>{
 
 	const skip = (pageInt - 1) * limitInt;
 
-	const [files,total] = await Promise.all([
-		File.find(filter).sort(sort).skip(skip).limit(limitInt).populate('userId','name email'),
-	  	File.countDocuments(filter)
-	])
+	const [files, total] = await Promise.all([
+		File.find(filter)
+			.sort(sort)
+			.skip(skip)
+			.limit(limitInt)
+			.populate('userId', 'name email')
+			.select(
+				'filename size uploadedAt userId expiresAt uploadedBy shareUrl uniqueId'
+			),
+		File.countDocuments(filter)
+	]);
 
 
 	res.status(200).json({
@@ -110,7 +125,7 @@ export const getAllFoldersByTree = async(req,res)=>{
 	const skip = (pageInt - 1) * limitInt;
 
 	const [allUserFiles,total] = await Promise.all([
-		File.find(filter).sort(sort).skip(skip).limit(limitInt).populate('userId','name email'),
+		File.find(filter).sort(sort).skip(skip).limit(limitInt).populate('userId','name email').select('filename size createdAt uploadedAt userId expiresAt uploadedBy shareUrl uniqueId'), // <-- Only these fields
 	  	File.countDocuments(filter)
 	])
 	// const allUserFiles = await File.find(filter).lean();
@@ -178,7 +193,7 @@ export const getAllFoldersByTree = async(req,res)=>{
 			size: totalSize,
 			filesCount: files.length,
 			shareWith: sample.sendingEmail || [],
-			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/download/${folderId}`,
 			createdAt: sample.uploadedAt || sample.createdAt,
 			uploadedBy: sample.uploadedBy || (sample.userId ? sample.userId.email : 'Unknown'),
 			expiresAt: sample.expiresAt || null,
@@ -189,7 +204,6 @@ export const getAllFoldersByTree = async(req,res)=>{
 
 	res.status(200).json({
 		success: true,
-		// message: 'All folders fetched successfully',
 		folders: response,
 		pagination: {
 			total,
@@ -205,14 +219,28 @@ export const removeFolderById = async(req,res)=>{
 	if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
 	const folderPath = path.join(UPLOAD_DIR, folderId);
 	if (await pathExists(folderPath)) {
-		await remove(folderPath); // This removes the entire folder recursively
+		await remove(folderPath);
 		logger.info(`[UPLOADS FOLDER] Entire folder removed: ${folderPath}`);
 	}
-	// Find the folder by ID
-	const folder = await File.deleteMany({ fileId: { $in: [folderId] } });
+	const folder = await File.deleteMany({
+		fileId: { $in: [folderId] },
+		fileType: { $ne: 'file' } 
+	});
+	try {
+		const folderUserId = folder?.[0]?.userId;
+		const folderUniqueId = folder?.[0]?.uniqueId;
+		if(folderUserId || folderUniqueId){
+			const keyBase = `user_folders:${folderUserId || folderUniqueId}`;
+			await redis.del(keyBase);
+			logger.info(`[REDIS] Cache cleared for key: ${keyBase}`);
+		}
+	} catch (error) {
+		logger.error(`[ERROR] Failed to delete folder records for folderId: ${folderId}`, { error });
+	}
 	if (!folder) return res.status(404).json({ message: 'Folder not found' });
 	logger.info(`[DATABASE] Folder records deleted for folderId: ${folderId}`);
-	res.status(200).json({
+
+	return res.status(200).json({
 		success: true,
 		message: 'Folder deleted successfully',
 		folderId
@@ -221,9 +249,23 @@ export const removeFolderById = async(req,res)=>{
 
 export const removeFileById = async(req,res)=>{
 	const fileId = req.params.id;
+	logger.info(`[REQUEST] Delete file request received for fileId: ${fileId}`);
 	if(!fileId) return res.status(400).json({ message: 'File not found' });
-	const file = await File.findByIdAndDelete(fileId);
+
+	const file = await File.findByIdAndDelete(fileId).lean();
+	logger.info(`[DATABASE] File record deleted for fileId: ${fileId}`, { file });
 	if(!file) return res.status(404).json({ message: 'File not found' });
-	await remove(file.filePath);
+	try {
+		if(file.userId || file.uniqueId){
+			const keyBase = `recent_uploads:${file.userId || file.uniqueId}`;
+			await redis.del(keyBase);
+			await redis.del(`drop_zone_recent:${file.userId}`);
+		}
+	} catch (error) {
+		logger.error(`[ERROR] Failed to update cache after deleting fileId: ${fileId}`, error);
+	}
+	if(file.filePath && await pathExists(file.filePath)) {
+		await remove(file.filePath);
+	}
 	res.status(200).json({ message: 'File deleted successfully' });
 }

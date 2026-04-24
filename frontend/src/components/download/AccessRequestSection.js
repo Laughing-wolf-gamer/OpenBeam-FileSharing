@@ -1,8 +1,8 @@
-import React from "react";
+import React, { lazy } from "react";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Shield } from "lucide-react";
-import FileInfoSection from "./FileInfoSection";
+const FileInfoSection = lazy (() => import("./FileInfoSection"));
 
 const AccessRequestSection = ({
 	requiredAccess,
@@ -22,9 +22,6 @@ const AccessRequestSection = ({
 	unlockCountdown,
 	downloadInChunk,
 	expirationText,
-	ProgressBar,
-	File,
-	formatBytes,
 }) => (
 	<div className="space-y-4">
 		{!otpSentAccess && !isAccessVerified ? (
@@ -57,9 +54,6 @@ const AccessRequestSection = ({
 				unlockCountdown={unlockCountdown}
 				downloadInChunk={downloadInChunk}
 				expirationText={expirationText}
-				ProgressBar={ProgressBar}
-				File={File}
-				formatBytes={formatBytes}
 			/>
 		)}
 	</div>

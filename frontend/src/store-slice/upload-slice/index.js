@@ -2,8 +2,8 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axiosInstance from "../../utils/axiosInstance";
 import { BASE_URL, getOrCreateVisitorId } from "../../config";
 import logger from "../../utils/logger.utils";
+import { isBrowser } from "../../utils/browser";
 
-// Helpers for matcher-based state handling
 const isUploadsPending = (action) =>
     action.type.startsWith("/uploads/") && action.type.endsWith("/pending");
 const isUploadsRejected = (action) =>
@@ -11,7 +11,6 @@ const isUploadsRejected = (action) =>
 const isUploadsFulfilled = (action) =>
     action.type.startsWith("/uploads/") && action.type.endsWith("/fulfilled");
 
-// Thunks (define before slice)
 export const mergeFileToZip = createAsyncThunk("/uploads/merge-zip", async (zipData, { rejectWithValue }) => {
     try {
         const response = await axiosInstance.post(`${BASE_URL}/upload/merge-zip`, zipData);
@@ -81,8 +80,7 @@ export const fetchRecentUploadsByUniqueId = createAsyncThunk(
 
 export const deleteUploads = createAsyncThunk("/uploads/delete", async (id, { rejectWithValue }) => {
     try {
-        const response = await axiosInstance.delete(`${BASE_URL}/upload/delete/${id}?uniqueId=${getOrCreateVisitorId()}`
-		);
+        const response = await axiosInstance.delete(`${BASE_URL}/upload/delete/${id}?uniqueId=${getOrCreateVisitorId()}`);
         return response.data;
     } catch (error) {
         const errMsg = error.response?.data?.message || error.message || "An error occurred";
@@ -93,6 +91,7 @@ export const deleteUploads = createAsyncThunk("/uploads/delete", async (id, { re
 
 export const deleteUploadUnique = createAsyncThunk("/uploads/delete-unique", async (id, { rejectWithValue }) => {
     try {
+		if(!id) throw new Error("File ID is required for deletion");
         const response = await axiosInstance.delete(
             `${BASE_URL}/upload/delete-unique/${id}?uniqueId=${getOrCreateVisitorId()}`
         );
@@ -105,7 +104,7 @@ export const deleteUploadUnique = createAsyncThunk("/uploads/delete-unique", asy
 
 export const deleteUploadUniqueBulk = createAsyncThunk("/uploads/delete-unique-bulk", async (ids, { rejectWithValue }) => {
     try {
-		logger.info("Deleting files:", ids);
+		if(ids <= 0) throw new Error("No file IDs provided for deletion");
         const response = await axiosInstance.delete(`${BASE_URL}/upload/delete-unique-bulk?uniqueId=${getOrCreateVisitorId()}`, {
             data: { ids }
         });
@@ -118,6 +117,7 @@ export const deleteUploadUniqueBulk = createAsyncThunk("/uploads/delete-unique-b
 
 export const deleteBulk = createAsyncThunk("/uploads/delete-bulk", async (ids, { rejectWithValue }) => {
     try {
+		if(ids <= 0) throw new Error("No file IDs provided for deletion");
         const response = await axiosInstance.delete(`${BASE_URL}/upload/delete-bulk`, {
             data: { ids }
         });
@@ -128,8 +128,19 @@ export const deleteBulk = createAsyncThunk("/uploads/delete-bulk", async (ids, {
     }
 });
 
+export const updateDownloadingFileLocation = createAsyncThunk("/uploads/download-location", async ({id, location}, { rejectWithValue }) => {
+    try {
+		if(!id) throw new Error("File ID is required for download");
+        const response = await axiosInstance.put(`${BASE_URL}/downloads/download/loc/${id}`, location);
+        return response.data;
+    } catch (error) {
+        const errMsg = error.response?.data?.message || error.message || "An error occurred";
+        return rejectWithValue({ message: errMsg });
+    }
+});
 export const tryDownloadFile = createAsyncThunk("/uploads/download", async (id, { rejectWithValue }) => {
     try {
+		if(!id) throw new Error("File ID is required for download");
         const response = await axiosInstance.get(`${BASE_URL}/downloads/download-data/${id}`);
         return response.data;
     } catch (error) {
@@ -172,7 +183,7 @@ export const fetchAllFolders = createAsyncThunk(
     "/uploads/folders/all",
     async ({ page = 1, limit = 5 }, { rejectWithValue }) => {
         try {
-            const url = typeof window !== "undefined" ? window.location.href : "";
+            const url = isBrowser ? window.location.href : "";
             const link = url.includes("?") ? `?${url.split("?")[1]}&page=${page}&limit=${limit}` : `?&page=${page}&limit=${limit}`;
             const response = await axiosInstance.get(`${BASE_URL}/upload/folders/all-folders${link}`);
             return response.data;
@@ -193,7 +204,7 @@ export const fetchRecentFoldersByUniqueId = createAsyncThunk(
             return response.data;
         } catch (error) {
             const errMsg = error.response?.data?.message || error.message || "An error occurred";
-            return rejectWithValue({ message: errMsg });
+            return rejectWithValue({ message: "" });
         }
     }
 );
@@ -208,7 +219,7 @@ export const fetchFolderById = createAsyncThunk("/uploads/folder", async (id, { 
     }
 });
 
-export const fetchFolderByIdForUniqueId = createAsyncThunk(
+/* export const fetchFolderByIdForUniqueId = createAsyncThunk(
     "/uploads/folder/unique",
     async (folderId, { rejectWithValue }) => {
         try {
@@ -221,7 +232,7 @@ export const fetchFolderByIdForUniqueId = createAsyncThunk(
             return rejectWithValue({ message: errMsg });
         }
     }
-);
+); */
 
 export const removeFoldersBulk = createAsyncThunk("/uploads/folders/remove-bulk", async (folderIds, { rejectWithValue }) => {
     try {
@@ -316,6 +327,9 @@ const uploadsSlice = createSlice({
         clearSelectedFolder: (state) => {
             state.selectedFolderTree = null;
         },
+		clearShareFiled: (state) => {
+			state.shareFile = null;
+		},
 		clearRecentUploads: (state) => {
 			state.RecentUploads = [];
 		},
@@ -327,39 +341,76 @@ const uploadsSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
+            .addCase(fetchRecentUploads.pending, (state, action) => {
+                state.isLoading = true;
+				state.RecentUploads = [];
+            })
+            .addCase(fetchRecentUploadsByUniqueId.pending, (state, action) => {
+                state.isLoading = true;
+            })
+            .addCase(tryDownloadFile.pending, (state, _) => {
+                state.downloadingFile = null;
+            })
+			.addCase(fetchAllFolders.pending, (state) => {
+				state.isLoading = true;
+                state.folderTree = [];
+			})
+			.addCase(fetchDropZoneFiles.pending, (state, action) => {
+				state.isLoading = true;
+			})
+			.addCase(fetchRecentFoldersByUniqueId.pending, (state) => {
+				state.isLoading = true;
+				state.folderTree = [];
+			})
             .addCase(fetchAllUploads.fulfilled, (state, action) => {
                 state.Pagination = action.payload?.pagination;
                 state.files = action.payload?.files;
             })
             .addCase(fetchRecentUploads.fulfilled, (state, action) => {
                 state.RecentUploads = action.payload.files;
-				logger.info(`Fetched recent uploads`, state.RecentUploads);
             })
 			.addCase(fetchRecentUploads.rejected, (state, action) => {
 				state.RecentUploads = [];
-				logger.error(`Failed to fetch recent uploads: ${action.payload?.message || action.error.message}`);
-			})
+			})			
             .addCase(fetchRecentUploadsByUniqueId.fulfilled, (state, action) => {
                 state.RecentUploads = action.payload.files;
+				state.isLoading = false;
+            })
+            .addCase(fetchRecentUploadsByUniqueId.rejected, (state, action) => {
+				state.isLoading = false;
             })
             .addCase(tryDownloadFile.fulfilled, (state, action) => {
+				state.isLoading = false;
                 state.downloadingFile = action.payload;
             })
+			.addCase(tryDownloadFile.rejected, (state, action) => {
+				state.downloadingFile = null;
+				state.isLoading = false;
+				state.error = action.payload?.message || action.error.message || "Failed to download file";
+			})
+			.addCase(fetchShareFile.pending, (state, action) => {
+				state.isLoading = true;
+				state.shareFile = null;
+			})
             .addCase(fetchShareFile.fulfilled, (state, action) => {
+				state.isLoading = false;
                 state.shareFile = action.payload;
             })
             .addCase(fetchAllFolders.fulfilled, (state, action) => {
                 state.folderTree = action.payload?.folders;
+				state.isLoading = false;
             })
+			
             .addCase(fetchRecentFoldersByUniqueId.fulfilled, (state, action) => {
                 state.folderTree = action.payload?.folders;
+				state.isLoading = false;
             })
             .addCase(fetchFolderById.fulfilled, (state, action) => {
                 state.selectedFolderTree = action.payload?.metaData;
             })
-            .addCase(fetchFolderByIdForUniqueId.fulfilled, (state, action) => {
+            /* .addCase(fetchFolderByIdForUniqueId.fulfilled, (state, action) => {
                 state.selectedFolderTree = action.payload?.metaData;
-            })
+            }) */
             .addCase(updateLifecycle.fulfilled, (state, action) => {
                 if (action.payload?.deleted) {
                     if (state.shareFile && state.shareFile.fileId === action.meta.arg.id) {
@@ -416,6 +467,7 @@ const uploadsSlice = createSlice({
             .addCase(deleteUploadUnique.fulfilled, (state, action) => {
                 state.RecentUploads = state.RecentUploads?.filter((f) => f.fileId !== action.payload?.fileId);
                 state.uploadedFiles = state.uploadedFiles?.filter((f) => f.fileId !== action.payload?.fileId);
+				logger.info("Deleted file with unique ID:", action.payload?.fileId);
             })
             .addCase(mergeFileToZip.fulfilled, (state, action) => {
                 state.message = action.payload?.message;
@@ -423,8 +475,19 @@ const uploadsSlice = createSlice({
             .addCase(mergeFileToZipUniqueId.fulfilled, (state, action) => {
                 state.message = action.payload?.message;
             })
+			
 			.addCase(fetchDropZoneFiles.fulfilled, (state, action) => {
 				state.dropZoneFiles = action.payload?.files;
+				state.isLoading = false;
+			})
+			.addCase(fetchDropZoneFiles.rejected, (state, action) => {
+				state.isLoading = false;
+			})
+			.addCase(fetchAllFolders.rejected, (state, action) => {
+				state.isLoading = false;
+			})
+			.addCase(fetchRecentFoldersByUniqueId.rejected, (state) => {
+				state.isLoading = false;
 			});
 
         builder.addMatcher(isUploadsPending, (state) => {
@@ -451,7 +514,8 @@ export const {
     clearDownloadingFile,
     clearSelectedFolder,
     removeFileById,
-	clearRecentUploads
+	clearRecentUploads,
+	clearShareFiled
 } = uploadsSlice.actions;
 
 export const selectUploadsState = (state) => state.uploads;

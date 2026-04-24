@@ -15,7 +15,7 @@ const RecentUploadsWithActions = ({ file, index, onCopy, onSelect, selectedFiles
     const isExpired = useMemo(() => expirationText === 'Expired', [expirationText]);
     const visitDownloadPage = useCallback(() => {
 		if(isBrowser){
-        	window.open(`/d/${file.fileId}`, '_blank');
+        	window.open(`/download/${file.fileId}`, '_blank');
 		}
     }, [file.fileId]);
 
@@ -44,7 +44,10 @@ const RecentUploadsWithActions = ({ file, index, onCopy, onSelect, selectedFiles
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.3, delay: index * 0.1 }}
-            className={`flex flex-col md:flex-row items-start gap-4 md:items-center ${isSelected ? 'border-blue-500 border-[0.5px] dark:border-blue-800' : ''} justify-between p-3 hover:cursor-pointer bg-gray-100 dark:bg-gray-800 rounded-lg`}
+            className={`flex flex-col md:flex-row items-start gap-4 md:items-center 
+				${isSelected ? 'border-blue-500 border-[0.5px] dark:border-blue-700' : 'dark:border dark:border-gray-50'} 
+				justify-between p-3 hover:cursor-pointer bg-gray-100 dark:bg-gray-700 rounded-lg`
+			}
             onClick={handleSelect}
         >
             <div className="flex flex-1 items-center">

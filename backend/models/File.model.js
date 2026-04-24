@@ -1,6 +1,16 @@
-import mongoose from "mongoose";
 
+import mongoose from "mongoose";
+import 'dotenv/config';
 const { Schema } = mongoose;
+
+const getCollectionSuffix = () => {
+	const env = process.env.NODE_ENV;
+	if (env === 'production') return 'prod';
+	if (env === 'development') return 'dev';
+	return 'dev';
+};
+
+const collectionName = `files_${getCollectionSuffix()}`;
 
 const fileSchema = new Schema(
 	{
@@ -55,13 +65,12 @@ const fileSchema = new Schema(
 		brandingPreset: { type: String, ref: "BrandingPreset", default: null },
 
 		dropzoneFile: { type: Boolean, default: false },
-		dropZoneProxyUserId: { type: Schema.Types.ObjectId, ref: "User" },
-		
+		dropZoneProxyUserId: { type: Schema.Types.ObjectId, ref: "User" },		
 	},
 	{
 		timestamps: true,
-		minimize: true, // avoid storing empty objects
-		versionKey: false, // remove __v
+		minimize: true,
+		versionKey: false,
 	}
 );
 
@@ -81,5 +90,5 @@ fileSchema.methods.incrementDownload = async function () {
 	await this.save();
 };
 
-const File = mongoose.model("File", fileSchema);
+const File = mongoose.model("File", fileSchema, collectionName);
 export default File;

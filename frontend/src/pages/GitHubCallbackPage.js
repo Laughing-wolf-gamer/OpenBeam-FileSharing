@@ -35,8 +35,6 @@ export const GitHubCallbackPage = () => {
 			setError('Missing GitHub authentication token.');
 			return;
 		}
-		// logger.info('GitHub OAuth token received:', token);
-		
 		loginWithToken(token); // Perform token-based login
 	}, [token, errorParam]); // Only depend on token and errorParam, not the full searchParams object
 	useEffect(()=>{

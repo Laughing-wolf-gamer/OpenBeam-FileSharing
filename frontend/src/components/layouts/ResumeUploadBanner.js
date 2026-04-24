@@ -62,7 +62,6 @@ export default function ResumeUploadBanner({ onResume }) {
 	};
 
 	const onFilePicked = (e) => {
-		// single-item resume (unchanged)
 		const file = e.target.files?.[0];
 		e.target.value = '';
 		if (!file || !resumeTarget) return;
@@ -90,8 +89,6 @@ export default function ResumeUploadBanner({ onResume }) {
 		const files = Array.from(e.target.files || []);
 		e.target.value = '';
 		if (!files.length || !pending.length) return;
-
-		// Build lookup map of pending by fingerprint
 		const pendingByFp = new Map(pending.map(p => [p.fingerprint, p.fileId]));
 
 		let matched = 0;

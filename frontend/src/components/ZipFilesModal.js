@@ -1,15 +1,15 @@
-import React, { useCallback, useState } from 'react';
+import React, { lazy, useCallback, useState } from 'react';
 import Modal from './ui/Modal';
 import { Button } from './ui/Button';
 import { useAuth } from '../contexts/AuthContext';
-import AdvanceSettings from './layouts/AdvanceSettings';
-import TagInputForm from './layouts/TagInputForm';
 import { Clock, Upload } from 'lucide-react';
-import NotesForm from './layouts/NotesForm';
 import { useSettings } from '../contexts/SettingContext';
 import { generateRandomPassword } from '../utils/fileUtils';
+const AdvanceSettings = lazy(()=> import('./layouts/AdvanceSettings'));
+const TagInputForm = lazy(()=> import('./layouts/TagInputForm'));
+const NotesForm = lazy(()=> import('./layouts/NotesForm'));
 
-export const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
+const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
 	const { Setting } = useSettings();
 	const { user } = useAuth();
     const [note, setNote] = useState('');
@@ -142,3 +142,4 @@ export const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
         </Modal>
     );
 };
+export default ZipFilesModal;

@@ -1,179 +1,373 @@
-import { useState, useRef, useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { createBrandingPreset } from '../store-slice/branding-slice';
-import { applyBrandConfig, DEFAULT_BRAND } from '../utils/branding';
-import { Button } from './ui/Button';
-import { LazyLoadImage } from 'react-lazy-load-image-component';
-import 'react-lazy-load-image-component/src/effects/blur.css';
-import logger from '../utils/logger.utils';
+import { useState, useRef, useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { createBrandingPreset } from "../store-slice/branding-slice";
+import { applyBrandConfig, DEFAULT_BRAND } from "../utils/branding";
+import { Button } from "./ui/Button";
+import { LazyLoadImage } from "react-lazy-load-image-component";
+import { Upload, ImageIcon, Palette } from "lucide-react";
 
 const ColorInput = ({ label, value, onChange }) => (
-	<label className="flex flex-col gap-1">
-		<span className="text-xs font-medium text-gray-600 dark:text-gray-300">{label}</span>
-		<input
-			type="color"
-			value={value}
-			onChange={(e) => onChange(e.target.value)}
-			className="h-8 w-full rounded cursor-pointer border border-gray-300 dark:border-gray-700"
-		/>
-	</label>
+  <div className="flex flex-col gap-1">
+    <span className="text-xs font-medium text-gray-500">
+      {label}
+    </span>
+
+    <div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-lg border">
+      <input
+        type="color"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-10 h-8 cursor-pointer bg-transparent border-none"
+      />
+
+      <span className="text-xs font-mono">
+        {value}
+      </span>
+    </div>
+  </div>
 );
 
-export const BrandingCustomizer = ({ baseShareUrl, fileId, onGenerate }) => {
-	const dispatch = useDispatch();
-	const { preset, loading, error } = useSelector((state) => state.branding);
+const BrandingCustomizer = ({
+  baseShareUrl,
+  fileId,
+  onGenerate,
+}) => {
+  const dispatch = useDispatch();
 
-	const [primaryColor, setPrimary] = useState(DEFAULT_BRAND.primaryColor);
-	const [bgStart, setBgStart] = useState(DEFAULT_BRAND.backgroundStart);
-	const [bgEnd, setBgEnd] = useState(DEFAULT_BRAND.backgroundEnd);
-	const [textColor, setText] = useState(DEFAULT_BRAND.textColor);
+  const { preset, loading, error } =
+    useSelector((state) => state.branding);
 
-	const [backgroundImage, setBgImage] = useState('');
-	const [logoImage, setLogoImage] = useState('');
-	const bgRef = useRef(null);
-	const logoRef = useRef(null);
+  const [primaryColor, setPrimary] =
+    useState(DEFAULT_BRAND.primaryColor);
 
-	const [brandedLink, setBrandedLink] = useState('');
+  const [bgStart, setBgStart] =
+    useState(DEFAULT_BRAND.backgroundStart);
 
-	const updatePreview = () => {
-		applyBrandConfig({
-			primaryColor,
-			backgroundStart: bgStart,
-			backgroundEnd: bgEnd,
-			textColor,
-			backgroundImage,
-		});
-	};
+  const [bgEnd, setBgEnd] =
+    useState(DEFAULT_BRAND.backgroundEnd);
 
-	const handleLogoUpload = (e) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
-		setLogoImage(file);
-	};
-	const handleBgUpload = (e) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
-		setBgImage(file);
-	};
+  const [textColor, setText] =
+    useState(DEFAULT_BRAND.textColor);
 
-	const generateLink = () => {
-		const formData = new FormData();
-		if (logoImage) {
-			formData.append('names', 'logo');
-			formData.append('files', logoImage);
-		}
-		if (backgroundImage) {
-			formData.append('names', 'background');
-			formData.append('files', backgroundImage);
-		}
-		formData.append('fileId', fileId);
-		formData.append('primaryColor', primaryColor);
-		formData.append('backgroundStart', bgStart);
-		formData.append('backgroundEnd', bgEnd);
-		formData.append('textColor', textColor);
+  const [backgroundImage, setBgImage] =
+    useState("");
 
-		dispatch(createBrandingPreset(formData));
-	};
+  const [logoImage, setLogoImage] =
+    useState("");
 
-	useEffect(() => {
-		logger.log('Generated branded link:', preset);
-		if (preset && baseShareUrl) {
-			const url = `${baseShareUrl}?brand=P${preset.id}`;
-			setBrandedLink(url);
-			onGenerate?.({ url });
-			updatePreview();
-		}
-	}, [preset, baseShareUrl]);
+  const [brandedLink, setBrandedLink] =
+    useState("");
 
-	return (
-		<div className="p-5 border rounded-2xl bg-white dark:bg-gray-900 shadow-sm space-y-5">
-			<h3 className="text-base font-semibold text-gray-800 dark:text-gray-200">🎨 Customize Branding</h3>
+  const bgRef = useRef(null);
+  const logoRef = useRef(null);
 
-			{/* Color Pickers */}
-			<div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-				<ColorInput label="Primary" value={primaryColor} onChange={(v) => { setPrimary(v); updatePreview(); }} />
-				<ColorInput label="Text" value={textColor} onChange={(v) => { setText(v); updatePreview(); }} />
-				<ColorInput label="BG Start" value={bgStart} onChange={(v) => { setBgStart(v); updatePreview(); }} />
-				<ColorInput label="BG End" value={bgEnd} onChange={(v) => { setBgEnd(v); updatePreview(); }} />
-			</div>
+  const updatePreview = () => {
+    applyBrandConfig({
+      primaryColor,
+      backgroundStart: bgStart,
+      backgroundEnd: bgEnd,
+      textColor,
+      backgroundImage,
+    });
+  };
 
-			{/* Image Uploads */}
-			<div className="space-y-3">
-				<p className="text-xs font-semibold text-gray-600 dark:text-gray-300">Assets</p>
-				
-				<div className="flex gap-3 items-center">
-					<Button onClick={() => bgRef.current?.click()} size="sm" variant="secondary" disabled={loading}>
-						Upload Background
-					</Button>
-					<input ref={bgRef} type="file" accept="image/*" className="hidden" onChange={handleBgUpload} />
-					{backgroundImage && (
-						<div className="flex items-center gap-2">
-							<LazyLoadImage
-								src={typeof backgroundImage === 'string' ? backgroundImage : URL.createObjectURL(backgroundImage)}
-								alt="Background Preview"
-								className="h-10 w-16 object-cover rounded border"
-								effect="blur"
-							/>
-							<Button size="xs" variant="ghost" onClick={() => { setBgImage(''); updatePreview(); }}>
-								Remove
-							</Button>
-						</div>
-					)}
-				</div>
+  const generateLink = () => {
+    const formData = new FormData();
 
-				<div className="flex gap-3 items-center">
-					<Button onClick={() => logoRef.current?.click()} size="sm" variant="secondary" disabled={loading}>
-						Upload Logo
-					</Button>
-					<input ref={logoRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
-					{logoImage && (
-						<div className="flex items-center gap-2">
-							<LazyLoadImage
-								src={typeof logoImage === 'string' ? logoImage : URL.createObjectURL(logoImage)}
-								alt="Logo Preview"
-								className="h-10 w-10 object-cover rounded border"
-								effect="blur"
-							/>
-							<Button size="xs" variant="ghost" onClick={() => { setLogoImage(''); updatePreview(); }}>
-								Remove
-							</Button>
-						</div>
-					)}
-				</div>
-			</div>
+    if (logoImage) {
+      formData.append("names", "logo");
+      formData.append("files", logoImage);
+    }
 
-			{/* Live Preview */}
-			<div className="rounded-xl overflow-hidden border shadow-inner">
-				<div
-					className="flex items-center justify-center h-20"
-					style={{
-						background: `linear-gradient(135deg, ${bgStart}, ${bgEnd})`,
-						color: textColor,
-					}}
-				>
-					{logoImage ? (
-						<img
-							src={typeof logoImage === 'string' ? logoImage : URL.createObjectURL(logoImage)}
-							alt="Logo"
-							className="h-10 w-10 object-contain"
-						/>
-					) : (
-						<span className="text-sm font-semibold">Preview</span>
-					)}
-				</div>
-			</div>
+    if (backgroundImage) {
+      formData.append("names", "background");
+      formData.append("files", backgroundImage);
+    }
 
-			{/* Generate Button */}
-			<Button disabled={loading} onClick={generateLink} size="sm" fullWidth>
-				{loading ? 'Generating...' : '✨ Generate Branded Link'}
-			</Button>
+    formData.append("fileId", fileId);
+    formData.append("primaryColor", primaryColor);
+    formData.append("backgroundStart", bgStart);
+    formData.append("backgroundEnd", bgEnd);
+    formData.append("textColor", textColor);
 
-			{error && <div className="text-xs text-red-500 mt-2">{error}</div>}
-			<p className="text-[11px] text-gray-500 dark:text-gray-400">
-				Recipients will see your chosen colors, gradient, and optional images in the shared link.
-			</p>
-		</div>
-	);
+    dispatch(createBrandingPreset(formData));
+  };
+
+  useEffect(() => {
+    if (preset && baseShareUrl) {
+      const url =
+        `${baseShareUrl}?brand=P${preset.id}`;
+
+      setBrandedLink(url);
+
+      onGenerate?.({ url });
+
+      updatePreview();
+    }
+  }, [preset]);
+
+  return (
+    <div className="grid grid-cols-1 gap-6">
+
+      {/* LEFT PANEL */}
+
+      <div className="space-y-6">
+
+        {/* COLORS */}
+
+        <div className="bg-white dark:bg-gray-900 p-5 rounded-2xl border shadow-sm">
+
+          <div className="flex items-center gap-2 mb-4">
+            <Palette size={18} />
+            <h3 className="font-semibold text-gray-800">
+              Brand Colors
+            </h3>
+          </div>
+
+          <div className="flex flex-wrap items-start justify-center gap-4">
+
+            <ColorInput
+              label="Primary"
+              value={primaryColor}
+              onChange={(v) => {
+                setPrimary(v);
+                updatePreview();
+              }}
+            />
+
+            <ColorInput
+              label="Text"
+              value={textColor}
+              onChange={(v) => {
+                setText(v);
+                updatePreview();
+              }}
+            />
+
+            <ColorInput
+              label="Gradient Start"
+              value={bgStart}
+              onChange={(v) => {
+                setBgStart(v);
+                updatePreview();
+              }}
+            />
+
+            <ColorInput
+              label="Gradient End"
+              value={bgEnd}
+              onChange={(v) => {
+                setBgEnd(v);
+                updatePreview();
+              }}
+            />
+
+          </div>
+
+        </div>
+
+        {/* ASSETS */}
+
+        <div className="bg-white dark:bg-gray-900 p-5 rounded-2xl border shadow-sm">
+
+          <div className="flex items-center gap-2 mb-4">
+            <ImageIcon size={18} />
+            <h3 className="font-semibold">
+              Brand Assets
+            </h3>
+          </div>
+
+          <div className="space-y-4">
+
+            {/* BACKGROUND */}
+
+            <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 p-3 rounded-xl border">
+
+              <div className="flex items-center gap-3">
+
+                <Upload size={16} />
+
+                <div>
+
+                  <div className="text-sm font-medium">
+                    Background
+                  </div>
+
+                  <div className="text-xs text-gray-500">
+                    Upload custom background
+                  </div>
+
+                </div>
+
+              </div>
+
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  bgRef.current?.click()
+                }
+              >
+                Upload
+              </Button>
+
+              <input
+                ref={bgRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) =>
+                  setBgImage(
+                    e.target.files?.[0]
+                  )
+                }
+              />
+
+            </div>
+
+            {/* LOGO */}
+
+            <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 p-3 rounded-xl border">
+
+              <div className="flex items-center gap-3">
+
+                <Upload size={16} />
+
+                <div>
+
+                  <div className="text-sm font-medium">
+                    Logo
+                  </div>
+
+                  <div className="text-xs text-gray-500">
+                    Upload company logo
+                  </div>
+
+                </div>
+
+              </div>
+
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  logoRef.current?.click()
+                }
+              >
+                Upload
+              </Button>
+
+              <input
+                ref={logoRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) =>
+                  setLogoImage(
+                    e.target.files?.[0]
+                  )
+                }
+              />
+
+            </div>
+
+          </div>
+
+        </div>
+
+        {/* BUTTON */}
+
+        <Button
+          onClick={generateLink}
+          disabled={loading}
+          size="lg"
+          fullWidth
+        >
+          {loading
+            ? "Generating..."
+            : "✨ Generate Branded Link"}
+        </Button>
+
+        {error && (
+          <div className="text-red-500 text-sm">
+            {error}
+          </div>
+        )}
+
+      </div>
+
+      {/* RIGHT PANEL */}
+
+      <div className="sticky top-6">
+
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border shadow-lg overflow-hidden">
+
+          <div className="p-4 border-b">
+
+            <h3 className="font-semibold">
+              Live Preview
+            </h3>
+
+          </div>
+
+          <div
+            className="relative h-56 flex items-center justify-center"
+            style={{
+              background: `linear-gradient(135deg, ${bgStart}, ${bgEnd})`,
+              color: textColor,
+            }}
+          >
+
+            {backgroundImage && (
+              <img
+                src={
+                  typeof backgroundImage === "string"
+                    ? backgroundImage
+                    : URL.createObjectURL(
+                        backgroundImage
+                      )
+                }
+                className="absolute inset-0 w-full h-full object-cover opacity-40"
+              />
+            )}
+
+            {logoImage ? (
+              <img
+                src={
+                  typeof logoImage === "string"
+                    ? logoImage
+                    : URL.createObjectURL(
+                        logoImage
+                      )
+                }
+                className="relative h-16"
+              />
+            ) : (
+              <div className="relative text-lg font-semibold">
+                Your Brand Preview
+              </div>
+            )}
+
+          </div>
+
+        </div>
+
+        {brandedLink && (
+          <div className="mt-4 bg-green-50 border p-3 rounded-xl text-sm">
+
+            Branded Link Generated:
+
+            <div className="font-mono mt-1 break-all">
+              {brandedLink}
+            </div>
+
+          </div>
+        )}
+
+      </div>
+
+    </div>
+  );
 };
 
 export default BrandingCustomizer;

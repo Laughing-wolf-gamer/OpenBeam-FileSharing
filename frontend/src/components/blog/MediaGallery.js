@@ -6,7 +6,7 @@ export const MediaGallery = memo(function MediaGallery({ gallery }) {
     if (!Array.isArray(gallery) || gallery.length === 0) return null;
     return (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="mb-12">
-            <h1 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Gallery</h1>
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Gallery</h3>
             <div className="md:grid gap-4 grid-cols-1 sm:grid-cols-2 hidden lg:grid-cols-3 w-full">
                 {gallery.map((media, i) => {
                     const url = typeof media === 'string' ? media : media.url;

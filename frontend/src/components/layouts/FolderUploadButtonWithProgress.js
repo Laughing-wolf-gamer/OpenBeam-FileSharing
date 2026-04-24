@@ -3,7 +3,9 @@ import TotalProgressView from './TotalProgressView';
 import { Button } from '../ui/Button';
 import { Upload } from 'lucide-react';
 
-function FolderUploadButtonWithProgress({ handleSubmit, totalProgress, uploading, files, className = "" }) {
+function FolderUploadButtonWithProgress({
+	handleSubmit,
+	totalProgress, uploading, files, className = "", disableUpload = false }) {
     const filesCount = Array.isArray(files) ? files.length : 0;
     const pct = Math.max(0, Math.min(100, Number(totalProgress) || 0));
     return (
@@ -35,7 +37,7 @@ function FolderUploadButtonWithProgress({ handleSubmit, totalProgress, uploading
 					fullWidth
 					size="lg"
 					isLoading={uploading}
-					disabled={filesCount === 0 || uploading}
+					disabled={filesCount === 0 || uploading || disableUpload}
 					leftIcon={<Upload className="h-5 w-5" />}
 				>
 					Upload & Generate Link

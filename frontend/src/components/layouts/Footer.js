@@ -1,7 +1,4 @@
-import { Link } from 'react-router-dom';
 import { useState } from 'react';
-
-import { FileUp,Newspaper } from 'lucide-react';
 import NewsletterSignup from '../common/NewsletterSignup';
 
 import { useSettings } from '../../contexts/SettingContext';
@@ -11,9 +8,9 @@ import {motion} from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 
-export const Footer = () => {
+const Footer = () => {
 	const {user} = useAuth();
-	const { Setting, subscribeToNewsletter } = useSettings();
+	const { Setting,isSubscribing, subscribeToNewsletter } = useSettings();
 	const [email, setEmail] = useState('');
 	const handleSubmit = (e) => {
 		e.preventDefault();
@@ -202,12 +199,12 @@ export const Footer = () => {
 								<h3 className="text-lg font-semibold text-gray-500 dark:text-gray-300 tracking-wider">LEGAL</h3>
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
-										<a href="/privacy" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+										<a href="/privacy-policy" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Privacy Policy
 										</a>
 									</li>
 									<li>
-										<a href="/terms" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+										<a href="/terms-of-service" target='_blank' className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Terms of Service
 										</a>
 									</li>
@@ -254,3 +251,5 @@ export const Footer = () => {
 		</footer>
 	);
 };
+
+export default Footer;

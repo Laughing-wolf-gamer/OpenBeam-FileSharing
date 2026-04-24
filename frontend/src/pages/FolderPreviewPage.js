@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, lazy } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -19,40 +19,40 @@ import {
 	ChevronDown,
 	Grid,
 	List,
-	Filter,
-	MoreVertical,
 	Calendar,
 	HardDrive,
-	Users,
-	Clock,
-	ExternalLink
-} from 'lucide-react';
+	Clock} from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchFolderById, fetchFolderByIdForUniqueId, fetchRecentFoldersByUniqueId } from '../store-slice/upload-slice';
+import { clearSelectedFolder, fetchFolderById } from '../store-slice/upload-slice';
+import streamSaver from 'streamsaver';
 import { BASE_URL, CLIENT_URL } from '../config';
 import axios from 'axios';
 import logger from '../utils/logger.utils';
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useAuth } from '../contexts/AuthContext';
-import { isBrowser } from '../utils/browser';
+import { getOrigin, isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
+import { useFolderUpload } from '../contexts/FolderUploadContext';
+const ShareQRCode = lazy(() => import('../components/layouts/ShareQRCode'));
+const LoadingSpinner = lazy(()=> import('../components/overlays/LoadingSpinner'));
+const ProgressBar = lazy (() => import('../components/ui/ProgressBar').then(m => ({ default: m.ProgressBar })));
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
-	const { toast } = useToast();
-	const{user} = useAuth();
 	const{
 		isLoading,
 		selectedFolderTree,
-	} = useSelector(state=> state.uploads)
+		clearUpload
+	} = useFolderUpload();
+	const { toast } = useToast();
+	const{user} = useAuth();
 	const dispatch = useDispatch();
 	const location = useLocation();
 	const navigate = useNavigate();
@@ -68,6 +68,7 @@ export const FolderPreviewPage = () => {
 	const [searchQuery, setSearchQuery] = useState('');
 	const [selectedPath, setSelectedPath] = useState('');
 	const [expandedNodes, setExpandedNodes] = useState(new Set());
+	const [abortController, setAbortController] = useState(null);
 
 	const from = location.state?.from?.pathname || '/folder-upload';
 	const expirationText = useExpirationCountdown(selectedFolderTree?.expiresAt);
@@ -79,42 +80,31 @@ export const FolderPreviewPage = () => {
             const updateCountdown = () => {
                 const now = new Date();
                 const diff = unlockDate.getTime() - now.getTime();
-
-                // If unlock time is in the future, file is locked
                 if (diff > 0) {
                     const hours = Math.floor(diff / (1000 * 60 * 60));
                     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
                     const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
                     setUnlockCountdown(`${hours}h ${minutes}m ${seconds}s`);
-                    setIsUnlocked(false); // File is still locked
+                    setIsUnlocked(false);
                 } else {
                     setUnlockCountdown('Unlocked!');
-                    setIsUnlocked(true); // File is now unlocked
+                    setIsUnlocked(true);
                     clearInterval(intervalId);
                 }
             };
 
-            updateCountdown(); // Initial call
+            updateCountdown();
             intervalId = setInterval(updateCountdown, 1000);
 
             return () => clearInterval(intervalId);
         }
     }, [selectedFolderTree]);
 	useEffect(()=>{
-		if(!folderId){
-			navigate(from,{replace:true});
-		}else{
-			if(user){
-				dispatch(fetchFolderById(folderId));
-			}else{
-				dispatch(fetchFolderByIdForUniqueId(folderId))
-			}
-		}
-	},[folderId]);
+		dispatch(fetchFolderById(folderId));
+	},[]);
 	useEffect(()=>{
 		if(selectedFolderTree){
-			// Initialize expanded nodes
 			const initialExpanded = new Set();
 			const addExpandedNodes = (nodes) => {
 				nodes.forEach(node => {
@@ -156,66 +146,162 @@ export const FolderPreviewPage = () => {
 		});
 	};
 	
+	const [downloadProgress, setDownloadProgress] = useState(0);
+	const [isDownloading, setIsDownloading] = useState(false);
+	const cancelDownload = () => {
+
+		if (abortController) {
+
+			abortController.abort();
+
+			setAbortController(null);
+
+			setIsDownloading(false);
+
+			setDownloadProgress(0);
+		}
+	};
 	const handleDownloadAll = async () => {
-		if(!isBrowser) return;
-		const getFileIds = (nodes) => {
-			let ids = [];
-			for (const node of nodes) {
-				if (node.type === 'file') {
-					ids.push(node.id);
-				} else if (node.children) {
-					ids = [...ids, ...getFileIds(node.children)];
+
+		if (!isBrowser) return;
+
+		if (!selectedFolderTree?.folderId)
+			return;
+
+		const controller =
+			new AbortController();
+
+		setAbortController(controller);
+
+		setIsDownloading(true);
+		setDownloadProgress(0);
+
+		try {
+
+			const fileName =
+				selectedFolderTree.zipFilename ||
+				`${selectedFolderTree.folderId}.zip`;
+
+			const url =
+				`${BASE_URL}/downloads/folders/zip-stream/${selectedFolderTree.folderId}`;
+
+			const response =
+				await fetch(url, {
+					signal: controller.signal,
+				});
+
+			if (!response.ok) {
+				throw new Error(
+					`Download failed: ${response.status}`
+				);
+			}
+
+			if (!response.body)
+				throw new Error(
+					"No response body"
+				);
+
+			const fileStream =
+				streamSaver.createWriteStream(
+					fileName
+				);
+
+			const writer =
+				fileStream.getWriter();
+
+			const reader =
+				response.body.getReader();
+
+			let received = 0;
+
+			const total =
+				Number(
+					response.headers.get(
+						"content-length"
+					)
+				) || 0;
+
+			while (true) {
+
+				const { done, value } =
+					await reader.read();
+
+				if (done) break;
+
+				await writer.write(value);
+
+				received += value.length;
+
+				if (total) {
+
+					setDownloadProgress(
+						Math.floor(
+							(received / total) * 100
+						)
+					);
+
+				} else {
+
+					setDownloadProgress(
+						null
+					);
+
 				}
 			}
-			return ids;
-		};
 
-		const fileIds = getFileIds(selectedFolderTree.tree);
-		if (fileIds.length === 0) return;
+			await writer.close();
 
-		const chunkSize = 50; // Number of files per chunk
-		const totalChunks = Math.ceil(fileIds.length / chunkSize);
+			setDownloadProgress(100);
 
-		for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
-			const chunkFileIds = fileIds.slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize);
-			try {
-				const res = await fetch(`${BASE_URL}/downloads/folders/download-all`, {
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-					},
-					body: JSON.stringify({ fileIds: chunkFileIds, chunkIndex, chunkSize }),
-				});
-				if (!res.ok) throw new Error('Network response was not ok');
-				const blob = await res.blob();
-				const url = window.URL.createObjectURL(blob);
-				const a = document.createElement('a');
-				a.href = url;
-				a.download = `files_chunk_${chunkIndex + 1}.zip`;
-				document.body.appendChild(a);
-				a.click();
-				a.remove();
-				setTimeout(() => window.URL.revokeObjectURL(url), 5000);
-			} catch (err) {
-				logger.error(`Download failed for chunk ${chunkIndex + 1}`, err);
+		} catch (err) {
+
+			if (err.name === "AbortError") {
+
+				console.log(
+					"Download cancelled"
+				);
+
+			} else {
+
+				logger.error(
+					"Download failed",
+					err
+				);
+
 				toast({
 					title: "Error",
-					description: `Download failed for chunk ${chunkIndex + 1}`,
-					variant: "destructive",
+					description:
+						err.message,
+					variant:
+						"destructive",
 				});
 			}
+
+		} finally {
+
+			setTimeout(
+				() =>
+					setIsDownloading(false),
+				1000
+			);
+
+			setTimeout(
+				() =>
+					setDownloadProgress(0),
+				2000
+			);
 		}
 	};
 	const handleDownFileByFolderId = async (fileId) => {
 		if(!isBrowser) return;
 		try {
-			const res = await axios.get(
-				`${BASE_URL}/downloads/folders/download-by-id/${folderId}/${fileId}`,
-				{ responseType: 'blob' }
+			const res = await fetch(
+				`${BASE_URL}/downloads/folders/download-by-id/${folderId}/${fileId}`
+
 			);
 
 			// Get filename from headers or fallback
-			const contentDisposition = res.headers['content-disposition'];
+			const contentDisposition = res.headers.get('content-disposition');
 			let filename = 'downloaded_file';
 			if (contentDisposition) {
 				const match = contentDisposition.match(/filename="?([^"]+)"?/);
@@ -223,9 +309,7 @@ export const FolderPreviewPage = () => {
 			}
 
 			// Create Blob and download
-			const blob = new Blob([res.data], {
-				type: res.headers['content-type'] || 'application/octet-stream'
-			});
+			const blob = await res.blob();
 			const url = window.URL.createObjectURL(blob);
 
 			const a = document.createElement('a');
@@ -245,10 +329,6 @@ export const FolderPreviewPage = () => {
 			});
 		}
 	};
-
-
-
-
 	const toggleNodeExpansion = (nodeId) => {
 		setExpandedNodes(prev => {
 			const newSet = new Set(prev);
@@ -329,7 +409,6 @@ export const FolderPreviewPage = () => {
 								size="sm"
 								onClick={(e) => {
 									e.stopPropagation();
-									// Handle download
 									handleDownFileByFolderId(node.id)
 								}}
 							>
@@ -362,7 +441,7 @@ export const FolderPreviewPage = () => {
 		return result;
 	};
 
-	const filteredNodes = React.useMemo(() => {
+	const filteredNodes = useMemo(() => {
 		if (!selectedFolderTree) return [];
 		const allNodes = flattenTree(selectedFolderTree.tree);
 		return searchQuery
@@ -373,6 +452,29 @@ export const FolderPreviewPage = () => {
 		: allNodes;
 	}, [selectedFolderTree, searchQuery]);
 
+	
+
+	const formatHtmlWithImageResize = useMemo(() => (html) => {
+		const container = document.createElement('div');
+		container.innerHTML = html;
+		const images = container.querySelectorAll('img');
+		images.forEach(img => {
+			img.style.maxWidth = '200px';
+			img.style.height = 'auto';
+		});
+		return container.innerHTML;
+	}, []);
+	useEffect(() => {
+		const handleBeforeUnload = (e) => {
+			cancelDownload();
+			if(selectedFolderTree){
+				dispatch(clearSelectedFolder())
+			}
+		};
+
+		window.addEventListener("beforeunload", handleBeforeUnload);
+		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+	}, [selectedFolderTree]);
 	
 	if (isLoading) {
 		return <LoadingSpinner/>
@@ -386,7 +488,10 @@ export const FolderPreviewPage = () => {
 					The requested folder could not be found.
 				</p>
 				<div className="mt-8">
-					<Button onClick={() => navigate(from,{replace:true})}>
+					<Button onClick={() => {
+						clearUpload?.()
+						navigate(from,{replace:true})
+					}}>
 						Back
 					</Button>
 				</div>
@@ -397,6 +502,7 @@ export const FolderPreviewPage = () => {
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<SEOManager
+				pageType='download'
 				title={`${selectedFolderTree?.name || "Folder Preview"} – Openbeam`}
 				description={selectedFolderTree?.notes || "Preview and manage uploaded folders securely with Openbeam. Organize files, control access, and share folders with end-to-end encryption."}
 				keywords="folder preview, uploaded folders, secure folder sharing, encrypted file management, Openbeam, file organization"
@@ -418,11 +524,11 @@ export const FolderPreviewPage = () => {
 					
 					<div className="md:flex md:items-start md:justify-between">
 						<div className="flex-1">
-							<h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+							<h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
 								{selectedFolderTree?.name}
-							</h1>
+							</h2>
 							<p className="text-lg text-gray-600 dark:text-gray-400 mb-4">
-								{selectedFolderTree?.notes}
+								<div dangerouslySetInnerHTML={{ __html: formatHtmlWithImageResize(selectedFolderTree?.notes) }} />
 							</p>
 							
 							{/* Stats */}
@@ -482,9 +588,15 @@ export const FolderPreviewPage = () => {
 								<Button
 									onClick={handleDownloadAll}
 									leftIcon={<Download className="h-5 w-5" />}
+									disabled={isDownloading}
 								>
-									Download All
+									{isDownloading ? 'Downloading...' : 'Download All'}
 								</Button>
+								{isDownloading && (
+									<div className="mt-2">
+										<ProgressBar value={downloadProgress} />
+									</div>
+								)}
 								<Button
 									onClick ={()=> copyToClipboard(`${window.location.origin}/folder-preview/${selectedFolderTree.folderId}`)}
 									variant="outline"
@@ -503,6 +615,17 @@ export const FolderPreviewPage = () => {
 						<CardTitle>File Type Distribution</CardTitle>
 					</CardHeader>
 					<CardContent>
+						{
+							selectedFolderTree && (
+								<ShareQRCode
+									shareUrl={`${getOrigin()}/folder-preview/${selectedFolderTree?.folderId}`}
+									shareText="Share this folder with others by scanning the QR code below"
+									fileName={`Folder_${selectedFolderTree?.name || folderId}`}
+									lable ="Scan to Share Folder"
+									className="my-3"
+								/>
+							)
+						}
 						<div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
 							{Object.entries(selectedFolderTree.stats).map(([type, count]) => {
 								const icons = {
@@ -531,6 +654,7 @@ export const FolderPreviewPage = () => {
 								);
 							})}
 						</div>
+						
 					</CardContent>
 				</Card>
 
@@ -578,7 +702,6 @@ export const FolderPreviewPage = () => {
 
 				{/* Content Display */}
 				<div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-					{/* Main Content */}
 					<div className="lg:col-span-3">
 						<Card>
 							<CardHeader>
@@ -589,92 +712,274 @@ export const FolderPreviewPage = () => {
 								</CardTitle>
 							</CardHeader>
 							<CardContent>
-								{viewMode === 'tree' ? (
-									<div className="max-h-96 overflow-y-auto">
-										{selectedFolderTree?.tree.map(node => renderTreeNode(node))}
+
+								{viewMode === "tree" ? (
+
+									<div className="
+										max-h-[70vh]
+										overflow-y-auto
+										pr-1
+									">
+										{selectedFolderTree?.tree?.map(
+											(node) => renderTreeNode(node)
+										)}
 									</div>
-								) : viewMode === 'grid' ? (
-									<div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-										{filteredNodes.map((node, index) => {
-											const Icon = getFileIcon(node.mimeType, node.type);
+
+								) : viewMode === "grid" ? (
+
+									<div
+										className="
+											grid
+											grid-cols-2
+											sm:grid-cols-3
+											md:grid-cols-4
+											lg:grid-cols-5
+											xl:grid-cols-6
+											gap-3
+											sm:gap-4
+										"
+									>
+
+										{filteredNodes.map((node) => {
+
+											const Icon =
+												getFileIcon(
+													node.mimeType,
+													node.type
+												);
+
 											return (
+
 												<motion.div
-													key={index}
-													initial={{ opacity: 0, scale: 0.9 }}
-													animate={{ opacity: 1, scale: 1 }}
-													transition={{ delay: index * 0.05 }}
-													className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
-													onClick={() => selectNode(node.path)}
+													key={node.path}
+													layout
+													initial={{ opacity: 0 }}
+													animate={{ opacity: 1 }}
+													transition={{
+														duration: 0.15
+													}}
+													onClick={() =>
+														selectNode(node.path)
+													}
+													className="
+														group
+														bg-gray-50
+														dark:bg-gray-800
+														rounded-lg
+														p-3
+														sm:p-4
+														hover:bg-gray-100
+														dark:hover:bg-gray-700
+														cursor-pointer
+														transition
+														shadow-sm
+														hover:shadow-md
+													"
 												>
+
 													<div className="text-center">
+
 														{node.thumbnail ? (
+
 															<LazyLoadImage
 																src={node.thumbnail}
 																alt={node.name}
-																className="w-16 h-16 object-cover rounded mx-auto mb-2"
-																effect='blur'
+																effect="blur"
+																className="
+																	w-14
+																	h-14
+																	sm:w-16
+																	sm:h-16
+																	object-cover
+																	rounded
+																	mx-auto
+																	mb-2
+																"
 															/>
+
 														) : (
-															<Icon className={`h-16 w-16 mx-auto mb-2 ${
-																node.type === 'folder' ? 'text-blue-500' : 'text-gray-500'
-															}`} />
+
+															<Icon
+																className={`
+																	mx-auto
+																	mb-2
+																	h-12
+																	w-12
+																	sm:h-14
+																	sm:w-14
+																	transition
+																	${
+																		node.type ===
+																		"folder"
+																			? "text-blue-500"
+																			: "text-gray-500"
+																	}
+																`}
+															/>
+
 														)}
-														<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+
+														<p className="
+															text-xs
+															sm:text-sm
+															font-medium
+															truncate
+														">
 															{node.name}
 														</p>
+
 														{node.size && (
-															<p className="text-xs text-gray-500 mt-1">
-																{formatBytes(node.size)}
+
+															<p className="
+																text-[11px]
+																sm:text-xs
+																text-gray-500
+																mt-1
+															">
+																{formatBytes(
+																	node.size
+																)}
 															</p>
+
 														)}
+
 													</div>
+
 												</motion.div>
+
 											);
+
 										})}
+
 									</div>
+
 								) : (
-									<div className="space-y-2">
-										{filteredNodes.map((node, index) => {
-											const Icon = getFileIcon(node.mimeType, node.type);
+
+									<div className="space-y-1">
+
+										{filteredNodes.map((node) => {
+
+											const Icon =
+												getFileIcon(
+													node.mimeType,
+													node.type
+												);
+
 											return (
+
 												<motion.div
-													key={index}
-													initial={{ opacity: 0, x: -20 }}
-													animate={{ opacity: 1, x: 0 }}
-													transition={{ delay: index * 0.02 }}
-													className="flex items-center p-3 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg cursor-pointer"
-													onClick={() => selectNode(node.path)}
+													key={node.path}
+													layout
+													initial={{ opacity: 0 }}
+													animate={{ opacity: 1 }}
+													transition={{
+														duration: 0.12
+													}}
+													onClick={() =>
+														selectNode(node.path)
+													}
+													className="
+														flex
+														items-center
+														p-2
+														sm:p-3
+														hover:bg-gray-50
+														dark:hover:bg-gray-800
+														rounded-lg
+														cursor-pointer
+														transition
+													"
 												>
-													<Icon className={`h-5 w-5 mr-3 ${
-														node.type === 'folder' ? 'text-blue-500' : 'text-gray-500'
-													}`} />
-														<div className="flex-1 min-w-0">
-															<p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-																{node.name}
-															</p>
-															<p className="text-xs text-gray-500 truncate">
-																{node.path}
-															</p>
-														</div>
-														{node.size && (
-															<span className="text-sm text-gray-500 mr-4">
-																{formatBytes(node.size)}
-															</span>
-														)}
-													<div className="flex space-x-1">
-														<Button variant="ghost" size="sm">
+
+													<Icon
+														className={`
+															h-5
+															w-5
+															sm:h-6
+															sm:w-6
+															mr-3
+															${
+																node.type ===
+																"folder"
+																	? "text-blue-500"
+																	: "text-gray-500"
+															}
+														`}
+													/>
+
+													<div className="
+														flex-1
+														min-w-0
+													">
+
+														<p className="
+															text-sm
+															font-medium
+															truncate
+														">
+															{node.name}
+														</p>
+
+														<p className="
+															text-xs
+															text-gray-500
+															truncate
+														">
+															{node.path}
+														</p>
+
+													</div>
+
+													{node.size && (
+
+														<span className="
+															hidden
+															sm:block
+															text-sm
+															text-gray-500
+															mr-4
+														">
+															{formatBytes(
+																node.size
+															)}
+														</span>
+
+													)}
+
+													<div className="
+														flex
+														space-x-1
+														opacity-80
+														group-hover:opacity-100
+													">
+
+														<Button
+															variant="ghost"
+															size="sm"
+														>
 															<Eye className="h-4 w-4" />
 														</Button>
-														<Button variant="ghost" size="sm">
+
+														<Button
+															variant="ghost"
+															size="sm"
+														>
 															<Download className="h-4 w-4" />
 														</Button>
+
 													</div>
+
 												</motion.div>
+
 											);
+
 										})}
+
 									</div>
+
 								)}
-							</CardContent>
+
+								</CardContent>
 						</Card>
 					</div>
 

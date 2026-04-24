@@ -1,13 +1,13 @@
 import { signAccessToken, generateRefreshToken, hashRefreshToken } from "../lib/generateJwt.js"
-import { generateUserKeyPair } from "../lib/other.utils.js"
+import { fillTemplate, getAvatarUrl, getSettingsFull, sendauthEmail } from "../lib/other.utils.js"
 import User from "../models/user.model.js"
 import bcrypt from "bcryptjs"
 import crypto from 'crypto'
-import { sendVerificationEmail } from "../lib/email.controller.js";
+import { sendVerificationEmail, trySendingEmail } from "../lib/email.controller.js";
 import Settings from "../models/site.settings.model.js";
-import QRCode from "qrcode";
 import logger from "../lib/winston.utils.js"
 import { oauth2, oAuthGoogleClient } from "../lib/auth.config.js"
+import redis from "../lib/connectRed.js"
 
 // Helper to set HttpOnly cookie
 function setRefreshCookie(res, token, days = 14) {
@@ -32,36 +32,36 @@ async function rotateRefresh(user, days = 14) {
 export const registerUser = async(req,res)=>{
 	const {name,email,password} = req.body
 	// Enforce auth settings
-	const settings = await Settings.findOne();
+	const settings = await getSettingsFull()
 	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
 		return res.status(403).json({ success:false, message:'Email/password registration disabled' });
 	}
 	let user = await User.findOne({email,provider:'email',authType:'email'});
 	if(user){
-		return res.status(400).json({
+		return res.status(402).json({
 			success:false,
-			message:"User already exists"
+			message:"User already exists: please log in instead!"
 		})
 	}
 	const salt = bcrypt.genSaltSync(10);
 	const hash = bcrypt.hashSync(password, salt);
-	const{publicKey,privateKey} = generateUserKeyPair();
+	const picture = getAvatarUrl(name,"");
 	user = await User.create({
 		name,
 		email,
+		profileImage:picture,
 		password:hash,
 		role:"user",
-		publicKey,
-		privateKey,
+		authType:"email",
 		lastLogIn:Date.now(),
 		currentUploadedSize:0,
 		maxUploadSize:53687091200, //50 GB
-		authType:"email",
 	})
 	const access = signAccessToken({ userId: user._id, role: user.role });
     const refresh = await rotateRefresh(user, 14);
     setRefreshCookie(res, refresh, 14);
-	res.status(200).json({
+	sendauthEmail(user,req);
+	return res.status(200).json({
 		token: access,
 		success:true,
 		message:"User created successfully",
@@ -80,31 +80,9 @@ export const registerUser = async(req,res)=>{
 		}
 	})
 }
-
-export const generateDropZoneId = async(req,res)=>{
-	const user = await User.findById(req.user.id);
-	if(!user){
-		return res.status(400).json({
-			success:false,
-			message:"User not found"
-		})
-	}
-	// Generate secure Drop Zone ID
-    // Convert to QR image (Base64 PNG)
-    const qrCodeImage = await QRCode.toDataURL(`${process.env.CLIENT_URL}/drop-zone/${user._id}`);
-    // Save to user
-    user.qrCode = qrCodeImage;
-
-    await user.save();
-	return res.status(200).json({
-		success:true,
-		message:"DropZone ID generated successfully",
-		qrCodeImage: qrCodeImage,
-	});
-}
 export const logInUsingGoogle = async(req,res)=>{
 	const {token} = req.query;
-	const settings = await Settings.findOne();
+	const settings = await getSettingsFull()
 	// Enforce auth settings
 	if(settings && settings.authSettings && settings.authSettings.allowedGoogleLogin === false){
 		return res.status(403).json({ success:false, message:'Google login disabled' });
@@ -123,19 +101,18 @@ export const logInUsingGoogle = async(req,res)=>{
 	const {email,picture,name} = userInfo.data;
 	let user = await User.findOne({ email: email,authType:'google',provider:'google' });
 	if(user){
+		if(user.profileImage === undefined || user.profileImage === ''){
+			user.profileImage = picture || getAvatarUrl(name,"");
+		}
 		user.lastLogIn = Date.now();
-		
 	}else{
-		const { publicKey, privateKey } = generateUserKeyPair();
 		user = new User({
 			name: name,
 			email: email,
-			profileImage:picture || '',
+			profileImage:picture || getAvatarUrl(name,""),
 			password: '',
 			role: "user",
 			provider: "google",
-			publicKey,
-			privateKey,
 			authType:"google",
 			description: "",
 			lastLogIn: Date.now(),
@@ -145,6 +122,7 @@ export const logInUsingGoogle = async(req,res)=>{
 	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
+	sendauthEmail(updatedUser, req);
 	return res.status(200).json({
 		success:true, 
 		token: access,
@@ -152,9 +130,9 @@ export const logInUsingGoogle = async(req,res)=>{
 		user:{
 			_id:updatedUser._id,
 			name:updatedUser.name,
+			profileImage:updatedUser.profileImage,
 			email:updatedUser.email,
 			role:updatedUser.role,
-			lastLogIn:Date.now(),
 			publicKey:updatedUser.publicKey,
 			currentUploadedSize:updatedUser.currentUploadedSize,
 			maxUploadSize:updatedUser.maxUploadSize,
@@ -162,12 +140,13 @@ export const logInUsingGoogle = async(req,res)=>{
 			fileSettings:updatedUser?.fileSettings,
 			privacy:updatedUser?.privacy,
 			notifications:updatedUser?.notifications,
+			lastLogIn:Date.now(),
 		}
 	});
 }
 
 export const authenticateGithub = async (req, res) => {
-	const settings = await Settings.findOne();
+	const settings = await getSettingsFull()
 	if(settings && settings.authSettings && !settings.authSettings.allowGitLogin){
 		return res.redirect(`${process.env.CLIENT_URL}/github/callback?error=GitHubLoginDisabled`);
 	}
@@ -175,23 +154,19 @@ export const authenticateGithub = async (req, res) => {
         return res.redirect(`${process.env.CLIENT_URL}/github/callback?error=EmailNotFound`);
     }
 
-    let user = await User.findOne({ email: req.user._json.email, authType: 'github', provider: 'github' });
+    let user = await User.findOne({ email: req.user._json.email});
 
     if (!user) {
-        const { publicKey, privateKey } = generateUserKeyPair();
         user = await User.create({
             name: req.user.displayName || req.user.username || "GitHub User",
             email: req.user._json.email,
-			profileImage:req.user.photos[0].value || '',
+			profileImage:req?.user?.photos[0]?.value || getAvatarUrl(req.user.displayName || req.user.username || "GitHub User",""),
             password: '',
             role: "user",
             provider: "github",
-            publicKey,
-            privateKey,
 			authType:req.user.provider || "github",
             description: req.user._json.bio || "",
             lastLogIn: Date.now(),
-			publicKey:publicKey,
         });
     } else {
         user.lastLogIn = Date.now();
@@ -201,12 +176,13 @@ export const authenticateGithub = async (req, res) => {
 	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
+	sendauthEmail(user,req);
     return res.redirect(`${process.env.CLIENT_URL}/github/callback?token=${access}`);
 };
 
 
 export const logInUser = async(req,res)=>{
-	const settings = await Settings.findOne();
+	const settings = await getSettingsFull()
 	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
 		return res.status(403).json({ success:false, message:'Email/password login disabled' });
 	}
@@ -216,12 +192,15 @@ export const logInUser = async(req,res)=>{
     const isMatch = await bcrypt.compare(password,user.password || '');
     if(!isMatch) return res.status(400).json({ success:false, message:"Incorrect Password" });
     user.lastLogIn = Date.now();
+	if(!user.profileImage){
+		user.profileImage = getAvatarUrl(user.name,"");
+	}
     const updatedUser = await user.save();
 
     const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
-
+	sendauthEmail(updatedUser,req);
     return res.status(200).json({
         success:true,
         message:"User logged in successfully",
@@ -229,6 +208,7 @@ export const logInUser = async(req,res)=>{
         user:{
 			_id:updatedUser._id,
             name:updatedUser.name,
+			profileImage:updatedUser.profileImage,
             email:updatedUser.email,
             role:updatedUser.role,
             lastLogIn:Date.now(),
@@ -254,6 +234,7 @@ export const verifyGithubLogin = async(req,res)=>{
 			_id: user._id,
 			name: user.name,
 			email: user.email,
+			profileImage: user.profileImage,
 			role: user.role,
 			lastLogIn: user.lastLogIn,
 			publicKey:user.publicKey,
@@ -285,6 +266,7 @@ export const gitHubUser = async(req,res)=>{
 			_id:user._id,
 			name:user.name,
 			email:user.email,
+			profileImage: user.profileImage,
 			role:user.role,
 			publicKey:user.publicKey,
 			currentUploadedSize:user.currentUploadedSize,
@@ -296,27 +278,68 @@ export const gitHubUser = async(req,res)=>{
 		}
 	})
 }
-export const getUser = async(req,res)=>{
-    const user = await User.findById(req.user.id).select("-password -__v -privateKey");
-    if(!user) return res.status(400).json({ success:false, message:"User not found" });
-    return res.status(200).json({
-        success:true,
-        message:"User fetched successfully",
-        user:{
-            _id:user._id,
-            name:user.name,
-            email:user.email,
-            role:user.role,
-            publicKey:user.publicKey,
-            currentUploadedSize:user.currentUploadedSize,
-            maxUploadSize:user.maxUploadSize,
-            qrCode:user.qrCode,
-            fileSettings:user?.fileSettings,
-            privacy:user?.privacy,
-            notifications:user?.notifications,
-        }
-    })
-}
+export const getUser = async (req, res) => {
+	try {
+		const userId = req.user.id;
+
+		const cacheKey = `user:${userId}`;
+
+		// 1️⃣ Check cache first
+		const cachedUser = await redis.get(cacheKey);
+
+		if (cachedUser) {
+			return res.status(200).json(JSON.parse(cachedUser));
+		}
+
+		// 2️⃣ Fetch from DB
+		const user = await User.findById(userId)
+			.select("-password -__v -privateKey")
+			.lean();
+
+		if (!user)
+			return res.status(400).json({
+				success: false,
+				message: "User not found"
+			});
+
+		const response = {
+			success: true,
+			message: "User fetched successfully",
+			user: {
+				_id: user._id,
+				name: user.name,
+				email: user.email,
+				profileImage: user.profileImage,
+				role: user.role,
+				publicKey: user.publicKey,
+				currentUploadedSize: user.currentUploadedSize,
+				maxUploadSize: user.maxUploadSize,
+				qrCode: user.qrCode,
+				fileSettings: user?.fileSettings,
+				privacy: user?.privacy,
+				notifications: user?.notifications
+			}
+		};
+
+		// 3️⃣ Cache response
+		await redis.set(
+			cacheKey,
+			JSON.stringify(response),
+			"EX",
+			60 * 5 // Cache for 5 minutes
+		);
+
+		res.status(200).json(response);
+
+	} catch (err) {
+		console.error("getUser error:", err);
+
+		res.status(500).json({
+			success: false,
+			message: "Failed to fetch user"
+		});
+	}
+};
 
 export const updateUserSettings = async(req,res)=>{
 	const user = await User.findById(req.user.id);
@@ -366,6 +389,7 @@ export const updateUserSettings = async(req,res)=>{
         fileSettings: user.fileSettings,
         notifications: user.notifications,
         privacy: user.privacy,
+        profileImage: user.profileImage,
     });
 };
 export const updateUser = async(req,res)=>{
@@ -394,6 +418,7 @@ export const updateUser = async(req,res)=>{
         token:access,
         user: {
             name: updatedUser.name,
+			profileImage:updatedUser.profileImage,
             email: updatedUser.email,
             role: updatedUser.role,
             currentUploadedSize: updatedUser.currentUploadedSize,
@@ -505,7 +530,7 @@ export const refreshSession = async (req, res) => {
 };
 
 export const logout = async (req, res) => {
-	// Remove refresh token server-side
+	const userId = req.user.id;
 	const token = req.cookies?.refresh_token;
 	if (token) {
 		const hash = hashRefreshToken(token);
@@ -514,16 +539,14 @@ export const logout = async (req, res) => {
 			{ $unset: { refreshTokenHash: 1, refreshTokenExpiresAt: 1 } }
 		);
 	}
+	const cacheKey = `user:${userId}`;
+	await redis.del(cacheKey);
 
-	// Passport/express-session logout if present
 	try {
-		// req.logout?.(() => {});
 		req.session?.destroy?.(() => {});
-		// refresh for user
 		res.clearCookie('refresh_token', { path: '/api/auth/refresh' });
 		// refresh for admin
 		res.clearCookie('refresh_token', { path: '/api/admin/auth/refresh' });
-		// session cookie (if any)
 		res.clearCookie('connect.sid');
 	} catch(error) {
 		logger.error("Error during logout:", error.message);

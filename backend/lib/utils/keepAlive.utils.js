@@ -1,7 +1,6 @@
-import dotenv from 'dotenv';
-import { allowedOrigins } from '../other.utils.js';
+import 'dotenv/config';
 import logger from '../winston.utils.js';
-dotenv.config()
+import { allowedOrigins } from '../other.utils.js';
 
 export const generateOTP = (length = 6, options = { numericOnly: true }) => {
 	const digits = '0123456789';

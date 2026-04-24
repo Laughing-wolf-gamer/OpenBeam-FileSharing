@@ -1,10 +1,12 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { FileIcon, X, Trash2, Link as LinkIcon, ChevronUp } from "lucide-react";
+import { FileIcon, X, Link as LinkIcon, ChevronUp } from "lucide-react";
 import { formatBytes } from "../../utils/fileUtils";
 import { ProgressBar } from "../ui/ProgressBar";
 import { useUploading } from "../../contexts/UploadingContext";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import ToggleSwitch from "../common/ToggleSwitch";
+import logger from "../../utils/logger.utils";
+import { FaTrash } from "react-icons/fa";
 
 export default memo(function SelectedFilesList({
 	files,
@@ -16,15 +18,20 @@ export default memo(function SelectedFilesList({
 	mergeTozipFileIds,
 	setMergeToZip,
 }) {
+	const clearAll = useCallback(() => {
+		if (files.length === 0) return;
+		setMergeToZip([]);
+		clearAllFiles?.()
+	},[files,shareIds,removeFile,mergeTozipFileIds,setMergeToZip]);
 	const { getFileProgress } = useUploading();
 
 	const [zipPreference, setZipPreference] = useState(() => {
-		const v = localStorage.getItem("pref:addToZip");
+		const v = sessionStorage.getItem("pref:addToZip");
 		return v || "suggest";
 	});
 
 	useEffect(() => {
-		localStorage.setItem("pref:addToZip", zipPreference);
+		sessionStorage.setItem("pref:addToZip", zipPreference);
 	}, [zipPreference]);
 
 	useEffect(() => {
@@ -65,7 +72,7 @@ export default memo(function SelectedFilesList({
 
 	return (
 		<div className="w-full mt-4 sm:mt-6 sm:px-0">
-			{files.length >= 3 && mergeTozipFileIds.length < files.length && zipPreference != "none" && (
+			{files.length > 2 && mergeTozipFileIds.length < files.length && zipPreference != "none" && (
 				<div className="flex flex-col md:flex-row items-center justify-between gap-3 mb-3 p-3 rounded-lg border border-emerald-300 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-900/20 shadow-sm">
 
 					<p className="text-xs sm:text-sm md:text-base text-emerald-800 dark:text-emerald-200 text-center md:text-left">
@@ -91,13 +98,13 @@ export default memo(function SelectedFilesList({
 			)}
 
 			<div className="flex flex-col sm:flex-row justify-between items-center gap-3 mb-3">
-				<div className="flex items-center gap-4">
+				<div className={`flex items-center gap-4 ${files.length < 2 ? 'hidden' : ''}`}>
 					<button
-						onClick={clearAllFiles}
+						onClick={clearAll}
 						className="flex items-center text-xs sm:text-sm text-red-500 hover:text-red-600"
 					>
-						<Trash2 className="w-4 h-4 mr-1" />
-						Clear
+						<FaTrash className="w-4 h-4 mr-1" />
+						All
 					</button>
 
 					<button
@@ -151,10 +158,10 @@ export default memo(function SelectedFilesList({
 									animate={{ opacity: 1 }}
 									className="py-3"
 								>
-									<div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+									<div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between bg-slate-50 dark:bg-gray-800 rounded-md">
 
 										<div className="flex items-center gap-3 flex-1 w-full">
-											<div className="h-10 w-10 flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded">
+											<div className="h-10 w-10 flex items-center justify-center bg-slate-50 dark:bg-gray-800 rounded">
 												<FileIcon className="w-5 h-5 text-gray-500" />
 											</div>
 
@@ -176,12 +183,15 @@ export default memo(function SelectedFilesList({
 										</div>
 
 										<div className="flex items-center gap-3">
-
-											<ToggleSwitch
-												value={inZip}
-												disabled={isDone}
-												onChange={() => handleAddToZipChange(file.id, !inZip)}
-											/>
+											{
+												files.length > 1 && (
+													<ToggleSwitch
+														value={inZip}
+														disabled={isDone}
+														onChange={() => handleAddToZipChange(file.id, !inZip)}
+													/>
+												)
+											}
 
 											{!isDone && (
 												<span className="text-xs sm:text-sm text-gray-500 w-10 text-right">

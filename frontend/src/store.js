@@ -9,8 +9,7 @@ import cookieConsentSlice from './store-slice/cookie-slice';
 import blogSlice from './store-slice/blog-slice';
 import brandingSlice from './store-slice/branding-slice';
 import pricingSlice from './store-slice/pricing-slice';
-import feedbackListener from './store/clearFeedbackMiddleware';
-import toastsSlice from './store-slice/toast-slice';
+import updatesSlice from './store-slice/update-slice';
 const store = configureStore({
 	reducer:{
 		auth:authSlice,
@@ -23,9 +22,8 @@ const store = configureStore({
 		blogs:blogSlice,
 		branding:brandingSlice,
 		pricing:pricingSlice,
-		// toasts: toastsSlice, // added
+		updates:updatesSlice,
 	},
-	// middleware: (getDefault) => getDefault().concat(feedbackListener.middleware),
 })
 
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState} from 'react';
 import { motion } from 'framer-motion';
 import { useDispatch, useSelector } from 'react-redux';
 import { 
@@ -22,10 +22,28 @@ import { Button } from '../components/ui/Button';
 import { useData } from '../contexts/DataContext';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import SEOManager from '../hooks/SEOManager';
+import { CLIENT_URL } from '../config';
 
+const getIcon = (iconName) => {
+	const icons = {
+		Shield,
+		Eye,
+		Lock,
+		Database,
+		Share2,
+		Cookie,
+		Mail,
+		Calendar,
+		FileText,
+		ExternalLink,
+		CheckCircle,
+		Clock,
+		Settings,
+	};
+	return icons[iconName] || Shield;
+};
 export const PrivacyPolicyPage = () => {
 	const{
-		isLoading,
 		privacyPolicyMeta,
 		privacyPolicySections,
 	} = useData();
@@ -33,24 +51,6 @@ export const PrivacyPolicyPage = () => {
 
 	const [activeSection, setActiveSection] = useState('');
 	
-	const getIcon = (iconName) => {
-		const icons = {
-			Shield,
-			Eye,
-			Lock,
-			Database,
-			Share2,
-			Cookie,
-			Mail,
-			Calendar,
-			FileText,
-			ExternalLink,
-			CheckCircle,
-			Clock,
-			Settings,
-		};
-		return icons[iconName] || Shield;
-	};
 
 	const scrollToSection = (sectionId) => {
 		setActiveSection(sectionId);
@@ -59,25 +59,14 @@ export const PrivacyPolicyPage = () => {
 			element.scrollIntoView({ behavior: 'smooth' });
 		}
 	};
-	if (!privacyPolicyMeta) {
-		return (
-			<div className='bg-gray-50 dark:bg-gray-900'>
-				<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-					<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Privacy Policy Not Available</h1>
-					<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
-						We're unable to load the privacy policy at this time. Please try again later.
-					</p>
-				</div>
-			</div>
-		);
-	}
-
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<SEOManager
+				pageType='webpage'
 				title={privacyPolicyMeta?.title}
 				description={privacyPolicyMeta?.description}
 				keywords={privacyPolicyMeta?.keywords}
+				canonical={`${CLIENT_URL}/privacy-policy`}
 			/>
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				{/* Header */}

@@ -123,17 +123,16 @@ export const FAQPage = () => {
         dispatch(setHelpFullAndNotFaqs({ faqId, helpful }));
     };
 
-    // Quick stats
     const stats = useMemo(() => ({
         totalQuestions: faqs.length || 0,
         totalCategories: faqCategories.length || 0,
         lastUpdated: faqsMeta?.lastUpdated ? new Date(faqsMeta.lastUpdated).toLocaleDateString() : null
     }), [faqs, faqCategories, faqsMeta]);
 
-    const selectedCategoryTitle =
-        selectedCategory === 'all'
-            ? 'All Questions'
-            : faqCategories.find(c => c.name === selectedCategory)?.name || selectedCategory;
+    const selectedCategoryTitle = useMemo(() => {
+		return selectedCategory === 'all' ? 'All Questions'
+            : faqCategories.find(c => c.name === selectedCategory)?.name || selectedCategory
+	}, [selectedCategory, faqCategories]);
 
     return (
         <div className="bg-gray-50 dark:bg-gray-900">

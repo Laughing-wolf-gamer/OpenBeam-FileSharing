@@ -4,25 +4,31 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { useToast } from "../../hooks/use-toast";
 
-export default function ShareQRCode({ shareUrl, shareText = "Scan to download files from OpenBeam", fileName = "qr-code.png" }) {
+export default function ShareQRCode({ 
+	shareUrl,
+	lable = "QR Code to Start Download",
+	shareText = "Scan to download files from OpenBeam",
+	fileName = "qr-code.png",
+	className
+}) {
 	const {toast} = useToast();
 	return (
 		<motion.div
 			initial={{ opacity: 0, scale: 0.9 }}
 			animate={{ opacity: 1, scale: 1 }}
 			transition={{ duration: 0.5, delay: 0.2 }}
-			className="lg:sticky lg:top-4 h-fit"
+			className={className}
 		>
 			<Card className="w-full">
 				<CardHeader>
-					<CardTitle>QR Code to Start Download</CardTitle>
+					<CardTitle>{lable}</CardTitle>
 				</CardHeader>
 				<CardContent className="flex flex-col items-center">
 					<div className="bg-white p-4 rounded-lg">
 						<QRCodeCanvas id="share-qr-code" value={shareUrl} size={200} />
 					</div>
 					<p className="mt-4 text-sm text-gray-600 dark:text-gray-400 text-center">
-						Scan with a mobile device to download files
+						Scan with a mobile device
 					</p>
 					<Button
 						variant="outline"
@@ -67,7 +73,6 @@ export default function ShareQRCode({ shareUrl, shareText = "Scan to download fi
 											});
 										}
 									} else {
-										// Fallback: download image and copy text to clipboard
 										const url = URL.createObjectURL(blob);
 										const a = document.createElement("a");
 										a.href = url;

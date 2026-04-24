@@ -39,7 +39,43 @@ const settingsSchema = new mongoose.Schema({
 				<p style="font-size: 12px; color: #888;">{body}</p>
 			</div>`
 		},
+		authLoginEmailTemplate: {
+			type: String,
+			default: `<div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: auto;">
+				<h2 style="color: #4f46e5;">New Login Detected</h2>
+				
+				<span style="display: block; margin-bottom: 15px;">Hi {name},</span>
+				
+				<p style="margin-bottom: 20px;">
+					We noticed a new login to your OpenBeam account.
+				</p>
 
+				<p style="margin-bottom: 20px;">
+					If this was you, you can safely ignore this email. Your account remains secure.
+				</p>
+
+				<p style="margin-bottom: 20px;">
+					<strong>Login Details:</strong><br/>
+					Device: {device}<br/>
+					Location: {location}<br/>
+					Time: {time}
+				</p>
+
+				<p style="margin-bottom: 20px; color: #b91c1c;">
+					If this wasn’t you, we strongly recommend resetting your password immediately and reviewing your account activity.
+				</p>
+
+				<p style="margin-bottom: 20px;">
+					You can secure your account by enabling two-factor authentication (2FA) in your account settings.
+				</p>
+
+				<p style="margin-bottom: 20px;">
+					Need help? Our support team is here for you anytime.
+				</p>
+
+				<p>— OpenBeam Security Team</p>
+			</div>`
+		},
 		shareDownloadLinkEmail: {
 		type: String,
 		default: `

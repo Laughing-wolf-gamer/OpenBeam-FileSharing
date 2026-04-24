@@ -1,3 +1,4 @@
+import redis from "../lib/connectRed.js";
 import LegalSettings from "../models/legal.modal.js";
 
 
@@ -55,6 +56,7 @@ export const updateLegalSettings = async (req, res) => {
 	if(seoSettings !== undefined) legalSettings.seo = seoSettings;
 
     const UpdatedLegal = await legalSettings.save();
+	await redis.set('legalSettings', JSON.stringify(UpdatedLegal), 'EX', 60 * 60); // Cache for 1 hour
     res.status(200).json({
         success: true,
         message: "Legal settings updated successfully",
@@ -74,11 +76,12 @@ export const removeTeamMember = async(req,res)=>{
 	}
 	teamMembers.splice(teamMember, 1);
 	legalSettings.teamMembers = teamMembers;
-	await legalSettings.save();
+	const updatedLegalSettings = await legalSettings.save();
+	await redis.set('legalSettings', JSON.stringify(updatedLegalSettings), 'EX', 60 * 60); // Cache for 1 hour
 	res.status(200).json({
 		success: true,
 		message: "Team member removed successfully",
-		legalSettings,
+		legalSettings: updatedLegalSettings,
 	});
 }
 export const toggleVisibleTeamMember = async(req,res)=>{
@@ -94,11 +97,12 @@ export const toggleVisibleTeamMember = async(req,res)=>{
 	}
 	teamMembers[teamMember].visible = !teamMembers[teamMember].visible;
 	legalSettings.teamMembers = teamMembers;
-	await legalSettings.save();
+	const updatedLegalSettings = await legalSettings.save();
+	await redis.set('legalSettings', JSON.stringify(updatedLegalSettings), 'EX', 60 * 60); // Cache for 1 hour
 	res.status(200).json({
 		success: true,
 		message: "Team member visibility toggled successfully",
-		legalSettings,
+		legalSettings: updatedLegalSettings,
 	});
 }
 export const updateAboutUsTeamMembers = async(req,res)=>{
@@ -153,7 +157,7 @@ export const updateAboutUsTeamMembers = async(req,res)=>{
 	}
 	legalSettings.teamMembers = teamMembers;
 	const updatedLegalSettings = await legalSettings.save();
-	
+	await redis.set('legalSettings', JSON.stringify(updatedLegalSettings), 'EX', 60 * 60);
 	res.status(200).json({
 		success:true,
 		message:"Team members updated successfully",
@@ -184,21 +188,27 @@ export const handleCheckHelpFullFaq = async(req,res)=>{
 	}else{
 		faqToUpdate.notHelpful += 1;
 	}
-	const updatedLegalSettins = await legalSettings.save();
+	const updatedLegalSettings = await legalSettings.save();
+	await redis.set('legalSettings', JSON.stringify(updatedLegalSettings), 'EX', 60 * 60); // Cache for 1 hour
 	res.status(200).json({
 		success: true,
 		message: "Faq fetched successfully",
-		legalSettings: updatedLegalSettins,
+		legalSettings: updatedLegalSettings,
 	});
 }
 
 export const getLegalSettings = async(req,res)=>{
+	const cached = await redis.get('legalSettings');
+	if(cached){
+		return res.status(200).json({success: true, legalSettings: JSON.parse(cached)});
+	}
     const legalSettings = await LegalSettings.findOne({}).select("-_id -__v").lean();
     if(!legalSettings){
         return res.status(404).json({
             success: false,
         });
     }
+    await redis.set('legalSettings', JSON.stringify(legalSettings), 'EX', 60 * 60); // Cache for 1 hour
     res.status(200).json({
         success: true,
         legalSettings,

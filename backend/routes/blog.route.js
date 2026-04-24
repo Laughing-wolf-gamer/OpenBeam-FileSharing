@@ -8,26 +8,15 @@ import { createComment, deleteComment, likeComment, listComments } from '../cont
 import { metricLimiter } from '../lib/other.utils.js';
 
 const router = express.Router();
-
-// public
 router.get('/', listBlogs);
-router.get('/fetch-id/:id', fetchBlogById);
-router.get('/slug/:slug', getBlogBySlug);
 
-// metrics (limit abuse)
+router.get('/slug/:slug',metricLimiter, getBlogBySlug);
+
 router.patch('/metric/:id', metricLimiter, incrementMetric);
-router.patch('/:id/bookmark', toggleBookMark);
+router.patch('/:id/bookmark', metricLimiter, toggleBookMark);
 
-router.get('/:blogId/comments', listComments);
-router.post('/:blogId/comments', createComment);
-router.post('/comments/:id/like', likeComment);
-router.delete('/comments/:id', deleteComment);
-
-// admin / author protected
-router.use(protectAdminRoute);
-router.get('/admin-fetch', listBlogsAllBlogs);
-router.post('/', createBlog);
-router.put('/:id', updateBlog);
-router.delete('/:id', deleteBlog);
-
+router.get('/:blogId/comments',metricLimiter, listComments);
+router.post('/:blogId/comments',metricLimiter, createComment);
+router.post('/comments/:id/like', metricLimiter, likeComment);
+router.delete('/comments/:id', metricLimiter, deleteComment);
 export default router;

@@ -6,7 +6,4 @@ import { safe } from '../lib/utils/keepAlive.utils.js';
 const router = express.Router();
 
 router.post('/event', eventLimiter, safe(recordEvent));
-router.get('/summary', safe(summary));
-router.get('/events', safe(listEvents));
-
 export default router;

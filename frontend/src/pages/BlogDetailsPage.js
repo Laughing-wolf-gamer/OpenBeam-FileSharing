@@ -1,34 +1,31 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import logger from '../utils/logger.utils';
+import { useState, useEffect, useCallback, lazy, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchBlogBySlug, incrementMetric, updateBookMark, fetchComments, addComment, likeCommentRemote, clearSelected } from '../store-slice/blog-slice';
-import logger from '../utils/logger.utils';
 import { BlogSEO } from '../hooks/BlogSeo';
 import { useAuth } from '../contexts/AuthContext';
-import LoadingSpinner from '../components/overlays/LoadingSpinner';
-
-// New components
-import { AuthorBioCard } from '../components/blog/AuthorBioCard';
-import { ShareMenu } from '../components/blog/ShareMenu';
-import { FeaturedMedia } from '../components/blog/FeaturedMedia';
-import { ArticleContent } from '../components/blog/ArticleContent';
-import { MediaGallery } from '../components/blog/MediaGallery';
-import { TagsList } from '../components/blog/TagsList';
-import { StatsStrip } from '../components/blog/StatsStrip';
-import { CommentsSection } from '../components/blog/CommentsSection';
-import { RelatedPostsGrid } from '../components/blog/RelatedPostsGrid';
-import { FloatingActions } from '../components/blog/FloatingActions';
-import { Button } from '../components/ui/Button';
-import { ArrowLeft, Share2, Heart, Bookmark } from 'lucide-react';
 import { isBrowser } from '../utils/browser';
+import { ArrowLeft } from 'lucide-react';
+import { FaBookmark, FaHeart, FaShare } from 'react-icons/fa';
+import { useToast } from '../hooks/use-toast';
 
-// Helper: inject Cloudinary transformations after `/upload/`
+const  ShareMenu = lazy (()=> import('../components/blog/ShareMenu').then(m=>({ default: m.ShareMenu })));
+const  ArticleContent = lazy(()=> import('../components/blog/ArticleContent').then(m=>({ default: m.ArticleContent })));
+
+const  MediaGallery  = lazy(()=> import('../components/blog/MediaGallery').then(m=>({default:m.MediaGallery})));
+const  TagsList  = lazy(()=> import('../components/blog/TagsList').then(m=>({default:m.TagsList})));
+const  StatsStrip  = lazy(()=> import('../components/blog/StatsStrip').then(m=>({default:m.StatsStrip})));
+const  CommentsSection  = lazy(()=> import('../components/blog/CommentsSection').then(m=>({default:m.CommentsSection})));
+const  RelatedPostsGrid  = lazy(()=> import('../components/blog/RelatedPostsGrid').then(m=>({default:m.RelatedPostsGrid})));
+const  FloatingActions  = lazy(()=> import('../components/blog/FloatingActions').then(m=>({default:m.FloatingActions})));
+const  Button  = lazy(()=> import('../components/ui/Button').then(m=>({default:m.Button})));
+const  AuthorBioCard  = lazy(()=> import('../components/blog/AuthorBioCard').then(m=>({default:m.AuthorBioCard})));
+
 const cld = (url, { w, q = 'auto', fmt = 'auto', dpr = 'auto' } = {}) => {
     if (!url || typeof url !== 'string') return url;
     try {
         const u = new URL(url);
-        // Only transform Cloudinary URLs with `/image/upload/`
         const idx = u.pathname.indexOf('/image/upload/');
         if (idx === -1) return url;
 
@@ -49,7 +46,10 @@ const cld = (url, { w, q = 'auto', fmt = 'auto', dpr = 'auto' } = {}) => {
 export const BlogDetailsPage = () => {
     const { id } = useParams();
     const { user } = useAuth();
-    const { isLoading: loading, selectedBlog: post, relatedBlogs: relatedPosts } = useSelector(s => s.blogs);
+	const{
+		toast
+	} = useToast();
+    const { selectedBlog: post, relatedBlogs: relatedPosts } = useSelector(s => s.blogs);
     const commentsState = useSelector(s => (post ? s.blogs.comments[post._id] : null));
     const rootComments = commentsState?.root?.items || [];
     const rootLoading = commentsState?.root?.loading;
@@ -58,7 +58,6 @@ export const BlogDetailsPage = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    // UI local state
     const [categories, setCategories] = useState([]);
     const [newComment, setNewComment] = useState('');
     const [isLiked, setIsLiked] = useState(false);
@@ -70,7 +69,6 @@ export const BlogDetailsPage = () => {
     const [replyText, setReplyText] = useState('');
     const [openReplies, setOpenReplies] = useState({});
 
-    // New: table of contents + scroll spy
     const [toc, setToc] = useState([]);
     const [activeHeading, setActiveHeading] = useState(null);
 
@@ -84,7 +82,6 @@ export const BlogDetailsPage = () => {
             .replace(/-+/g, '-');
     }, []);
 
-    // Build TOC and ensure headings have IDs
     useEffect(() => {
         const container = document.querySelector('#article-content');
         if (!container) return;
@@ -97,13 +94,12 @@ export const BlogDetailsPage = () => {
             return {
                 id,
                 text,
-                level: h.tagName.toLowerCase(), // h2 | h3
+                level: h.tagName.toLowerCase(),
             };
         });
         setToc(items);
     }, [post?.content, slugify]);
 
-    // Scroll spy
     useEffect(() => {
 		if(!isBrowser) return;
         const onScroll = () => {
@@ -121,18 +117,16 @@ export const BlogDetailsPage = () => {
         return () => window.removeEventListener('scroll', onScroll);
     }, [post?.content]);
 
-    // Fetch post + root comments
     useEffect(() => {
         dispatch(fetchBlogBySlug(id));
-    }, [id, dispatch]);
+    }, [id]);
 
     useEffect(() => {
         if (post?._id) {
             dispatch(fetchComments({ blogId: post._id, page: 1, limit: 20 }));
         }
-    }, [post?._id, dispatch]);
+    }, [post?._id]);
 
-    // Reading progress
     useEffect(() => {
         const handleScroll = () => {
             const article = document.getElementById('article-content');
@@ -231,13 +225,16 @@ export const BlogDetailsPage = () => {
     }, [dispatch]);
 
     const loadReplies = useCallback((commentId) => {
+		if(!post){
+			return;
+		}
         if (openReplies[commentId]) {
             setOpenReplies(o => ({ ...o, [commentId]: false }));
             return;
         }
         dispatch(fetchComments({ blogId: post._id, parent: commentId, page: 1, limit: 50 }))
             .then(() => setOpenReplies(o => ({ ...o, [commentId]: true })));
-    }, [dispatch, openReplies, post?._id]);
+    }, [dispatch, openReplies, post]);
 
     const submitReply = useCallback((parentId) => {
         if (!replyText.trim() || !post) return;
@@ -259,44 +256,34 @@ export const BlogDetailsPage = () => {
         }
     }, [post?.category, categories]);
 
-    if (loading) return <LoadingSpinner />;
-    if (!post) {
-        return (
-            <div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-                <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white">Post Not Found</h1>
-                <p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
-                    The blog post you're looking for doesn't exist or has been removed.
-                </p>
-                <div className="mt-8">
-                    <Button onClick={() => navigate('/blog')}>Back to Blog</Button>
-                </div>
-            </div>
-        );
-    }
+    const publishDate = useMemo(() => post?.publishedAt || post?.createdAt, [post]);
+    const author = useMemo(() => post?.author || {}, [post]);
+    const cover = useMemo(() => post?.coverImage, [post]);
 
-    const publishDate = post.publishedAt || post.createdAt;
-    const author = post.author || {};
-    const cover = post.coverImage;
-
-    // Build responsive srcsets for the LCP image
     const widths = [640, 960, 1280, 1600];
-    const avifSrcSet = widths.map(w => `${cld(cover, { w, fmt: 'avif', q: 'auto' })} ${w}w`).join(', ');
-    const webpSrcSet = widths.map(w => `${cld(cover, { w, fmt: 'webp', q: 'auto' })} ${w}w`).join(', ');
-    const jpegFallback = cld(cover, { w: 1280, fmt: 'jpg', q: 'auto' });
-	const pngFallback = cld(cover, { w: 1280, fmt: 'png', q: 'auto' });
-	const finalFallback = cover.endsWith('.png') ? pngFallback : jpegFallback;
-	logger.info("Cover image URLs", post?.content);
+    const avifSrcSet = useMemo(() => widths.map(w => `${cld(cover, { w, fmt: 'avif', q: 'auto' })} ${w}w`).join(', '), [cover]);
+    const webpSrcSet = useMemo(() => widths.map(w => `${cld(cover, { w, fmt: 'webp', q: 'auto' })} ${w}w`).join(', '), [cover]);
+    const jpegFallback = useMemo(() => cld(cover, { w: 1280, fmt: 'jpg', q: 'auto' }), [cover]);
+	const pngFallback = useMemo(() => cld(cover, { w: 1280, fmt: 'png', q: 'auto' }), [cover]);
+	const finalFallback = useMemo(() => cover?.endsWith('.png') ? pngFallback : jpegFallback, [cover, pngFallback, jpegFallback]);
+	useEffect(() => {
+		if(!isBrowser) return;
+		const handleBeforeUnload = (e) => {
+			dispatch(clearSelected())
+		};
+
+		window.addEventListener("beforeunload", handleBeforeUnload);
+		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+	}, [dispatch]);
 
     return (
         <div className="bg-gray-50 dark:bg-gray-900 relative min-h-screen">
             <BlogSEO post={post} />
 
-            {/* Reading Progress Bar */}
             <div className="fixed top-0 left-0 w-full h-1 bg-gray-200 dark:bg-gray-700 z-50">
                 <div className="h-full bg-primary-600 transition-all duration-150" style={{ width: `${readingProgress}%` }} />
             </div>
 
-            {/* Back Button */}
             <div className="absolute left-0 top-0 w-full flex justify-start px-2 pt-2 z-30">
                 <Button
                     variant="outline"
@@ -320,14 +307,14 @@ export const BlogDetailsPage = () => {
                 <div className="relative bg-gradient-to-b from-white/80 to-transparent dark:from-gray-900/80">
                     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
                         <div className="flex flex-wrap items-center gap-2 mb-3">
-                            {post.tags?.slice(0, 3).map((t, i) => (
+                            {post?.tags?.slice(0, 3).map((t, i) => (
                                 <span key={i} className="px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-700 dark:bg-primary-900/20 dark:text-primary-300">
                                     {t}
                                 </span>
                             ))}
                         </div>
                         <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-                            {post.title}
+                            {post?.title}
                         </h1>
 
                         <div className="mt-5 flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-300">
@@ -347,20 +334,17 @@ export const BlogDetailsPage = () => {
                                 </div>
                             </div>
                             <span aria-hidden="true">•</span>
-                            <span>{post.views || 0} views</span>
+                            <span>{post?.views || 0} views</span>
                             <span aria-hidden="true">•</span>
-                            <span>{post.readTime || '—'} read</span>
+                            <span>{post?.readTime || '—'} read</span>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* Main Content + Sidebar */}
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                    {/* Main */}
                     <div className="lg:col-span-8">
-                        {/* Featured media optimized for LCP */}
                         {cover && (
                             <div className="rounded-xl overflow-hidden shadow mb-6">
                                 <picture>
@@ -368,7 +352,7 @@ export const BlogDetailsPage = () => {
                                     <source type="image/webp" srcSet={webpSrcSet} />
                                     <img
                                         src={jpegFallback}
-                                        alt={post.title}
+                                        alt={post?.title}
                                         width={1280}
                                         height={720}
                                         className="w-full h-auto"
@@ -382,19 +366,19 @@ export const BlogDetailsPage = () => {
                         )}
 
                         <div id="article-content" className="prose prose-lg dark:prose-invert max-w-none">
-                            <ArticleContent html={post.content} />
+                            <ArticleContent html={post?.content} />
                         </div>
 
                         <div className="mt-8">
-                            <MediaGallery gallery={post.gallery} />
+                            <MediaGallery gallery={post?.gallery} />
                         </div>
 
                         <div className="mt-6">
-                            <TagsList tags={post.tags} />
+                            <TagsList tags={post?.tags} />
                         </div>
 
                         <div className="mt-6">
-                            <StatsStrip views={post.views} likes={post.likes} shares={post.shares} comments={(commentsState?.root?.items || []).length} />
+                            <StatsStrip views={post?.views} likes={post?.likes} shares={post?.shares} comments={(commentsState?.root?.items || []).length} />
                         </div>
 
                         <div className="mt-10">
@@ -431,10 +415,8 @@ export const BlogDetailsPage = () => {
                         </div>
                     </div>
 
-                    {/* Sidebar */}
                     <aside className="lg:col-span-4">
                         <div className="lg:sticky lg:top-24 space-y-6">
-                            {/* Quick Actions */}
                             <div className="rounded-xl border bg-white dark:bg-gray-800 shadow p-4">
                                 <div className="flex items-center justify-between">
                                     <div className="font-semibold text-gray-900 dark:text-white">Quick actions</div>
@@ -444,21 +426,21 @@ export const BlogDetailsPage = () => {
                                             className={`p-2 rounded-full border ${isLiked ? 'bg-red-50 text-red-600 border-red-200' : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700'}`}
                                             title="Like"
                                         >
-                                            <Heart className={`h-5 w-5 ${isLiked ? 'fill-red-500' : ''}`} />
+                                            <FaHeart className={`h-5 w-5 ${isLiked ? 'fill-red-500' : ''}`} />
                                         </button>
                                         <button
                                             onClick={handleBookmark}
                                             className={`p-2 rounded-full border ${isBookmarked ? 'bg-amber-50 text-amber-600 border-amber-200' : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700'}`}
                                             title="Bookmark"
                                         >
-                                            <Bookmark className={`h-5 w-5 ${isBookmarked ? 'fill-amber-500' : ''}`} />
+                                            <FaBookmark className={`h-5 w-5 ${isBookmarked ? 'fill-amber-500' : ''}`} />
                                         </button>
                                         <button
                                             onClick={() => setIsSharing((v) => !v)}
                                             className="p-2 rounded-full border text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700"
                                             title="Share"
                                         >
-                                            <Share2 className="h-5 w-5" />
+                                            <FaShare className="h-5 w-5" />
                                         </button>
                                     </div>
                                 </div>
@@ -467,7 +449,6 @@ export const BlogDetailsPage = () => {
                                 </div>
                             </div>
 
-                            {/* Table of Contents */}
                             {toc.length > 0 && (
                                 <div className="rounded-xl border bg-white dark:bg-gray-800 shadow p-4">
                                     <div className="font-semibold text-gray-900 dark:text-white mb-3">On this page</div>
@@ -493,7 +474,6 @@ export const BlogDetailsPage = () => {
                 </div>
             </div>
 
-            {/* FloatingActions retained if you still want it */}
             <FloatingActions
                 isLiked={isLiked}
                 isBookmarked={isBookmarked}

@@ -1,7 +1,6 @@
 import bcrypt from "bcryptjs"
 import User from "../../models/user.model.js";
 import { signAccessToken, generateRefreshToken, hashRefreshToken } from "../../lib/generateJwt.js"
-import { generateUserKeyPair } from "../../lib/other.utils.js";
 
 function setRefreshCookie(res, token, days = 14) {
     const maxAgeMs = days * 24 * 60 * 60 * 1000;
@@ -33,19 +32,19 @@ export const registerUser = async(req,res)=>{
 	}
 	const salt = bcrypt.genSaltSync(10);
 	const hash = bcrypt.hashSync(password, salt);
-	const{publicKey,privateKey} = generateUserKeyPair();
 	user = await User.create({
 		name,
 		email,
 		password:hash,
 		role:"admin",
-		publicKey,
-		privateKey,
 		lastLogIn:Date.now(),
+		currentUploadedSize:0,
+		maxUploadSize:53687091200, //50 GB
 	})
 	const access = signAccessToken({ userId: user._id, role: user.role });
     const refresh = await rotateRefresh(user, 30); // admins 30d
     setRefreshCookie(res, refresh, 30);
+	sendauthEmail(user, req);
 	return res.status(200).json({
 		success:true,
 		message:"User created successfully",
@@ -63,7 +62,6 @@ export const registerUser = async(req,res)=>{
 export const logInUser = async(req,res)=>{
 	const {email,password} = req.body
 	const user = await User.findOne({email})
-	// console.log("user",user);
 	if(!user || user.role !== "admin") return res.status(400).json({ success:false, message:"User not found" })
 	const isMatch = await bcrypt.compare(password,user.password || '');
 	if(!isMatch) return res.status(400).json({ success:false, message:"Incorrect Password" })

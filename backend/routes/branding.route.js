@@ -1,9 +1,9 @@
 import express from 'express';
 import { createBrandingPreset, deleteAllBrandingPresets, deleteBrandingPreset, deleteBulkBrandingPresets, fetchAllBranding, getBrandingPreset } from '../controllers/branding.controller.js';
-import { upload } from '../lib/cloudinary.utils.js';
 import { processMultipleImage } from '../middleware/processImage.Middleware.js';
 import { protectAdminRoute, verifyLoginToken } from '../middleware/authentication.Middleware.js';
-
+import multer from 'multer';
+const upload = multer({ storage: multer.memoryStorage() });
 function validatePagination(req, res, next) {
     const page = req.query.page;
     const limit = req.query.limit;

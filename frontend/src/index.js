@@ -15,6 +15,7 @@ import { SettingsProvider } from './contexts/SettingContext';
 import { FolderUploadProvider } from './contexts/FolderUploadContext';
 import { DataContextProvider } from './contexts/DataContext';
 import { TooltipProvider } from './components/ui/tooltip';
+import { HelmetProvider } from "react-helmet-async";
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <StrictMode>
@@ -22,21 +23,23 @@ root.render(
 			<BrowserRouter>
 				<Toaster />
 				<Sonner />
-				<ThemeProvider>
-					<TooltipProvider>
-						<DataContextProvider>
-								<SettingsProvider>
-									<AuthProvider>
-										<UploadingProvider>
-											<FolderUploadProvider>
-												<App />
-											</FolderUploadProvider>
-										</UploadingProvider>
-									</AuthProvider>
-								</SettingsProvider>
-						</DataContextProvider>
-					</TooltipProvider>
-				</ThemeProvider>
+				<HelmetProvider>
+					<ThemeProvider>
+						<TooltipProvider>
+							<DataContextProvider>
+									<SettingsProvider>
+										<AuthProvider>
+											<UploadingProvider>
+												<FolderUploadProvider>
+													<App />
+												</FolderUploadProvider>
+											</UploadingProvider>
+										</AuthProvider>
+									</SettingsProvider>
+							</DataContextProvider>
+						</TooltipProvider>
+					</ThemeProvider>
+				</HelmetProvider>
 			</BrowserRouter>
 		</Provider>
   </StrictMode>

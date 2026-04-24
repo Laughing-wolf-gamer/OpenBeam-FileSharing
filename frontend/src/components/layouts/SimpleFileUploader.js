@@ -4,20 +4,22 @@ import { useSettings } from '../../contexts/SettingContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Clock, ChevronLeft } from 'lucide-react';
-import SelectedFilesList from './SelectedFilesList';
-import FileDropZone from './FileDropZone';
-import { formatBytes, generateId, getExpiresTime } from '../../config';
+import { formatBytes, generateId, getExpiresTime, slugifyFileName } from '../../config';
 import { useDropzone } from 'react-dropzone';
 import { generateRandomPassword } from '../../utils/fileUtils';
-import logger from '../../utils/logger.utils';
 import { Button } from '../ui/Button';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useDispatch } from 'react-redux';
 import { mergeFileToZip, mergeFileToZipUniqueId } from '../../store-slice/upload-slice';
 import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
+import { FaClock } from 'react-icons/fa';
+import logger from '../../utils/logger.utils';
 
 
+
+const SelectedFilesList = lazy(() => import('./SelectedFilesList'));
+const FileDropZone = lazy(()=> import('./FileDropZone'));
 const AdvanceSettings = lazy(() => import('./AdvanceSettings'));
 const TagInputForm = lazy(() => import('./TagInputForm'));
 const UploadTotalsBar = lazy(() => import('./UploadTotalsBar'));
@@ -203,7 +205,7 @@ const SimpleFileUploader = () => {
     }, [mergingFileIds, mergeFileNames]);
 
     const onDrop = useCallback((acceptedFiles) => {
-        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: generateId() }));
+        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: slugifyFileName(f.name) + '-' + generateId() }));
         setFiles(prev => [...prev, ...newFiles]);
     }, []);
 
@@ -214,7 +216,12 @@ const SimpleFileUploader = () => {
 		setExpiration(user?.fileSettings?.defaultExpiry || '60m');
     }, [Setting, user]);
 
-    const removeFile = useCallback((id) => setFiles(f => f.filter(x => x.id !== id)), []);
+    const removeFile = useCallback((id) =>{
+		setFiles(f => f.filter(x => x.id !== id));
+		if (mergingFileIds.includes(id)) {
+			setMergingFileIds(ids => ids.filter(x => x !== id));
+		}
+	}, []);
 
     const toggleEncryption = useCallback(() => {
         setIsEncrypted(prev => {
@@ -342,12 +349,6 @@ const SimpleFileUploader = () => {
             });
             return;
         }
-
-        toast({
-            title: 'Info',
-            description: files.length > 1 ? 'Uploading files sequentially...' : 'Uploading file...',
-            variant: 'info',
-        });
 		setIsFullLoading(true);
         try {
 			createUploadAttempt({
@@ -355,6 +356,7 @@ const SimpleFileUploader = () => {
 				guestEmail,
 				recipientEmails: sendingEmails,
 				files,
+				totalBytes: files.reduce((s, f) => s + (f.size || 0), 0),
 				note: note.trim(),
 				zipMerged: (mergingFileIds?.length || 0) > 1,
 			});
@@ -383,13 +385,13 @@ const SimpleFileUploader = () => {
                     autoExtend,
                     autoExtendThreshold: autoExtend ? parseInt(autoExtendThreshold,10) : null,
                     autoExtendBy: autoExtend ? autoExtendBy : null,
+					willMergeZip: mergingFileIds.includes(id) ?? false,
                 };
                 const { fileUrl, fileId } = await uploadFile(shareDetails) || {};
                 if (fileUrl) {
                     setShareIds(prev => ({ ...prev, [tempId]: id }));
 					setIsFullLoading(false);
 					markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
-                   // Persist progress for pending merge
                    if (Array.isArray(mergingFileIds) && mergingFileIds.includes(fileId || id)) {
                        const state = readMerge();
                        const uploaded = new Set([...(state.uploaded || []), (fileId || id)]);
@@ -426,22 +428,20 @@ const SimpleFileUploader = () => {
                     autoExtend,
                     autoExtendThreshold: autoExtend ? parseInt(autoExtendThreshold,10) : null,
                     autoExtendBy: autoExtend ? autoExtendBy : null,
-                   willMergeZip: Array.isArray(mergingFileIds) && mergingFileIds.includes(id),
+                   	willMergeZip: mergingFileIds.includes(id) ?? false,
                 };
                 const { fileUrl, fileId: returnedId } = await uploadFile(shareDetails) || {};
                 if (fileUrl) {
                     const finalId = returnedId || id;
                     uploadedIds.push(finalId);
                     setShareIds(prev => ({ ...prev, [tempId]: finalId }));
-                   // Persist progress for pending merge across reloads
-                   if (Array.isArray(mergingFileIds) && mergingFileIds.includes(finalId)) {
-                       const state = readMerge();
-                       const uploaded = new Set([...(state.uploaded || []), finalId]);
-                       saveMerge({ fileIds: mergingFileIds, name: mergeFileNames, uploaded: Array.from(uploaded) });
-                   }
+					if (Array.isArray(mergingFileIds) && mergingFileIds.includes(finalId)) {
+						const state = readMerge();
+						const uploaded = new Set([...(state.uploaded || []), finalId]);
+						saveMerge({ fileIds: mergingFileIds, name: mergeFileNames, uploaded: Array.from(uploaded) });
+					}
                 } else break;
             }
-           // If user selected files to merge, proceed only when all are uploaded
            if (mergingFileIds.length > 0) {
                const state = readMerge();
                const uploadedSet = new Set(state.uploaded || uploadedIds);
@@ -552,7 +552,8 @@ const SimpleFileUploader = () => {
 
     return (
         <div className='rounded-xl relative border border-separate p-2 sm:p-4 max-w-full sm:max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-visible'>
-			<div className="w-full overflow-y-auto max-h-[60vh] overflow-auto custom-scroll">
+            <div className={`w-full overflow-y-auto ${files.length > 0 ? 'max-h-[60vh]' : 'max-h-min'} overflow-auto custom-scroll`}>
+                
 				<div className="mb-4">
 					<ResumeUploadBanner
 						onResume={(file, fileId) => {
@@ -562,7 +563,7 @@ const SimpleFileUploader = () => {
 					/>
 				</div>
 				<AnimatePresence mode="wait">
-						{files.length === 0 ? (
+						{files.length <= 0 ? (
 							<motion.div
 								key="dropzone"
 								initial={{ opacity: 0 }}
@@ -597,7 +598,10 @@ const SimpleFileUploader = () => {
 										variant="ghost"
 										size="sm"
 										className="flex items-center gap-2 text-sm sm:text-base"
-										onClick={() => setFiles([])}
+										onClick={()=>{
+											setFiles([]);
+											setMergingFileIds([]);
+										}}
 									>
 										<ChevronLeft className="h-5 w-5" />
 										<span>Back</span>
@@ -680,7 +684,7 @@ const SimpleFileUploader = () => {
 									</div>
 									<div>
 										<label className="flex items-center text-sm sm:text-base font-medium text-gray-700 dark:text-gray-300 mb-1">
-											<Clock className="h-4 w-4 mr-1" />
+											<FaClock className="h-4 w-4 mr-1" />
 											Set Expiration
 										</label>
 										<select
@@ -698,7 +702,6 @@ const SimpleFileUploader = () => {
 											})}
 										</select>
 									</div>
-
 									<AdvanceSettings
 										unlockTime={unlockTime}
 										setUnlockTime={setUnlockTime}
@@ -732,13 +735,14 @@ const SimpleFileUploader = () => {
 										uploadButtonClassName='sticky bottom-2 z-30'
 									/>
 								</div>
+								
 							</div>
 						</motion.div>
 					)}
 				</AnimatePresence>
 			</div>
 			<UploadLoadingOverlay
-				Elapsed = {Elapsed} 
+				Elapsed={Elapsed}
 				Speed={Speed}
 				uploading={uploading}
 				isFullLoading={isFullLoading}

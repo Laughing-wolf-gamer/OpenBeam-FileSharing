@@ -7,7 +7,7 @@ function PromoBanner() {
 	const {user} = useAuth();
     const [visible, setVisible] = useState(() => {
         try {
-            const until = Number(localStorage.getItem("promo:download:banner:hiddenUntil") || 0);
+            const until = Number(sessionStorage.getItem("promo:download:banner:hiddenUntil") || 0);
             return Date.now() > until;
         } catch (error) {
             logger.error("Failed to check promo banner visibility", error);
@@ -17,7 +17,7 @@ function PromoBanner() {
 
     const hideForDays = (days = 7) => {
         try {
-            localStorage.setItem(
+            sessionStorage.setItem(
                 "promo:download:banner:hiddenUntil",
                 String(Date.now() + days * 86400000)
             );
@@ -38,7 +38,7 @@ function PromoBanner() {
                     transition={{ duration: 0.3 }}
                     className="mb-4"
                 >
-                    <div className="relative overflow-hidden rounded-2xl border border-green-400/30 shadow-md bg-gradient-to-r from-green-600 via-blue-700 to-black text-white">
+                    <div className="relative overflow-hidden rounded-2xl border hidden md:flex border-green-400/30 shadow-md bg-primary-500 text-white">
                         {/* Decorative glow */}
                         <div
                             className="absolute inset-0 opacity-20 pointer-events-none"
@@ -60,7 +60,7 @@ function PromoBanner() {
                                     </div>
                                     <div className="text-sm opacity-90 leading-snug mt-1">
                                         Fast, secure file sharing. Upload your files instantly or
-                                        create a free account to track and manage your transfers.
+										share folders with ease. Try it now!
                                     </div>
                                 </div>
                             </div>
@@ -75,13 +75,11 @@ function PromoBanner() {
                                     Upload Files
                                 </a>
                                 <a
-                                    href={user ? "/signup" : "/folder-upload"}
+                                    href="/folder-upload"
 									target="_blank"
                                     className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-white/70 text-white hover:bg-white/10 text-sm font-medium transition min-w-[140px]"
                                 >
-									{
-										user ? "Upload Folder" : "Create Free Account"
-									}
+									Upload Folder
                                 </a>
                             </div>
 

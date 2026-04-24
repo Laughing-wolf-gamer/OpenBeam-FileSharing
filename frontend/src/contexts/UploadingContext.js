@@ -30,6 +30,7 @@ import {
 import logger from "../utils/logger.utils";
 import { useSettings } from "./SettingContext";
 import { useToast } from "../hooks/use-toast";
+import { isBrowser } from "../utils/browser";
 
 const UploadingContext = createContext();
 const formatElapsed = (seconds) => {
@@ -157,8 +158,8 @@ export const UploadingProvider = ({ children }) => {
 	const dispatch = useDispatch();
 	const { toast } = useToast();
 	const uploadSpeedRef = useRef(0);
-	const [uploadSpeed, setUploadSpeed] = useState(0); // for UI (optional)
-	const { RecentUploads, dropZoneFiles } = useSelector((s) => s.uploads);
+	const [uploadSpeed, setUploadSpeed] = useState(0);
+	const { RecentUploads, dropZoneFiles,isLoading } = useSelector((s) => s.uploads);
 
 	const [uploading, setUploading] = useState(false);
 	const [uploadProgress, setUploadProgress] = useState(0);
@@ -166,12 +167,13 @@ export const UploadingProvider = ({ children }) => {
 	const [error, setError] = useState(null);
 
 	const attemptIdRef = useRef(null);
-
-	/* =========================
-	   🔹 HELPERS
-	========================= */
 	const guardMaintenance = () => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
+			toast({
+				title: 'Uploads disabled',
+				description: 'Uploads are disabled during maintenance. Sorry for the inconvenience.',
+				variant: 'warning',
+			});
 			setError("Uploads disabled (maintenance)");
 			return true;
 		}
@@ -249,11 +251,9 @@ export const UploadingProvider = ({ children }) => {
 			});
 
 			ResumeManager.clear(fileId);
-			dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
 			return res;
 		} catch (err) {
 			notifyError(err);
-			dispatch(user ? fetchRecentUploads() : fetchRecentUploadsByUniqueId());
 			return null;
 		} finally {
 			setUploading(false);
@@ -337,11 +337,29 @@ export const UploadingProvider = ({ children }) => {
 			timerRef.current = null;
 		}
 	};
+	useEffect(() => {
+		if(!isBrowser) return;
+		const handleBeforeUnload = (e) => {
+			if (uploading) {
+				e.preventDefault();
+				toast({
+					title: "Upload in progress",
+					description: "Are you sure you want to leave? Your upload will be interrupted.",
+					variant: "warning",
+				})
+				e.returnValue = "Upload in progress. Are you sure?";
+			}
+		};
+
+		window.addEventListener("beforeunload", handleBeforeUnload);
+		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+	}, [uploading]);
 	const getFileProgress = useMemo(() => (id) => fileProgresses[id] ?? 0, [fileProgresses]);
 	const value = useMemo(
 		() => ({
 			uploadFile,
 			uploading,
+			isLoading,
 			error,
 			uploadProgress,
 			fileProgresses,
@@ -370,6 +388,7 @@ export const UploadingProvider = ({ children }) => {
 			uploadSpeed,
 			uploadElapsedTime,
 			currentTime,
+			isLoading,
 			formatElapsed
 		]
 	);

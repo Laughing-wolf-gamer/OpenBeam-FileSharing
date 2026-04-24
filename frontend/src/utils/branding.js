@@ -1,21 +1,3 @@
-// Branding utilities: encode/decode brand config and apply CSS variables dynamically
-// Brand config structure:
-// {
-//   primaryColor: string,
-//   backgroundStart: string,
-//   backgroundEnd: string,
-//   textColor: string,
-//   logoDataUrl?: string, // optional data URL for logo
-//   backgroundImage?: string // optional data URL or URL
-// }
-
-// Encode brand config into a compact, URL-safe token.
-// Strategy:
-// 1. Omit values that match defaults.
-// 2. Use short keys (p,s,e,t,l,i) for (primary,start,end,text,logo,image).
-// 3. Strip leading '#' from colors (re-added on decode).
-// 4. Base64URL (no padding) of the minimized JSON.
-// Backward compatibility: decode also supports legacy (encodeURIComponent+base64) format.
 export function encodeBrandConfig(cfg){
 	try {
 		const out = {};

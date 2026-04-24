@@ -1,9 +1,17 @@
-import { 
+import fs from "fs";
+import path from "path";
+import {
 	cloudinary,
 	imageUploadOptions,
-	videoUploadOptions 
+	uploadToCloudinary,
+	videoUploadOptions
 } from "../lib/cloudinary.utils.js";
+import { Readable } from "stream";
 import logger from "../lib/winston.utils.js";
+
+
+const chunksDir = path.resolve("cloud/temp/chunks");
+if (!fs.existsSync(chunksDir)) fs.mkdirSync(chunksDir, { recursive: true });
 
 const isImage = (mimeType) => mimeType && mimeType.startsWith("image/");
 
@@ -116,5 +124,193 @@ export const processMultipleImage = async (req, res, next) => {
 			success: false,
 			message: "Internal Server Error",
 		});
+	}
+};
+
+export const streamUploadMiddleware = async (req, res) => {
+	try {
+		const { filename, mimetype } = req.headers;
+
+		const isImg = isImage(mimetype);
+
+		const uploadStream = cloudinary.uploader.upload_stream(
+			{
+				...(isImg ? imageUploadOptions : videoUploadOptions),
+				resource_type: isImg ? "image" : "auto",
+				public_id: filename
+			},
+			(err, result) => {
+				if (err) {
+					logger.error("Stream upload error:", err);
+					return res.status(500).json({ message: "Upload failed" });
+				}
+
+				return res.json({
+					success: true,
+					url: result.secure_url
+				});
+			}
+		);
+
+		req.pipe(uploadStream);
+	} catch (error) {
+		logger.error("Streaming error:", error);
+		res.status(500).json({ message: "Streaming failed" });
+	}
+};
+const uploadBufferStream = (buffer, options) => {
+	return new Promise((resolve, reject) => {
+		const stream = cloudinary.uploader.upload_stream(
+			options,
+			(err, result) => {
+				if (err) return reject(err);
+				resolve(result);
+			}
+		);
+
+		const readable = new Readable();
+		readable.push(buffer);
+		readable.push(null);
+		readable.pipe(stream);
+	});
+};
+
+
+export const uploadChunkMiddleware = async (req, res, next) => {
+	try {
+		const { chunkIndex, totalChunks, filename, type,metadata } = req.body;
+		const hasChunkMeta =
+		chunkIndex !== undefined &&
+		totalChunks !== undefined &&
+		filename;
+
+		if (!req.file) {
+			return res.status(400).json({ error: "No file uploaded" });
+		}
+
+		if (hasChunkMeta) {
+			const numericIndex = parseInt(chunkIndex, 10);
+			const numericTotal = parseInt(totalChunks, 10);
+
+			logger.info(
+				`Received chunk ${numericIndex + 1}/${numericTotal} for file ${filename} (type: ${type})`
+			);
+
+			const tempFilePath = path.join(chunksDir, `${filename}.part`);
+			const chunkData = fs.readFileSync(req.file.path);
+			fs.appendFileSync(tempFilePath, chunkData);
+			await fs.promises.unlink(req.file.path).catch(() => {});
+			if (numericIndex === numericTotal - 1) {
+				let fileToUpload = tempFilePath;
+				const publicId = `open-beam/${Date.now()}-${path.basename(fileToUpload)}`;
+				const result = await uploadToCloudinary(fileToUpload, {
+					folder: "open-beam/media",
+					publicId,
+					resourceType: type === "video" ? "video" : "image",
+				});
+
+				await fs.promises.unlink(tempFilePath).catch(() => {});
+				req.uploadedFile = result;
+				let parsedMetadata = {};
+
+				try {
+
+					if (typeof metadata === "string") {
+
+						parsedMetadata =
+							JSON.parse(metadata);
+
+					}
+					else if (
+						typeof metadata === "object" &&
+						metadata !== null
+					) {
+
+						parsedMetadata =
+							metadata;
+
+					}
+
+				}
+				catch (err) {
+
+					logger.error(
+						"Metadata parse error:",
+						err
+					);
+
+					parsedMetadata = {};
+				}
+
+				req.metadata = {
+					...parsedMetadata,
+
+					resource_type:
+						type === "video"
+							? "video"
+							: type === "image"
+							? "image"
+							: "raw"
+				};
+				return next();
+			}
+
+			return res.json({ message: `Chunk ${chunkIndex} received` });
+		}
+
+		const filePath = req.file.path;
+		const publicId = `open-beam/${Date.now()}-${req.file.originalname}`;
+		const result = await uploadToCloudinary(filePath, {
+			folder: "open-beam/media",
+			publicId,
+			resourceType: type === "video" ? "video" : "image",
+		});
+
+		req.uploadedFile = result;
+		let parsedMetadata = {};
+
+		try {
+
+			if (typeof metadata === "string") {
+
+				parsedMetadata =
+					JSON.parse(metadata);
+
+			}
+			else if (
+				typeof metadata === "object" &&
+				metadata !== null
+			) {
+
+				parsedMetadata =
+					metadata;
+
+			}
+
+		}
+		catch (err) {
+
+			logger.error(
+				"Metadata parse error:",
+				err
+			);
+
+			parsedMetadata = {};
+		}
+
+		req.metadata = {
+			...parsedMetadata,
+
+			resource_type:
+				type === "video"
+					? "video"
+					: type === "image"
+					? "image"
+					: "raw"
+		};
+		next();
+	} catch (error) {
+		logger.error("Chunk upload error:", error);
+		res.status(500).json({ message: "Chunk upload failed" });
 	}
 };

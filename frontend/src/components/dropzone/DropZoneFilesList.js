@@ -6,6 +6,7 @@ import { useDispatch } from 'react-redux';
 import { deleteUploads } from '../../store-slice/upload-slice';
 import logger from '../../utils/logger.utils';
 import { isBrowser } from '../../utils/browser';
+import { Button } from '../ui/Button';
 
 const getExt = (name = '') => (name.split('.').pop() || '').toLowerCase();
 const isImageExt = (ext) => ['png','jpg','jpeg','gif','webp','bmp','svg','tif','tiff','ico','avif'].includes(ext);
@@ -92,6 +93,7 @@ const getBestBinaryUrl = (item) => {
 
 const DropZoneFilesList = ({
 	files,
+	filesLoading = false,
 	onRefresh,
 	refreshDisabled = false,
 	emptyMessage = 'No files found yet. Ask others to scan your DropZone QR and send files here.'
@@ -123,7 +125,7 @@ const DropZoneFilesList = ({
 		const direct = getBestBinaryUrl(item);
 		if (!direct) {
 			// As a last resort open share link in new tab
-			const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/d/${item.fileId}` : null);
+			const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/download/${item.fileId}` : null);
 			if (link) window.open(link, '_blank', 'noopener,noreferrer');
 			return;
 		}
@@ -167,18 +169,33 @@ const DropZoneFilesList = ({
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                     Files received in your DropZone
                 </h2>
-                <button
+                <Button
                     type="button"
+					variant='ghost'
+					isLoading={filesLoading}
                     onClick={onRefresh}
                     disabled={refreshDisabled}
                     className="inline-flex items-center gap-2 text-sm px-3 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-white disabled:opacity-50"
                 >
-                    <RefreshCw className="h-4 w-4" />
-                    Refresh
-                </button>
+					{
+						filesLoading ? (
+							<>
+								<RefreshCw className="h-4 w-4 animate-spin" />
+								Loading...
+							</>
+						) : (
+							<>
+								<RefreshCw className="h-4 w-4" />
+								Refresh
+							</>
+						)
+					}
+                </Button>
             </div>
 
-            {Array.isArray(files) && files.length > 0 ? (
+            {filesLoading ? (
+                <div className="text-sm text-gray-600 dark:text-gray-300">Loading files...</div>
+            ) : Array.isArray(files) && files.length > 0 ? (
                 <ul className="divide-y divide-gray-200 dark:divide-gray-700">
                     {files.map((item, idx) => (
                         <DropZonefileSingle
@@ -281,7 +298,7 @@ const DropZonefileSingle = ({ item, onPreview }) => {
     const size = typeof item.size === 'number' ? item.size : item.totalSize;
     const when = item.uploadedAt || item.createdAt || item.updatedAt;
     const expiresAt = item.expiresAt || item.expireAt || item.expirationAt || item.expiration;
-    const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/d/${item.fileId}` : null);
+    const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/download/${item.fileId}` : null);
     const directPrintLink = item.fileUrl || link;
 
     const ext = getExt(name);

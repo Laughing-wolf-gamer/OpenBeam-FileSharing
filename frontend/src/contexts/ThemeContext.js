@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useLayoutEffect, useMemo, useEffect, useCallback } from 'react';
 import { inProduction } from '../config';
 import { useToast } from '../hooks/use-toast';
+import logger from '../utils/logger.utils';
 
 const ThemeContext = createContext(undefined);
 const ORDER = ['light', 'dark', 'system'];
@@ -49,15 +50,15 @@ export const ThemeProvider = ({ children }) => {
 		const dark = safe === 'dark' || (safe === 'system' && getSystemPrefersDark());
 		setThemeState({ mode: safe, isDark: dark });
 	}, []);
-
 	const toggleTheme = useCallback(() => {
+		logger.info('Toggling theme from mode:', mode);
 		setThemeState((curr) => {
 			const idx = ORDER.indexOf(curr.mode);
 			const next = ORDER[(idx + 1) % ORDER.length];
 			const dark = next === 'dark' || (next === 'system' && getSystemPrefersDark());
 			return { mode: next, isDark: dark };
 		});
-	}, []);
+	}, [setThemeState, mode]);
 
 	const value = useMemo(
 		() => ({ isDarkMode: isDark, mode, setThemeMode, toggleTheme, modes: ORDER }),

@@ -1,19 +1,21 @@
+
 import { v4 as uuidv4 } from 'uuid';
 import { trySendingEmail } from "../lib/email.controller.js";
 import { generateOTP } from "../lib/utils/keepAlive.utils.js";
 import File from "../models/File.model.js";
 import mime from 'mime-types';
 import fsExtra from 'fs-extra';
-import { getExpiresTime, normalizeCustomLink } from '../lib/other.utils.js';
+import { getExpiresTime, normalizeCustomLink, sanitizeFilename } from '../lib/other.utils.js';
 import logger from '../lib/winston.utils.js';
 import fs from 'fs';
-const { remove } = fsExtra;
 import { createDecipheriv } from 'crypto';
 import archiver from 'archiver';
 import path from 'path';
-import { UPLOAD_DIR } from '../lib/multer.utils.js';
-const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex');
+import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
+import { DownloadingLocation } from '../models/downloading-location.model.js';
 
+const { remove } = fsExtra;
+const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex');
 
 
 export const requestAccess = async(req,res)=>{
@@ -76,12 +78,16 @@ export const requestAccess = async(req,res)=>{
 	res.status(200).json({ success: true, message: 'OTP sent to your email', otpSent: true ,otp});
 }
 
-// Client calls after successful full download assembly (chunked or otherwise)
 export const markDownloadComplete = async (req,res) => {
 	const { id } = req.params;
 	if(!id) return res.status(400).json({ message:'Missing id' });
 	const file = await File.findOne({ fileId: id });
 	if(!file) return res.status(404).json({ message:'Not found'});
+	if (file.expiresAt && Date.now() >= new Date(file.expiresAt).getTime()) {
+		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after expiry '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json({ success:true, deleted:true, reason:'expired' });
+	}
 	if(file.deleteAfterFirstView && (file.downloadCount + file.shareCount) > 0){
 		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after first-view fallback '+e.message); }
 		await File.deleteOne({ _id: file._id });
@@ -105,9 +111,6 @@ export const getChunkMetadata = async (req, res) => {
 	if (!id) return res.status(404).json({ message: 'Missing id' });
 	const file = await File.findOne({ fileId: id });
 	if (!file) return res.status(404).json({ message: 'File not found' });
-	if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
-		return res.status(410).json({ message: 'File expired' });
-	}
 	let statSize = null;
 	try {
 		const st = await fsExtra.stat(file.filePath);
@@ -137,11 +140,6 @@ export const downloadChunkedFile = async (req, res) => {
 
 	const fileRecord = await File.findOne({ fileId });
 	if (!fileRecord) return res.status(404).send('File not found.');
-	if (fileRecord.expiresAt && new Date() > new Date(fileRecord.expiresAt)) {
-		await fsExtra.remove(fileRecord.filePath)
-		await File.deleteOne({ _id: fileRecord._id });
-		return res.status(404).json({ message: 'File has expired and was removed' });
-	}
 	const filePath = fileRecord.filePath;
 	const fileSize = (await fsExtra.stat(filePath)).size;
 
@@ -187,20 +185,51 @@ export const downloadChunkedFile = async (req, res) => {
 
 	readStream.pipe(decipher).pipe(res);
 };
+export const updateDownloadLocation = async(req,res)=>{
+	const { id } = req.params;
+	if(!id) return res.status(400).json({ message:'Missing id' });
+	const file = await File.findOne({
+		fileId: req.params.id,
+		fileType: { $ne: 'folder' },
+	}).select('filename');
+	const latitude = req.query?.latitude || req.body?.latitude || req.params?.latitude;
+	const longitude = req.query?.longitude || req.body?.longitude || req.params?.longitude;
+	const accuracy = req.query?.accuracy || req.body?.accuracy || req.params?.accuracy;
+	if(latitude && longitude) {
+		try {
+			DownloadingLocation.create({
+				fileId: file.fileId,
+				fileName: file.filename,
+				location: {
+					latitude: Number(latitude),
+					longitude: Number(longitude),
+					accuracy: accuracy ? Number(accuracy) : undefined
+				},
+				ipAddress: req.ip
+			})
+		} catch (e) {
+			logger.error('Failed to save download location', e);
+		}
+	}
+	return res.status(200).json({ success:true, message:'Location updated' });
+}
 
 export const getDownloadUrl = async(req,res)=>{
 	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
-	const file = await File.findOne({ fileId: req.params.id }).populate('userId','_id name email');
+	const file = await File.findOne({
+		fileId: req.params.id,
+		fileType: { $ne: 'folder' },
+	}).populate('userId','_id name email');
+	logger.info(`Download requested for fileId=${req.params.id} from IP=${req.ip}`);
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
-    // ✅ Check if file is expired
+	
     if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
         await fsExtra.remove(file.filePath)
         await File.deleteOne({ _id: file._id });
         return res.status(404).json({ message: 'File has expired and was removed' });
     }
-	// Smart expiry: inactivity
 	const now = new Date();
 	if(file.inactivityDays && file.lastAccessAt){
 		const inactiveMs = now - new Date(file.lastAccessAt);
@@ -210,7 +239,6 @@ export const getDownloadUrl = async(req,res)=>{
 			return res.status(404).json({ message: 'File removed after inactivity' });
 		}
 	}
-	// Auto-extend if near expiry and active
 	if(file.autoExtend && file.expiresAt){
 		const remainingMs = new Date(file.expiresAt) - now;
 		const totalLifetimeMs = (new Date(file.expiresAt) - new Date(file.uploadedAt));
@@ -247,15 +275,9 @@ export const getDownloadUrl = async(req,res)=>{
 
 export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
-	const file = await File.findOne({ fileId: id }).populate('userId','_id name email');
+	const file = await File.findOne({ fileId: id }).populate('userId','_id name email')
 	if (!file) return res.status(404).json({ message: 'File not found' });
 
-	// ✅ Check if file is expired
-	if (file.expiresAt && new Date(file.expiresAt) < new Date()) {
-		return res.status(410).json({ message: 'This file has expired.' }); // 410 Gone
-	}
-
-	// Smart expiry: inactivity & auto-extend for chunk streaming
 	const nowChunk = new Date();
 	if(file.inactivityDays && file.lastAccessAt){
 		const inactiveMs = nowChunk - new Date(file.lastAccessAt);
@@ -269,7 +291,6 @@ export const downloadChunkFiles = async (req, res) => {
 		if(totalLifetimeMs>0 && remainingMs/ totalLifetimeMs < 0.25 && file.autoExtendedCount < 3){
 			if((file.downloadCount + file.shareCount) >= file.autoExtendThreshold){
 				try {
-					// const { getExpiresTime } = await import('../lib/other.utils.js');
 					const newExpire = getExpiresTime(file.autoExtendBy);
 					file.expiresAt = new Date(newExpire);
 					file.autoExtendedCount += 1;
@@ -281,7 +302,7 @@ export const downloadChunkFiles = async (req, res) => {
 	file.lastAccessAt = nowChunk;
 	await file.save();
 
-	const CHUNK_SIZE = 1024 * 1024; // 1MB
+	const CHUNK_SIZE = 1024 * 1024;
 	const index = Number(chunkIndex);
 	if (!Number.isInteger(index) || index < 0) {
 		return res.status(400).json({ success:false, message: 'Invalid chunk index' });
@@ -323,7 +344,180 @@ export const downloadChunkFiles = async (req, res) => {
 	});
 };
 
+export const downloadFolderZipChunk = async (req, res) => {
+	try {
+		const { folderId } = req.params;
+		const { chunkIndex = 0, chunkSize = 50 } = req.query;
+		if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
 
+		// Find all files in the folder
+		const files = await File.find({ 
+			fileId: folderId,
+			dropzoneFile: { $ne: true }
+		}).sort({ folderPath: 1, filename: 1 }); // Sort to maintain tree structure
+		if (!files || files.length === 0) {
+			return res.status(404).json({ message: 'No files found in folder' });
+		}
+
+		// Calculate chunk boundaries
+		const start = chunkIndex * chunkSize;
+		const end = start + Number(chunkSize);
+		const chunkFiles = files.slice(start, end);
+
+		res.setHeader('Content-Type', 'application/zip');
+		res.setHeader('Content-Disposition', `attachment; filename=folder_${folderId}_chunk_${Number(chunkIndex) + 1}.zip`);
+
+		const archive = archiver('zip', { zlib: { level: 9 } });
+		archive.on('error', (err) => {
+			logger.error(`Archiving error: ${err.message}`);
+			if (!res.headersSent) res.status(500).end();
+		});
+		archive.pipe(res);
+
+		const toZipPath = (p) => {
+			const s = String(p || '').replace(/\\/g, '/');
+			return s.replace(/^(\.\.\/|\/)+/g, '').replace(/^\/+/, '');
+		};
+
+		for (const file of chunkFiles) {
+			const absPath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
+			const entryName = toZipPath(file.folderPath || file.filename);
+			logger.info(`Adding to zip: disk="${absPath}" -> entry="${entryName}"`);
+			if (fs.existsSync(absPath)) {
+				archive.file(absPath, { name: entryName });
+			} else {
+				logger.warn(`File not found on disk: ${absPath}`);
+			}
+		}
+
+		await archive.finalize();
+		if (typeof res.flush === 'function') {
+			try { res.flush(); } catch (e) { /* ignore flush errors */ }
+		}
+	} catch (err) {
+		logger.error(`ZIP Folder chunk download failed: ${err.message}`);
+		if (!res.headersSent) {
+			res.status(500).json({ message: 'Download failed' });
+		}
+	}
+};
+
+export const downloadFolderZipStream = async (req, res) => {
+	try {
+		const { folderId } = req.params;
+
+		if (!folderId) {
+			return res.status(400).json({
+				message: "Missing folderId",
+			});
+		}
+
+		const files = await File.find({
+			fileId: folderId,
+			dropzoneFile: { $ne: true },
+		}).sort({
+			folderPath: 1,
+			filename: 1,
+		});
+
+		if (!files.length) {
+			return res.status(404).json({
+				message: "No files found",
+			});
+		}
+
+		const zipName = `folder_${folderId}.zip`;
+
+		res.setHeader("Content-Type", "application/zip");
+		res.setHeader(
+			"Content-Disposition",
+			`attachment; filename="${zipName}"`
+		);
+
+		res.setHeader("Transfer-Encoding", "chunked");
+		res.setHeader("Cache-Control", "no-cache");
+		res.setHeader("Connection", "keep-alive");
+		res.setHeader("X-Accel-Buffering", "no");
+
+		const archive = archiver("zip", {
+			zlib: { level: 6 },
+		});
+
+		let aborted = false;
+
+		req.on("close", () => {
+			if (!aborted) {
+				aborted = true;
+				archive.abort();
+				logger.warn("Download aborted by client");
+			}
+		});
+
+		archive.on("error", (err) => {
+			logger.error("ZIP error:", err);
+
+			if (!res.headersSent) {
+				res.status(500).end();
+			}
+		});
+
+		archive.on("warning", (err) => {
+			logger.warn(err);
+		});
+
+		archive.pipe(res);
+
+		const toZipPath = (p) => {
+			const s = String(p || "")
+				.replace(/\\/g, "/");
+
+			return s
+				.replace(/^(\.\.\/|\/)+/g, "")
+				.replace(/^\/+/, "");
+		};
+
+		for (const file of files) {
+			if (aborted) break;
+
+			const absPath = path.join(
+				UPLOAD_DIR,
+				file.fileId,
+				file.folderPath
+			);
+
+			const entryName =
+				toZipPath(
+					file.folderPath ||
+					file.filename
+				);
+
+			if (fs.existsSync(absPath)) {
+				archive.file(absPath, {
+					name: entryName,
+				});
+			} else {
+				logger.warn(
+					"Missing file:",
+					absPath
+				);
+			}
+		}
+
+		await archive.finalize();
+
+	} catch (err) {
+		logger.error(
+			"Folder ZIP download failed:",
+			err
+		);
+
+		if (!res.headersSent) {
+			res.status(500).json({
+				message: "Download failed",
+			});
+		}
+	}
+};
 export const downloadMultipleFiles = async (req, res) => {
     try {
         const { fileIds, chunkIndex = 0, chunkSize = 50 } = req.body;
@@ -355,30 +549,24 @@ export const downloadMultipleFiles = async (req, res) => {
             if (!res.headersSent) res.status(500).end();
         });
 
-        // Pipe archive to response
         archive.pipe(res);
 
-		// Ensure zip entry names are relative and use forward slashes
 		const toZipPath = (p) => {
 			const s = String(p || '').replace(/\\/g, '/');
-			// prevent absolute paths or leading slashes inside archive
 			return s.replace(/^(\.\.\/|\/)+/g, '').replace(/^\/+/, '');
 		};
 
         for (const file of files) {
-			// Build absolute path to file on disk and keep original folder structure in the zip
-			// Assumption: file.folderPath includes nested folders + filename, rooted under UPLOAD_DIR/<fileId>/
 			const absPath = path.join(UPLOAD_DIR, file.fileId, file.folderPath);
-			const entryName = toZipPath(file.folderPath || file.filename); // preserve tree; fallback to filename
+			const entryName = toZipPath(file.folderPath || file.filename);
 			logger.info(`Adding to zip: disk="${absPath}" -> entry="${entryName}"`);
 			if (fs.existsSync(absPath)) {
 				archive.file(absPath, { name: entryName });
-             } else {
+			} else {
 				logger.warn(`File not found on disk: ${absPath}`);
-             }
+			}
         }
 
-        // Finalize the archive and ensure it's sent
         await archive.finalize();
     } catch (err) {
         logger.error(`ZIP Full Folder download failed: ${err.message}`);
@@ -396,8 +584,11 @@ export const downloadFolderFileById = async (req, res) => {
 		return res.status(400).json({ message: 'Missing folderId or fileId' });
 	}
 
-	// You can still use folderId if needed to scope the search
-	const file = await File.findOne({ _id: fileId });
+	const file = await File.findOne({ 
+		_id: fileId,
+		fileType: { $ne: 'folder' },
+		dropzoneFile: { $ne: true },
+	});
 	if (!file) {
 		return res.status(404).json({ message: 'File not found' });
 	}
@@ -408,27 +599,29 @@ export const downloadFolderFileById = async (req, res) => {
 		return res.status(404).json({ message: 'File not found on disk' });
 	}
 
-	// ✅ Infer MIME type from filename extension
 	const mimeType = mime.lookup(file.filename) || 'application/octet-stream';
 
-	// ✅ Set headers
 	res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(file.filename)}"`);
 	res.setHeader('Content-Type', mimeType);
 
-	// ✅ Stream the file
 	const stream = fs.createReadStream(filePath);
 	stream.pipe(res);
 };
 
 
-export const getFolderForUniqueId = async (req, res) => {
+/* export const getFolderForUniqueId = async (req, res) => {
 	const { uniqueId } = req.query;
 	const { folderId } = req.params;
 	if(!uniqueId) return res.status(404).json({success:false, message: 'Missing uniqueId' });
 	if (!folderId) return res.status(404).json({success:true, message: 'Missing folderId' });
 
-	const files = await File.find({ fileId: folderId,uniqueId:uniqueId});
-	if(!files || files.length === 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
+	const files = await File.find({ 
+		fileId: folderId,
+		uniqueId:uniqueId,
+		fileType: { $ne: 'folder' },
+		dropzoneFile: { $ne: true },
+	});
+	if(!files || files.length <= 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
 	const status = {
 		images: 0,
 		videos: 0,
@@ -468,6 +661,7 @@ export const getFolderForUniqueId = async (req, res) => {
 		);
 
 		for (const file of sortedFiles) {
+			const fileNameFileId = ()=> { return `${sanitizeFilename(file.filename)}-${Date.now()}`; };
 			const pathParts = file.folderPath.split('/');
 			let currentPath = '';
 			let currentParent = root;
@@ -479,7 +673,7 @@ export const getFolderForUniqueId = async (req, res) => {
 				if (!pathMap.has(currentPath)) {
 					const node = {
 						type: isLast ? 'file' : 'folder',
-						id:uuidv4(),
+						id:fileNameFileId(),
 						isExpanded: true,
 						name: part,
 						...(isLast ? {
@@ -539,7 +733,7 @@ export const getFolderForUniqueId = async (req, res) => {
 			unlockTime: sample.unlockTime || null,
 			expiresAt: sample.expiresAt || null,
 			shareWith: sample.sendingEmail || [],
-			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/download/${folderId}`,
 			createdAt: sample.uploadedAt || sample.createdAt,
 			updatedAt: sample.updatedAt,
 			deleteAfterDownload: sample.deleteAfterDownload || false,
@@ -552,17 +746,19 @@ export const getFolderForUniqueId = async (req, res) => {
 			tree,
 		}
 	});
-};
+}; */
 
 
 export const getFolderTree = async (req, res) => {
-	const userId = req.user.id;
-	if(!userId) return res.status(403).json({success:false, message: 'Not authorized' });
 	const { folderId } = req.params;
 	if (!folderId) return res.status(404).json({success:true, message: 'Missing folderId' });
 
-	const files = await File.find({ fileId: folderId,userId });
-	if(!files || files.length === 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
+	const files = await File.find({
+		fileId: folderId,
+		fileType: { $ne: 'file' },
+		dropzoneFile: { $ne: true }, 
+	}).lean();
+	if(!files || files.length <= 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
 	const status = {
 		images: 0,
 		videos: 0,
@@ -579,7 +775,7 @@ export const getFolderTree = async (req, res) => {
 		const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp'];
 		const videoExts = ['mp4', 'mov', 'avi', 'wmv', 'mkv', 'webm'];
 		const docExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md'];
-		const audioExts = ['mp3', 'wav', 'aac', 'ogg', 'flac'];
+		const audioExts = ['mp3', 'wav', 'aac', 'ogg', 'flac','m4a'];
 		const archiveExts = ['zip', 'rar', '7z', 'tar', 'gz'];
 		const codeExts = ['js', 'ts', 'html', 'css', 'py', 'cpp', 'java', 'json', 'xml'];
 
@@ -652,7 +848,7 @@ export const getFolderTree = async (req, res) => {
 	const { tree, totalSize } = buildTree(files);
 	const sample = files[0] || {};
 
-	res.status(200).json({
+	return res.status(200).json({
 		success: true,
 		message: "Folder tree fetched Successfully",
 		metaData: {
@@ -673,7 +869,7 @@ export const getFolderTree = async (req, res) => {
 			unlockTime: sample.unlockTime || null,
 			expiresAt: sample.expiresAt || null,
 			shareWith: sample.sendingEmail || [],
-			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/d/${folderId}`,
+			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/download/${folderId}`,
 			createdAt: sample.uploadedAt || sample.createdAt,
 			updatedAt: sample.updatedAt,
 			deleteAfterDownload: sample.deleteAfterDownload || false,

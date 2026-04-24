@@ -1,12 +1,11 @@
-import React from "react";
-import DownloadHeader from "./DownloadHeader";
-import PasswordUnlockSection from "./PasswordUnlockSection";
-import AccessRequestSection from "./AccessRequestSection";
-import FileInfoSection from "./FileInfoSection";
-import { ProgressBar } from "../ui/ProgressBar";
-import { formatBytes } from "../../utils/fileUtils";
-
+import { lazy } from "react";
+const DownloadHeader = lazy (()=> import ("./DownloadHeader"));
+const PasswordUnlockSection = lazy (()=> import ("./PasswordUnlockSection"));
+const AccessRequestSection = lazy (()=> import ("./AccessRequestSection"));
+const FileInfoSection = lazy (()=> import ("./FileInfoSection"));
 const DownloadCard = ({
+	downloadSpeed,
+	downloadEta,
 	isUnlocked,
 	isPasswordCorrect,
 	share,
@@ -32,52 +31,61 @@ const DownloadCard = ({
 	downloadInChunk,
 	expirationText,
 }) => (
-	<div className="bg-white dark:bg-gray-900 shadow-lg rounded-xl p-4 sm:p-6">
-		<DownloadHeader isUnlocked={isUnlocked} />
-		{(!isPasswordCorrect && encrypted) ? (
-			<PasswordUnlockSection
-				password={password}
-				setPassword={setPassword}
-				passwordError={passwordError}
-				unlockFiles={unlockFiles}
-				unlockTime={unlockTime}
-				unlockCountdown={unlockCountdown}
+	<div className="bg-white dark:bg-slate-900/95 shadow-xl shadow-slate-900/5 border border-slate-100/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4">
+		<div
+			className='max-h-max overflow-y-auto my-auto custom-scroll p-5'
+		>
+			<DownloadHeader
+				isUnlocked={isUnlocked}
+				downloadSpeed={downloadSpeed}
+				downloadEta={downloadEta}
 			/>
-		) : requiredAccess && !isAccessVerified ? (
-			<AccessRequestSection
-				requiredAccess={requiredAccess}
-				requestAccessLoading={requestAccessLoading}
-				otpSentAccess={otpSentAccess}
-				isAccessVerified={isAccessVerified}
-				requestAccess={requestAccess}
-				accessOtp={accessOtp}
-				setAccessOtp={setAccessOtp}
-				verifyAccessOtp={verifyAccessOtp}
-				accessOtpError={accessOtpError}
-				otp={otp}
-				share={share}
-				formatHtmlWithImageResize={formatHtmlWithImageResize}
-				downloadProgress={downloadProgress}
-				unlockTime={unlockTime}
-				unlockCountdown={unlockCountdown}
-				downloadInChunk={downloadInChunk}
-				expirationText={expirationText}
-				ProgressBar={ProgressBar}
-				File={File}
-				formatBytes={formatBytes}
-			/>
-		) : (
-			<FileInfoSection
-				share={share}
-				formatHtmlWithImageResize={formatHtmlWithImageResize}
-				downloadProgress={downloadProgress}
-				unlockTime={unlockTime}
-				unlockCountdown={unlockCountdown}
-				downloadInChunk={downloadInChunk}
-				expirationText={expirationText}
-			/>
-		)}
+			
+			<div className="mt-1">
+				
+				{(!isPasswordCorrect && encrypted) ? (
+					<PasswordUnlockSection
+						password={password}
+						setPassword={setPassword}
+						passwordError={passwordError}
+						unlockFiles={unlockFiles}
+						unlockTime={unlockTime}
+						unlockCountdown={unlockCountdown}
+					/>
+				) : requiredAccess && !isAccessVerified ? (
+					<AccessRequestSection
+						requiredAccess={requiredAccess}
+						requestAccessLoading={requestAccessLoading}
+						otpSentAccess={otpSentAccess}
+						isAccessVerified={isAccessVerified}
+						requestAccess={requestAccess}
+						accessOtp={accessOtp}
+						setAccessOtp={setAccessOtp}
+						verifyAccessOtp={verifyAccessOtp}
+						accessOtpError={accessOtpError}
+						otp={otp}
+						share={share}
+						formatHtmlWithImageResize={formatHtmlWithImageResize}
+						downloadProgress={downloadProgress}
+						unlockTime={unlockTime}
+						unlockCountdown={unlockCountdown}
+						downloadInChunk={downloadInChunk}
+						expirationText={expirationText}
+					/>
+				) : (
+					<FileInfoSection
+						share={share}
+						formatHtmlWithImageResize={formatHtmlWithImageResize}
+						downloadProgress={downloadProgress}
+						unlockTime={unlockTime}
+						unlockCountdown={unlockCountdown}
+						downloadInChunk={downloadInChunk}
+						expirationText={expirationText}
+					/>
+				)}
+				
+			</div>
+		</div>
 	</div>
 );
-
 export default DownloadCard;
