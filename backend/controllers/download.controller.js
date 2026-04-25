@@ -1,6 +1,6 @@
 
 import { v4 as uuidv4 } from 'uuid';
-import { trySendingEmail } from "../lib/email.controller.js";
+import { sendEmail, trySendingEmail } from "../lib/email.controller.js";
 import { generateOTP } from "../lib/utils/keepAlive.utils.js";
 import File from "../models/File.model.js";
 import mime from 'mime-types';
@@ -22,7 +22,7 @@ export const requestAccess = async(req,res)=>{
 	const { id } = req.params;
 	if(!id) return res.status(404).json({ message: 'Missing id' });
 
-	const file = await File.findOne({ fileId: id }).populate("userId","name email")
+	const file = await File.findOne({ fileId: id }).select("userId filename").populate("userId","name email")
 	if(!file) return res.status(404).json({ message: 'File not found' });
 
 	// Check if the user has access
@@ -68,7 +68,7 @@ export const requestAccess = async(req,res)=>{
 		</div>
 	`;
 
-	trySendingEmail(
+	sendEmail(
 		file.userId.email,
 		'File Access Request Notification',
 		`Hi ${file.userId.name || 'Pal'},\n\nSomeone has requested access to your file: ${file.filename}.\n\nIf this was you, please verify the request using the OTP: ${otp}.\n\nIf not, you can ignore this email.\n\nFor your security, do not share your OTP with anyone.\n\nThank you,\nOpenBeam Team`,
@@ -190,15 +190,15 @@ export const updateDownloadLocation = async(req,res)=>{
 	if(!id) return res.status(400).json({ message:'Missing id' });
 	const file = await File.findOne({
 		fileId: req.params.id,
-		fileType: { $ne: 'folder' },
 	}).select('filename');
+	logger.info(`Updating download location for fileId=${req.params.id} from IP=${req.ip}`);
 	const latitude = req.query?.latitude || req.body?.latitude || req.params?.latitude;
 	const longitude = req.query?.longitude || req.body?.longitude || req.params?.longitude;
 	const accuracy = req.query?.accuracy || req.body?.accuracy || req.params?.accuracy;
 	if(latitude && longitude) {
 		try {
 			DownloadingLocation.create({
-				fileId: file.fileId,
+				fileId: id,
 				fileName: file.filename,
 				location: {
 					latitude: Number(latitude),

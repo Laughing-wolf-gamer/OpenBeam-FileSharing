@@ -11,7 +11,7 @@ export const Layout = ({ children }) => {
             <MaintenanceCountdownBanner />
             <Header />
 			<WhatsNewBanner />
-			<main className="flex-grow">{children}</main>
+				<main className="flex-grow">{children}</main>
             <Footer />
             <BottomNav />
         </div>

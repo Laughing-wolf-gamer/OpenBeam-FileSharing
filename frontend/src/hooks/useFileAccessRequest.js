@@ -7,7 +7,7 @@ export const useFileAccessRequest = (id, toast) => {
 	const [otpSentAccess, setOtpSentAccess] = useState(false);
 	const [otp, setOtp] = useState('');
 
-	const requestAccess = useCallback(async () => {
+	const requestAccess = async () => {
 		if (requestAccessLoading || otpSentAccess) return;
 		setRequestAccessLoading(true);
 		try {
@@ -38,13 +38,13 @@ export const useFileAccessRequest = (id, toast) => {
 		} finally {
 			setRequestAccessLoading(false);
 		}
-	}, [id, toast, requestAccessLoading, otpSentAccess]);
+	};
 
-	const resetAccessState = useCallback(() => {
+	const resetAccessState = () => {
 		setRequestAccessLoading(false);
 		setOtpSentAccess(false);
 		setOtp('');
-	}, []);
+	};
 
 	return {
 		requestAccess,

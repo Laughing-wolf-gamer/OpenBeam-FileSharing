@@ -35,7 +35,7 @@ router.post('/folders/download-all', downloadAllFolderFiles);
 router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
 router.get('/folders/folder/:folderId', getFolderTree);
 router.get('/c/:slug',moveToCustomLinkDownload);
-router.put('/download/loc',downloadDataLimiter,updateDownloadLocation);
+router.put('/download/loc/:id',downloadDataLimiter,updateDownloadLocation);
 router.get('/download-data/:id', downloadDataLimiter, getDownloadUrl);
 router.use(verifyLoginToken);
 

@@ -4,6 +4,7 @@ import { File, Download } from "lucide-react";
 import { formatBytes } from "../../utils/fileUtils";
 import { FaClock } from "react-icons/fa";
 import { ProgressBar } from "../ui/ProgressBar";
+import logger from "../../utils/logger.utils";
 
 const getFileExtension = (name = "") => {
 	const parts = name.split(".");
@@ -45,6 +46,7 @@ const FileInfoSection = ({
 		].includes(ext)) return "text";
 		return null;
 	}, [ext]);
+	logger.info("FileInfoSection render", expirationText);
 
 	return (
 		<div>
@@ -146,14 +148,14 @@ const FileInfoSection = ({
 				leftIcon={<Download className="h-5 w-5" />}
 				className={"my-3"}
 			>
-			{downloadProgress > 0 && downloadProgress < 100
+				{downloadProgress > 0 && downloadProgress < 100
 				? `Downloading... ${downloadProgress}%`
 				: share.isLocked && unlockTime && unlockCountdown !== 'Unlocked!'
 				? `File is locked. Available in ${unlockCountdown}`
 				: 'Download File'}
 			</Button>
 			<div className="mt-4 flex justify-center text-sm text-gray-500 dark:text-gray-400">
-				<FaClock className="h-4 w-4 mr-1" /> {expirationText}
+				<FaClock className="h-4 w-4 mr-1" /> {new Date(expirationText).toLocaleDateString()}
 			</div>
 		</div>
 	);
