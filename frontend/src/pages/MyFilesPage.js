@@ -63,13 +63,16 @@ export const MyFilesPage = () => {
 	}, [selectedFiles]);
 	const clearSelection = useCallback(() => setSelectedFiles([]), []);
 	const selectAllOnPage = useCallback(() => {
-		if (files?.length) setSelectedFiles(files.map(f => f.fileId));
+		if (files?.length) setSelectedFiles(()=> [...new Set([...selectedFiles, ...files.map(f => f.fileId)])]);
 	}, [files]);
 
 
 	const bulkDelete = useCallback(async () => {
 		if (!selectedFiles.length) return;
 		clearSelection();
+		if(selectedFiles.length < 0){
+			return;
+		}
 		try {
 			if(selectedFiles.length === 1){
 				await dispatch(deleteUploads(selectedFiles[0])).unwrap();
@@ -78,8 +81,6 @@ export const MyFilesPage = () => {
 			}
 		} catch {
 			logger.error("Error occurred while deleting files");
-		} finally {
-			refreshAllUploads?.();
 		}
 	}, [selectedFiles, dispatch, clearSelection]);
 
@@ -96,7 +97,7 @@ export const MyFilesPage = () => {
 			return;
 		}
 		if (currentValue !== value) {
-			newParams.set(key, value); // Encoded automatically
+			newParams.set(key, value);
 			setSearchParams(newParams);
 		}
 	}, [searchParams]);
@@ -135,18 +136,16 @@ export const MyFilesPage = () => {
 	    if (Pagination?.page && Pagination.page !== page) {
 	        setPage(Pagination.page);
 	    }
-	}, [Pagination?.page]); // avoid extra deps
-
+	}, [Pagination?.page]);
 	const refreshAllUploads = useCallback(() => {
 	    const queryObj = Object.fromEntries(searchParams.entries());
 	    dispatch(fetchAllUploads({ page, ...queryObj }));
 	}, [dispatch, page, searchParams]);
 
 	useEffect(() => {
-	    refreshAllUploads?.();
-	}, [page,searchParams]);
+		refreshAllUploads?.();
+	}, [page, searchParams.toString()]);
 
-	// Pagination controls
 	const nextPage = useCallback(() => {
 	    const totalPages = Pagination?.totalPages || 1;
 	    setPage((prev) => Math.min(totalPages, prev + 1));

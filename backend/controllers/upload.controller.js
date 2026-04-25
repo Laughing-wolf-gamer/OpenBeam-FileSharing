@@ -13,7 +13,7 @@ import redis from '../lib/connectRed.js';
 import { mergeQueue } from '../lib/mergeQueue.js';
 import bcrypt from "bcryptjs"
 import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
-import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileRecord, mergeChunksStream, trackChunkUpload, updateMultipleFiles, updateRecentUploadsCache } from '../lib/Merge-Helpers/mergeChunksController.js';
+import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileRecord, mergeChunksStream, sendNotifications, trackChunkUpload, updateMultipleFiles, updateRecentUploadsCache } from '../lib/Merge-Helpers/mergeChunksController.js';
 import { tryCatch } from 'bullmq';
 
 const { ensureDir, readdir, createWriteStream, remove } = fsExtra;
@@ -664,13 +664,15 @@ export const mergeChunks = async (
 			chunkDir,
 			lockPath
 		)
-		// Clear chunk tracking keys from Redis after successful upload
-		await redis.del(`upload:${fileId}:chunks`);
-		await redis.del(`upload:${fileId}:meta`);
-		await redis.del(`upload:${fileId}:count`);
-		await redis.del(`upload:${fileId}:merge_started`);
+		const promises = [
+			redis.del(`upload:${fileId}:chunks`),
+			redis.del(`upload:${fileId}:meta`),
+			redis.del(`upload:${fileId}:count`),
+			redis.del(`upload:${fileId}:merge_started`),
+			clearActiveMarkerIfNoLocks()
+		]
+		await Promise.allSettled(promises);
 		let userId = req.user?.id == undefined ? payloadUserid : req.user?.id;
-		logger.info(`Received merge request from userId: ${userId}`);
 		const fileRecord = await createFileRecord({
 			payload: req.body,
 			finalFilePath,
@@ -763,7 +765,6 @@ export const uploadFolderChunk = async (req, res) => {
 
     if (canceled) {
         await fsExtra.remove(path.join(UPLOAD_DIR, fileId));
-        logger.error(`Upload cancelled for folder: ${fileId}`);
         return res.sendStatus(200);
     }
 
@@ -856,7 +857,6 @@ export const mergeFolderChunks = async (req, res) => {
 			logger.error('Failed to stat merged folder file: ' + e.message);
 		}
 
-		// Save to DB using actualSize
 		const hashedPassword = password ? bcrypt.hashSync(password, bcrypt.genSaltSync(10)) : '';
 		const expireTime = getExpiresTime(expiresAt || '30m');
 		const {
@@ -917,7 +917,7 @@ export const mergeFolderChunks = async (req, res) => {
 	}
 	await cleanupFolderChunks(folderId);
 	if (sendingEmail?.length > 0) {
-		try {
+		/* try {
 			const{branding,emailTemplate} = await getSettingsFull();
 			const{downloadNotificationEmail} = emailTemplate;
 			const sendTasks = sendingEmail.map(email => {
@@ -933,7 +933,11 @@ export const mergeFolderChunks = async (req, res) => {
 			await Promise.all(sendTasks);
 		} catch (err) {
 			logger.error('Error sending email notifications:' + err.message);
-		}
+		} */
+		sendNotifications({
+			emails: sendingEmail,
+			fileRecord:fileRecords[0],
+		})
 	}
 
 	res.status(200).json({
@@ -955,10 +959,6 @@ export const getAllFolders = async (req, res) => {
 		`user_folders:${userId}`;
 
 	try {
-		/* -------------------------
-		   CACHE CHECK
-		-------------------------- */
-
 		const cached =
 			await redis.get(cacheKey);
 
@@ -975,11 +975,6 @@ export const getAllFolders = async (req, res) => {
 		logger.info(
 			"CACHE MISS: folders"
 		);
-
-		/* -------------------------
-		   FETCH FILES
-		-------------------------- */
-
 		const allUserFiles =
 			await File.find(
 				{
@@ -1010,11 +1005,6 @@ export const getAllFolders = async (req, res) => {
 				folders: []
 			});
 		}
-
-		/* -------------------------
-		   GROUP FILES
-		-------------------------- */
-
 		const folderGroups =
 			new Map();
 
@@ -1764,8 +1754,8 @@ export const mergeFilesIntoZip = async (req, res) => {
 		if (files.length === 0) {
 			return res.status(400).json({ message: 'All selected files have expired' });
 		}
-		const prefix = mergeFileName ? `${sanitizeFilename(mergeFileName)}` : '';
-		const zipFileId = `${prefix}_openbeam_zip_${generateId()}`;
+		const prefix = mergeFileName ? `${sanitizeFilename(mergeFileName)}-` : '';
+		const zipFileId = `${prefix}openbeam_zip_${generateId()}`;
 		const zipFilename = `${zipFileId}.zip`;
 		const zipFilePath = path.join(UPLOAD_DIR, zipFilename);
 
@@ -1822,6 +1812,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 		} catch (err) {
 			logger.error('Failed to hash file: ' + err.message);
 		}
+		await redis.del(`recent_uploads:${userId}`);
 		const newFile = await File.create({
 			fileId: zipFileId,
 			filename: zipFilename,
@@ -1853,28 +1844,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 			maxAccesses: maxAccesses ?? null
 		});
 		if(newFile){
-			// const keyBase = `recent_uploads:${userId || req.user.id}`;
-
-			/* try {
-				const cached = await redis.get(keyBase);
-				if (cached) {
-					let parsed = JSON.parse(cached);
-
-					parsed = parsed.filter(file => file._id !== newFile._id);
-
-					parsed.unshift(newFile);
-
-					parsed = parsed.slice(0, 10);
-
-					await redis.set(keyBase, JSON.stringify(parsed), 'EX', 60 * 60);
-
-					logger.info(`Updated recent uploads cache for ${keyBase}`, parsed);
-				}else{
-					await redis.set(keyBase, JSON.stringify([newFile]), 'EX', 60 * 60);
-				}
-			} catch (err) {
-				logger.error('Failed to update recent uploads cache:', err);
-			} */
 			await updateRecentUploadsCache(userId || req.user.id, newFile,"recent_uploads");
 		}
 		if (sendingEmails?.length > 0) {
@@ -1902,7 +1871,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 			fileId: newFile.fileId, downloadUrl: newFile.shareUrl});
 
 	}catch(err){
-		logger.error('mergeFilesIntoZip error: ' + err.message);
+		logger.error('mergeFilesIntoZip error: ' ,err);
 		return res.status(500).json({ message: 'Internal server error' });
 	}
 };
@@ -2002,7 +1971,7 @@ export const deleteFile = async (req, res) => {
 		try {
 			const idForCache = file.userId || file.uniqueId;
 			const userShareFilesPattern = `user_share_files`;
-			await redis.del(`${userShareFilesPattern}`);// deleted the whole cache to avoid complexity of finding the right keys, since this is not a frequently used cache and will be repopulated on demand
+			await redis.del(`${userShareFilesPattern}`);
 		} catch (error) {
 			logger.error('Failed to clear user share files cache after deletion:', error);
 		}

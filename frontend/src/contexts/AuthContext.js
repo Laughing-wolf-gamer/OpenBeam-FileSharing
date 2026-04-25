@@ -39,8 +39,8 @@ export const AuthProvider = ({ children }) => {
 	}, [dispatch]);
 
 	const logout = useCallback(() => {
-		dispatch(logOutUser());
 		dispatch(logOutbackend());
+		dispatch(logOutUser());
 	}, [dispatch]);
 
 	const updateUserData = useCallback((data) => {
@@ -67,19 +67,14 @@ export const AuthProvider = ({ children }) => {
 
 	const loginWithToken = useCallback(async (token) => {
 		try {
-			const remember = localStorage.getItem('remember-me') === 'true';
-
 			localStorage.setItem('token', token);
-
 			await dispatch(logInWithTokenGithub()).unwrap();
-
 			toast({
 				title: 'Success',
 				description: 'Logged in successfully!',
 				variant: 'success',
 			});
 		} catch (error) {
-			logger.error('GitHub login failed:', error);
 			toast({
 				title: 'Error',
 				description: 'GitHub login failed. Please try again.',

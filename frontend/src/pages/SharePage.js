@@ -3,10 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File, Sparkles } from 'lucide-react';
 import { Button } from '../components/ui/Button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../components/ui/Card';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearError, clearMessage, clearShareFiled, fetchShareFile, removeFileById, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
+import { clearError, clearShareFiled, fetchShareFile, removeFileById, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
 import { useAuth } from '../contexts/AuthContext';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
@@ -248,15 +248,15 @@ export const SharePage = () => {
 		}
 	}
 	useEffect(() => {
-			const handleBeforeUnload = (e) => {
-				if(shareFile){
-					dispatch(removeFileById(id));
-				}
-			};
-	
-			window.addEventListener("beforeunload", handleBeforeUnload);
-			return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-		}, [shareFile]);
+		const handleBeforeUnload = (e) => {
+			if(shareFile){
+				dispatch(removeFileById(id));
+			}
+		};
+
+		window.addEventListener("beforeunload", handleBeforeUnload);
+		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+	}, [shareFile]);
 	if (fileLoading) {
 		return <LoadingSpinner/>
 	}
@@ -275,8 +275,6 @@ export const SharePage = () => {
 			</div>
 		);
 	}
-    
-
 	return (
 		<div className="bg-gray-50 dark:bg-gray-900">
 			<SEOManager
@@ -560,7 +558,6 @@ export const SharePage = () => {
 									</div>
 								)}
 							</CardContent>
-							{/* CardFooter removed: Download button will be sticky at the bottom of the page */}
 						</Card>
 					</motion.div>
 					<div className="space-y-6 lg:sticky lg:top-4 h-fit w-full">
@@ -677,8 +674,6 @@ export const SharePage = () => {
 						Upload More Files
 					</Button>
 				</div>
-
-				{/* Sticky Download Button at the bottom of the page */}
 				{shareFile && (
 					<div
 						className="fixed sm:bottom-0 bottom-20 left-0 w-full z-[45] flex justify-center py-4 px-2"
@@ -707,8 +702,6 @@ export const SharePage = () => {
 					</div>
 				)}
 			</div>
-
-			{/* Feedback popup */}
 			{showFeedback && (
 				<UploadFeedbackPopup
 					open={showFeedback}

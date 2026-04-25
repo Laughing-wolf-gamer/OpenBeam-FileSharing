@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import UploadAttempt from '../../models/uploadAttempt.model.js';
+import logger from '../../lib/winston.utils.js';
+import redis from '../../lib/connectRed.js';
 
 const toInt = (v, d = 0) => {
 	const n = Number(v);
@@ -72,3 +74,26 @@ export const getUploadAttemptById = async (req, res) => {
 	doc?.startedAt && doc?.endedAt ? Math.max(0, Math.round((new Date(doc.endedAt) - new Date(doc.startedAt)) / 1000)) : 0;
 	return res.status(200).json({ success: true, item: { ...doc, durationSec } });
 };
+export const deleteAttemsptsBulk = async(req,res)=>{
+	const {ids} = req.body;
+	console.log(`Received request to delete upload attempts with ids: `,req.body);
+	if(!Array.isArray(ids) || ids.some(id => !mongoose.isValidObjectId(id))){
+		logger.warn('Invalid ids array provided for deleteAttemsptsBulk:', ids);
+		return res.status(400).json({success:false,message:"Invalid ids array"});
+	}
+	try{
+		const result = await UploadAttempt.deleteMany({_id: {$in: ids}});
+		const redisKeys = ids.map(id => `attempt:${id}`);
+		const uploadingKeys = ids.map(id => `uploading:${id}`);
+		try {
+			if (redisKeys.length > 0) await redis.del(...redisKeys);
+			if (uploadingKeys.length > 0) await redis.del(...uploadingKeys);
+		} catch (err) {
+			logger.error('Redis cache error (deleteAttemsptsBulk):', err);
+		}
+		return res.status(200).json({success:true,deletedCount: result.deletedCount});
+	}catch(err){
+		logger.error('Error in deleteAttemsptsBulk:', err);
+		return res.status(500).json({success:false,message:"Internal server error"});
+	}
+}

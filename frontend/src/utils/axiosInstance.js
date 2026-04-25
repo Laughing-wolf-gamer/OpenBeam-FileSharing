@@ -25,7 +25,7 @@ axiosInstance.interceptors.request.use(
 		}
 
 		const remember = localStorage.getItem('remember-me') === 'true';
-		const token = remember ? localStorage.getItem('token') : sessionStorage.getItem('token');
+		const token = localStorage.getItem('token') || sessionStorage.getItem('token');
 		if (token) {
 			config.headers.Authorization = `Bearer ${token}`;
 			config.headers['Cache-Control'] = 'no-cache, must-revalidate, proxy-revalidate';
@@ -76,8 +76,8 @@ axiosInstance.interceptors.response.use(
 			}
 		}
 
-		const remember = localStorage.getItem('remember-me') === 'true';
-		const token = remember ? localStorage.getItem('token') : sessionStorage.getItem('token');
+		const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+		logger.log('Retrying original request with new token' ,token);
 		if (token) config.headers.Authorization = `Bearer ${token}`;
 			return axiosInstance(config);
 		}

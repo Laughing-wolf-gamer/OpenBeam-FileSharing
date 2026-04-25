@@ -99,6 +99,7 @@ export const logInUsingGoogle = async(req,res)=>{
 		return res.status(400).json({ success:false, message:'Failed to fetch user info' });
 	}
 	const {email,picture,name} = userInfo.data;
+	console.log("Google user info:", userInfo.data);
 	let user = await User.findOne({ email: email,authType:'google',provider:'google' });
 	if(user){
 		if(user.profileImage === undefined || user.profileImage === ''){
@@ -140,7 +141,7 @@ export const logInUsingGoogle = async(req,res)=>{
 			fileSettings:updatedUser?.fileSettings,
 			privacy:updatedUser?.privacy,
 			notifications:updatedUser?.notifications,
-			lastLogIn:Date.now(),
+			lastLogIn:updatedUser.lastLogIn,
 		}
 	});
 }

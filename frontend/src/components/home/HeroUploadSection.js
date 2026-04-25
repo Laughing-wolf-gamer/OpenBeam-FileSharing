@@ -2,10 +2,7 @@ import { motion } from "framer-motion";
 import { CloudUploadIcon, File, Cloud } from "lucide-react";
 import { Suspense, lazy } from "react";
 import { FEATURE_TRAIN_ITEMS } from "../../config";
-
-const SimpleFileUploader = lazy(() =>
-	import("../layouts/SimpleFileUploader")
-);
+import SimpleFileUploader from "../layouts/SimpleFileUploader";
 
 const SimpleFolderUploader = lazy(() =>
 	import("../layouts/SimpleFolderUploader")

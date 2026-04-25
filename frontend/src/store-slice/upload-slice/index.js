@@ -386,7 +386,6 @@ const uploadsSlice = createSlice({
 			.addCase(tryDownloadFile.rejected, (state, action) => {
 				state.downloadingFile = null;
 				state.isLoading = false;
-				state.error = action.payload?.message || action.error.message || "Failed to download file";
 			})
 			.addCase(fetchShareFile.pending, (state, action) => {
 				state.isLoading = true;
@@ -423,9 +422,6 @@ const uploadsSlice = createSlice({
                     }
                     state.message = "Lifecycle updated";
                 }
-            })
-            .addCase(setShareFile.fulfilled, (state, action) => {
-                state.shareFile = action.payload.file;
             })
             .addCase(removeFoldersBulk.fulfilled, (state, action) => {
                 action.payload?.folderIds.forEach((folderId) => {

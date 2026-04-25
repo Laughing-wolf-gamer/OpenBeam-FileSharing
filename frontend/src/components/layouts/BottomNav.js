@@ -87,10 +87,10 @@ const BottomNav = () => {
 					no-scrollbar
 					px-2
 					scroll-smooth
+					gap-4
 				"
 			>
 				{items.map((item) => {
-					
 					const active = location.pathname === item.path;
 					return (
 						<li
@@ -129,33 +129,6 @@ const BottomNav = () => {
 					</button>
 				</li>
 			</ul>
-			{showScrollHint && (
-				<div className="
-					pointer-events-none
-					absolute
-					right-2
-					bottom-12
-					animate-pulse
-					text-xs
-					text-gray-500
-				">
-					Swipe →
-				</div>
-			)}
-			{/* <div className="fixed left-1/2 -translate-x-1/2 bottom-16 z-50 rounded-lg text-xs font-medium shadow-lg">
-				<Button
-					variant='primary'
-					type="button"
-					onClick={toggleTheme}
-					className={`w-full flex items-center justify-center gap-2 text-xs ${mode === 'dark' ? 'text-yellow-300' : mode === 'light' ? 'text-white' : 'text-white'}`}
-					aria-label="Switch Theme"
-				>
-					{mode === 'dark' ? <Moon size={20} /> : mode === 'light' ? <Sun size={20} /> : <SunMoon size={20} />}
-					<span className="mt-0.5 whitespace-nowrap">
-						{mode.charAt(0).toUpperCase() + mode.slice(1)}
-					</span>
-				</Button>
-			</div> */}
 		</nav>
     );
 };

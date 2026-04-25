@@ -31,47 +31,43 @@ import {
 import { checkTokenPresent, verifyLoginToken } from '../middleware/authentication.Middleware.js';
 import { createLimiter, downloadDataLimiter } from '../lib/other.utils.js';
 import { upload } from '../middleware/uploader.middleware.js';
-
+const limiter = createLimiter({
+	windowMs: 60_000, // 1 min
+	max: 20,
+	message: 'We are processing too many requests. Please try after some time.',
+});
 const router = express.Router();
 router.post('/upload-chunk', upload, uploadChunk);
 router.post('/folder-chunk', upload, uploadFolderChunk);
-router.get('/status', getUploadStatus);
+router.get('/status', limiter, getUploadStatus);
 
-router.post('/merge-zip-uniqueId', mergeFilesIntoZipUniqueId);
+router.post('/merge-zip-uniqueId', limiter, mergeFilesIntoZipUniqueId);
 
 router.post('/merge',checkTokenPresent, mergeChunks);
 router.post('/folder-merge', mergeFolderChunks);
-router.post('/cancel', cancelUpload);
-router.get('/share-data/:id',downloadDataLimiter, getShareFile);
-router.put('/share-file/:id',downloadDataLimiter, setShareFiles);
-router.get('/decrypt/:id',downloadDataLimiter, tryDecryptFile);
-router.patch('/lifecycle/:id',downloadDataLimiter, updateFileLifecycle)
+router.post('/cancel',limiter, cancelUpload);
+router.get('/share-data/:id',limiter, getShareFile);
+router.put('/share-file/:id',limiter, setShareFiles);
+router.get('/decrypt/:id',limiter, tryDecryptFile);
+router.patch('/lifecycle/:id',limiter, updateFileLifecycle)
 
-router.get('/get-uploads-unique-id',downloadDataLimiter, getRecentUploadsByUniqueId)
-router.get('/folders/get-folders-unique-id',downloadDataLimiter, getRecentFoldersByUniqueId)
-router.delete('/delete-unique/:id',downloadDataLimiter, deleteFileByUniqueId);
-router.delete('/delete-unique-bulk',downloadDataLimiter, deleteBulkByUniqueId)
-router.delete('/folders/delete-unique/:folderId',downloadDataLimiter, deleteFolderByUniqueId)
-router.delete('/folders/delete-bulk-unique',downloadDataLimiter, deleteFolderBullkUnique)
+router.get('/get-uploads-unique-id',limiter, getRecentUploadsByUniqueId)
+router.get('/folders/get-folders-unique-id',limiter, getRecentFoldersByUniqueId)
+router.delete('/delete-unique/:id',limiter, deleteFileByUniqueId);
+router.delete('/delete-unique-bulk',limiter, deleteBulkByUniqueId)
+router.delete('/folders/delete-unique/:folderId',limiter, deleteFolderByUniqueId)
+router.delete('/folders/delete-bulk-unique',limiter, deleteFolderBullkUnique)
 
 router.use(verifyLoginToken);
 
 router.post('/merge-zip', mergeFilesIntoZip);
-router.delete('/folders/delete-bulk',downloadDataLimiter, deleteFolderBullk)
-router.delete('/folders/delete/:folderId',downloadDataLimiter, deleteFolderById)
-router.get('/folders/all-folders',downloadDataLimiter, getAllFolders);
-router.get('/get-uploads-user',downloadDataLimiter, getUsersShareFiles)
-router.get('/get-recent-uploads', getRecentUploads)
-router.delete('/delete-bulk',createLimiter({
-	windowMs: 60_000, // 1 min
-	max: 20,
-	message: 'Too many delete requests. Please try again later.',
-}), deleteBulk)
-router.delete('/delete/:id',createLimiter({
-	windowMs: 60_000, // 1 min
-	max: 20,
-	message: 'Too many delete requests. Please try again later.',
-}), deleteFile)
-router.get('/drop-zone-files', getDropZoneUserFiles);
+router.delete('/folders/delete-bulk',limiter, deleteFolderBullk)
+router.delete('/folders/delete/:folderId',limiter, deleteFolderById)
+router.get('/folders/all-folders',limiter, getAllFolders);
+router.get('/get-uploads-user',limiter, getUsersShareFiles)
+router.get('/get-recent-uploads', limiter, getRecentUploads)
+router.delete('/delete-bulk',limiter, deleteBulk)
+router.delete('/delete/:id',limiter, deleteFile)
+router.get('/drop-zone-files', limiter, getDropZoneUserFiles);
 
 export default router;

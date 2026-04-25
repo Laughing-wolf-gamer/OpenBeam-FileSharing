@@ -9,7 +9,7 @@ import adminLogsRoute from "./admin.logs.route.js";
 import adminFilesRoute from "./files.route.js";
 import adminLiveShareRoute from "./liveShare.route.js";
 import adminMediaRoutes from "./admin.media.route.js";
-import adminUploadAttemptRoutes from "./uploadAttempts.routes.js";
+import adminUploadAttemptRoutes from "./admin.uploadAttempts.routes.js";
 import newsletterRoutes from "./newsletter.routes.js";
 import contactManagementRoute from "./admin.contact-mangment.route.js";
 import adminAnalyticsRoute from "./admin-analytics.route.js";

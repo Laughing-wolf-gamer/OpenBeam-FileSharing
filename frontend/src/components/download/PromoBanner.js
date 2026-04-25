@@ -1,102 +1,97 @@
-import { Download, Shield, Clock, File, Megaphone, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import logger from '../../utils/logger.utils';
-import { useState } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
-function PromoBanner() {
-	const {user} = useAuth();
-    const [visible, setVisible] = useState(() => {
-        try {
-            const until = Number(sessionStorage.getItem("promo:download:banner:hiddenUntil") || 0);
-            return Date.now() > until;
-        } catch (error) {
-            logger.error("Failed to check promo banner visibility", error);
-            return true;
-        }
-    });
+import { Megaphone, X, Upload, FolderUp } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import logger from "../../utils/logger.utils";
+import { useState } from "react";
+import { useAuth } from "../../contexts/AuthContext";
 
-    const hideForDays = (days = 7) => {
-        try {
-            sessionStorage.setItem(
-                "promo:download:banner:hiddenUntil",
-                String(Date.now() + days * 86400000)
-            );
-        } catch (error) {
-            logger.error("Failed to hide promo banner", error);
-        } finally {
-            setVisible(false);
-        }
-    };
+export default function PromoBanner() {
+	const { user } = useAuth();
 
-    return (
-        <AnimatePresence>
-            {visible && (
-                <motion.div
-                    initial={{ opacity: 0, y: -15 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -15 }}
-                    transition={{ duration: 0.3 }}
-                    className="mb-4"
-                >
-                    <div className="relative overflow-hidden rounded-2xl border hidden md:flex border-green-400/30 shadow-md bg-primary-500 text-white">
-                        {/* Decorative glow */}
-                        <div
-                            className="absolute inset-0 opacity-20 pointer-events-none"
-                            style={{
-                                backgroundImage:
-                                    "radial-gradient(circle at 25% 25%, #fff, transparent 35%)",
-                            }}
-                        />
+	const STORAGE_KEY = "promo:download:banner:hiddenUntil";
 
-                        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-5 px-5 py-5 sm:px-8">
-                            {/* Left section */}
-                            <div className="flex items-start gap-4">
-                                <div className="shrink-0 mt-0.5">
-                                    <Megaphone className="h-6 w-6 text-white drop-shadow-sm" />
-                                </div>
-                                <div>
-                                    <div className="font-semibold text-lg leading-tight">
-                                        Enjoying OpenBeam?
-                                    </div>
-                                    <div className="text-sm opacity-90 leading-snug mt-1">
-                                        Fast, secure file sharing. Upload your files instantly or
-										share folders with ease. Try it now!
-                                    </div>
-                                </div>
-                            </div>
+	const [visible, setVisible] = useState(() => {
+		try {
+		const until = Number(localStorage.getItem(STORAGE_KEY) || 0);
+		return Date.now() > until;
+		} catch (error) {
+		logger.error("Failed to check promo banner visibility", error);
+		return true;
+		}
+	});
 
-                            {/* Right section */}
-                            <div className="flex flex-col sm:items-center sm:justify-end gap-3 mt-3 sm:mt-0">
-                                <a
-                                    href="/upload"
-                                    target="_blank"
-                                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-white text-blue-700 hover:bg-green-50 text-sm font-medium transition min-w-[140px]"
-                                >
-                                    Upload Files
-                                </a>
-                                <a
-                                    href="/folder-upload"
-									target="_blank"
-                                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-white/70 text-white hover:bg-white/10 text-sm font-medium transition min-w-[140px]"
-                                >
-									Upload Folder
-                                </a>
-                            </div>
+	const hideForDays = (days = 7) => {
+		try {
+		localStorage.setItem(
+			STORAGE_KEY,
+			String(Date.now() + days * 86400000)
+		);
+		} catch (error) {
+		logger.error("Failed to hide promo banner", error);
+		} finally {
+		setVisible(false);
+		}
+	};
 
-                            {/* Dismiss button */}
-                            <button
-                                onClick={() => hideForDays(1)}
-                                className="absolute top-3 left-3 p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition"
-                                aria-label="Dismiss banner"
-                            >
-                                <X className="h-4 w-4 text-white" />
-                            </button>
-                        </div>
-                    </div>
-                </motion.div>
-            )}
-        </AnimatePresence>
-    );
+	// Hide for logged-in users (optional behavior)
+	if (visible) return null;
+
+	return (
+		<motion.div
+			initial={{ opacity: 0, y: -20 }}
+			animate={{ opacity: 1, y: 0 }}
+			exit={{ opacity: 0, y: -20 }}
+			transition={{ duration: 0.25 }}
+			className="w-full mb-6"
+		>
+			<div className="relative w-full rounded-2xl border border-green-400/30 shadow-lg bg-gradient-to-r from-primary-600 via-primary-500 to-primary-600 text-white overflow-hidden">
+			<div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 px-6 py-6">
+				{/* Left Section */}
+				<div className="flex items-start gap-4 flex-1">
+				<div className="flex items-center justify-center h-12 w-12 rounded-xl bg-white/15 backdrop-blur-sm shrink-0">
+					<Megaphone className="h-6 w-6" />
+				</div>
+
+				<div className="space-y-1">
+					<h2 className="text-lg sm:text-xl font-semibold leading-tight">
+					Fast & Secure File Sharing
+					</h2>
+
+					<p className="text-sm sm:text-base text-white/90 max-w-xl">
+					Upload files instantly or share entire folders in one click.
+					No limits. No hassle. Start using OpenBeam now.
+					</p>
+				</div>
+				</div>
+
+				{/* Right Section (Buttons) */}
+				<div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
+				<a
+					href="/upload"
+					className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white text-primary-700 hover:bg-green-50 text-sm font-semibold transition shadow-sm w-full sm:w-auto"
+				>
+					<Upload className="h-4 w-4" />
+					Upload Files
+				</a>
+
+				<a
+					href="/folder-upload"
+					className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-white/70 text-white hover:bg-white/10 text-sm font-semibold transition w-full sm:w-auto"
+				>
+					<FolderUp className="h-4 w-4" />
+					Upload Folder
+				</a>
+				</div>
+
+				{/* Close Button */}
+				<button
+				onClick={() => hideForDays(1)}
+				className="absolute top-3 right-3 p-2 rounded-full bg-white/10 hover:bg-white/20 transition"
+				aria-label="Dismiss banner"
+				>
+				<X className="h-4 w-4" />
+				</button>
+			</div>
+			</div>
+		</motion.div>
+	);
 }
-
-export default PromoBanner;

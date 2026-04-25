@@ -13,6 +13,7 @@ const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
 	const { Setting } = useSettings();
 	const { user } = useAuth();
     const [note, setNote] = useState('');
+	const[isHuman, setIsHuman] = useState(false);
 	
 	const [sendingEmails, setSendingEmails] = useState([]);
 	const [expiration, setExpiration] = useState('60m');
@@ -124,6 +125,7 @@ const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
 						setAutoExtendBy ={setAutoExtendBy}
 						inactivityDays={inactivityDays}
 						requiredAccess={requiredAccess}
+						handleHumanVerify={(value)=> setIsHuman(value)}
 						setRequiredAccess={setRequiredAccess}
 						setInactivityDays={setInactivityDays}
 					/>
@@ -132,7 +134,7 @@ const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
 						fullWidth
 						size="lg"
 						isLoading={isLoading}
-						disabled={isLoading}
+						disabled={isLoading || !isHuman}
 						leftIcon={<Upload className="h-5 w-5" />}
 					>
 						Merge the files

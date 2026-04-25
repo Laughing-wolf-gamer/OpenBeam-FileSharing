@@ -2,7 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import logger from "../utils/logger.utils";
 import { isBrowser } from "../utils/browser";
+import { useToast } from "../hooks/use-toast";
+const ALLOWED_PREFIXES = [
+    // "https://openbeam.com",
+    "https://www.openbeam.com",
+	"http://localhost",
+    "http://127.0.0.1"
+];
 
+const isValidDomainUrl = (text) => {
+    if (!text || typeof text !== "string") return false;
+
+    return ALLOWED_PREFIXES.some(prefix =>
+        text.startsWith(prefix)
+    );
+};
 export const QRCodeScanner = ({ onScan, onError, active }) => {
     const containerRef = useRef(null);
     const qrCodeRef = useRef(null);
@@ -87,28 +101,38 @@ export const QRCodeScanner = ({ onScan, onError, active }) => {
 };
 
 export const QRCodeScannerModal = ({ open, onClose, onScan }) => {
-    const [toast, setToast] = useState({ show: false, data: null });
+	const{toast} = useToast();
+    const [scanedData, setScanedData] = useState({ show: false, data: null });
     const [previewHover, setPreviewHover] = useState(false);
 
     useEffect(() => {
         if (!open) {
-            setToast({ show: false, data: null });
+            setScanedData({ show: false, data: null });
             setPreviewHover(false);
         }
     }, [open]);
 
     const handleScan = (data) => {
-        setToast({ show: true, data });
+		logger.info("Scanned QR code data:", data);
+        if (isValidDomainUrl(data)) {
+            setScanedData({ show: true, data });
+        } else {
+			toast({
+				title: 'Invalid QR Code',
+				description: 'The scanned QR code does not contain a valid URL from an OpenBeam instance.',
+				variant: 'destructive',
+			});
+        }
     };
 
     const handleYes = () => {
-        onScan?.(toast.data);
-        setToast({ show: false, data: null });
+        onScan?.(scanedData.data);
+        setScanedData({ show: false, data: null });
         onClose?.();
     };
 
     const handleNo = () => {
-        setToast({ show: false, data: null });
+        setScanedData({ show: false, data: null });
     };
 
     if (!open) return null;
@@ -134,26 +158,26 @@ export const QRCodeScannerModal = ({ open, onClose, onScan }) => {
                 <div className="flex justify-center">
                     {open && (
                         <QRCodeScanner
-                            active={open && !toast.show}
+                            active={open && !scanedData.show}
                             onScan={handleScan}
                         />
                     )}
                 </div>
             </div>
-            {toast.show && (
+            {scanedData.show && (
                 <div className="fixed bottom-24 right-6 z-50 w-80 bg-gray-50 border border-gray-300 rounded shadow p-3 mb-2 backdrop-blur-sm">
                     <div className="text-xs text-gray-500 mb-1">Scanned QR Code Preview:</div>
                     <div className="break-all text-sm font-mono text-gray-800 bg-white rounded p-2 border border-gray-200 mb-2">
-                        {toast.data}
+                        {scanedData.data}
                     </div>
                     {
                         (() => {
                             const urlPattern = /^https?:\/\/[^\s]+$/i;
-                            if (urlPattern.test(toast.data)) {
+                            if (urlPattern.test(scanedData.data)) {
                                 return (
                                     <div className="mt-2">
                                         <a
-                                            href={toast.data}
+                                            href={scanedData.data}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="text-blue-600 underline text-xs"
@@ -167,7 +191,7 @@ export const QRCodeScannerModal = ({ open, onClose, onScan }) => {
                                             onMouseLeave={() => setPreviewHover(false)}
                                         >
                                             <iframe
-                                                src={toast.data}
+                                                src={scanedData.data}
                                                 title="URL Preview"
                                                 width="100%"
                                                 height="300"
@@ -179,7 +203,7 @@ export const QRCodeScannerModal = ({ open, onClose, onScan }) => {
                                                         className="px-4 py-2 bg-green-600 text-white rounded shadow-lg font-semibold hover:bg-green-700"
                                                         onClick={() => {
 															if (isBrowser) {
-																window.open(toast.data, "_blank");
+																window.open(scanedData.data, "_blank");
 															}}
 														}
                                                     >

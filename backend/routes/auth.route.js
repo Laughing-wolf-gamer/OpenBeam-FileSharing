@@ -50,7 +50,11 @@ router.get(
 );
 router.use(verifyLoginToken);
 router.post('/logout', safe(logout));
-router.get('/github/me',verifyLoginToken, safe(getUser));
+router.get('/github/me',createLimiter({
+	windowMs: 60_000, // 1 min
+	max: 5,
+	message: 'We are processing too many requests. Please try after some time.',
+}),verifyLoginToken, safe(getUser));
 router.get('/get-user',verifyLoginToken, requireAuth, safe(getUser));
 
 router.put('/update-user', verifyLoginToken, requireAuth, safe(updateUser));

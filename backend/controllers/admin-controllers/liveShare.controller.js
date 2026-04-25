@@ -48,3 +48,12 @@ export const getAllLiveShares = async (req, res) => {
 		}
 	});
 };
+
+export const deleteBulkLiveShares = async (req, res) => {
+	const { ids } = req.body;
+	if (!ids || !Array.isArray(ids) || ids.length === 0) {
+		return res.status(400).json({ success: false, message: 'ids required' });
+	}
+	const result = await LiveShare.deleteMany({ _id: { $in: ids } });
+	res.json({ success: true, deletedCount: result.deletedCount });
+};

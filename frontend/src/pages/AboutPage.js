@@ -7,7 +7,6 @@ import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
 
-// Small helpers
 const pickIcon = (name) => {
     if (!name) return LucidIcons.Sparkles;
     return LucidIcons[name] || LucidIcons.Sparkles;

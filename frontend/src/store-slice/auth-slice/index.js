@@ -27,6 +27,7 @@ const setFulfilled = (state, action) => {
 	state.message = action.payload?.message;
 	state.isAuthenticated = true;
 	state.user = action.payload.user;
+	logger.debug('Authentication successful, setting token in state', action.payload.user);
 	state.token = action.payload.token;
 	const remember = localStorage.getItem('remember-me') === 'true';
 	const googleToken = localStorage.getItem('google-token');

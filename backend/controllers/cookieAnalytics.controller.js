@@ -14,7 +14,6 @@ function resolveVisitorId(req){
   return crypto.createHash('md5').update(raw).digest('hex');
 }
 
-// POST /analytics/event  { event, path, meta }
 export const recordEvent = async (req,res) => {
 	const { event, path='/', meta } = req.body || {};
 	if(!event) return res.status(400).json({ success:false, message:'event required'});
@@ -77,4 +76,11 @@ export const listEvents = async (req,res) => {
     if(event) q.event = event;
     const docs = await CookieAnalyticsEvent.find(q).sort({ ts:-1 }).skip(Number(skip)).limit(Number(limit));
     res.json({ success:true, events: docs });
+};
+
+export const deleteEventsBulk = async (req,res) => {
+	const { ids } = req.body;
+	if(!ids || !Array.isArray(ids) || ids.length === 0) return res.status(400).json({ success:false, message:'ids required' });
+	const result = await CookieAnalyticsEvent.deleteMany({ _id: { $in: ids } });
+	res.json({ success:true, deletedCount: result.deletedCount });
 };
