@@ -37,7 +37,7 @@ import { useAuthOverlay } from '../components/overlays/AuthOverlay';
 import { useToast } from '../hooks/use-toast';
 const EFFECTIVE_CHUNK_SIZE = 64 * 1024;
 
-export const LiveRoomPage = () => {
+export default function LiveRoomPage() {
 	const{
 		seoSettings
 	} = useData();

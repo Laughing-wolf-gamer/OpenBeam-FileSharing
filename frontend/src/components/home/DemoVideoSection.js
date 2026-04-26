@@ -192,30 +192,31 @@ function DemoVideoSection({ video }) {
 		}
 
 		if (isYouTube) {
-		const embedUrl = getYouTubeEmbedUrl(video.videoUrl);
+			const embedUrl = getYouTubeEmbedUrl(video.videoUrl);
 
-		return (
-			<iframe
-			src={embedUrl}
-			title="YouTube video"
-			className="w-full h-full"
-			allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-			allowFullScreen
-			style={{ border: "none" }}
-			/>
-		);
+			return (
+				<iframe
+				src={embedUrl}
+				title="YouTube video"
+				className="w-full h-full"
+				allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+				allowFullScreen
+				style={{ border: "none" }}
+				/>
+			);
 		}
 
 		return (
-		<video
-			ref={videoRef}
-			src={video.videoUrl}
-			className="w-full h-full object-cover"
-			muted
-			loop
-			playsInline
-			onTimeUpdate={handleTimeUpdate}
-		/>
+			<video
+				ref={videoRef}
+				src={video.videoUrl}
+				poster={video.thumbnail}
+				className="w-full h-full object-cover"
+				muted
+				loop
+				playsInline
+				onTimeUpdate={handleTimeUpdate}
+			/>
 		);
 	};
 

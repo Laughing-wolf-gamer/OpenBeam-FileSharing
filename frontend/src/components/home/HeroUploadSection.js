@@ -3,10 +3,7 @@ import { CloudUploadIcon, File, Cloud } from "lucide-react";
 import { Suspense, lazy } from "react";
 import { FEATURE_TRAIN_ITEMS } from "../../config";
 import SimpleFileUploader from "../layouts/SimpleFileUploader";
-
-const SimpleFolderUploader = lazy(() =>
-	import("../layouts/SimpleFolderUploader")
-);
+import SimpleFolderUploader from "../layouts/SimpleFolderUploader";
 
 const HeroUploadSection = ({
 	mounted,

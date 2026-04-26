@@ -17,23 +17,23 @@ import { SocketProvider } from './contexts/SocketContext';
 import { useToast } from './hooks/use-toast';
 
 import { AuthOverlayProvider } from './components/overlays/AuthOverlay';
+import { HomePage } from './pages/HomePage';
+import { UploadPage } from './pages/UploadPage';
+import { FolderUploadPage } from './pages/FolderUploadPage';
+import { SharePage } from './pages/SharePage';
+import { LiveSharePage } from './pages/LiveSharePage';
+import LiveRoomPage from './pages/LiveRoomPage';
+import CookieConsentModal from './components/cookie/CookieConsentModal';
+import DownloadPage from './pages/DownloadPage';
 const LoginPromptCard = lazy(()=> import('./components/auth/LoginPromptCard'))
-const HomePage = lazy(()=> import('./pages/HomePage').then(m=>({ default: m.HomePage })));
-const CookieConsentModal = lazy(() => import('./components/cookie/CookieConsentModal'));
 
 const DropZonePage = lazy(()=> import('./pages/DropZonePage').then(m=>({ default: m.DropZonePage })));
-const UploadPage = lazy(()=> import('./pages/UploadPage').then(m=>({ default: m.UploadPage })));
-const SharePage = lazy(()=> import('./pages/SharePage').then(m=>({ default: m.SharePage })));
-const DownloadPage = lazy(()=> import('./pages/DownloadPage').then(m=>({ default: m.DownloadPage })));
 const DashboardPage = lazy(()=> import('./pages/DashboardPage').then(m=>({ default: m.DashboardPage })));
 const MyFilesPage = lazy(()=> import('./pages/MyFilesPage').then(m=>({ default: m.MyFilesPage })));
 const SettingsPage = lazy(()=> import('./pages/SettingsPage').then(m=>({ default: m.SettingsPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
-const LiveSharePage = lazy(()=> import('./pages/LiveSharePage').then(m=>({ default: m.LiveSharePage })));
-const LiveRoomPage = lazy(()=> import('./pages/LiveRoomPage').then(m=>({ default: m.LiveRoomPage })));
 const GitHubCallbackPage = lazy(()=> import('./pages/GitHubCallbackPage').then(m=>({ default: m.GitHubCallbackPage })));
-const FolderUploadPage = lazy(()=> import('./pages/FolderUploadPage').then(m=>({ default: m.FolderUploadPage })));
 const FolderHistoryPage = lazy(()=> import('./pages/FolderHistoryPage').then(m=>({ default: m.FolderHistoryPage })));
 const FolderPreviewPage = lazy(()=> import('./pages/FolderPreviewPage').then(m=>({ default: m.FolderPreviewPage })));
 const FAQPage = lazy(()=> import('./pages/FAQPages').then(m=>({ default: m.FAQPage })));

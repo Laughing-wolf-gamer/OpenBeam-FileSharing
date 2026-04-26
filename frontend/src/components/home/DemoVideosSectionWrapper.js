@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { motion } from "framer-motion";
-const AutoScrollContainer = lazy(() => import("../ui/AutoScrollContainer"));
+import AutoScrollContainer from "../ui/AutoScrollContainer";
 const DemoVideoSection = lazy(() => import("./DemoVideoSection"));
 
 const DemoVideosSectionWrapper = ({ howDemoVideos, scrollRef }) => {
@@ -32,7 +32,16 @@ const DemoVideosSectionWrapper = ({ howDemoVideos, scrollRef }) => {
 								}}
 								transition={{ duration: 0.5 }}
 							>
-									<Suspense fallback={<div>Loading Videos...</div>}>
+									<Suspense fallback={
+										<div className="flex gap-6">
+											{Array.from({ length: 3 }).map((_, i) => (
+												<div
+													key={i}
+													className="min-w-[320px] max-w-xs h-48 bg-gray-200 dark:bg-gray-700 rounded-xl animate-pulse"
+												/>
+											))}
+										</div>
+									}>
 										<DemoVideoSection video={video} />
 									</Suspense>
 								</motion.div>

@@ -62,7 +62,7 @@ const DEFAULT_BRAND = {
 };
 
 
-export const DownloadPage = () => {
+export default function DownloadPage() {
 	const geoOptions = useMemo(() => ({
 		enableHighAccuracy: false,
 	}), []);
@@ -807,5 +807,3 @@ export const DownloadPage = () => {
 		</div>
 	);
 };
-
-export default DownloadPage;
