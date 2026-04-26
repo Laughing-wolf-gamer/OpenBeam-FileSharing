@@ -7,6 +7,8 @@ import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import ToggleSwitch from "../common/ToggleSwitch";
 import logger from "../../utils/logger.utils";
 import { FaTrash } from "react-icons/fa";
+import { useAuth } from "../../contexts/AuthContext";
+import { useAuthOverlay } from "../overlays/AuthOverlay";
 
 export default memo(function SelectedFilesList({
 	files,
@@ -18,12 +20,16 @@ export default memo(function SelectedFilesList({
 	mergeTozipFileIds,
 	setMergeToZip,
 }) {
+	const { user } = useAuth();
+	const { open: openAuthOverlay } = useAuthOverlay();
+	const { getFileProgress } = useUploading();
+
+	
 	const clearAll = useCallback(() => {
 		if (files.length === 0) return;
 		setMergeToZip([]);
 		clearAllFiles?.()
 	},[files,shareIds,removeFile,mergeTozipFileIds,setMergeToZip]);
-	const { getFileProgress } = useUploading();
 
 	const [zipPreference, setZipPreference] = useState(() => {
 		const v = sessionStorage.getItem("pref:addToZip");
@@ -50,6 +56,9 @@ export default memo(function SelectedFilesList({
 		[setMergeToZip, zipPreference]
 	);
 
+
+	
+
 	const allSelected = useMemo(
 		() => files.length && mergeTozipFileIds.length === files.length,
 		[files, mergeTozipFileIds]
@@ -60,7 +69,12 @@ export default memo(function SelectedFilesList({
 		[allSelected, mergeTozipFileIds]
 	);
 
+
 	const toggleAllZip = useCallback(() => {
+		if (!user) {
+			openAuthOverlay("login");
+			return;
+		}
 		if (allSelected) {
 			setMergeToZip([]);
 			setZipPreference("none");
@@ -68,7 +82,7 @@ export default memo(function SelectedFilesList({
 			setMergeToZip(files.map((f) => f.id));
 			setZipPreference("all");
 		}
-	}, [allSelected, files, setMergeToZip,zipPreference]);
+	}, [allSelected, files, setMergeToZip, zipPreference, user, openAuthOverlay]);
 
 	return (
 		<div className="w-full mt-4 sm:mt-6 sm:px-0">
