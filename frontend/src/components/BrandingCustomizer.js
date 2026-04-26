@@ -117,15 +117,78 @@ const BrandingCustomizer = ({
 
         <div className="bg-white dark:bg-gray-900 p-5 rounded-2xl border shadow-sm">
 
-          <div className="flex items-center gap-2 mb-4">
-            <Palette size={18} />
-            <h3 className="font-semibold text-gray-800">
-              Brand Colors
-            </h3>
-          </div>
+          <div className="flex items-center justify-between mb-4">
+
+				<div className="flex items-center gap-2">
+					<Palette size={18} />
+					<h3 className="font-semibold text-gray-800">
+					Brand Colors
+					</h3>
+				</div>
+
+				<div className="flex items-center gap-2">
+
+					{/* Reset */}
+					<button
+					className="
+						px-3
+						py-1
+						text-xs
+						font-medium
+						border
+						rounded-lg
+						hover:bg-gray-100
+						dark:hover:bg-gray-800
+						transition
+					"
+					onClick={() => {
+						setPrimary(DEFAULT_BRAND.primaryColor);
+						setText(DEFAULT_BRAND.textColor);
+						setBgStart(DEFAULT_BRAND.backgroundStart);
+						setBgEnd(DEFAULT_BRAND.backgroundEnd);
+						updatePreview();
+					}}
+					>
+					Reset
+					</button>
+
+					{/* Randomize */}
+					<button
+					className="
+						px-3
+						py-1
+						text-xs
+						font-semibold
+						bg-primary-600
+						text-white
+						rounded-lg
+						hover:bg-primary-700
+						transition
+						shadow-sm
+					"
+					onClick={() => {
+						const randomColor = () =>
+						`#${Math.floor(Math.random() * 16777215)
+							.toString(16)
+							.padStart(6, "0")}`;
+
+						setPrimary(randomColor());
+						setText(randomColor());
+						setBgStart(randomColor());
+						setBgEnd(randomColor());
+
+						updatePreview();
+					}}
+					>
+					🎲 Randomize
+					</button>
+
+				</div>
+
+				</div>
 
           <div className="flex flex-wrap items-start justify-center gap-4">
-
+		  	
             <ColorInput
               label="Primary"
               value={primaryColor}
@@ -163,7 +226,6 @@ const BrandingCustomizer = ({
             />
 
           </div>
-
         </div>
 
         {/* ASSETS */}

@@ -20,6 +20,7 @@ import { formatEta } from '../utils/fileUtils';
 import useFileAccessRequest from '../hooks/useFileAccessRequest';
 import { useGeoLocation } from '../hooks/useGeoLocation';
 import DownloadCard from '../components/download/DownloadCard';
+import DownloadCardContainer from '../components/download/DownloadCardContainer';
 
 
 const LoadingSpinner = lazy(()=> import('../components/overlays/LoadingSpinner')) 
@@ -679,6 +680,10 @@ export const DownloadPage = () => {
 			background: fallbackGradient,
 		};
 	}, [isDarkMode, preset]);
+	const hasBackgroundImage = useMemo(() => {
+		const root = document.documentElement;
+		return getComputedStyle(root).getPropertyValue('--brand-background-image').trim() !== 'none';
+	}, [preset]);
 	return (
 		<div className="min-h-screen flex items-center justify-center px-4" style={bgStyle}>
 			<SEOManager
@@ -730,7 +735,7 @@ export const DownloadPage = () => {
 							animate={{ opacity: 1, y: 0 }}
 							transition={{ duration: 0.4 }}
 						>
-							<DownloadCard
+							{/* <DownloadCard
 								downloadSpeed = {downloadSpeed}
 								downloadEta={downloadEta}
 								isUnlocked={isUnlocked}
@@ -757,31 +762,38 @@ export const DownloadPage = () => {
 								downloadProgress={downloadProgress}
 								downloadInChunk={downloadInChunk}
 								expirationText={expirationText}
+							/> */}
+							<DownloadCardContainer
+								downloadSpeed = {downloadSpeed}
+								downloadEta={downloadEta}
+								isUnlocked={isUnlocked}
+								isPasswordCorrect={isPasswordCorrect}
+								share={share}
+								encrypted={share?.encrypted}
+								unlockTime={unlockTime}
+								unlockCountdown={unlockCountdown}
+								password={password}
+								setPassword={setPassword}
+								passwordError={passwordError}
+								unlockFiles={unlockFiles}
+								requiredAccess={requiredAccess}
+								isAccessVerified={isAccessVerified}
+								otpSentAccess={otpSentAccess}
+								requestAccess={requestAccess}
+								requestAccessLoading={requestAccessLoading}
+								accessOtp={accessOtp}
+								setAccessOtp={setAccessOtp}
+								verifyAccessOtp={verifyAccessOtp}
+								accessOtpError={accessOtpError}
+								otp={otp}
+								formatHtmlWithImageResize={formatHtmlWithImageResize}
+								downloadProgress={downloadProgress}
+								downloadInChunk={downloadInChunk}
+								expirationText={expirationText}
+								hasBackgroundImage = {hasBackgroundImage}
+								openFeedback={openFeedback}
 							/>
 						</motion.div>
-						<div className="mt-4">
-							<div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-sm p-4 flex flex-col gap-2">
-								<div className="flex items-center gap-2">
-									<Sparkles className="h-4 w-4 text-primary-500" />
-									<div>
-										<p className="text-sm font-medium text-slate-900 dark:text-slate-50">
-											How was your download experience?
-										</p>
-										<p className="text-xs text-slate-500 dark:text-slate-400">
-											Share quick feedback to help us improve OpenBeam.
-										</p>
-									</div>
-								</div>
-								<Button
-									variant="primary"
-									className="mt-2 w-full sm:w-auto"
-									onClick={openFeedback}
-									disabled={!downloadingFile}
-								>
-									Give Feedback
-								</Button>
-							</div>
-						</div>
 					</div>
 				</div>
 			)}

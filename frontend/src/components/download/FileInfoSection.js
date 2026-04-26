@@ -46,7 +46,6 @@ const FileInfoSection = ({
 		].includes(ext)) return "text";
 		return null;
 	}, [ext]);
-	logger.info("FileInfoSection render", expirationText);
 
 	return (
 		<div>
@@ -59,8 +58,8 @@ const FileInfoSection = ({
 				<div className="h-10 w-10 bg-gray-100 dark:bg-gray-800 rounded flex items-center justify-center">
 					<File className="h-5 w-5 text-gray-600 dark:text-gray-400" />
 				</div>
-				<div className="ml-3">
-					<p className="text-sm font-medium text-gray-900 dark:text-white">
+				<div className="ml-3 flex flex-col w-fit">
+					<p className="text-sm font-medium text-wrap truncate text-gray-900 dark:text-white">
 						{share.filename}
 					</p>
 					<p className="text-xs text-gray-500 dark:text-gray-400">{formatBytes(share.size)}</p>
@@ -154,8 +153,8 @@ const FileInfoSection = ({
 				? `File is locked. Available in ${unlockCountdown}`
 				: 'Download File'}
 			</Button>
-			<div className="mt-4 flex justify-center text-sm text-gray-500 dark:text-gray-400">
-				<FaClock className="h-4 w-4 mr-1" /> {new Date(expirationText).toLocaleDateString()}
+			<div className="mt-4 flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
+				<FaClock className="h-4 w-4 mr-1" /> {expirationText}
 			</div>
 		</div>
 	);
