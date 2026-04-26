@@ -7,8 +7,6 @@ import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import ToggleSwitch from "../common/ToggleSwitch";
 import logger from "../../utils/logger.utils";
 import { FaTrash } from "react-icons/fa";
-import { useAuth } from "../../contexts/AuthContext";
-import { useAuthOverlay } from "../overlays/AuthOverlay";
 
 export default memo(function SelectedFilesList({
 	files,
@@ -52,26 +50,17 @@ export default memo(function SelectedFilesList({
 		[setMergeToZip, zipPreference]
 	);
 
-
-		const { user } = useAuth();
-		const { open: openAuthOverlay } = useAuthOverlay();
-
-		const allSelected = useMemo(
-			() => files.length && mergeTozipFileIds.length === files.length,
-			[files, mergeTozipFileIds]
-		);
+	const allSelected = useMemo(
+		() => files.length && mergeTozipFileIds.length === files.length,
+		[files, mergeTozipFileIds]
+	);
 
 	const partiallySelected = useMemo(
 		() => !allSelected && mergeTozipFileIds.length > 0,
 		[allSelected, mergeTozipFileIds]
 	);
 
-
 	const toggleAllZip = useCallback(() => {
-		if (!user) {
-			openAuthOverlay("login");
-			return;
-		}
 		if (allSelected) {
 			setMergeToZip([]);
 			setZipPreference("none");
@@ -79,7 +68,7 @@ export default memo(function SelectedFilesList({
 			setMergeToZip(files.map((f) => f.id));
 			setZipPreference("all");
 		}
-	}, [allSelected, files, setMergeToZip, zipPreference, user, openAuthOverlay]);
+	}, [allSelected, files, setMergeToZip,zipPreference]);
 
 	return (
 		<div className="w-full mt-4 sm:mt-6 sm:px-0">
