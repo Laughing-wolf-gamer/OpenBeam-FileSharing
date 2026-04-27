@@ -1,10 +1,10 @@
 import { Sparkles } from "lucide-react";
 import { lazy } from "react";
 import { Button } from "../ui/Button";
+import PasswordUnlockSection from "./PasswordUnlockSection"
+import AccessRequestSection from "./AccessRequestSection"
+import FileInfoSection from "./FileInfoSection"
 const DownloadHeader = lazy (()=> import ("./DownloadHeader"));
-const PasswordUnlockSection = lazy (()=> import ("./PasswordUnlockSection"));
-const AccessRequestSection = lazy (()=> import ("./AccessRequestSection"));
-const FileInfoSection = lazy (()=> import ("./FileInfoSection"));
 const DownloadCard = ({
 	downloadSpeed,
 	downloadEta,

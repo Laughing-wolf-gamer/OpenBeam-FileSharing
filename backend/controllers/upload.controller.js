@@ -2067,7 +2067,7 @@ export const deleteBulk = async (req, res) => {
 
 export const tryDecryptFile = async(req,res)=>{
 	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
-	const{password} = req.query;
+	const{password} = req.body;
 	if(!password) return res.status(400).json({ message: 'Password is required' });
 	const file = await File.findOne({ fileId: req.params.id });
     if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
@@ -2086,9 +2086,7 @@ export const tryDecryptFile = async(req,res)=>{
 		}
 	}
 	await file.save();
-	res.status(200).json({success:true,message:"File decrypted successfully",data:{
-		unlocked:true,
-	}});
+	res.status(200).json({success:true,message:"File decrypted successfully",unlocked:true});
 }
 
 export const getShareFile = async (req, res) => {
@@ -2143,20 +2141,25 @@ export const getShareFile = async (req, res) => {
 		await File.deleteOne({ _id: share._id });
 		return res.json(response);
 	}
-	share.shareCount++;
-	share.lastAccessAt = nowShare;
+	var gracesharePeriod = share.lastAccessAt ? (nowShare - new Date(share.lastAccessAt)) < 5*1000 : false; // 5 seconds grace period to prevent multiple counts on refresh
+	var maxGraceShareCount = gracesharePeriod ? 0 : 1; // if within grace period, don't increment share count
+	logger.info(`getShareFile: Accessing file ${id}. Grace share period: ${gracesharePeriod}, max grace share count: ${maxGraceShareCount}`);
+	if(!gracesharePeriod){
+		share.shareCount++;
+		share.lastAccessAt = nowShare;
+	}
 	if(share.maxAccesses && (share.downloadCount + share.shareCount) >= share.maxAccesses){
 		const response = {...share.toObject()};
 		try { await fsExtra.remove(share.filePath); } catch(e){ logger.warn('Fail remove after maxAccess share '+e.message); }
 		await File.deleteOne({ _id: share._id });
 		return res.json(response);
 	}
-	await share.save();
-
+	const updateShare = await share.save();
+	logger.info(`getShareFile: File ${id} accessed. Updated share count to ${updateShare.shareCount}, last maxAccesses to ${updateShare.maxAccesses}`);
     res.json({
 		success: true,
 		message: 'File fetched successfully',
-		file: share
+		file: updateShare
 	});
 }
 
@@ -2569,6 +2572,7 @@ export const getRecentUploads = async (req, res) => {
 export const updateFileLifecycle = async (req, res) => {
 	const userId = req.user.id;
 	const { id } = req.params;
+	logger.info(`updateFileLifecycle called for fileId ${id} by userId ${userId} with body: ${JSON.stringify(req.body)}`);
 	if(!id) return res.status(400).json({ message: 'Missing id' });
 	const file = await File.findOne({
 		fileId: id,
@@ -2591,7 +2595,23 @@ export const updateFileLifecycle = async (req, res) => {
 		'deleteAfterFirstView',
 		'maxAccesses'
 	];
-
+	const totalAccesses = (file.downloadCount || 0) + (file.shareCount || 0);
+	logger.info(`updateFileLifecycle for fileId + shareCount ${file.shareCount}`);
+	/* if(file.deleteAfterFirstView && totalAccesses > 0){
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterFirstView '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json({ success:true, reason:'deleteAfterFirstView already satisfied' });
+	} */
+	if(file.maxAccesses && totalAccesses >= file.maxAccesses){
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after lowering maxAccesses '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json({ success:true, deleted:true, reason:'maxAccesses reached' });
+	}
+	if(file.deleteAfterDownload && (file.downloadCount || 0) > 0){
+		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterDownload '+e.message); }
+		await File.deleteOne({ _id: file._id });
+		return res.json({ success:true, deleted:true, reason:'deleteAfterDownload already satisfied' });
+	}
 	let changed = false;
 	for(const f of fields){
 		if(Object.prototype.hasOwnProperty.call(req.body, f)){
@@ -2621,25 +2641,17 @@ export const updateFileLifecycle = async (req, res) => {
 	if(!changed){
 		return res.status(400).json({success:false, message: 'No lifecycle fields provided' });
 	}
-	const totalAccesses = (file.downloadCount || 0) + (file.shareCount || 0);
-	if(file.deleteAfterFirstView && totalAccesses > 0){
-		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterFirstView '+e.message); }
-		await File.deleteOne({ _id: file._id });
-		return res.json({ success:true, deleted:true, reason:'deleteAfterFirstView already satisfied' });
-	}
-	if(file.maxAccesses && totalAccesses >= file.maxAccesses){
-		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after lowering maxAccesses '+e.message); }
-		await File.deleteOne({ _id: file._id });
-		return res.json({ success:true, deleted:true, reason:'maxAccesses reached' });
-	}
-	if(file.deleteAfterDownload && (file.downloadCount || 0) > 0){
-		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterDownload '+e.message); }
-		await File.deleteOne({ _id: file._id });
-		return res.json({ success:true, deleted:true, reason:'deleteAfterDownload already satisfied' });
-	}
+	
 
 	await file.save();
-	res.status(200).json({ success:true,message:"File updated successfully", deleted:false, file });
+	const updatedFile = await File.findOne({
+		fileId: id,
+		userId,
+		fileType: 'file',
+		dropzoneFile: { $ne: true }
+	}).populate('brandingPreset','_id primaryColor backgroundStart backgroundEnd textColor logoUrl backgroundUrl').lean();
+
+	res.status(200).json({ success:true,message:"File updated successfully", deleted:false, file: updatedFile });
 };
 
 export const getUploadStatus = async (req, res) => {

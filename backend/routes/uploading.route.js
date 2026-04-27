@@ -154,17 +154,7 @@ router.put(
 	setShareFiles
 );
 
-router.get(
-	'/decrypt/:id',
-	decryptLimiter,
-	tryDecryptFile
-);
 
-router.patch(
-	'/lifecycle/:id',
-	lifecycleLimiter,
-	updateFileLifecycle
-);
 
 router.get(
 	'/get-uploads-unique-id',
@@ -201,13 +191,19 @@ router.delete(
 	deleteLimiter,
 	deleteFolderBullkUnique
 );
-
-//
-// AUTH REQUIRED
-//
-
+router.post(
+	'/decrypt/:id',
+	decryptLimiter,
+	tryDecryptFile
+);
 router.use(verifyLoginToken);
 
+
+router.patch(
+	'/lifecycle/:id',
+	lifecycleLimiter,
+	updateFileLifecycle
+);
 router.post(
 	'/merge-zip',
 	mergeFilesIntoZip

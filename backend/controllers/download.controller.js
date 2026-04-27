@@ -86,22 +86,22 @@ export const markDownloadComplete = async (req,res) => {
 	if (file.expiresAt && Date.now() >= new Date(file.expiresAt).getTime()) {
 		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after expiry '+e.message); }
 		await File.deleteOne({ _id: file._id });
-		return res.json({ success:true, deleted:true, reason:'expired' });
+		return res.json({ success:true, deleted:true, reason:'This file has expired' });
 	}
 	if(file.deleteAfterFirstView && (file.downloadCount + file.shareCount) > 0){
 		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after first-view fallback '+e.message); }
 		await File.deleteOne({ _id: file._id });
-		return res.json({ success:true, deleted:true, reason:'deleteAfterFirstView' });
+		return res.json({ success:true, deleted:true, reason:'This file has been deleted' });
 	}
 	if(file.deleteAfterDownload){
 		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file '+e.message); }
 		await File.deleteOne({ _id: file._id });
-		return res.json({ success:true, deleted:true, reason:'deleteAfterDownload' });
+		return res.json({ success:true, deleted:true, reason:'This file has been deleted' });
 	}
 	if(file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
 		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after maxAccesses '+e.message); }
 		await File.deleteOne({ _id: file._id });
-		return res.json({ success:true, deleted:true, reason:'maxAccesses' });
+		return res.json({ success:true, deleted:true, reason:'This file has reached its maximum number of accesses' });
 	}
 	res.status(200).json({ success:true, deleted:false });
 };

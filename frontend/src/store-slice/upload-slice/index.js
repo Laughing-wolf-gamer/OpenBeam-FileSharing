@@ -412,9 +412,6 @@ const uploadsSlice = createSlice({
             .addCase(fetchFolderById.fulfilled, (state, action) => {
                 state.selectedFolderTree = action.payload?.metaData;
             })
-            /* .addCase(fetchFolderByIdForUniqueId.fulfilled, (state, action) => {
-                state.selectedFolderTree = action.payload?.metaData;
-            }) */
             .addCase(updateLifecycle.fulfilled, (state, action) => {
                 if (action.payload?.deleted) {
                     if (state.shareFile && state.shareFile.fileId === action.meta.arg.id) {

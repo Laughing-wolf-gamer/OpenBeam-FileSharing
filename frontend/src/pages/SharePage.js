@@ -103,6 +103,7 @@ export const SharePage = () => {
 
     const submitLifecycle = async () => {
         if(!shareFile) return;
+		setFileLoading(true);
         const payload = {
             ...lifecycleEdit,
             maxAccesses: lifecycleEdit.maxAccesses? Number(lifecycleEdit.maxAccesses): null,
@@ -111,37 +112,35 @@ export const SharePage = () => {
             autoExtendBy: lifecycleEdit.autoExtend ? lifecycleEdit.autoExtendBy : null
         };
         try {
-            await dispatch(updateLifecycle({ id: shareFile.fileId, data: payload})).unwrap();
+			const response = await axiosInstance.patch(`${BASE_URL}/upload/lifecycle/${id}`,payload);
+			const updatedFile = response?.data?.file;
+			if(response?.data?.deleted){
+				const reason = response?.data?.reason;
+				toast({
+					title: "File Deleted",
+					description: reason || "The file has been deleted due to lifecycle settings.",
+					variant: "info",
+				})
+				setShareFileData(null);
+				setBrandedLink(null);
+				return;
+			}
+			setShareFileData(updatedFile);
             toast({
                 title: "Lifecycle updated",
                 description: "The lifecycle settings for this file have been successfully updated.",
                 variant: "success",
             });
-            fetchShareFileData();
         }catch(e){
             toast({
                 title: "Error",
                 description: e?.message || 'Update failed',
                 variant: "destructive",
             });
-        }
-    };
-    /* useEffect(() => {
-        if (!id && fileLoading) return;
-        if (shareFile === null || shareFile === undefined) {
-            const timer = setTimeout(() => {
-            	toast({
-            		title: "Error",
-            		description: "Share file not found or expired",
-            		variant: "destructive",
-            	});
-                navigate('/upload');
-            }, 3000);
-            return () => clearTimeout(timer);
-        }
-    }, [id,fileLoading, shareFile]); */
-
-	
+        }finally{
+			setFileLoading(false);
+		}
+    };	
 	useEffect(() => {
 		if(!id) return;
 		fetchShareFileData();

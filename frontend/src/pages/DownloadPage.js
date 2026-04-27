@@ -22,6 +22,7 @@ import { useGeoLocation } from '../hooks/useGeoLocation';
 import DownloadCard from '../components/download/DownloadCard';
 import DownloadCardContainer from '../components/download/DownloadCardContainer';
 import axiosInstance from '../utils/axiosInstance';
+import axios from 'axios';
 
 
 const LoadingSpinner = lazy(()=> import('../components/overlays/LoadingSpinner')) 
@@ -89,11 +90,13 @@ export default function DownloadPage() {
 
 
 	const fetchdownloadFile = async()=>{
+		setIsLoading(true);
 		try {
 			const response = await axiosInstance.get(`${BASE_URL}/downloads/download-data/${id}`);
 			setDownloadingFile(response?.data);
 		} catch (error) {
 			logger.error("Error fetching downloading file:", error);
+			setError(error?.message)
 		}finally{
 			setIsLoading(false);
 		}
@@ -227,8 +230,10 @@ export default function DownloadPage() {
     const unlockFiles = useCallback(async () => {
         if (!share || !share.encrypted || isPasswordCorrect) return;
 		try {
-        	const response = await dispatch(tryDecryptFile({id,password})).unwrap()
-			if(response?.data.unlocked){
+			logger.info('Unlock file request:', { id, password });
+        	const response = await axios.post(`${BASE_URL}/upload/decrypt/${id}`,{password});
+			logger.info('Unlock file response:', response?.data);
+			if(response?.data?.unlocked){
 				setIsPasswordCorrect(true);
 				toast({
 					title: "Success",
@@ -238,19 +243,19 @@ export default function DownloadPage() {
 			}else{
 				toast({
 					title: "Warning",
-					description: "Invalid Password!",
+					description: response?.data?.message || "Failed to unlock file. Please check your password.",
 					variant: "destructive",
 				});
 			}
 		} catch (error) {
-			logger.log("Failed to decrypt file:", error)
+			logger.error('Unlock file error:', error);
 			toast({
 				title: "Error",
-				description: "Failed to decrypt file",
+				description: error?.response?.data?.message || "Failed to decrypt file",
 				variant: "destructive",
 			});
 		}
-    }, [password, downloadingFile]);
+    }, [password,toast,share, downloadingFile,axiosInstance]);
 
 	
 
@@ -694,6 +699,7 @@ export default function DownloadPage() {
 		const root = document.documentElement;
 		return getComputedStyle(root).getPropertyValue('--brand-background-image').trim() !== 'none';
 	}, [preset]);
+	if(isLoading) return <LoadingSpinner/>
 	return (
 		<div className="min-h-screen flex items-center justify-center px-4" style={bgStyle}>
 			<SEOManager
