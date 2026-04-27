@@ -161,6 +161,7 @@ export const tryDecryptFile = createAsyncThunk("/uploads/decrypt", async ({ id, 
 
 export const fetchShareFile = createAsyncThunk("/uploads/share", async (id, { rejectWithValue }) => {
     try {
+		if(!id) throw new Error("File ID is required to fetch share data");
         const response = await axiosInstance.get(`${BASE_URL}/upload/share-data/${id}`);
         return response.data;
     } catch (error) {
