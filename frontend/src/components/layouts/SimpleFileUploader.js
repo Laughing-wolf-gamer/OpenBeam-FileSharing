@@ -16,6 +16,25 @@ import { useToast } from '../../hooks/use-toast';
 import { FaClock } from 'react-icons/fa';
 import logger from '../../utils/logger.utils';
 
+const MERGE_NS = 'ob:merge:v1';
+const readMerge = () => {
+	try { return JSON.parse(localStorage.getItem(MERGE_NS) || '{"fileIds":[],"name":""}'); }
+	catch { return { fileIds: [], name: '' }; }
+};
+const saveMerge = (data) => { try { localStorage.setItem(MERGE_NS, JSON.stringify(data)); } catch {} };
+const clearMerge = () => { try { localStorage.removeItem(MERGE_NS); } catch {} };
+
+const FORM_NS = 'ob:upload-form:v1';
+const RESUME_NS = 'ob:resume:v1';
+const readForm = () => { try { return JSON.parse(localStorage.getItem(FORM_NS) || '{}'); } catch { return {}; } };
+const saveForm = (data) => { try { localStorage.setItem(FORM_NS, JSON.stringify(data)); } catch {} };
+const clearForm = () => { try { localStorage.removeItem(FORM_NS); } catch {} };
+const hasResumePending = () => {
+	try {
+		const idx = JSON.parse(localStorage.getItem(RESUME_NS) || '{"byId":{}}');
+		return idx && idx.byId && Object.keys(idx.byId).length > 0;
+	} catch { return false; }
+};
 
 
 const SelectedFilesList = lazy(() => import('./SelectedFilesList'));
@@ -48,26 +67,7 @@ const SimpleFileUploader = () => {
     const { toast } = useToast();
     const navigate = useNavigate();
     
-	const MERGE_NS = 'ob:merge:v1';
-	const readMerge = () => {
-		try { return JSON.parse(localStorage.getItem(MERGE_NS) || '{"fileIds":[],"name":""}'); }
-		catch { return { fileIds: [], name: '' }; }
-	};
-	const saveMerge = (data) => { try { localStorage.setItem(MERGE_NS, JSON.stringify(data)); } catch {} };
-	const clearMerge = () => { try { localStorage.removeItem(MERGE_NS); } catch {} };
 	
-	const FORM_NS = 'ob:upload-form:v1';
-	const RESUME_NS = 'ob:resume:v1';
-	const readForm = () => { try { return JSON.parse(localStorage.getItem(FORM_NS) || '{}'); } catch { return {}; } };
-	const saveForm = (data) => { try { localStorage.setItem(FORM_NS, JSON.stringify(data)); } catch {} };
-	const clearForm = () => { try { localStorage.removeItem(FORM_NS); } catch {} };
-	const hasResumePending = () => {
-		try {
-			const idx = JSON.parse(localStorage.getItem(RESUME_NS) || '{"byId":{}}');
-			return idx && idx.byId && Object.keys(idx.byId).length > 0;
-		} catch { return false; }
-	};
-
 	const[isFullLoading,setIsFullLoading] = useState(false);
 	const [note, setNote] = useState('');
     const [files, setFiles] = useState([]);
@@ -559,6 +559,9 @@ const SimpleFileUploader = () => {
 						onResume={(file, fileId) => {
 							const withId = Object.assign(file, { id: fileId });
 							setFiles(prev => [...prev, withId]);
+						}}
+						onResumeButtonClick={()=>{
+							navigate('/upload')
 						}}
 					/>
 				</div>

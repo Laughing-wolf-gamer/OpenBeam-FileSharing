@@ -25,7 +25,7 @@ const clearPendingLocal = (fileId) => {
 };
 const fingerprint = (file) => `${file?.name || ''}::${file?.size || 0}::${file?.lastModified || 0}`;
 
-export default function ResumeUploadBanner({ onResume }) {
+export default function ResumeUploadBanner({ onResume,onResumeButtonClick }) {
 	const { toast } = useToast();
 	const [pending, setPending] = useState([]);
 	const fileInputRef = useRef(null);
@@ -158,14 +158,6 @@ export default function ResumeUploadBanner({ onResume }) {
 					<CardTitle>Resume pending uploads</CardTitle>
 				</CardHeader>
 				<CardContent>
-					<div className="flex items-center gap-2 mb-3">
-						<button
-							className="px-3 py-1 text-sm rounded-md bg-primary-600 text-white hover:bg-primary-700"
-							onClick={() => multiInputRef.current?.click()}
-						>
-							Resume All (select multiple)
-						</button>
-					</div>
 					<div className="space-y-2">
 						{items.map(p => (
 							<div key={p.fileId} className="flex items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700 p-3">
@@ -178,9 +170,17 @@ export default function ResumeUploadBanner({ onResume }) {
 								<div className="flex items-center gap-2">
 									<button
 										className="px-3 py-1 text-sm rounded-md bg-primary-600 text-white hover:bg-primary-700"
-										onClick={() => handleResumeClick(p)}
+										onClick={() => {
+											if(onResumeButtonClick){
+												onResumeButtonClick?.(p);
+											}else{
+												handleResumeClick(p);
+											}
+										}}
 									>
-										Resume
+										{
+											onResumeButtonClick ? 'Go to Upload Page' : 'Resume'
+										}
 									</button>
 									<button
 										className="px-3 py-1 text-sm rounded-md bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600"
