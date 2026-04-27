@@ -141,9 +141,8 @@ export const SharePage = () => {
 	
 	useEffect(() => {
 		if (!id) return;
-		if(shareFile) return;
 		dispatch(fetchShareFile(id));
-	}, [id,shareFile?.id,dispatch]);
+	}, [id]);
     useEffect(()=>{
         if(error){
             toast({
