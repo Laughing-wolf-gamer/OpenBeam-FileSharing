@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { clearError, clearShareFiled, fetchShareFile, removeFileById, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
+import { clearError, fetchShareFile, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
 import { useAuth } from '../contexts/AuthContext';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
@@ -18,8 +18,8 @@ import logger from '../utils/logger.utils';
 import { getOrigin, isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 import { getAutoIcon } from '../utils/getAutoIcon';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
 
-const LoadingSpinner = lazy(()=> import ('../components/overlays/LoadingSpinner'));
 const ShareQRCode = lazy(()=> import ('../components/layouts/ShareQRCode'));
 const UploadFeedbackPopup = lazy(()=> import ('../components/feedback/UploadFeedbackPopup'));
 const InviteEarnPopup = lazy(()=> import ('../components/share/InviteEarnPopup'));
@@ -141,8 +141,10 @@ export const SharePage = () => {
 	
 	useEffect(() => {
 		if (!id) return;
-		dispatch(fetchShareFile(id));
-	}, [id]);
+		if(!shareFile || shareFile.fileId !== id){
+			dispatch(fetchShareFile(id));
+		}
+	}, [id,shareFile?.fileId, dispatch]);
     useEffect(()=>{
         if(error){
             toast({
@@ -621,7 +623,6 @@ export const SharePage = () => {
 							disabled={expirationText === "Expired" || fileLoading || !shareFile}
 							onClick={() => {
 								if(!isBrowser) return;
-								dispatch(clearShareFiled());
 								window.open(brandedLink || shareFile?.shareUrl, "_blank");
 							}}
 							className="relative w-full max-w-md px-6 py-3 bg-gradient-to-r from-primary-600 via-secondary-600 to-green-500 text-lg font-semibold text-white rounded-xl shadow-lg overflow-hidden hover:scale-105 hover:shadow-2xl transition-all duration-300 ease-out flex items-center justify-center"

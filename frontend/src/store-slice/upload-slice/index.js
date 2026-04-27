@@ -328,9 +328,6 @@ const uploadsSlice = createSlice({
         clearSelectedFolder: (state) => {
             state.selectedFolderTree = null;
         },
-		clearShareFiled: (state) => {
-			state.shareFile = null;
-		},
 		clearRecentUploads: (state) => {
 			state.RecentUploads = [];
 		},
@@ -518,7 +515,6 @@ export const {
     clearSelectedFolder,
     removeFileById,
 	clearRecentUploads,
-	clearShareFiled
 } = uploadsSlice.actions;
 
 export const selectUploadsState = (state) => state.uploads;

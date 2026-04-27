@@ -194,7 +194,6 @@ const FileCard = ({
 
 	const isExpired = expirationText === "Expired";
 
-	/* ---------- AUTO REMOVE EXPIRED ---------- */
 	useEffect(() => {
 		if (isExpired) {
 			dispatch(removeFileById(file.fileId));
