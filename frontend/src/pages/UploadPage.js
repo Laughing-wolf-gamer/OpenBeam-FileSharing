@@ -136,14 +136,14 @@ export const UploadPage = () => {
 			);
 			setAutoExtendBy(form.autoExtendBy ?? '1d');
 
-			/* const mergeState = readMerge();
+			const mergeState = readMerge();
 			if (Array.isArray(mergeState.fileIds) && mergeState.fileIds.length > 0) {
 				setMergeingFileIds(mergeState.fileIds);
 			}
-			if (mergeState.name) setMergeFileNames(mergeState.name); */
+			if (mergeState.name) setMergeFileNames(mergeState.name);
 		} else {
 			clearForm();
-			// clearMerge();
+			clearMerge();
 		}
 	}, []);
 
@@ -192,7 +192,7 @@ export const UploadPage = () => {
 		const onResumeChanged = () => {
 			if (!hasResumePending()) {
 				clearForm();
-				// clearMerge();
+				clearMerge();
 
 				setMergeingFileIds([]);
 				setMergeFileNames('');
@@ -217,16 +217,16 @@ export const UploadPage = () => {
 		return () => window.removeEventListener('resume:changed', onResumeChanged);
 	}, [user]);
 
-	/* useEffect(() => {
+	useEffect(() => {
 		const state = readMerge();
 		if (Array.isArray(state.fileIds) && state.fileIds.length > 0) {
 			setMergeingFileIds(state.fileIds);
 		}
 		if (state.name) setMergeFileNames(state.name);
-	}, []); */
+	}, []);
 
 	useEffect(() => {
-		// saveMerge({ fileIds: mergeingFileIds, name: mergeFileNames });
+		saveMerge({ fileIds: mergeingFileIds, name: mergeFileNames });
 	}, [mergeingFileIds, mergeFileNames]);
 
     const onDrop = useCallback((acceptedFiles) => {
@@ -338,7 +338,7 @@ export const UploadPage = () => {
 		} finally {
 			setMergeingFileIds([]);
 			setMergeFileNames('');
-			// clearMerge();
+			clearMerge();
 			navigate(`/recent-file`);
 		}
 	},[
@@ -499,8 +499,8 @@ export const UploadPage = () => {
 					uploadedIds.push(finalId);
 					setShareIds(prev => ({ ...prev, [tempId]: finalId }));
 						if (Array.isArray(mergeingFileIds) && mergeingFileIds.includes(finalId)) {
-							// const state = readMerge();
-							const uploaded = new Set([...([]), finalId]);
+							const state = readMerge();
+							const uploaded = new Set([...(state.uploaded || []), finalId]);
 							saveMerge({ fileIds: mergeingFileIds, name: mergeFileNames, uploaded: Array.from(uploaded) });
 						}
 					} else {
@@ -508,8 +508,8 @@ export const UploadPage = () => {
 				}
 			}
 			if(mergeingFileIds.length > 0){
-				// const state = readMerge();
-				const uploadedSet = new Set(uploadedIds);
+				const state = readMerge();
+				const uploadedSet = new Set(state.uploaded || uploadedIds);
 				const allReady = mergeingFileIds.every(fid => uploadedSet.has(fid));
 				if (!allReady) {
 					toast({

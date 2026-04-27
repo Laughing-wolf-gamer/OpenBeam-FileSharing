@@ -30,6 +30,10 @@ export default memo(function SelectedFilesList({
 		setMergeToZip([]);
 		clearAllFiles?.()
 	},[files,shareIds,removeFile,mergeTozipFileIds,setMergeToZip]);
+	const removeFileById = useCallback((id) => {
+		setMergeToZip((prev) => prev.filter((fid) => fid !== id));
+		removeFile(id);
+	}, [removeFile]);
 
 
 	// Only use zip preference if user is logged in
@@ -222,7 +226,7 @@ export default memo(function SelectedFilesList({
 												</span>
 											)}
 
-											<button onClick={() => removeFile(file.id)}>
+											<button onClick={() => removeFileById(file.id)}>
 												<X className="w-5 h-5 text-gray-400 hover:text-red-500" />
 											</button>
 										</div>
