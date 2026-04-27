@@ -8,7 +8,7 @@ import { removeFileById } from '../../store-slice/upload-slice';
 import { getTimeAgo } from '../../config';
 import { isBrowser } from '../../utils/browser';
 
-const RecentUploadsWithActions = ({ file, index, onSelect, selectedFiles }) => {
+const RecentUploadsWithActions = ({ file, index, onSelect,onCopy, selectedFiles }) => {
     const dispatch = useDispatch();
     const expirationText = useExpirationCountdown(file?.expiresAt);
 	const isSelected = useMemo(() => selectedFiles?.includes(file.fileId), [selectedFiles, file.fileId]);
@@ -21,10 +21,7 @@ const RecentUploadsWithActions = ({ file, index, onSelect, selectedFiles }) => {
 
     const handleCopy = useCallback((e) => {
         e.stopPropagation();
-        // onCopy(file.fileId);
-		if(isBrowser){
-        	window.open(`/share/${file.fileId}`, "_blank", "noopener,noreferrer");
-		}
+        onCopy(file.fileId);
     }, [file?.fileId]);
 
     const handleDownload = useCallback((e) => {
