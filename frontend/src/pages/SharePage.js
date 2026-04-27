@@ -9,7 +9,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { clearError, fetchShareFile, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
 import { useAuth } from '../contexts/AuthContext';
 import SEOManager from '../hooks/SEOManager';
-import { CLIENT_URL } from '../config';
+import { BASE_URL, CLIENT_URL } from '../config';
 import { useSettings } from '../contexts/SettingContext';
 import { useData } from '../contexts/DataContext';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
@@ -19,6 +19,7 @@ import { getOrigin, isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 import { getAutoIcon } from '../utils/getAutoIcon';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
+import axiosInstance from '../utils/axiosInstance';
 
 const ShareQRCode = lazy(()=> import ('../components/layouts/ShareQRCode'));
 const UploadFeedbackPopup = lazy(()=> import ('../components/feedback/UploadFeedbackPopup'));
@@ -47,10 +48,25 @@ export const SharePage = () => {
         autoExtendThreshold: 5,
         autoExtendBy: '1d'
     });
-
+	const [fileLoading, setFileLoading] = useState(true);
+	const [error, setError] = useState(null);
+	const [message, setMessage] = useState(null);
+	const[shareFile, setShareFileData] = useState(null);
     const [brandedLink, setBrandedLink] = useState(null);
     const [brandCopied, setBrandCopied] = useState(false);
-	const {shareFile,isLoading:fileLoading,error,message } = useSelector(state => state.uploads);
+	const fetchShareFileData = async()=>{
+		try {
+			setFileLoading(true);
+			const response = await axiosInstance.get(`${BASE_URL}/upload/share-data/${id}`);
+			setShareFileData(response?.data?.file);
+			setMessage(response?.data?.message);
+		} catch (e){
+			setError(e?.message || "Failed to fetch share file");
+		} finally {
+			setFileLoading(false);
+		}
+	}
+	// const {shareFile,isLoading:fileLoading,error,message } = useSelector(state => state.uploads);
 
     const expirationText = useExpirationCountdown(shareFile?.expiresAt);
 	const dispatch = useDispatch();
@@ -114,7 +130,7 @@ export const SharePage = () => {
                 description: "The lifecycle settings for this file have been successfully updated.",
                 variant: "success",
             });
-            dispatch(fetchShareFile(shareFile.fileId));
+            fetchShareFileData();
         }catch(e){
             toast({
                 title: "Error",
@@ -140,11 +156,8 @@ export const SharePage = () => {
 
 	
 	useEffect(() => {
-		if (!id) return;
-		if(!shareFile || shareFile.fileId !== id){
-			dispatch(fetchShareFile(id));
-		}
-	}, [id,shareFile?.fileId, dispatch]);
+		fetchShareFileData();
+	}, []);
     useEffect(()=>{
         if(error){
             toast({

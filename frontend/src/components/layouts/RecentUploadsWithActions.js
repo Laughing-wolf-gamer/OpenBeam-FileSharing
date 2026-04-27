@@ -4,7 +4,7 @@ import { Download, FileUp, Share2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { useExpirationCountdown } from '../../hooks/useExpirationCountdown';
 import { useDispatch } from 'react-redux';
-import { fetchShareFile, removeFileById } from '../../store-slice/upload-slice';
+import { removeFileById } from '../../store-slice/upload-slice';
 import { getTimeAgo } from '../../config';
 import { isBrowser } from '../../utils/browser';
 import logger from '../../utils/logger.utils';
@@ -20,15 +20,9 @@ const RecentUploadsWithActions = ({ file, index, onSelect,onCopy, selectedFiles 
 		}
     }, [file.fileId]);
 
-    const handleCopy = useCallback(async (e) => {
+    const handleCopy = useCallback((e) => {
         e.stopPropagation();
-		try {
-			await dispatch(fetchShareFile(file.fileId)).unwrap();
-		} catch (error) {
-			logger.error("Error copying file ID:", error);
-		}finally{
-        	onCopy(file.fileId);
-		}
+		onCopy(file.fileId);
     }, [file?.fileId]);
 
     const handleDownload = useCallback((e) => {
