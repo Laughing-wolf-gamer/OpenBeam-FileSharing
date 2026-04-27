@@ -1932,9 +1932,15 @@ export const deleteFileByUniqueId = async (req, res) => {
 export const deleteFile = async (req, res) => {
 	try {
 		const userId = req.user.id;
-		if(!userId) return res.status(400).json({ message: 'User ID is required' });
+		if(!userId){
+			logger.warn('deleteFile: Missing userId in request');
+			return res.status(400).json({ message: 'User ID is required' });
+		}
 		const fileId = req.params.id;
-		if(!fileId) return res.status(404).json({ message: 'File not found' });
+		if(!fileId) {
+			logger.warn('deleteFile: Missing fileId in request parameters');
+			return res.status(404).json({ message: 'File not found' });
+		}
 		let file = await File.findOneAndDelete({
 			fileId,
 			userId,
@@ -2500,7 +2506,7 @@ export const getRecentUploads = async (req, res) => {
                 message: 'User ID is required'
             });
         }
-        const cacheKey = `recent_uploads:${userId}`;
+        /* const cacheKey = `recent_uploads:${userId}`;
 
         const cached = await redis.get(cacheKey);
         if (cached) {
@@ -2514,7 +2520,9 @@ export const getRecentUploads = async (req, res) => {
                 files,
                 source: 'cache'
             });
-        }
+        } */
+
+		logger.info(`Querying recent uploads for userId ${userId} from DB`);
 
         const files = await File.find({
             userId,

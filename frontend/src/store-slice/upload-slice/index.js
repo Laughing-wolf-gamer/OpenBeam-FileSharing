@@ -395,6 +395,11 @@ const uploadsSlice = createSlice({
 				state.isLoading = false;
                 state.shareFile = action.payload;
             })
+			.addCase(fetchShareFile.rejected, (state, action) => {
+				state.isLoading = false;
+				state.shareFile = null;
+				state.message = action.payload?.message || "Failed to fetch share file data";
+			})
             .addCase(fetchAllFolders.fulfilled, (state, action) => {
                 state.folderTree = action.payload?.folders;
 				state.isLoading = false;

@@ -81,7 +81,7 @@ export const SharePage = () => {
 		return `${getOrigin()}/download/${id}`
 	},[id,shareFile]);
 
-	useEffect(()=>{
+	/* useEffect(()=>{
 		if(!isBrowser) return;
 		if(expirationText === "Expired"){
 			toast({
@@ -92,7 +92,7 @@ export const SharePage = () => {
 			dispatch(removeFileById(id));
 			window.location.replace(`${CLIENT_URL}/upload`);
 		}
-	},[expirationText,isBrowser])
+	},[expirationText,isBrowser]) */
 
     const submitLifecycle = async () => {
         if(!shareFile) return;
