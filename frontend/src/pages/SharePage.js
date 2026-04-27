@@ -119,7 +119,7 @@ export const SharePage = () => {
             });
         }
     };
-    useEffect(() => {
+    /* useEffect(() => {
         if (!id && fileLoading) return;
         if (shareFile === null || shareFile === undefined) {
             const timer = setTimeout(() => {
@@ -132,7 +132,7 @@ export const SharePage = () => {
             }, 3000);
             return () => clearTimeout(timer);
         }
-    }, [id,fileLoading, shareFile]);
+    }, [id,fileLoading, shareFile]); */
 
 	
 	useEffect(() => {
