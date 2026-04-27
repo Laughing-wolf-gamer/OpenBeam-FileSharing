@@ -23,7 +23,7 @@ const RecentUploadsWithActions = ({ file, index, onSelect,onCopy, selectedFiles 
     const handleCopy = useCallback(async (e) => {
         e.stopPropagation();
 		try {
-			dispatch(fetchShareFile(file.fileId)).unwrap();
+			await dispatch(fetchShareFile(file.fileId)).unwrap();
 		} catch (error) {
 			logger.error("Error copying file ID:", error);
 		}finally{
