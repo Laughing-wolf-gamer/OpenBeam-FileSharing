@@ -61,16 +61,15 @@ function RecentFilesUploadsCardViewInner() {
 		},
 		[]
 	);
-	const handleCopy = useCallback(
-		(fileId) => {
+	const handleCopy = (fileId) => {
+		if(!fileId) return;
+		if(isBrowser){
+			logger.info("Copying file ID to clipboard:", fileId);
 			const shareUrl = `${CLIENT_URL}/share/${fileId}`;
-			dispatch(setShareFile(fileId));
-			if(isBrowser){
-				window.open(shareUrl, "_blank", "noopener,noreferrer");
-			}
-		},
-		[dispatch]
-	);
+			window.open(shareUrl, "_blank", "noopener,noreferrer");
+		}
+		dispatch(setShareFile({id:fileId}));
+	}
 	return (
 		<Card className="shadow-md rounded-2xl border border-gray-200 dark:border-gray-700 min-w-full md:min-w-[400px]">
 			<CardHeader className="flex flex-row items-center justify-between pb-2">

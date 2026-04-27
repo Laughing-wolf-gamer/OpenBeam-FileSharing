@@ -5,8 +5,8 @@ import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File, Sparkle
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
-import { useDispatch, useSelector } from 'react-redux';
-import { clearError, fetchShareFile, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
+import { useDispatch } from 'react-redux';
+import { fetchShareFile, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
 import { useAuth } from '../contexts/AuthContext';
 import SEOManager from '../hooks/SEOManager';
 import { BASE_URL, CLIENT_URL } from '../config';
@@ -51,14 +51,16 @@ export const SharePage = () => {
 	const [fileLoading, setFileLoading] = useState(true);
 	const [error, setError] = useState(null);
 	const [message, setMessage] = useState(null);
-	const[shareFile, setShareFileData] = useState(null);
+	const [shareFile, setShareFileData] = useState(null);
     const [brandedLink, setBrandedLink] = useState(null);
     const [brandCopied, setBrandCopied] = useState(false);
 	const fetchShareFileData = async()=>{
 		try {
 			setFileLoading(true);
 			const response = await axiosInstance.get(`${BASE_URL}/upload/share-data/${id}`);
+			logger.info("Fetched share file data:", response?.data);
 			setShareFileData(response?.data?.file);
+			setBrandedLink(null);
 			setMessage(response?.data?.message);
 		} catch (e){
 			setError(e?.message || "Failed to fetch share file");
@@ -66,8 +68,6 @@ export const SharePage = () => {
 			setFileLoading(false);
 		}
 	}
-	// const {shareFile,isLoading:fileLoading,error,message } = useSelector(state => state.uploads);
-
     const expirationText = useExpirationCountdown(shareFile?.expiresAt);
 	const dispatch = useDispatch();
 	const{toast} = useToast();
@@ -90,7 +90,6 @@ export const SharePage = () => {
 			}
         }
     },[shareFile]);
-	logger.info("Rendering SharePage with ID:", id, "ShareFile:", shareFile, "Loading:", fileLoading, "Error:", error)
 	const shareUrl = useMemo(()=>{
 		if(shareFile){
 			return shareFile.shareUrl;
@@ -101,18 +100,6 @@ export const SharePage = () => {
 		return `${getOrigin()}/download/${id}`
 	},[id,shareFile,shareFile?.brandingPreset]);
 
-	/* useEffect(()=>{
-		if(!isBrowser) return;
-		if(expirationText === "Expired"){
-			toast({
-				title: "Link Expired",
-				description: "This share link has expired and the file has been deleted. ",
-				variant: "destructive",
-			});
-			dispatch(removeFileById(id));
-			window.location.replace(`${CLIENT_URL}/upload`);
-		}
-	},[expirationText,isBrowser]) */
 
     const submitLifecycle = async () => {
         if(!shareFile) return;
@@ -156,8 +143,9 @@ export const SharePage = () => {
 
 	
 	useEffect(() => {
+		if(!id) return;
 		fetchShareFileData();
-	}, []);
+	}, [id]);
     useEffect(()=>{
         if(error){
             toast({
@@ -166,7 +154,7 @@ export const SharePage = () => {
                 variant: "destructive",
             });
             const timer = setTimeout(() => {
-                dispatch(clearError());
+                setError(null);
             }, 3000);
             return ()=> clearTimeout(timer); 
         }

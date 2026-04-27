@@ -15,6 +15,7 @@ import bcrypt from "bcryptjs"
 import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
 import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileRecord, mergeChunksStream, sendNotifications, trackChunkUpload, updateMultipleFiles, updateRecentUploadsCache } from '../lib/Merge-Helpers/mergeChunksController.js';
 import { tryCatch } from 'bullmq';
+import { log } from 'node:console';
 
 const { ensureDir, readdir, createWriteStream, remove } = fsExtra;
 const ACTIVE_UPLOAD_MARKER = path.join(UPLOAD_DIR, '.uploads-active');
@@ -2097,7 +2098,6 @@ export const getShareFile = async (req, res) => {
 		fileType: { $ne: 'folder' },
 		dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
 	}).populate('brandingPreset','primaryColor backgroundStart backgroundEnd textColor logoUrl backgroundUrl');
-	logger.info(`getShareFile: Fetching file with id ${id}`, share ? `File found: ${share.filename}` : 'File not found');
     if (!share) {
 		logger.warn(`getShareFile: File with id ${id} not found`);
         return res.status(404).json({ message: 'File not found' });

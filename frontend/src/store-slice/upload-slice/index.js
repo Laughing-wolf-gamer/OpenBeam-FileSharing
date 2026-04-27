@@ -172,6 +172,7 @@ export const fetchShareFile = createAsyncThunk("/uploads/share", async (id, { re
 
 export const setShareFile = createAsyncThunk("/uploads/share-increment", async ({ id, userId }, { rejectWithValue }) => {
     try {
+		if(!id) throw new Error("File ID is required to fetch share data");
         const response = await axiosInstance.put(`${BASE_URL}/upload/share-file/${id}`, { userId });
         return response.data;
     } catch (error) {

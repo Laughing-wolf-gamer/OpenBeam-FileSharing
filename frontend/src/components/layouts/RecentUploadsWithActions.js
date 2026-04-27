@@ -23,7 +23,7 @@ const RecentUploadsWithActions = ({ file, index, onSelect,onCopy, selectedFiles 
     const handleCopy = useCallback((e) => {
         e.stopPropagation();
 		onCopy(file.fileId);
-    }, [file?.fileId]);
+    }, [file?.fileId, onCopy]);
 
     const handleDownload = useCallback((e) => {
         e.stopPropagation();

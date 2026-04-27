@@ -39,8 +39,9 @@ const BrandingCustomizer = ({
 	const { preset: brandingPreset, loading, error } = useSelector((state) => state.branding);
 
 	const activePreset = useMemo(() => {
-	return brandingPreset || preset || null;
+		return brandingPreset || preset || null;
 	}, [preset, brandingPreset]);
+
 	const [isDirty, setIsDirty] = useState(false);
 	const [primaryColor, setPrimary] =
 		useState(DEFAULT_BRAND.primaryColor);

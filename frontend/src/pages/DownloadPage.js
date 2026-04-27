@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Clock, Sparkles } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { tryDecryptFile, tryDownloadFile, updateDownloadingFileLocation } from '../store-slice/upload-slice';
+import { tryDecryptFile, updateDownloadingFileLocation } from '../store-slice/upload-slice';
 import { BASE_URL, CLIENT_URL } from '../config';
 import logger from '../utils/logger.utils';
 import { isBrowser } from '../utils/browser';
@@ -21,6 +21,7 @@ import useFileAccessRequest from '../hooks/useFileAccessRequest';
 import { useGeoLocation } from '../hooks/useGeoLocation';
 import DownloadCard from '../components/download/DownloadCard';
 import DownloadCardContainer from '../components/download/DownloadCardContainer';
+import axiosInstance from '../utils/axiosInstance';
 
 
 const LoadingSpinner = lazy(()=> import('../components/overlays/LoadingSpinner')) 
@@ -79,11 +80,24 @@ export default function DownloadPage() {
 	const SPEED_CHECK_INTERVAL_MS = 10000;
 	const downloadStartTime = performance.now();
 	let lastSpeedCheckAt = downloadStartTime;
-
 	const speedSamplesRef = useRef([]);
 	const MAX_CONCURRENT_REF = useRef(3);
-	
-    const { isLoading, downloadingFile, error } = useSelector(state => state.uploads);
+
+	const [error, setError] = useState(null);
+	const [isLoading, setIsLoading] = useState(false);
+	const[downloadingFile, setDownloadingFile] = useState(null);
+
+
+	const fetchdownloadFile = async()=>{
+		try {
+			const response = await axiosInstance.get(`${BASE_URL}/downloads/download-data/${id}`);
+			setDownloadingFile(response?.data);
+		} catch (error) {
+			logger.error("Error fetching downloading file:", error);
+		}finally{
+			setIsLoading(false);
+		}
+	}
     const { preset } = useSelector((state) => state.branding);
     const { toast } = useToast();
     const { isDarkMode } = useTheme();
@@ -133,9 +147,7 @@ export default function DownloadPage() {
     }, [downloadingFile, fetchExpirationTime]);
 
     useEffect(() => {
-		dispatch(
-			tryDownloadFile(id)
-		);
+		fetchdownloadFile?.();
 	}, []);
 	useEffect(()=>{
 		if(location){
@@ -181,8 +193,6 @@ export default function DownloadPage() {
             setPasswordError(error);
         }
     }, [error]);
-
-
 	const isExpiredNow = useMemo(()=> expirationText === 'Expired', [expirationText]);
     useEffect(() => {
         if (downloadingFile?.isLocked && downloadingFile?.unlockTime) {
