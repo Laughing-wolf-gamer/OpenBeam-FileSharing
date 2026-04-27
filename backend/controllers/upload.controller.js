@@ -2098,12 +2098,14 @@ export const getShareFile = async (req, res) => {
 		fileType: { $ne: 'folder' },
 		dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
 	}).populate('brandingPreset','primaryColor backgroundStart backgroundEnd textColor logoUrl backgroundUrl');
-
+	logger.info(`getShareFile: Fetching file with id ${id}`, share ? `File found: ${share.filename}` : 'File not found');
     if (!share) {
+		logger.warn(`getShareFile: File with id ${id} not found`);
         return res.status(404).json({ message: 'File not found' });
     }
 
     if (share.expiresAt && new Date() > new Date(share.expiresAt)) {
+		logger.info(`getShareFile: File with id ${id} has expired and will be removed`);
         await fsExtra.remove(share.filePath)
         await File.deleteOne({ _id: share._id });
         return res.status(404).json({ message: 'File has expired and was removed' });
@@ -2112,6 +2114,7 @@ export const getShareFile = async (req, res) => {
 	// Smart expiry: inactivity & auto-extend on share view
 	const nowShare = new Date();
 	if(share.inactivityDays && share.lastAccessAt){
+		logger.info(`getShareFile: Checking inactivity for file ${id}. Last accessed at ${share.lastAccessAt}, inactivity threshold ${share.inactivityDays} days`);
 		const inactiveMs = nowShare - new Date(share.lastAccessAt);
 		if(inactiveMs > share.inactivityDays * 24*60*60*1000){
 			await fsExtra.remove(share.filePath);
@@ -2120,6 +2123,7 @@ export const getShareFile = async (req, res) => {
 		}
 	}
 	if(share.autoExtend && share.expiresAt){
+		logger.info(`getShareFile: Checking auto-extend for file ${id}. Expires at ${share.expiresAt}, auto-extend threshold ${share.autoExtendThreshold} total accesses, auto-extend by ${share.autoExtendBy}, current share count ${share.shareCount}, download count ${share.downloadCount}, auto-extended count ${share.autoExtendedCount}`);
 		const remainingMs = new Date(share.expiresAt) - nowShare;
 		const totalLifetimeMs = (new Date(share.expiresAt) - new Date(share.uploadedAt));
 		if(totalLifetimeMs > 0 && remainingMs / totalLifetimeMs < 0.25 && share.autoExtendedCount < 3){
@@ -2134,6 +2138,7 @@ export const getShareFile = async (req, res) => {
 	}
 	// Ephemeral: delete after first view
 	if(share.deleteAfterFirstView){
+		logger.info(`getShareFile: File ${id} is set to delete after first view. Deleting file.`);
 		const response = {...share.toObject()};
 		try { await fsExtra.remove(share.filePath); } catch(e){ logger.warn('Fail remove ephemeral view '+e.message); }
 		await File.deleteOne({ _id: share._id });
@@ -2149,7 +2154,11 @@ export const getShareFile = async (req, res) => {
 	}
 	await share.save();
 
-    res.json(share);
+    res.json({
+		success: true,
+		message: 'File fetched successfully',
+		file: share
+	});
 }
 
 export const setShareFiles = async(req,res)=>{

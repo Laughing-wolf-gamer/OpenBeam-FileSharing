@@ -394,7 +394,8 @@ const uploadsSlice = createSlice({
 			})
             .addCase(fetchShareFile.fulfilled, (state, action) => {
 				state.isLoading = false;
-                state.shareFile = action.payload;
+				logger.info("Fetched share file data:", action.payload);
+                state.shareFile = action.payload?.file || null;
             })
 			.addCase(fetchShareFile.rejected, (state, action) => {
 				state.isLoading = false;
