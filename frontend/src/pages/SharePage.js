@@ -245,20 +245,10 @@ export const SharePage = () => {
 			});
 		}
 	}
-	useEffect(() => {
-		const handleBeforeUnload = (e) => {
-			if(shareFile){
-				dispatch(removeFileById(id));
-			}
-		};
-
-		window.addEventListener("beforeunload", handleBeforeUnload);
-		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-	}, [shareFile]);
 	if (fileLoading) {
 		return <LoadingSpinner/>
 	}
-	if (!shareFile && !fileLoading) {
+	if (!shareFile) {
 		return (
 			<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
 				<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
