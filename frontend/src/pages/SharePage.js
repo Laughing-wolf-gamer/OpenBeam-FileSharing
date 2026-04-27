@@ -74,12 +74,16 @@ export const SharePage = () => {
 			}
         }
     },[shareFile]);
+	logger.info("Rendering SharePage with ID:", id, "ShareFile:", shareFile, "Loading:", fileLoading, "Error:", error)
 	const shareUrl = useMemo(()=>{
 		if(shareFile){
 			return shareFile.shareUrl;
 		}
+		if(shareFile?.brandingPreset){
+			return `${shareFile?.shareUrl}?brand=P${shareFile.brandingPreset._id}`;
+		}
 		return `${getOrigin()}/download/${id}`
-	},[id,shareFile]);
+	},[id,shareFile,shareFile?.brandingPreset]);
 
 	/* useEffect(()=>{
 		if(!isBrowser) return;
@@ -248,7 +252,7 @@ export const SharePage = () => {
 	if (fileLoading) {
 		return <LoadingSpinner/>
 	}
-	if (!shareFile) {
+	if (!shareFile && !fileLoading) {
 		return (
 			<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
 				<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
@@ -267,14 +271,10 @@ export const SharePage = () => {
 		<div className="bg-gray-50 dark:bg-gray-900">
 			<SEOManager
 				pageType='download'
-				title={seoSettings?.SharePageSeo?.title || "Share Your Files Securely"}
+				title={seoSettings?.SharePageSeo?.title || `Share Files – Openbeam ${shareFile?.filename ? `(${shareFile.filename})` : ''}`}
 				description={
 					seoSettings?.SharePageSeo?.description ||
 					`Easily share files with secure, temporary links. With Openbeam you can upload and share files up to ${Setting?.maximumUploadSizeOffline}MB with end-to-end encryption.`
-				}
-				keywords={
-					seoSettings?.SharePageSeo?.keywords ||
-					"share file free, openbeam, secure file sharing, encrypted file transfer, temporary file link, private file sharing, free file upload, online file storage, fast file sharing, cloud file sharing, file download link, end-to-end encryption file transfer"
 				}
 				canonical={`${CLIENT_URL}/share/${id}`}
 			/>
@@ -304,7 +304,7 @@ export const SharePage = () => {
 				</motion.header>
 
 				{/* Grid Layout */}
-				<div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+				<div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
 					<ShareQRCode 
 						shareUrl={brandedLink || shareFile?.shareUrl} 
 						className="w-full lg:sticky lg:top-4 h-fit" 
@@ -585,71 +585,22 @@ export const SharePage = () => {
 											</div>
 										</div>
 									) : (
-										<>
-											<BrandingCustomizer
-												baseShareUrl={shareUrl}
-												fileId={shareFile?.fileId}
-												onGenerate={({ url }) => {
-													setBrandedLink(url);
-													setBrandCopied(false);
-												}}
-											/>
-											{brandedLink && (
-												<div className="mt-2 flex items-start gap-2">
-													<div className="flex-1 bg-gray-100 dark:bg-gray-800 p-2 rounded text-xs break-all max-h-24 overflow-auto">
-														{brandedLink}
-													</div>
-													<Button
-														size="sm"
-														variant="ghost"
-														onClick={handleCopyBranded}
-														aria-label="Copy branded link"
-													>
-														{brandCopied ? (
-															<Check className="h-4 w-4 text-success-500" />
-														) : (
-															<Copy className="h-4 w-4" />
-														)}
-													</Button>
-												</div>
-											)}
-											{!brandedLink && (
-												<p className="mt-2 text-[10px] text-gray-500">
-													Customize colors, upload logo/background, then generate to get a themed share link.
-												</p>
-											)}
-										</>
+										<BrandingCustomizer
+											baseShareUrl={shareUrl}
+											preset={
+												shareFile?.brandingPreset || null
+											}
+											fileId={shareFile?.fileId}
+											onGenerate={({ url }) => {
+												setBrandedLink(url);
+												setBrandCopied(false);
+											}}
+										/>
 									)}
 								</CardContent>
 							</Card>
 						</motion.div>
-						<motion.div
-							initial={{ opacity: 0, y: 30 }}
-							animate={{ opacity: 1, y: 0 }}
-							transition={{ duration: 0.6, delay: 0.15 }}
-						>
-							<Card className="w-full">
-								<CardHeader>
-									<CardTitle className="flex items-center gap-2">
-										<Sparkles className="h-5 w-5 text-primary-500" />
-										Feedback
-									</CardTitle>
-								</CardHeader>
-								<CardContent className="space-y-3">
-									<p className="text-sm text-gray-600 dark:text-gray-400">
-										Tell us what you think about this share. Your feedback helps improve the experience.
-									</p>
-									<Button
-										variant="primary"
-										className="w-full"
-										onClick={openFeedback}
-										disabled={!shareFile}
-									>
-										Give Feedback
-									</Button>
-								</CardContent>
-							</Card>
-						</motion.div>						
+											
 					</div>
 				</div>
 
@@ -689,6 +640,33 @@ export const SharePage = () => {
 						</motion.button>
 					</div>
 				)}
+				<motion.div
+					initial={{ opacity: 0, y: 30 }}
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ duration: 0.6, delay: 0.15 }}
+				>
+					<Card className="w-full">
+						<CardHeader>
+							<CardTitle className="flex items-center gap-2">
+								<Sparkles className="h-5 w-5 text-primary-500" />
+								Feedback
+							</CardTitle>
+						</CardHeader>
+						<CardContent className="space-y-3">
+							<p className="text-sm text-gray-600 dark:text-gray-400">
+								Tell us what you think about this share. Your feedback helps improve the experience.
+							</p>
+							<Button
+								variant="primary"
+								className="w-full"
+								onClick={openFeedback}
+								disabled={!shareFile}
+							>
+								Give Feedback
+							</Button>
+						</CardContent>
+					</Card>
+				</motion.div>	
 			</div>
 			{showFeedback && (
 				<UploadFeedbackPopup

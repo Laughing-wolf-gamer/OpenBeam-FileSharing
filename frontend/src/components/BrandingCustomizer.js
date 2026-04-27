@@ -1,18 +1,19 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { createBrandingPreset } from "../store-slice/branding-slice";
 import { applyBrandConfig, DEFAULT_BRAND } from "../utils/branding";
 import { Button } from "./ui/Button";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import { Upload, ImageIcon, Palette } from "lucide-react";
+import logger from "../utils/logger.utils";
 
 const ColorInput = ({ label, value, onChange }) => (
 	<div className="flex flex-col gap-1">
-		<span className="text-xs font-medium text-gray-500">
+		<span className="text-xs font-medium dark:text-gray-50 text-gray-500">
 			{label}
 		</span>
 
-		<div className="flex items-center gap-2 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-lg border">
+		<div className="flex items-center dark:text-gray-50 gap-2 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-lg border">
 			<input
 				type="color"
 				value={value}
@@ -28,15 +29,19 @@ const ColorInput = ({ label, value, onChange }) => (
 );
 
 const BrandingCustomizer = ({
-  baseShareUrl,
-  fileId,
-  onGenerate,
+	baseShareUrl,
+	preset,
+	fileId,
+	onGenerate,
 }) => {
 	const dispatch = useDispatch();
 
-	const { preset, loading, error } =
-		useSelector((state) => state.branding);
+	const { preset: brandingPreset, loading, error } = useSelector((state) => state.branding);
 
+	const activePreset = useMemo(() => {
+	return brandingPreset || preset || null;
+	}, [preset, brandingPreset]);
+	const [isDirty, setIsDirty] = useState(false);
 	const [primaryColor, setPrimary] =
 		useState(DEFAULT_BRAND.primaryColor);
 
@@ -63,11 +68,11 @@ const BrandingCustomizer = ({
 
 	const updatePreview = () => {
 		applyBrandConfig({
-		primaryColor,
-		backgroundStart: bgStart,
-		backgroundEnd: bgEnd,
-		textColor,
-		backgroundImage,
+			primaryColor,
+			backgroundStart: bgStart,
+			backgroundEnd: bgEnd,
+			textColor,
+			backgroundImage,
 		});
 	};
 
@@ -94,17 +99,57 @@ const BrandingCustomizer = ({
 	};
 
 	useEffect(() => {
-		if (preset && baseShareUrl) {
-		const url =
-			`${baseShareUrl}?brand=P${preset.id}`;
+		if (activePreset) {
+			const url = `${baseShareUrl}?brand=P${activePreset.id || activePreset._id}`;
+			setBrandedLink(url);
 
-		setBrandedLink(url);
+			onGenerate?.({ url });
 
-		onGenerate?.({ url });
-
-		updatePreview();
+			updatePreview();
 		}
-	}, [preset]);
+	}, [activePreset, baseShareUrl]);
+	useEffect(() => {
+		if (!activePreset) return;
+		if (isDirty) return;
+
+		setPrimary(
+			activePreset.primaryColor ?? DEFAULT_BRAND.primaryColor
+		);
+
+		setText(
+			activePreset.textColor ?? DEFAULT_BRAND.textColor
+		);
+
+		setBgStart(
+			activePreset.backgroundStart ?? DEFAULT_BRAND.backgroundStart
+		);
+
+		setBgEnd(
+			activePreset.backgroundEnd ?? DEFAULT_BRAND.backgroundEnd
+		);
+
+		setLogoImage(
+			activePreset.logoUrl ?? ""
+		);
+
+		setBgImage(
+			activePreset.backgroundUrl ?? ""
+		);
+
+		applyBrandConfig({
+			primaryColor:
+			activePreset.primaryColor,
+			backgroundStart:
+			activePreset.backgroundStart,
+			backgroundEnd:
+			activePreset.backgroundEnd,
+			textColor:
+			activePreset.textColor,
+			backgroundImage:
+			activePreset.backgroundUrl,
+		});
+
+	}, [activePreset]);
 
 	return (
 		<div className="grid grid-cols-1 gap-6">
@@ -117,11 +162,11 @@ const BrandingCustomizer = ({
 
 			<div className="bg-white dark:bg-gray-900 p-5 rounded-2xl border shadow-sm">
 
-			<div className="flex items-center justify-between mb-4">
+			<div className="flex dark:text-gray-50 items-center justify-between mb-4">
 
 					<div className="flex items-center gap-2">
 						<Palette size={18} />
-						<h3 className="font-semibold text-gray-800">
+						<h3 className="font-semibold text-gray-800 dark:text-gray-50">
 							Brand Colors
 						</h3>
 					</div>
@@ -137,6 +182,7 @@ const BrandingCustomizer = ({
 							rounded-lg
 							hover:bg-gray-100
 							dark:hover:bg-gray-800
+							dark:text-gray-50
 							transition
 						"
 						onClick={() => {
@@ -144,6 +190,7 @@ const BrandingCustomizer = ({
 							setText(DEFAULT_BRAND.textColor);
 							setBgStart(DEFAULT_BRAND.backgroundStart);
 							setBgEnd(DEFAULT_BRAND.backgroundEnd);
+							setIsDirty(true);
 							updatePreview();
 						}}
 						>
@@ -174,6 +221,7 @@ const BrandingCustomizer = ({
 							setText(randomColor());
 							setBgStart(randomColor());
 							setBgEnd(randomColor());
+							setIsDirty(true);
 
 							updatePreview();
 						}}
@@ -183,9 +231,9 @@ const BrandingCustomizer = ({
 
 					</div>
 
-					</div>
+				</div>
 
-			<div className="flex flex-wrap items-start justify-center gap-4">
+			<div className="flex flex-wrap  items-start justify-center gap-4">
 				
 				<ColorInput
 				label="Primary"
@@ -232,12 +280,12 @@ const BrandingCustomizer = ({
 
 			<div className="flex items-center gap-2 mb-4">
 				<ImageIcon size={18} />
-				<h3 className="font-semibold">
-				Brand Assets
+				<h3 className="font-semibold dark:text-gray-50">
+					Brand Assets
 				</h3>
 			</div>
 
-			<div className="space-y-4">
+			<div className="space-y-4 dark:text-gray-50">
 
 
 				<div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 p-3 rounded-xl border">
@@ -248,13 +296,13 @@ const BrandingCustomizer = ({
 
 					<div>
 
-					<div className="text-sm font-medium">
-						Background
-					</div>
+						<div className="text-sm font-medium">
+							Background
+						</div>
 
-					<div className="text-xs text-gray-500">
-						Upload custom background
-					</div>
+						<div className="text-xs text-gray-500 dark:text-gray-400">
+							Upload custom background
+						</div>
 
 					</div>
 
@@ -298,7 +346,7 @@ const BrandingCustomizer = ({
 						Logo
 					</div>
 
-					<div className="text-xs text-gray-500">
+					<div className="text-xs text-gray-500 dark:text-gray-400">
 						Upload company logo
 					</div>
 
@@ -344,13 +392,13 @@ const BrandingCustomizer = ({
 			>
 			{loading
 				? "Generating..."
-				: "✨ Generate Branded Link"}
+				: "Generate Branded Link"}
 			</Button>
 
 			{error && (
-			<div className="text-red-500 text-sm">
-				{error}
-			</div>
+				<div className="text-red-500 text-sm">
+					{error}
+				</div>
 			)}
 
 		</div>
@@ -361,68 +409,55 @@ const BrandingCustomizer = ({
 
 			<div className="bg-white dark:bg-gray-900 rounded-2xl border shadow-lg overflow-hidden">
 
-			<div className="p-4 border-b">
+				<div className="p-4 border-b">
 
-				<h3 className="font-semibold">
-				Live Preview
-				</h3>
+					<h3 className="font-semibold dark:text-gray-50">
+						Live Preview
+					</h3>
 
-			</div>
-
-			<div
-				className="relative h-56 flex items-center justify-center"
-				style={{
-				background: `linear-gradient(135deg, ${bgStart}, ${bgEnd})`,
-				color: textColor,
-				}}
-			>
-
-				{backgroundImage && (
-				<img
-					src={
-					typeof backgroundImage === "string"
-						? backgroundImage
-						: URL.createObjectURL(
-							backgroundImage
-						)
-					}
-					className="absolute inset-0 w-full h-full object-cover opacity-40"
-				/>
-				)}
-
-				{logoImage ? (
-				<img
-					src={
-					typeof logoImage === "string"
-						? logoImage
-						: URL.createObjectURL(
-							logoImage
-						)
-					}
-					className="relative h-16"
-				/>
-				) : (
-				<div className="relative text-lg font-semibold">
-					Your Brand Preview
 				</div>
-				)}
 
-			</div>
+				<div
+					className="relative h-56 flex items-center justify-center"
+					style={{
+						background: `linear-gradient(135deg, ${bgStart}, ${bgEnd})`,
+						color: textColor,
+					}}
+				>
 
-			</div>
+					{backgroundImage && (
+					<img
+						src={
+						typeof backgroundImage === "string"
+							? backgroundImage
+							: URL.createObjectURL(
+								backgroundImage
+							)
+						}
+						className="absolute inset-0 w-full h-full object-cover opacity-40"
+					/>
+					)}
 
-			{brandedLink && (
-			<div className="mt-4 bg-green-50 border p-3 rounded-xl text-sm">
+					{logoImage ? (
+						<img
+							src={
+							typeof logoImage === "string"
+								? logoImage
+								: URL.createObjectURL(
+									logoImage
+								)
+							}
+							className="relative h-16"
+						/>
+					) : (
+						<div className="relative text-lg font-semibold">
+							Your Brand Preview
+						</div>
+					)}
 
-				Branded Link Generated:
-
-				<div className="font-mono mt-1 break-all">
-				{brandedLink}
 				</div>
 
 			</div>
-			)}
-
 		</div>
 
 		</div>

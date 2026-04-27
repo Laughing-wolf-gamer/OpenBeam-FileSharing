@@ -15,6 +15,7 @@ import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
 import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
+import UploadTutorialBanner from '../components/layouts/UploadTutorialBanner';
 
 const UploadTotalsBar = lazy(() => import('../components/layouts/UploadTotalsBar'));
 const ResumeUploadBanner = lazy(() => import('../components/layouts/ResumeUploadBanner'));

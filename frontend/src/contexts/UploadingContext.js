@@ -189,7 +189,22 @@ export const UploadingProvider = ({ children }) => {
 		logger.error(err);
 	};
 
+
+	// Helper to get already uploaded chunks for a file
+	const getUploadedChunks = (fileId, fp, totalChunks) => {
+		const pending = ResumeManager.getPending(fp);
+		if (pending && pending.uploadedChunks) {
+			return new Set(pending.uploadedChunks);
+		}
+		return new Set();
+	};
+
 	const uploadFile = async (shareDetails) => {
+		return resumeUploadFile(shareDetails.file, shareDetails.id, shareDetails);
+	};
+
+	// New: Resume upload from partial state
+	const resumeUploadFile = async (file, fileId, shareDetails = {}) => {
 		if (guardMaintenance()) return null;
 		if (!timerRef.current) startUploadTimer();
 
@@ -197,10 +212,8 @@ export const UploadingProvider = ({ children }) => {
 		setError(null);
 
 		try {
-			const { file, encrypted } = shareDetails;
-
 			let targetFile = file;
-			if (encrypted) {
+			if (shareDetails.encrypted) {
 				const key = await generateKey();
 				const enc = await encryptFile(file, key);
 				targetFile = enc.file;
@@ -209,21 +222,32 @@ export const UploadingProvider = ({ children }) => {
 			const totalChunks = Math.ceil(targetFile.size / CHUNK_SIZE);
 			const fp = ResumeManager.getFingerprint(file);
 
-			let fileId = shareDetails.id;
+			// Use provided fileId or from pending
+			let realFileId = fileId;
 			const pending = ResumeManager.getPending(fp);
-			if (pending?.fileId) fileId = pending.fileId;
+			if (pending?.fileId) realFileId = pending.fileId;
 
-			ResumeManager.ensure(fileId, fp, totalChunks);
+			ResumeManager.ensure(realFileId, fp, totalChunks);
+
+			// Get already uploaded chunks
+			const uploadedChunksSet = getUploadedChunks(realFileId, fp, totalChunks);
+
+			// Set progress state to reflect already uploaded chunks
+			const alreadyUploaded = uploadedChunksSet.size;
+			const pct = Math.round((alreadyUploaded / totalChunks) * 100);
+			setUploadProgress(pct);
+			setFileProgresses((p) => ({ ...p, [realFileId]: pct }));
+
+			// Start timer from 0 or keep running
+			if (!timerRef.current) startUploadTimer();
 
 			for (let i = 0; i < totalChunks; i++) {
-				const chunk = targetFile.slice(
-					i * CHUNK_SIZE,
-					(i + 1) * CHUNK_SIZE
-				);
+				if (uploadedChunksSet.has(i)) continue; // skip already uploaded
+				const chunk = targetFile.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
 				const start = Date.now();
 				await uploadChunk({
 					chunk,
-					fileId,
+					fileId: realFileId,
 					chunkNumber: i,
 					totalChunks,
 				});
@@ -231,18 +255,18 @@ export const UploadingProvider = ({ children }) => {
 				const currentSpeed = (chunk.size * 8) / (duration * 1024 * 1024);
 
 				uploadSpeedRef.current = uploadSpeedRef.current * 0.7 + currentSpeed * 0.3;
-
 				setUploadSpeed(uploadSpeedRef.current);
 
-				ResumeManager.addChunk(fileId, i);
+				ResumeManager.addChunk(realFileId, i);
 
-				const pct = Math.round(((i + 1) / totalChunks) * 100);
-				setUploadProgress(pct);
-				setFileProgresses((p) => ({ ...p, [fileId]: pct }));
+				const pctNow = Math.round(((uploadedChunksSet.size + (i - uploadedChunksSet.size + 1)) / totalChunks) * 100);
+				const uploadedNow = Array.from(uploadedChunksSet).length + (i - uploadedChunksSet.size + 1);
+				setUploadProgress(Math.round((uploadedNow / totalChunks) * 100));
+				setFileProgresses((p) => ({ ...p, [realFileId]: Math.round((uploadedNow / totalChunks) * 100) }));
 			}
 
 			const res = await apiRequest(`${BASE_URL}/upload/merge`, "POST", {
-				fileId,
+				fileId: realFileId,
 				userId: user?._id,
 				size: targetFile.size,
 				filename: file.name,
@@ -250,7 +274,7 @@ export const UploadingProvider = ({ children }) => {
 				...shareDetails,
 			});
 
-			ResumeManager.clear(fileId);
+			ResumeManager.clear(realFileId);
 			return res;
 		} catch (err) {
 			notifyError(err);
@@ -260,7 +284,6 @@ export const UploadingProvider = ({ children }) => {
 			setUploadProgress(0);
 			setUploadSpeed(0);
 			stopUploadTimer();
-			
 		}
 	};
 
@@ -355,9 +378,11 @@ export const UploadingProvider = ({ children }) => {
 		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
 	}, [uploading]);
 	const getFileProgress = useMemo(() => (id) => fileProgresses[id] ?? 0, [fileProgresses]);
+
 	const value = useMemo(
 		() => ({
 			uploadFile,
+			resumeUploadFile, // Expose for resume
 			uploading,
 			isLoading,
 			error,

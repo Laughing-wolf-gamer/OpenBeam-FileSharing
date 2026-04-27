@@ -31,29 +31,38 @@ export default memo(function SelectedFilesList({
 		clearAllFiles?.()
 	},[files,shareIds,removeFile,mergeTozipFileIds,setMergeToZip]);
 
+
+	// Only use zip preference if user is logged in
 	const [zipPreference, setZipPreference] = useState(() => {
+		if (!user) return "none";
 		const v = sessionStorage.getItem("pref:addToZip");
 		return v || "suggest";
 	});
 
 	useEffect(() => {
+		if (!user) return;
 		sessionStorage.setItem("pref:addToZip", zipPreference);
-	}, [zipPreference]);
+	}, [zipPreference, user]);
 
 	useEffect(() => {
+		if (!user) return;
 		if (zipPreference === "suggest" && files.length >= 3 && !mergeTozipFileIds.length) {
 			setMergeToZip(files.map((f) => f.id));
 		}
-	}, [files, mergeTozipFileIds, zipPreference, setMergeToZip]);
+	}, [files, mergeTozipFileIds, zipPreference, setMergeToZip, user]);
 
 	const handleAddToZipChange = useCallback(
 		(fileId, checked) => {
+			if(!user){
+				openAuthOverlay("login");
+				return;
+			}
 			setMergeToZip((prev) =>
 				checked ? [...new Set([...prev, fileId])] : prev.filter((id) => id !== fileId)
 			);
-			if (zipPreference === "suggest") setZipPreference("explicit");
+			if (user && zipPreference === "suggest") setZipPreference("explicit");
 		},
-		[setMergeToZip, zipPreference]
+		[setMergeToZip, zipPreference, user]
 	);
 
 

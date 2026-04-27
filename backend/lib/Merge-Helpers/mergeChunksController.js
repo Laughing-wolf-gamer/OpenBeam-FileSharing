@@ -6,7 +6,7 @@ import fs from "fs"
 import { pipeline } from "stream/promises"
 import { createHash } from "crypto"
 import logger from "../winston.utils.js"
-import File from "../../models/File.model.js"
+import File, { getCollectionSuffix } from "../../models/File.model.js"
 import { fillTemplate, getExpiresTime, getSettingsFull } from "../other.utils.js"
 import bcrypt from "bcryptjs"
 import { sendEmail } from "../email.controller.js"
@@ -110,7 +110,7 @@ export async function createFileRecord({
 }
 export async function trackChunkUpload({ fileId, chunkNumber, totalChunks, filename, userId }) {
 	// Add chunk number to Redis set
-	await redis.sadd(`upload:${fileId}:chunks`, chunkNumber);
+	await redis.sadd(`${getCollectionSuffix()}_upload:${fileId}:chunks`, chunkNumber);
 
 	// Update metadata in Redis hash
 	const metaUpdates = {};
@@ -118,17 +118,17 @@ export async function trackChunkUpload({ fileId, chunkNumber, totalChunks, filen
 	if (filename) metaUpdates.filename = filename;
 	if (userId) metaUpdates.userId = userId;
 	if (Object.keys(metaUpdates).length > 0) {
-		await redis.hset(`upload:${fileId}:meta`, metaUpdates);
+		await redis.hset(`${getCollectionSuffix()}_upload:${fileId}:meta`, metaUpdates);
 	}
 
 	// Return the number of uploaded chunks and meta
-	const uploadedChunks = await redis.scard(`upload:${fileId}:chunks`);
-	const meta = await redis.hgetall(`upload:${fileId}:meta`);
+	const uploadedChunks = await redis.scard(`${getCollectionSuffix()}_upload:${fileId}:chunks`);
+	const meta = await redis.hgetall(`${getCollectionSuffix()}_upload:${fileId}:meta`);
 	return { uploadedChunks, meta };
 }
 export async function updateRecentUploadsCache(userId, fileRecord, keyPrefix) {
 	try {
-		const key = `${keyPrefix}:${userId}`;
+		const key = `${getCollectionSuffix()}_${keyPrefix}:${userId}`;
 		const cached = await redis.get(key);
 
 		let files = [];
@@ -146,7 +146,7 @@ export async function updateRecentUploadsCache(userId, fileRecord, keyPrefix) {
 }
 export async function updateMultipleFiles(userId,files,keyPrefix) {
 	try {
-		const key = `${keyPrefix}:${userId}`;
+		const key = `${getCollectionSuffix()}_${keyPrefix}:${userId}`;
 		const cached = await redis.get(key);
 		let existingFiles = [];
 		if (cached) {
@@ -162,7 +162,6 @@ export async function updateMultipleFiles(userId,files,keyPrefix) {
 			existingFiles = files.slice(0, 10);
 		}
 		await redis.set(key, JSON.stringify(existingFiles), "EX", 60);
-		logger.info(`Redis set key: ${key}, value: ${JSON.stringify(existingFiles)}`);
 	} catch (error) {
 		logger.error("Error updating multiple files:", error);
 	}
@@ -244,7 +243,7 @@ export async function calculateExpectedSize(chunkDir, chunkFiles) {
 	)
 }
 export async function acquireMergeLock(fileId) {
-	const lockKey = `merge_lock:${fileId}`
+	const lockKey = `${getCollectionSuffix()}_merge_lock:${fileId}`
 
 	const lock = await redis.set(
 		lockKey,

@@ -21,11 +21,6 @@ export const SocketProvider = ({ children }) => {
 
 		newSocket.on('connect_error', (err) => {
 			logger.error('Socket connect_error:', err);
-			toast({
-				title: "Error",
-				description: "Failed to connect to the socket server. Please try again later.",
-				variant: "destructive",
-			})
 			setSocket(null);
 		});
 		newSocket.on('error', (err) => {
@@ -45,8 +40,7 @@ export const SocketProvider = ({ children }) => {
 		setSocket(newSocket);
 
 		return () => {
-			newSocket.disconnect();
-			
+			newSocket.disconnect();	
 		};
 	}, []);
 

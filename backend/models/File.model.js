@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import 'dotenv/config';
 const { Schema } = mongoose;
 
-const getCollectionSuffix = () => {
+export const getCollectionSuffix = () => {
 	const env = process.env.NODE_ENV;
 	if (env === 'production') return 'prod';
 	if (env === 'development') return 'dev';

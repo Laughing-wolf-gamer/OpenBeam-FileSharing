@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, lazy } from 'react';
+import React, { useState, useEffect, useMemo, lazy, useCallback } from 'react';
 import { useNavigate, useSearchParams ,useLocation} from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -29,6 +29,7 @@ import { fetchAllFolders, removeFolder, removeFoldersBulk } from '../store-slice
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { isBrowser } from '../utils/browser';
+import logger from '../utils/logger.utils';
 const FolderCard = lazy(()=> import('../components/common/FolderCard'));
 const EmptyFolderState = lazy(()=> import('../components/common/EmptyFolderState'));
 
@@ -48,13 +49,17 @@ export const FolderHistoryPage = () => {
 	const[page,setPage] = useState(1);
 	const[searchParams, setSearchParams] = useSearchParams();
 
-	const toggleFolderSelection = (folderId) => {
-		setSelectedFolders(prev => 
-		prev.includes(folderId)
-			? prev.filter(id => id !== folderId)
-			: [...prev, folderId]
-		);
-	};
+	const toggleFolderSelection = useCallback((folderId) => {
+		logger.info(`FolderCard: Toggling selection for folder ${folderId}`);
+		setSelectedFolders((prev)=> {
+			if(prev.includes(folderId)){
+				return prev.filter(id => id !== folderId);
+			}else{
+				return [...prev, folderId];
+			}
+		})
+	},[selectedFolders]);
+	logger.info(`FolderHistoryPage: Rendered with`,selectedFolders);
 
 	const handleSortChange = (newSortBy) => {
 		if (sortBy === newSortBy) {
@@ -183,7 +188,6 @@ export const FolderHistoryPage = () => {
 
 		return folderTree.map(
 			(folder, index) => (
-
 				<FolderCard
 					key={folder.folderId}
 					folder={folder}
@@ -208,7 +212,8 @@ export const FolderHistoryPage = () => {
 	}, [
 		folderTree,
 		selectedFolders,
-		viewMode
+		viewMode,
+		toggleFolderSelection
 	]);
 	useEffect(()=>{
 		refreshAllUploads?.();
@@ -229,7 +234,7 @@ export const FolderHistoryPage = () => {
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				<div className="md:flex md:items-center md:justify-between mb-8">
 					<div>
-						<h1 className="text-3xl font-bold text-gray-900 dark:text-white">Uploaded Folders</h1>
+						<h2 className="text-3xl font-bold text-gray-900 dark:text-white">Uploaded Folders</h2>
 						<p className="mt-1 text-lg text-gray-600 dark:text-gray-400">
 							View and manage your uploaded folder structures ({folderTree.length} folders)
 						</p>

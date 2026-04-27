@@ -457,13 +457,13 @@ const Header = () => {
 												variant="outline"
 												fullWidth
 												onClick={toggleTheme}
-												className={`w-full flex items-center justify-center gap-2 text-xs ${mode === 'dark' ? 'text-yellow-300' : mode === 'light' ? 'text-white' : 'text-white'}`}
+												className={`w-full flex items-center justify-center gap-2 text-xs ${mode === 'dark' ? 'text-white' : mode === 'light' ? 'text-gray-800' : 'text-yellow-300'}`}
 												leftIcon={
 													mode === 'system' ? (
-														<SunMoon size={20} />
+														<SunMoon size={20} color='yellow' />
 													) : (
 														<>
-															{isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+															{isDarkMode ? <Sun size={20} color='black' /> : <Moon size={20} color='white' />}
 														</>
 													)
 												}

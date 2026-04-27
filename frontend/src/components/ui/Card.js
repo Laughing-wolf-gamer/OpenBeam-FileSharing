@@ -1,9 +1,9 @@
 import React from 'react';
 import { cn } from '../../utils/cn';
 
-export const Card = ({ children, className }) => {
+export const Card = ({ children, className, onClick }) => {
   return (
-    <div className={cn('bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden', className)}>
+    <div className={cn('bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden', className)} onClick={onClick}>
       {children}
     </div>
   );
@@ -33,9 +33,9 @@ export const CardDescription = ({ children, className }) => {
   );
 };
 
-export const CardContent = ({ children, className }) => {
+export const CardContent = ({ children, className, onClick }) => {
   return (
-    <div className={cn('px-6 py-4', className)}>
+    <div className={cn('px-6 py-4', className)} onClick={onClick}>
       {children}
     </div>
   );
