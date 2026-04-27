@@ -133,7 +133,6 @@ function RecentFilesUploadsCardViewInner() {
 								file={file}
 								index={index}
 								selectedFiles={selectedFiles}
-								onCopy={handleCopy}
 								onSelect={handleSelectFile}
 							/>
 						))}

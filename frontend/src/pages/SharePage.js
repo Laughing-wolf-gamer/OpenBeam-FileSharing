@@ -137,6 +137,7 @@ export const SharePage = () => {
 	
 	useEffect(() => {
 		if (!id) return;
+		logger.info("Fetching share file data for ID:", id);
 		dispatch(fetchShareFile(id));
 	}, [id]);
     useEffect(()=>{
