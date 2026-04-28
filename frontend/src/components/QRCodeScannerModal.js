@@ -4,8 +4,8 @@ import logger from "../utils/logger.utils";
 import { isBrowser } from "../utils/browser";
 import { useToast } from "../hooks/use-toast";
 const ALLOWED_PREFIXES = [
-    "https://openbeam.com",
-    "https://www.openbeam.com",
+    "https://openbeam.cloud",
+    "https://www.openbeam.cloud",
 	"http://localhost",
     "http://127.0.0.1"
 ];
