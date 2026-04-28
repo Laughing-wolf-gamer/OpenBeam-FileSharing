@@ -1,7 +1,9 @@
 import { sendEmail } from "../../lib/email.controller.js";
 import { getSettingsFull } from "../../lib/other.utils.js";
+import logger from "../../lib/winston.utils.js";
 import EmailModel from "../../models/email.model.js";
 import Settings from "../../models/site.settings.model.js";
+import User from "../../models/user.model.js";
 const styleLinksAsButtons = (html) => {
 	if (!html) return html;
 
@@ -271,6 +273,7 @@ Reply to this email or contact support.
 export const adminSendEmail = async (req, res) => {
 	const {
 		to,
+		sendToAll,
 		type,
 		cc,
 		bcc,
@@ -301,9 +304,26 @@ export const adminSendEmail = async (req, res) => {
 		content,
 		brandName
 	});
-
+	let emails = [];
+	if (sendToAll) {
+		const users = await User.find({
+			isBanned: {
+				$ne: true
+			},
+			email: { $exists: true, $ne: "" }
+		}).select("email").lean();
+		emails = users.map(u => u.email);
+	}else{
+		if (to) emails.push(to);
+	}
+	if(emails.length === 0 && !to){
+		return res.status(400).json({
+			success:false,
+			message:"No recipients found"
+		});
+	}
 	await Promise.all(
-		to.map(email =>
+		emails.map(email =>
 			sendEmail(
 				email,
 				subject,
@@ -318,21 +338,22 @@ export const adminSendEmail = async (req, res) => {
 		)
 	);
 
-	const newEmailSent = await EmailModel.create({
-		to,
-		type,
-		cc,
-		bcc,
-		subject,
-		content,
-		priority,
-		from: fromEmail
-	});
+	if(!sendToAll){
+		const newEmailSent = await EmailModel.create({
+			to: to,
+			type,
+			cc,
+			bcc,
+			subject,
+			content,
+			priority,
+			from: fromEmail
+		});
+	}
 
 	res.status(200).json({
 		success: true,
 		message: "Email sent successfully",
-		email: newEmailSent
 	});
 };
 
