@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, memo } from 'react';
 import { useData } from '../../contexts/DataContext';
 import { Link } from 'react-router-dom';
 import logger from '../../utils/logger.utils';
 import { motion, AnimatePresence } from 'framer-motion';
 
-export default function CookieConsentModal() {
-	const { consent, preferences, cookiePolicy, saveCookieSettings } = useData();
+export default memo(function CookieConsentModal() {
+	const { consentLoading, consent, preferences, cookiePolicy, saveCookieSettings } = useData();
 	const [visible, setVisible] = useState(false);
 	const [expanded, setExpanded] = useState(false);
 	const [localPrefs, setLocalPrefs] = useState({});
@@ -13,8 +13,13 @@ export default function CookieConsentModal() {
 	const hasDecision = useMemo(()=> {
 		if (!cookiePolicy) return false;
 		if(!preferences) return false;
-		return preferences && Object.keys(preferences).length > 0
+		return Object.keys(preferences).length > 0
 	});
+	const isReady = useMemo(() => {
+		if (!cookiePolicy) return false;
+		if (!preferences) return false;
+		return true;
+	}, [cookiePolicy, preferences]);
 	useEffect(() => {
 		if (cookiePolicy) {
 			const base = {};
@@ -28,7 +33,11 @@ export default function CookieConsentModal() {
 	}, [cookiePolicy, preferences]);
 
 	useEffect(() => {
-		if (!cookiePolicy) {
+		if(consentLoading){
+			setVisible(false);
+			return;
+		}
+		if (!isReady) {
 			setVisible(false);
 			return;
 		}
@@ -39,22 +48,29 @@ export default function CookieConsentModal() {
 		}
 
 		const categories = cookiePolicy.categories || [];
-		const requiredCats = categories.filter((c) => c.required);
-		const optionalCats = categories.filter((c) => !c.required);
+
+		const requiredCats = categories.filter(c => c.required);
+		const optionalCats = categories.filter(c => !c.required);
 
 		const acceptedOptional = optionalCats.filter(
-			(c) => preferences?.[c.name]
+			c => preferences?.[c.name]
 		);
 
 		const allOptionalAccepted =
-		optionalCats.length > 0 &&
-		acceptedOptional.length === optionalCats.length;
+			optionalCats.length > 0 &&
+			acceptedOptional.length === optionalCats.length;
 
-		const anyOptionalAccepted = acceptedOptional.length > 0;
-		const hasRequired = requiredCats.length > 0;
+		const anyOptionalAccepted =
+			acceptedOptional.length > 0;
 
-		const onlyRequiredAccepted = hasRequired && !anyOptionalAccepted;
-		const noRequiredAllRejected = !hasRequired && !anyOptionalAccepted;
+		const hasRequired =
+			requiredCats.length > 0;
+
+		const onlyRequiredAccepted =
+			hasRequired && !anyOptionalAccepted;
+
+		const noRequiredAllRejected =
+			!hasRequired && !anyOptionalAccepted;
 
 		if (allOptionalAccepted) {
 			setVisible(false);
@@ -68,11 +84,14 @@ export default function CookieConsentModal() {
 
 		if (onlyRequiredAccepted) {
 			const LS_KEY = 'cookieConsentModalLastShown';
+
 			const now = Date.now();
+
 			const last =
 				parseInt(localStorage.getItem(LS_KEY) || '0', 10) || 0;
 
-			const TWO_DAYS = 2 * 24 * 60 * 60 * 1000;
+			const TWO_DAYS =
+				2 * 24 * 60 * 60 * 1000;
 
 			if (now - last > TWO_DAYS) {
 				setVisible(true);
@@ -84,7 +103,15 @@ export default function CookieConsentModal() {
 		}
 
 		setVisible(false);
-	}, [consent, hasDecision, cookiePolicy, preferences]);
+
+	}, [
+		isReady,
+		consent,
+		hasDecision,
+		cookiePolicy,
+		preferences,
+		consentLoading,
+	]);
 
 	// Track last shown
 	useEffect(() => {
@@ -155,8 +182,8 @@ export default function CookieConsentModal() {
 
 		setVisible(false);
 	};
-
-	if (!visible) return null;
+	logger.log('CookieConsentModal rendered. Visible:',consentLoading);
+	if (consentLoading || !visible) return null;
 
 	return (
 		<AnimatePresence>
@@ -421,4 +448,4 @@ export default function CookieConsentModal() {
 			</motion.div>
 		</AnimatePresence>
 	);
-}
+})

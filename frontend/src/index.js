@@ -16,6 +16,7 @@ import { FolderUploadProvider } from './contexts/FolderUploadContext';
 import { DataContextProvider } from './contexts/DataContext';
 import { TooltipProvider } from './components/ui/tooltip';
 import { HelmetProvider } from "react-helmet-async";
+import { CookieConsentProvider } from './contexts/CookieConsentContext';
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <StrictMode>
@@ -31,7 +32,9 @@ root.render(
 										<AuthProvider>
 											<UploadingProvider>
 												<FolderUploadProvider>
-													<App />
+													<CookieConsentProvider>
+														<App />
+													</CookieConsentProvider>
 												</FolderUploadProvider>
 											</UploadingProvider>
 										</AuthProvider>

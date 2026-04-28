@@ -1,10 +1,197 @@
 import { sendEmail } from "../../lib/email.controller.js";
+import { getSettingsFull } from "../../lib/other.utils.js";
 import EmailModel from "../../models/email.model.js";
 import Settings from "../../models/site.settings.model.js";
 
 
+const buildEmailTemplate = ({
+	type,
+	subject,
+	content,
+	brandName,
+	logoUrl
+}) => {
 
-export const adminSendEmail = async(req,res)=>{
+	const themes = {
+		promotion: {
+			badge: "Promotion",
+			color: "#2563eb"
+		},
+		notification: {
+			badge: "Notification",
+			color: "#059669"
+		},
+		alert: {
+			badge: "Important Alert",
+			color: "#dc2626"
+		},
+		default: {
+			badge: "Message",
+			color: "#2563eb"
+		}
+	};
+
+	const theme = themes[type] || themes.default;
+
+	return `
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${subject}</title>
+</head>
+
+<body style="
+	margin:0;
+	padding:0;
+	background:#f3f6fb;
+	font-family: Arial, Helvetica, sans-serif;
+">
+
+<table width="100%" cellpadding="0" cellspacing="0" style="padding:24px 0;">
+<tr>
+<td align="center">
+
+<table width="600" cellpadding="0" cellspacing="0" style="
+	background:#ffffff;
+	border-radius:14px;
+	overflow:hidden;
+	border:1px solid #e5e7eb;
+">
+
+<!-- Header -->
+<tr>
+<td style="
+	background: linear-gradient(90deg, #2563eb, #059669);
+	padding:18px 24px;
+	color:#ffffff;
+">
+
+<table width="100%">
+<tr>
+
+<td style="
+	font-size:20px;
+	font-weight:bold;
+">
+
+${logoUrl ? `
+<img src="${logoUrl}" alt="${brandName}" style="
+	height:32px;
+	vertical-align:middle;
+	margin-right:8px;
+">
+` : ""}
+
+${brandName}
+
+</td>
+
+<td align="right">
+
+<span style="
+	background:rgba(255,255,255,0.15);
+	padding:6px 12px;
+	border-radius:999px;
+	font-size:12px;
+">
+
+${theme.badge}
+
+</span>
+
+</td>
+
+</tr>
+</table>
+
+</td>
+</tr>
+
+<!-- Subject -->
+<tr>
+<td style="
+	padding:28px 28px 10px 28px;
+	font-size:22px;
+	font-weight:600;
+	color:#111827;
+">
+
+${subject}
+
+</td>
+</tr>
+
+<!-- Divider -->
+<tr>
+<td style="padding:0 28px;">
+<div style="
+	height:2px;
+	background:${theme.color};
+	width:60px;
+	border-radius:4px;
+"></div>
+</td>
+</tr>
+
+<!-- Content -->
+<tr>
+<td style="
+	padding:20px 28px;
+	font-size:16px;
+	line-height:1.7;
+	color:#374151;
+">
+
+${content}
+
+</td>
+</tr>
+
+<!-- Footer -->
+<tr>
+<td style="
+	background:#f9fafb;
+	padding:24px 28px;
+	text-align:center;
+	font-size:13px;
+	color:#6b7280;
+">
+
+<strong style="color:#111827;">
+${brandName}
+</strong>
+
+<br><br>
+
+This email was sent from the ${brandName} system.
+
+<br><br>
+
+Need help?  
+Reply to this email or contact support.
+
+<br><br>
+
+<span style="color:#9ca3af;">
+© ${new Date().getFullYear()} ${brandName}
+</span>
+
+</td>
+</tr>
+
+</table>
+
+</td>
+</tr>
+</table>
+
+</body>
+</html>
+`;
+};
+export const adminSendEmail = async (req, res) => {
 	const {
 		to,
 		type,
@@ -12,44 +199,47 @@ export const adminSendEmail = async(req,res)=>{
 		bcc,
 		subject,
 		content,
-		priority,
+		priority
 	} = req.body;
-	const settings = await Settings.findOne({}).lean();
-	const emailSettings = settings?.emailSettings || {};
-	const fromEmail = emailSettings.fromEmail || process.env.ADMIN_EMAIL;
-	let html = '';
-	if (type === 'promotion') {
-		html = `<div style="font-family:sans-serif;padding:24px;background:#f8fafc;color:#222">
-			<h2 style="color:#2563eb">${subject}</h2>
-			<div style="margin-top:16px;font-size:16px;">${content}</div>
-			<div style="margin-top:32px;font-size:13px;color:#888;">Enjoy exclusive offers and updates from File Storage App!</div>
-		</div>`;
-	} else if (type === 'notification') {
-		html = `<div style="font-family:sans-serif;padding:24px;background:#f3f4f6;color:#222">
-			<h2 style="color:#059669">${subject}</h2>
-			<div style="margin-top:16px;font-size:16px;">${content}</div>
-			<div style="margin-top:32px;font-size:13px;color:#888;">This is a notification from File Storage App.</div>
-		</div>`;
-	} else if (type === 'alert') {
-		html = `<div style="font-family:sans-serif;padding:24px;background:#fef2f2;color:#b91c1c">
-			<h2 style="color:#b91c1c">${subject}</h2>
-			<div style="margin-top:16px;font-size:16px;">${content}</div>
-			<div style="margin-top:32px;font-size:13px;color:#b91c1c;">Please review this alert from File Storage App.</div>
-		</div>`;
-	} else {
-		html = `<div style="font-family:sans-serif;padding:24px;background:#fff;color:#222">
-			<h2>${subject}</h2>
-			<div style="margin-top:16px;font-size:16px;">${content}</div>
-		</div>`;
-	}
-	// Assuming you have a function sendEmail that handles the email sending logic
-	const emailPromise = to.map(async(email) => {
-		sendEmail(email, subject, '', html ,{
-			cc,
-			bcc
+
+	const settings = await getSettingsFull();
+
+	if (!settings)
+		return res.status(500).json({
+			success: false,
+			message: "Failed to retrieve settings"
 		});
+
+	const emailSettings = settings?.emailSettings || {};
+
+	const fromEmail =
+		emailSettings.fromEmail || process.env.ADMIN_EMAIL;
+
+	const brandName =
+		settings?.siteName || "Openbeam.cloud";
+
+	const html = buildEmailTemplate({
+		type,
+		subject,
+		content,
+		brandName
 	});
-	await Promise.all(emailPromise);
+
+	await Promise.all(
+		to.map(email =>
+			sendEmail(
+				email,
+				subject,
+				"",
+				html,
+				{
+					cc,
+					bcc,
+					priority
+				}
+			)
+		)
+	);
 
 	const newEmailSent = await EmailModel.create({
 		to,
@@ -61,8 +251,13 @@ export const adminSendEmail = async(req,res)=>{
 		priority,
 		from: fromEmail
 	});
-	res.status(200).json({ success: true, message: "Email sent successfully", email: newEmailSent });
-}
+
+	res.status(200).json({
+		success: true,
+		message: "Email sent successfully",
+		email: newEmailSent
+	});
+};
 
 export const deleteEmailById = async(req,res)=>{
 	const {id} = req.params;

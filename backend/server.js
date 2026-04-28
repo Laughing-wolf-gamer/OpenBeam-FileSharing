@@ -14,7 +14,9 @@ import logger from './lib/winston.utils.js';
 
 import { applyMiddlewares } from './middleware/index.js';
 import { registerProcessHandlers, registerRoutes } from './routes/index.js';
-import { startCleanupScheduler } from './lib/cleanupScheduler.js';
+// import { startCleanupScheduler } from './lib/cleanupScheduler.js';
+// import { startNewsletterCronJob } from './lib/newsletterCron.js';
+
 
 import './lib/connectRed.js';
 import { Blog } from './models/blog.model.js';
@@ -122,12 +124,13 @@ app.post('/api/v1/log-client-error', (req, res) => {
     res.sendStatus(200);
 });
 
+
 app.use((err, req, res, next) => {
     const path = req.originalUrl || req.url;
     const method = req.method;
     const ip = req.ip || req.connection?.remoteAddress;
 
-    logger.error(`❗Server Error: ${err.message}`, {
+    logger.error(`Server Error: ${err.message}`, {
         method,
         path,
         url: `${req.protocol}://${req.get('host')}${path}`,
@@ -147,12 +150,14 @@ const startServer = async () => {
         server.listen(PORT, () => {
             logger.info(`Server & Socket.IO is running on ${process.env.API_URL}`);
         });
-		server.timeout = 30 * 60 * 1000;
+        server.timeout = 30 * 60 * 1000;
         try {
             startKeepAlive(`${process.env.API_URL}/api/health-check`)
         } catch (error) {
             logger.error("Failed to start keep-alive:", error.message);
         }
+        // Start newsletter cron job
+        // startNewsletterCronJob();
     } catch (err) {
         logger.error("Failed to start server:" + err.message);
         process.exit(1);

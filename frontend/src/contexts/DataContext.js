@@ -9,7 +9,6 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import { fetchLegalSettings } from '../store-slice/legal-slice';
 import { fetchCookieConsentStatus, saveCookieConsent } from '../store-slice/cookie-slice';
-import { fetchHomePageContent } from '../store-slice/homepage-slice';
 import { createNewSubmission, fetchContactUsFormData } from '../store-slice/contact-management-slice';
 import { fetchAllBlogs } from '../store-slice/blog-slice';
 
@@ -24,13 +23,11 @@ export const DataContextProvider = ({ children }) => {
 		legalSetting,
 		blogs,
 		contactUs,
-		homePage,
 		cookieConsent
 	} = useSelector(state => ({
 		legalSetting: state.legalSetting,
 		blogs: state.blogs.blogs,
 		contactUs: state.contactUs,
-		homePage: state.homePage.HomePageContent,
 		cookieConsent: state.cookieConsent
 	}));
 
@@ -52,6 +49,7 @@ export const DataContextProvider = ({ children }) => {
 		ContactForm
 	} = contactUs;
 	const {
+		loading:consentLoading,
 		saving,
 		consent,
 		version,
@@ -98,9 +96,6 @@ export const DataContextProvider = ({ children }) => {
 					!privacyPolicyMeta && dispatch(fetchLegalSettings()),
 
 					!consent && loadCookieConcents(),
-
-					!homePage && dispatch(fetchHomePageContent()),
-
 					!ContactForm && dispatch(fetchContactUsFormData()),
 
 					(!blogs || blogs.length === 0) &&
@@ -117,7 +112,6 @@ export const DataContextProvider = ({ children }) => {
 		loadCookieConcents,
 		privacyPolicyMeta,
 		consent,
-		homePage,
 		ContactForm,
 		blogs
 	]);
@@ -140,12 +134,12 @@ export const DataContextProvider = ({ children }) => {
 		lastSaved,
 		loadCookieConcents,
 		saveCookieSettings,
-		HomePageContent:homePage,
 		contactFormMeta,
 		ContactForm,
 		handleSubmitContactQuery,
 		featuredBlogs,
 		seoSettings,
+		consentLoading,
 	}), [
 		isLoading,
 		aboutMeta,
@@ -164,12 +158,12 @@ export const DataContextProvider = ({ children }) => {
 		lastSaved,
 		loadCookieConcents,
 		saveCookieSettings,
-		homePage,
 		contactFormMeta,
 		ContactForm,
 		handleSubmitContactQuery,
 		featuredBlogs,
-		seoSettings
+		seoSettings,
+		consentLoading
 	]);
 
 	return (

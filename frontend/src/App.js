@@ -1,7 +1,7 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
-import { useEffect, useRef, Suspense, lazy, useState } from 'react';
+import { useEffect, useRef, lazy, useState } from 'react';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { trackPageView, trackClick } from './utils/analytics';
 import ScrollToTop from './components/ScrollToTop';
@@ -25,6 +25,7 @@ import { LiveSharePage } from './pages/LiveSharePage';
 import LiveRoomPage from './pages/LiveRoomPage';
 import CookieConsentModal from './components/cookie/CookieConsentModal';
 import DownloadPage from './pages/DownloadPage';
+import { HomeDataContextProvider } from './contexts/HomeDataContext';
 const LoginPromptCard = lazy(()=> import('./components/auth/LoginPromptCard'))
 
 const DropZonePage = lazy(()=> import('./pages/DropZonePage').then(m=>({ default: m.DropZonePage })));
@@ -144,75 +145,77 @@ function App() {
 					<Layout>
 						<ScrollToTop/>
 						<RouteChangeTracker />
-						<Suspense fallback={<LoadingSpinner />}>
-							<Routes>
-								<Route path="/" element={<HomePage />} />
-								<Route path="/upload" element={<UploadPage />} />
-								<Route path="/folder-upload" element={<FolderUploadPage />} />
-								<Route path="/folder-preview/:folderId" element={<FolderPreviewPage />} />
-								<Route path="/share/:id" element={<SharePage />} />
-								<Route path="/download/:id" element={<DownloadPage />} />
-								<Route path="/forgot-password" element={<ForgotPasswordPage />} />
-								<Route path="/github/callback" element={<GitHubCallbackPage />} />
-								<Route path="/blog" element={<BlogPage />} />
-								<Route path="/blog/:id" element={<BlogDetailsPage />} />
-								<Route path="/cookies" element={<CookieSettingsPage />} />
-								<Route path="/recent-file" element={<RecentUploadsPage />} />
-								<Route path="/profile" element={
-									<ProtectedRoute>
-										<DashboardPage/>
-									</ProtectedRoute>
-								} />
-								<Route path="/files" element={
-									<ProtectedRoute>
-										<MyFilesPage />
-									</ProtectedRoute>
-								} />
-								<Route path="/folder-history" element={
-									<ProtectedRoute>
-										<FolderHistoryPage />
-									</ProtectedRoute>
-								} />
-								<Route path="/settings" element={
-									<ProtectedRoute>
-										<SettingsPage />
-									</ProtectedRoute>
-								} />
+						<Routes>
+							<Route path="/" element={
+								<HomeDataContextProvider>
+									<HomePage />
+								</HomeDataContextProvider>
+							} />
+							<Route path="/upload" element={<UploadPage />} />
+							<Route path="/folder-upload" element={<FolderUploadPage />} />
+							<Route path="/folder-preview/:folderId" element={<FolderPreviewPage />} />
+							<Route path="/share/:id" element={<SharePage />} />
+							<Route path="/download/:id" element={<DownloadPage />} />
+							<Route path="/forgot-password" element={<ForgotPasswordPage />} />
+							<Route path="/github/callback" element={<GitHubCallbackPage />} />
+							<Route path="/blog" element={<BlogPage />} />
+							<Route path="/blog/:id" element={<BlogDetailsPage />} />
+							<Route path="/cookies" element={<CookieSettingsPage />} />
+							<Route path="/recent-file" element={<RecentUploadsPage />} />
+							<Route path="/profile" element={
+								<ProtectedRoute>
+									<DashboardPage/>
+								</ProtectedRoute>
+							} />
+							<Route path="/files" element={
+								<ProtectedRoute>
+									<MyFilesPage />
+								</ProtectedRoute>
+							} />
+							<Route path="/folder-history" element={
+								<ProtectedRoute>
+									<FolderHistoryPage />
+								</ProtectedRoute>
+							} />
+							<Route path="/settings" element={
+								<ProtectedRoute>
+									<SettingsPage />
+								</ProtectedRoute>
+							} />
 
-								<Route
-									path="/live-share"
-									element={
-										<ProtectedRoute>
-											<LiveSharePage />
-										</ProtectedRoute>
-									}
-								/>
-								<Route
-									path="/live-room/:roomId"
-									element={
-										<ProtectedRoute>
-											<LiveRoomPage />
-										</ProtectedRoute>
-									}
-								/>
-
-								<Route path='/drop-zone' element={
+							<Route
+								path="/live-share"
+								element={
 									<ProtectedRoute>
-										<DropZonePage />
+										<LiveSharePage />
 									</ProtectedRoute>
-								} />
-								<Route path="/drop-zone/:ownerId" element={<DropZonePage />} />
-								<Route path="/about" element={<AboutPage />} />
-								<Route path="/faq" element={<FAQPage />} />
-								<Route path="/contact" element={<ContactUsPage />} />
-								<Route path="/terms-of-service" element={<TermsPage />} />
-								<Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-								<Route path="*" element={<NotFoundPage />} />
-							</Routes>
-							<CookieConsentModal />
-							<SideBannerAd showSideBanner={showSideBanner} handleDismissBanner={handleDismissBanner} />
-							<LiveShareBannerAd showBanner={showLiveShareBanner} handleDismiss={handleDismissLiveShareBanner} />
-						</Suspense>
+								}
+							/>
+							<Route
+								path="/live-room/:roomId"
+								element={
+									<ProtectedRoute>
+										<LiveRoomPage />
+									</ProtectedRoute>
+								}
+							/>
+
+							<Route path='/drop-zone' element={
+								<ProtectedRoute>
+									<DropZonePage />
+								</ProtectedRoute>
+							} />
+							<Route path="/drop-zone/:ownerId" element={<DropZonePage />} />
+							<Route path="/about" element={<AboutPage />} />
+							<Route path="/faq" element={<FAQPage />} />
+							<Route path="/contact" element={<ContactUsPage />} />
+							<Route path="/terms-of-service" element={<TermsPage />} />
+							<Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+							<Route path="*" element={<NotFoundPage />} />
+						</Routes>
+						<CookieConsentModal />
+						<SideBannerAd showSideBanner={showSideBanner} handleDismissBanner={handleDismissBanner} />
+						<LiveShareBannerAd showBanner={showLiveShareBanner} handleDismiss={handleDismissLiveShareBanner} />
 					</Layout>
 				</SocketProvider>
 			</AuthOverlayProvider>

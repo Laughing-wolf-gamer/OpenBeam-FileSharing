@@ -309,7 +309,15 @@ const Header = () => {
 									className="h-9 w-9 rounded-full bg-gray-200 dark:bg-gray-700 dark:text-slate-50 p-1 flex items-center justify-center text-sm font-bold hover:ring-2 hover:ring-primary-500"
 								>
 									{
-										user?.profileImage ? <img src={user.profileImage} alt="Profile" className="h-full w-full rounded-full object-cover" />:(
+										user?.profileImage ? <img src={
+											user.profileImage
+										}
+											onError={(err)=>{
+												logger.error('Error loading profile image:', err);	
+											}} 
+											alt="Profile" 
+											className="h-full w-full rounded-full object-cover" 
+										/>:(
 											<>{getInitials(user?.name || user?.email)}</>
 										)
 									}

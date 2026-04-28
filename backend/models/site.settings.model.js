@@ -91,8 +91,23 @@ const settingsSchema = new mongoose.Schema({
 				<p style="margin-top: 20px; font-size: 12px; color: #555;">{additionalInfo}</p>
 			</div>`
 		},
+		newsLetterEmailTemplate: {
+			type: String,
+			default: `<div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: auto; padding: 20px; background: #e3f2fd; border-radius: 8px; color: #0d47a1;">
+						<h1 style="color: #1976d2;">Hello from OpenBeam!</h1>
+						<p>We’re excited to share our latest news and updates with you in this newsletter.</p>
+						<h2 style="color: #1976d2;">What’s New?</h2>
+						<ul>
+							<li>Feature 1: Brief description of the new feature.</li>
+							<li>Feature 2: Brief description of another new feature.</li>
+							<li>Improvement: Brief description of an improvement we made.</li>
+						</ul>
+						<p>We hope you enjoy these updates! If you have any feedback or suggestions, feel free to reply to this email.</p>
+						<p style="font-size: 12px; color: #555;">Thank you for being a part of the OpenBeam community!</p>
+					</div>`
+		},
 
-		someoneDownloadingNotificationEmail: {
+	someoneDownloadingNotificationEmail: {
 		type: String,
 		default: `<div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: auto; padding: 20px; background: #fff8e1; border-radius: 8px; color: #5d4037;">
 				<h2 style="color: #ffa726;">File Download Alert</h2>

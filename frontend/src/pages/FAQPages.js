@@ -142,27 +142,20 @@ export const FAQPage = () => {
                 keywords={faqsMeta?.keywords || 'FAQs, OpenBeam, Help Center'}
                 canonical={`${CLIENT_URL}/faq`}
             />
-
-            {/* Hero */}
             <section className="relative overflow-hidden">
                 <div className="absolute inset-0 -z-10 bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 opacity-90" />
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
                     <div className="text-center text-white">
-                        <motion.h1
-                            initial={{ opacity: 0, y: 16 }}
-                            animate={{ opacity: 1, y: 0 }}
+                        <h1
                             className="text-3xl sm:text-5xl dark:text-white text-gray-800 font-extrabold tracking-tight"
                         >
                             Frequently Asked Questions
-                        </motion.h1>
-                        <motion.h3
-                            initial={{ opacity: 0, y: 16 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.1 }}
+                        </h1>
+                        <h3
                             className="mt-3 text-base sm:text-lg dark:text-white text-gray-800 opacity-95"
                         >
                             Find quick answers and tips to get the most out of OpenBeam.
-                        </motion.h3>
+                        </h3>
 
                         {/* Search */}
                         <div className="mt-6 max-w-2xl mx-auto">

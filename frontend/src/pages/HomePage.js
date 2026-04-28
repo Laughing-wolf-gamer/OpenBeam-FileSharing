@@ -7,20 +7,20 @@ import { useSettings } from '../contexts/SettingContext';
 import { useDispatch } from 'react-redux';
 import { updateBookMark } from '../store-slice/blog-slice';
 import SEOManager from '../hooks/SEOManager';
-
-import { CLIENT_URL } from '../config';
-
 import useDragScroll from '../hooks/useDragScroll';
 import HeroUploadSection from '../components/home/HeroUploadSection';
+import logger from '../utils/logger.utils';
 
-const WhyChooseUsSection = lazy(()=> import('../components/home/WhyChooseUsSection')) 
-const HowItWorksSection = lazy(()=> import('../components/home/HowItWorksSection')) 
-const BlogSection = lazy(()=> import('../components/home/BlogSection')) 
+import WhyChooseUsSection from "../components/home/WhyChooseUsSection"; 
+import HowItWorksSection from "../components/home/HowItWorksSection"; 
+import BlogSection from "../components/home/BlogSection"; 
+import StatisticsSection from  "../components/home/StatisticsSection";
+import TestimonialsSection from  "../components/home/TestimonialsSection";
+import NewsletterSection from  "../components/home/NewsletterSection";
+import CTASection from  "../components/home/CTASection";
+import { useHomeData } from '../contexts/HomeDataContext';
+
 const DemoVideosSectionWrapper = lazy(()=> import('../components/home/DemoVideosSectionWrapper')) 
-const StatisticsSection = lazy(()=> import('../components/home/StatisticsSection')) 
-const TestimonialsSection = lazy(()=> import('../components/home/TestimonialsSection')) 
-const NewsletterSection = lazy(()=> import('../components/home/NewsletterSection')) 
-const CTASection = lazy(()=> import('../components/home/CTASection')) 
 
 
 
@@ -30,10 +30,10 @@ export const HomePage = () => {
 	const dispatch = useDispatch();
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
-	const { HomePageContent, featuredBlogs } = useData();
+	const {HomePageContent} = useHomeData();
+	const { featuredBlogs } = useData();
 	const { subscribeToNewsletter } = useSettings();
 
-	const [HeroContent, setHeroContent] = useState({});
 	const [mounted, setMounted] = useState(false);
 
 	const toggleBookmark = id => dispatch(updateBookMark(id));
@@ -61,12 +61,7 @@ export const HomePage = () => {
 		return searchParams.get('tab') || 'file';
 	},[searchParams])
 	useEffect(() => {
-	}, []);
-	useEffect(() => {
 		setMounted(true);
-		if (HomePageContent) {
-			setHeroContent(HomePageContent?.HeroContent);
-		}
 	}, [HomePageContent]);
 	const testimonials = useMemo(()=>{
 		return HomePageContent?.Testimonials.filter(t => t.enable) || [];
@@ -96,12 +91,14 @@ export const HomePage = () => {
 			updateActiveTabs(order[(idx - 1 + order.length) % order.length]);
 		}
 	}, [activeTabs, searchParams, updateActiveTabs]);
+	logger.info('HomePage rendered with HeroContent:', HomePageContent?.HeroContent);
     return (
       <main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
         <SEOManager
 			pageType='website'
 		/>
 		<HeroUploadSection
+			HeroContent={HomePageContent?.HeroContent}
 			mounted={mounted}
 			blob1Y={blob1Y}
 			blob2Y={blob2Y}
@@ -125,7 +122,7 @@ export const HomePage = () => {
 				<StatisticsSection statistics={statistics} />
 				<TestimonialsSection testimonials={testimonials} />
 				<NewsletterSection subscribeToNewsletter={subscribeToNewsletter} />
-				<CTASection HeroContent={HeroContent} />
+				<CTASection HeroContent={HomePageContent?.HeroContent} />
 			</div>
         </main>
     );

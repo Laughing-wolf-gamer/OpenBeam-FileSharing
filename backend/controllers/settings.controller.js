@@ -46,12 +46,14 @@ export const updateEmailTemplates = async(req,res)=>{
         downloadNotificationEmail,
         shareDownloadLinkEmail,
         someoneDownloadingNotificationEmail,
-		authWelcomeEmailTemplate
+		authWelcomeEmailTemplate,
+		newsLetterEmailTemplate
     }) => ({
         downloadNotificationEmail,
         shareDownloadLinkEmail,
         someoneDownloadingNotificationEmail,
-		authWelcomeEmailTemplate
+		authWelcomeEmailTemplate,
+		newsLetterEmailTemplate
     }))(req.body);
 
     let settings = await getOrCreateSettings();
@@ -59,7 +61,7 @@ export const updateEmailTemplates = async(req,res)=>{
     Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.emailTemplate[k] = v; });
     const updatedSettings = await settings.save();
 	if(updatedSettings){
-		redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
+		await redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60);
 	}
     res.status(200).json({ success: true, message: "Email templates updated successfully", settings: updatedSettings });
 }
@@ -67,11 +69,10 @@ export const updateEmailTemplates = async(req,res)=>{
 export const getFullSettings = async(req,res)=>{
     const cached = await redis.get('site_settings_full');
 	if(cached) return res.status(200).json({success:true,settings: JSON.parse(cached)});	
-	const settings = await Settings.findOne({}).select("-__v -_id");
+	const settings = await Settings.findOne({}).select("-__v -_id").lean();
 	if(settings){
-		redis.set('site_settings_full', JSON.stringify(settings), 'EX', 60); // cache for 60 seconds
+		await redis.set('site_settings_full', JSON.stringify(settings), 'EX', 60);
 	}
-	logger
     res.status(200).json({success:true,settings});
 }
 
@@ -109,7 +110,7 @@ export const updateEmailSettings = async (req, res) => {
 
     const updatedSettings = await settings.save();
 	if(updatedSettings){
-		redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
+		await redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
 	}
     res.status(200).json({ success: true, message: 'Email settings updated successfully', settings: updatedSettings });
 }
@@ -125,7 +126,7 @@ export const updateBrandingSettings = async (req,res)=>{
     Object.entries(updates).forEach(([k,v])=>{ if(v !== undefined) settings.branding[k] = v; });
     const updatedSettings = await settings.save();
 	if(updatedSettings){
-		redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
+		await redis.set('site_settings_full', JSON.stringify(updatedSettings), 'EX', 60); // cache for 60 seconds
 	}
     res.status(200).json({ success:true, message:'Branding settings updated successfully', settings: updatedSettings });
 }

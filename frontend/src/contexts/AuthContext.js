@@ -139,7 +139,6 @@ export const AuthProvider = ({ children }) => {
 		updateSettings,
 		loginWithGoogleToken
 	]);
-
 	return (
 		<AuthContext.Provider value={value}>
 			{children}

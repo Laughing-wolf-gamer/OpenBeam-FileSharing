@@ -1,11 +1,12 @@
 import { motion } from "framer-motion";
 import { CloudUploadIcon, File, Cloud } from "lucide-react";
-import { Suspense, lazy } from "react";
+import { Suspense } from "react";
 import { FEATURE_TRAIN_ITEMS } from "../../config";
 import SimpleFileUploader from "../layouts/SimpleFileUploader";
 import SimpleFolderUploader from "../layouts/SimpleFolderUploader";
 
 const HeroUploadSection = ({
+	HeroContent,
 	mounted,
 	blob1Y,
 	blob2Y,
@@ -89,20 +90,18 @@ const HeroUploadSection = ({
 
 		<div className="relative z-10 w-full h-fit max-w-7xl mx-auto px-6 flex justify-center">
 			<motion.div
-				initial={{ opacity: 0, x: 30 }}
-				animate={{ opacity: 1, x: 0 }}
-				transition={{ duration: 1 }}
+				initial={false}
 				className="w-full max-w-[30rem] sm:max-w-md mt-32 md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700"
 			>
 				{/* SEO heading */}
 
 				<header className="sr-only text-center px-6 pt-6">
 					<h1>
-						Send Files and Folders Instantly Between Devices
+						{HeroContent?.title || 'Effortless File Sharing with OpenBeam'}
 					</h1>
 
 					<p>
-						Fast, secure device-to-device file sharing without complicated setup.
+						{HeroContent?.subtitle || 'Fast, secure device-to-device file sharing without complicated setup.'}
 					</p>
 				</header>
 
@@ -150,48 +149,27 @@ const HeroUploadSection = ({
 						Folders
 					</button>
 				</div>
+				{activeTabs === "file" && (
+					<div
+						id="file-panel"
+						role="tabpanel"
+						aria-labelledby="file-tab"
+						className="px-2 pb-6 pt-2"
+					>
+						<SimpleFileUploader />
+					</div>
+				)}
 
-				{/* Uploaders */}
-
-				<Suspense
-					fallback={
-						<div
-							aria-live="polite"
-							className="min-h-[300px] sm:min-h-[420px] flex flex-col items-center justify-center w-full"
-						>
-							<div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-
-							<p className="mt-4 text-gray-600 dark:text-gray-300 text-sm font-medium">
-								Loading Uploaders...
-							</p>
-						</div>
-					}
-				>
-					{activeTabs === "file" && (
-						<div
-							id="file-panel"
-							role="tabpanel"
-							aria-labelledby="file-tab"
-							className="px-2 pb-6 pt-2"
-						>
-							<SimpleFileUploader />
-						</div>
-					)}
-
-					{activeTabs === "folder" && (
-						<div
-							id="folder-panel"
-							role="tabpanel"
-							aria-labelledby="folder-tab"
-							className="px-2 pb-6 pt-2"
-						>
-							<SimpleFolderUploader />
-						</div>
-					)}
-				</Suspense>
-
-				{/* Feature train */}
-
+				{activeTabs === "folder" && (
+					<div
+						id="folder-panel"
+						role="tabpanel"
+						aria-labelledby="folder-tab"
+						className="px-2 pb-6 pt-2"
+					>
+						<SimpleFolderUploader />
+					</div>
+				)}
 				<div className="relative mt-2 mb-4">
 					<div className="overflow-hidden rounded-full border border-gray-200 dark:border-gray-700 bg-white/60 dark:bg-gray-800/50 backdrop-blur-sm">
 						<div
