@@ -105,10 +105,7 @@ const Header = () => {
 				<div className="flex items-center justify-between h-16">
 
 					<div className="flex items-center gap-6 min-w-0">
-						<motion.div
-							initial={{ opacity: 0, x: -20 }}
-							animate={{ opacity: 1, x: 0 }}
-							transition={{ duration: 0.5 }}
+						<div
 							className="flex items-center gap-2 min-w-0"
 						>
 							<Link to="/" onClick={closeMenu} className="flex items-center gap-2">
@@ -121,7 +118,7 @@ const Header = () => {
 									{Setting?.branding?.headerTitle}
 								</span>
 							</Link>
-						</motion.div>
+						</div>
 
 						{/* Nav */}
 						<nav className="hidden lg:flex items-center gap-6 relative">
@@ -134,7 +131,15 @@ const Header = () => {
 									<Link
 									key={index}
 									to={group.path}
-									className="text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
+									className="
+										text-sm
+										font-medium
+										text-gray-600
+										dark:text-gray-300
+										hover:text-gray-900
+										dark:hover:text-white
+										transition-colors
+									"
 									>
 									{group.label}
 									</Link>
@@ -145,75 +150,97 @@ const Header = () => {
 								return (
 								<div
 									key={index}
-									className="relative"
-									onMouseEnter={() => setActiveDropdown(index)}
-									onMouseLeave={() => setActiveDropdown(null)}
+									className="relative group"
 								>
 
 									{/* Trigger */}
 									<button
-									className="flex items-center gap-1 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition"
+									className="
+										flex
+										items-center
+										gap-1
+										text-sm
+										font-medium
+										text-gray-600
+										dark:text-gray-300
+										hover:text-gray-900
+										dark:hover:text-white
+										transition-colors
+									"
 									>
 									{group.label}
 									<span className="text-xs">▼</span>
 									</button>
 
 									{/* Dropdown */}
-									<AnimatePresence>
-									{activeDropdown === index && (
-										<motion.div
-										initial={{ opacity: 0, y: 8 }}
-										animate={{ opacity: 1, y: 0 }}
-										exit={{ opacity: 0, y: 8 }}
-										transition={{ duration: 0.18 }}
-										className="
-											absolute
-											left-0
-											top-10
-											min-w-[220px]
-											bg-white
-											dark:bg-gray-900
-											border
-											border-gray-200
-											dark:border-gray-700
-											rounded-xl
-											shadow-xl
-											p-2
-											z-50
-										"
-										>
+									<div
+									className="
+										absolute
+										left-0
+										top-10
+										min-w-[220px]
+
+										bg-white
+										dark:bg-gray-900
+
+										border
+										border-gray-200
+										dark:border-gray-700
+
+										rounded-xl
+										shadow-md
+
+										p-2
+										z-50
+
+										opacity-0
+										invisible
+										translate-y-1
+
+										group-hover:opacity-100
+										group-hover:visible
+										group-hover:translate-y-0
+
+										transition-all
+										duration-150
+
+										will-change-transform
+									"
+									>
 
 										{group.items.map((item) => (
 											<Link
-											key={item.path}
-											to={item.path}
-											className="
-												block
-												px-4
-												py-2
-												rounded-lg
-												text-sm
-												text-gray-700
-												dark:text-gray-300
-												hover:bg-gray-100
-												dark:hover:bg-gray-800
-												transition
-											"
-											>
-											{item.label}
+												key={item.path}
+												to={item.path}
+												title={item.label}
+												className="
+													block
+													px-4
+													py-2
+													rounded-lg
+													text-sm
+
+													text-gray-700
+													dark:text-gray-300
+
+													hover:bg-gray-100
+													dark:hover:bg-gray-800
+
+													transition-colors
+												"
+												>
+												{item.label}
 											</Link>
 										))}
 
-										</motion.div>
-									)}
-									</AnimatePresence>
+									</div>
 
 								</div>
 								);
 							})}
 
 							</nav>
-					</div>
+						</div>
 
 					<div className="flex items-center gap-3">
 						<div className="hidden lg:flex items-center gap-2">
@@ -374,33 +401,58 @@ const Header = () => {
 			<AnimatePresence>
 				{isMenuOpen && (
 					<>
-						<motion.div
-							key="backdrop"
-							initial={{ opacity: 0 }}
-							animate={{ opacity: 0.5 }}
-							exit={{ opacity: 0 }}
-							transition={{ duration: 0.3 }}
+						<div
 							onClick={closeMenu}
-							className="fixed inset-0 z-40 bg-black backdrop-blur-sm lg:hidden"
-						/>
+							className="
+								fixed inset-0 z-40
+								bg-black/50
+								backdrop-blur-sm
+								lg:hidden
 
-						<motion.div
-							key="drawer"
-							initial={{ y: '100%' }}
-							animate={{ y: 0 }}
-							exit={{ y: '100%' }}
-							transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-							className="fixed bottom-0 left-0 right-0 z-50 w-full max-h-[75vh] bg-white dark:bg-gray-900 shadow-lg lg:hidden rounded-t-2xl overflow-y-auto"
-						>
+								opacity-100
+								transition-opacity
+								duration-300
+							"
+							/>
+
+							{/* Drawer */}
+							<div
+							className={`
+								fixed
+								bottom-0
+								left-0
+								right-0
+								z-50
+								w-full
+								max-h-[75vh]
+
+								bg-white
+								dark:bg-gray-900
+
+								shadow-lg
+								rounded-t-2xl
+								overflow-y-auto
+
+								lg:hidden
+
+								transform
+								translate-y-0
+								transition-transform
+								duration-300
+								ease-out
+							`}
+							>
+							{/* Header */}
 							<div className="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
 								<span className="text-lg font-bold text-gray-900 dark:text-white">
-									Menu
+								Menu
 								</span>
+
 								<button
-									onClick={closeMenu}
-									className="text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white"
+								onClick={closeMenu}
+								className="text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white"
 								>
-									<X size={24} />
+								<X size={24} />
 								</button>
 							</div>
 
@@ -621,7 +673,7 @@ const Header = () => {
 									</div>
 								</div>
 							</div>
-						</motion.div>
+						</div>
 					</>
 				)}
 			</AnimatePresence>
