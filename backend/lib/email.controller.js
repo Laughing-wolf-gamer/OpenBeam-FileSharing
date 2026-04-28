@@ -74,7 +74,7 @@ const getTransporter = async () => {
 };
 
 export const sendEmail = async (to, subject, text, html = '', options = {}) => {
-	if(process.env.NODE_ENV !== 'production') return;
+	// if(process.env.NODE_ENV !== 'production') return;
     try {
         const { transporter, cfg } = await getTransporter();
         const sendMailAsync = promisify(transporter.sendMail.bind(transporter));

@@ -2,7 +2,84 @@ import { sendEmail } from "../../lib/email.controller.js";
 import { getSettingsFull } from "../../lib/other.utils.js";
 import EmailModel from "../../models/email.model.js";
 import Settings from "../../models/site.settings.model.js";
+const styleLinksAsButtons = (html) => {
+	if (!html) return html;
 
+	return html.replace(
+		/<a\s+([^>]*href="[^"]+"[^>]*)>/gi,
+		(match, attrs) => {
+			return `<a ${attrs} target="_blank" style="
+				background:#2563eb;
+				color:#ffffff;
+				padding:12px 22px;
+				text-decoration:none;
+				border-radius:8px;
+				font-weight:600;
+				display:inline-block;
+				font-size:14px;
+				margin-top:12px;
+			">`;
+		}
+	);
+};
+const convertLinksToButtons = (html) => {
+	if (!html) return html;
+
+	html = html.replace(
+		/<a\s+href="([^"]+)"[^>]*>(.*?)<\/a>/gi,
+		(match, url, text) => {
+			return `
+			<table cellpadding="0" cellspacing="0" role="presentation" style="margin:20px 0;">
+				<tr>
+					<td align="center">
+						<a href="${url}" target="_blank" style="
+							background:#2563eb;
+							color:#ffffff;
+							padding:12px 22px;
+							text-decoration:none;
+							border-radius:8px;
+							font-weight:600;
+							display:inline-block;
+							font-size:14px;
+						">
+							${text}
+						</a>
+					</td>
+				</tr>
+			</table>
+			`;
+		}
+	);
+
+	// Convert raw URLs into buttons
+	html = html.replace(
+		/(https?:\/\/[^\s<]+)/gi,
+		(url) => {
+			return `
+			<table cellpadding="0" cellspacing="0" role="presentation" style="margin:20px 0;">
+				<tr>
+					<td align="center">
+						<a href="${url}" target="_blank" style="
+							background:#2563eb;
+							color:#ffffff;
+							padding:12px 22px;
+							text-decoration:none;
+							border-radius:8px;
+							font-weight:600;
+							display:inline-block;
+							font-size:14px;
+						">
+							Open Link
+						</a>
+					</td>
+				</tr>
+			</table>
+			`;
+		}
+	);
+
+	return html;
+};
 
 const buildEmailTemplate = ({
 	type,
@@ -144,7 +221,7 @@ ${subject}
 	color:#374151;
 ">
 
-${content}
+${styleLinksAsButtons(content)}
 
 </td>
 </tr>
