@@ -16,6 +16,8 @@ import {
   moveToCustomLinkDownload,
   downloadFolderZipChunk,
   updateDownloadLocation,
+  tryDecryptFolderFile,
+  markFolderComplete,
 } from "../controllers/download.controller.js";
 import { accessRequestLimiter, createLimiter, downloadDataLimiter } from "../lib/other.utils.js";
 
@@ -39,9 +41,11 @@ router.get('/custom/:slug', resolveCustomLink);
 router.get('/custom-link/check', checkCustomLinkAvailability);
 
 router.post('/request-access/:id', requestAccessLimiter, requestAccess);
+router.post('/folder/mark-complete/:id',markFolderComplete)
 router.post('/mark-complete/:id', markDownloadComplete);
 router.get('/chunk-metadata/:id', getChunkMetadata);
 router.get('/chunked/:fileId', downloadChunkedFile);
+router.post('/folder/decrypt/:id', tryDecryptFolderFile);
 router.get('/download-chunk/:id/:chunkIndex', downloadChunkFiles);
 router.get('/folders/zip-stream/:folderId', downloadFolderZipChunk);
 router.post('/folders/download-all', downloadAllFolderFiles);

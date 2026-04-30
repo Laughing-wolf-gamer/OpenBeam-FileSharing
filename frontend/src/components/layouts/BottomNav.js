@@ -1,6 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import * as LucidIcons from 'lucide-react';
-import { Sun, Moon, SunMoon } from 'lucide-react';
+import { Sun, Moon, SunMoon, Upload, FolderUp, Users, Files, FolderSearch, FileBox } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -17,30 +16,25 @@ const BottomNav = () => {
 	const { mode, toggleTheme } = useTheme();
 
     const items = [
-		{ path: '/upload', label: 'Upload Files',icon: 'Upload'},
-		{ path: '/folder-upload', label: 'Upload Folders',icon: 'FolderUp' },
-		{ path: '/live-share', label: 'Real-Time',icon: 'Users' },
-		{ path: '/blog', label: 'Blogs',icon: 'Files' },
-
-		{ path: '/files', label: 'Files',icon: 'Files' },
-		{ path: '/folder-history', label: 'Folders',icon: 'FolderSearch' },
-		{ path: '/drop-zone', label: 'Drop Zone',icon: 'FileBox' },
+		{ path: '/upload', label: 'Upload Files', icon: Upload },
+		{ path: '/folder-upload', label: 'Upload Folders', icon: FolderUp },
+		{ path: '/live-share', label: 'Real-Time', icon: Users },
+		{ path: '/blog', label: 'Blogs', icon: Files },
+		{ path: '/files', label: 'Files', icon: Files },
+		{ path: '/folder-history', label: 'Folders', icon: FolderSearch },
+		{ path: '/drop-zone', label: 'Drop Zone', icon: FileBox },
 	];
-	const GetIcon = (iconName) => {
-		const IconComponent = LucidIcons[iconName];
-		return IconComponent ? <IconComponent size={20} /> : null;
-	}
 	useEffect(() => {
 		const hasSeenHint = sessionStorage.getItem('bottomNavScrollHintSeen');
 
 		if (!hasSeenHint) {
+			const idle = requestIdleCallback(() => {
 			setShowScrollHint(true);
+			animateScrollHint();
+			sessionStorage.setItem('bottomNavScrollHintSeen', 'true');
+			});
 
-			const timeout = setTimeout(() => {
-				animateScrollHint();
-				sessionStorage.setItem('bottomNavScrollHintSeen', 'true');
-			}, 800);
-			return () => clearTimeout(timeout);
+			return () => cancelIdleCallback(idle);
 		}
 	}, []);
 	const animateScrollHint = () => {
@@ -76,22 +70,17 @@ const BottomNav = () => {
 			left-0
 			right-0
 			pb-[env(safe-area-inset-bottom)]
-			z-50 bg-white/80 backdrop-blur-md dark:bg-gray-900/95 border-t border-gray-200 dark:border-gray-800 shadow-lg sm:hidden
+			z-50 bg-white/80 dark:bg-gray-900/95 border-t border-gray-200 dark:border-gray-800 shadow-sm sm:hidden
 		">
 			<ul
 				ref={listRef}
 				className="
-					flex
-					flex-nowrap
-					overflow-x-auto
-					no-scrollbar
-					px-2
-					scroll-smooth
-					gap-4
+					flex flex-nowrap overflow-x-auto no-scrollbar px-2 gap-4
 				"
 			>
 				{items.map((item) => {
 					const active = location.pathname === item.path;
+					const Icon = item.icon;
 					return (
 						<li
 							key={item.label}
@@ -107,7 +96,7 @@ const BottomNav = () => {
 								aria-label={item.label}
 								title={item.label}
 							>
-								{GetIcon(item.icon)}
+								<Icon size={20} />
 								<span className="mt-0.5 whitespace-nowrap">
 									{item.label}
 								</span>

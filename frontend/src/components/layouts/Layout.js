@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 const MaintenanceCountdownBanner = lazy (()=> import('./MaintenanceCountdownBanner'));
 const WhatsNewBanner = lazy (()=> import('../global/WhatsNewBanner'));
 const BottomNav = lazy(() => import('./BottomNav'));
@@ -13,7 +13,9 @@ export const Layout = ({ children }) => {
 			<WhatsNewBanner />
 				<main className="flex-grow">{children}</main>
             <Footer />
-            <BottomNav />
+            <Suspense fallback={null}>
+				<BottomNav />
+			</Suspense>
         </div>
     );
 };

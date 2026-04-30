@@ -43,28 +43,12 @@ const Header = () => {
 		navigate(`?${param.toString()}`, { replace: true });
 	}
 	const [activeDropdown, setActiveDropdown] = useState(null);
-	/* const navLinks = useMemo(()=>{
-		return [
-			{ path: '/upload', label: 'Upload Files' },
-			{ path: '/folder-upload', label: 'Upload Folders' },
-			{ path: '/live-share', label: 'Real-Time' },
-			{ path: '/blog', label: 'Blogs' },
-			...(user || isLoading
-				? [
-					{ path: '/folder-history', label: 'Folders' },
-					{ path: '/files', label: 'Files' },
-					{ path: '/drop-zone', label: 'Drop Zone' },
-				]
-			: [])
-		]
-	},[user,isLoading]); */
 	const navLinks = [
 		{ path: '/upload', label: 'Upload Files' },
 		{ path: '/folder-upload', label: 'Upload Folders' },
 		{ path: '/live-share', label: 'Real-Time' },
 		{ path: '/blog', label: 'Blogs' },
 
-		// Always visible
 		{ path: '/files', label: 'Files' },
 		{ path: '/folder-history', label: 'Folders' },
 		{ path: '/drop-zone', label: 'Drop Zone' },
@@ -119,126 +103,116 @@ const Header = () => {
 								</span>
 							</Link>
 						</div>
-
-						{/* Nav */}
 						<nav className="hidden lg:flex items-center gap-6 relative">
 
 							{navGroups.map((group, index) => {
-
-								// Simple link (no dropdown)
 								if (group.path) {
-								return (
-									<Link
-									key={index}
-									to={group.path}
-									className="
-										text-sm
-										font-medium
-										text-gray-600
-										dark:text-gray-300
-										hover:text-gray-900
-										dark:hover:text-white
-										transition-colors
-									"
-									>
-									{group.label}
-									</Link>
-								);
+									return (
+										<Link
+											key={index}
+											to={group.path}
+											className="
+												text-sm
+												font-medium
+												text-gray-600
+												dark:text-gray-300
+												hover:text-gray-900
+												dark:hover:text-white
+												transition-colors
+											"
+										>
+											{group.label}
+										</Link>
+									);
 								}
 
-								// Dropdown group
 								return (
-								<div
-									key={index}
-									className="relative group"
-								>
-
-									{/* Trigger */}
-									<button
-									className="
-										flex
-										items-center
-										gap-1
-										text-sm
-										font-medium
-										text-gray-600
-										dark:text-gray-300
-										hover:text-gray-900
-										dark:hover:text-white
-										transition-colors
-									"
-									>
-									{group.label}
-									<span className="text-xs">▼</span>
-									</button>
-
-									{/* Dropdown */}
 									<div
-									className="
-										absolute
-										left-0
-										top-10
-										min-w-[220px]
-
-										bg-white
-										dark:bg-gray-900
-
-										border
-										border-gray-200
-										dark:border-gray-700
-
-										rounded-xl
-										shadow-md
-
-										p-2
-										z-50
-
-										opacity-0
-										invisible
-										translate-y-1
-
-										group-hover:opacity-100
-										group-hover:visible
-										group-hover:translate-y-0
-
-										transition-all
-										duration-150
-
-										will-change-transform
-									"
+										key={index}
+										className="relative group"
 									>
+										<button
+											className="
+												flex
+												items-center
+												gap-1
+												text-sm
+												font-medium
+												text-gray-600
+												dark:text-gray-300
+												hover:text-gray-900
+												dark:hover:text-white
+												transition-colors
+											"
+										>
+											{group.label}
+											<span className="text-xs">▼</span>
+										</button>
+										<div
+											className="
+												absolute
+												left-0
+												top-10
+												min-w-[220px]
 
-										{group.items.map((item) => (
-											<Link
-												key={item.path}
-												to={item.path}
-												title={item.label}
-												className="
-													block
-													px-4
-													py-2
-													rounded-lg
-													text-sm
+												bg-white
+												dark:bg-gray-900
 
-													text-gray-700
-													dark:text-gray-300
+												border
+												border-gray-200
+												dark:border-gray-700
 
-													hover:bg-gray-100
-													dark:hover:bg-gray-800
+												rounded-xl
+												shadow-md
 
-													transition-colors
-												"
+												p-2
+												z-50
+
+												opacity-0
+												invisible
+												translate-y-1
+
+												group-hover:opacity-100
+												group-hover:visible
+												group-hover:translate-y-0
+
+												transition-all
+												duration-150
+
+												will-change-transform
+											"
+										>
+
+											{group.items.map((item) => (
+												<Link
+													key={item.path}
+													to={item.path}
+													title={item.label}
+													className="
+														block
+														px-4
+														py-2
+														rounded-lg
+														text-sm
+
+														text-gray-700
+														dark:text-gray-300
+
+														hover:bg-gray-100
+														dark:hover:bg-gray-800
+
+														transition-colors
+													"
 												>
-												{item.label}
-											</Link>
-										))}
+													{item.label}
+												</Link>
+											))}
+
+										</div>
 
 									</div>
-
-								</div>
 								);
 							})}
-
 							</nav>
 						</div>
 

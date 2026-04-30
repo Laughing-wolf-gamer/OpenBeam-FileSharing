@@ -2,17 +2,19 @@
 import { v4 as uuidv4 } from 'uuid';
 import { sendEmail, trySendingEmail } from "../lib/email.controller.js";
 import { generateOTP } from "../lib/utils/keepAlive.utils.js";
-import File from "../models/File.model.js";
+import File, { getCollectionSuffix } from "../models/File.model.js";
 import mime from 'mime-types';
 import fsExtra from 'fs-extra';
 import { getExpiresTime, normalizeCustomLink, sanitizeFilename } from '../lib/other.utils.js';
 import logger from '../lib/winston.utils.js';
 import fs from 'fs';
+import bcrypt from "bcryptjs"
 import { createDecipheriv } from 'crypto';
 import archiver from 'archiver';
 import path from 'path';
 import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
 import { DownloadingLocation } from '../models/downloading-location.model.js';
+import redis from '../lib/connectRed.js';
 
 const { remove } = fsExtra;
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex');
@@ -77,7 +79,36 @@ export const requestAccess = async(req,res)=>{
 
 	res.status(200).json({ success: true, message: 'OTP sent to your email', otpSent: true ,otp});
 }
-
+export const markFolderComplete= async(req,res)=>{
+	const { id:folderId } = req.params;
+	if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
+	const folderPath = path.join(UPLOAD_DIR, folderId);
+	if (await fsExtra.pathExists(folderPath)) {	
+		await fsExtra.remove(folderPath);
+	}
+	const folders = await File.deleteMany({
+		fileId: { $in: [folderId] },
+		fileType: { $ne: 'file' },
+		dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
+	});
+	if (!folders) return res.status(404).json({ message: 'Folder not found' });
+	try {
+		const cacheAllKeys = `${getCollectionSuffix()}_user_folders:*`;
+		const cacheKeys = await redis.keys(cacheAllKeys);
+		for (const key of cacheKeys) {
+			if (key.includes(folderId)) {
+				redis.del(key);
+			}
+		}
+	} catch (error) {
+		logger.error('Error deleting folder files:', error);
+	}
+	return res.status(200).json({
+		success: true,
+		message: 'Folder deleted successfully',
+		folderId
+	});
+}
 export const markDownloadComplete = async (req,res) => {
 	const { id } = req.params;
 	if(!id) return res.status(400).json({ message:'Missing id' });
@@ -102,6 +133,17 @@ export const markDownloadComplete = async (req,res) => {
 		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after maxAccesses '+e.message); }
 		await File.deleteOne({ _id: file._id });
 		return res.json({ success:true, deleted:true, reason:'This file has reached its maximum number of accesses' });
+	}
+	try {
+		const allrecetfilesKey =  `${getCollectionSuffix()}_recent_uploads:*`
+		const cacheKeys = await redis.keys(allrecetfilesKey);
+		if(cacheKeys.length > 0){
+			for(const key of cacheKeys){
+				redis.del(key);
+			}
+		}
+	} catch (error) {
+		logger.error('Error deleting recent uploads cache:', error);
 	}
 	res.status(200).json({ success:true, deleted:false });
 };
@@ -576,7 +618,47 @@ export const downloadMultipleFiles = async (req, res) => {
     }
 };
 
-
+export const tryDecryptFolderFile = async (req, res) => {
+	const { id } = req.params;
+	if(!id) return res.status(400).json({ message: 'No Id Provided' });
+	const { password } = req.body;
+	console.log('Decrypt request for folder', id, 'with password:', password ? '***' : '(none)');
+	if(!password) return res.status(400).json({ message: 'Password is required' });
+	const folder = await File.findOne({ 
+		fileId: id,
+		fileType: { $ne: 'file' },
+		dropzoneFile: { $ne: true }
+	});
+	if (folder.expiresAt && new Date() > new Date(folder.expiresAt)) {
+		/* await fsExtra.remove(file.filePath)
+		await File.deleteOne({ _id: file._id });
+		return res.status(404).json({ message: 'File has expired and was removed' }); */
+		const folderPath = path.join(UPLOAD_DIR, id);
+		if (await fsExtra.pathExists(folderPath)) {	
+			await fsExtra.remove(folderPath);
+		}
+		const foldersRemoved = await File.deleteMany({
+			fileId: { $in: [id] },
+			fileType: { $ne: 'file' },
+			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
+		});
+		const cacheKey = `${getCollectionSuffix()}_user_folders:${id}`;
+		redis.del(cacheKey);
+		if (!foldersRemoved) return res.status(404).json({ message: 'Folder not found' });
+	}
+	if(!folder){
+		return res.status(404).json({ message: 'File not found' });
+	}
+	if(folder.encrypted){
+		if(!password) return res.status(400).json({ message: 'Password is required' });
+		const isMatch = await bcrypt.compare(password,folder.password || '');
+		if(!isMatch){
+			return res.status(401).json({ message: 'Incorrect password' });
+		}
+	}
+	await folder.save();
+	res.status(200).json({success:true,message:"File decrypted successfully",unlocked:true});
+}
 export const downloadFolderFileById = async (req, res) => {
 	const { folderId, fileId } = req.params;
 
@@ -607,146 +689,6 @@ export const downloadFolderFileById = async (req, res) => {
 	const stream = fs.createReadStream(filePath);
 	stream.pipe(res);
 };
-
-
-/* export const getFolderForUniqueId = async (req, res) => {
-	const { uniqueId } = req.query;
-	const { folderId } = req.params;
-	if(!uniqueId) return res.status(404).json({success:false, message: 'Missing uniqueId' });
-	if (!folderId) return res.status(404).json({success:true, message: 'Missing folderId' });
-
-	const files = await File.find({ 
-		fileId: folderId,
-		uniqueId:uniqueId,
-		fileType: { $ne: 'folder' },
-		dropzoneFile: { $ne: true },
-	});
-	if(!files || files.length <= 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
-	const status = {
-		images: 0,
-		videos: 0,
-		documents: 0,
-		audio: 0,
-		archives: 0,
-		code: 0,
-		other: 0
-	};
-
-	function getFileCategory(filename) {
-		const ext = filename.split('.').pop().toLowerCase();
-
-		const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp'];
-		const videoExts = ['mp4', 'mov', 'avi', 'wmv', 'mkv', 'webm'];
-		const docExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md'];
-		const audioExts = ['mp3', 'wav', 'aac', 'ogg', 'flac'];
-		const archiveExts = ['zip', 'rar', '7z', 'tar', 'gz'];
-		const codeExts = ['js', 'ts', 'html', 'css', 'py', 'cpp', 'java', 'json', 'xml'];
-
-		if (imageExts.includes(ext)) return 'images';
-		if (videoExts.includes(ext)) return 'videos';
-		if (docExts.includes(ext)) return 'documents';
-		if (audioExts.includes(ext)) return 'audio';
-		if (archiveExts.includes(ext)) return 'archives';
-		if (codeExts.includes(ext)) return 'code';
-		return 'other';
-	}
-
-	function buildTree(files) {
-		const root = [];
-		const pathMap = new Map();
-		let totalSize = 0;
-
-		const sortedFiles = files.sort((a, b) =>
-			a.folderPath.localeCompare(b.folderPath)
-		);
-
-		for (const file of sortedFiles) {
-			const fileNameFileId = ()=> { return `${sanitizeFilename(file.filename)}-${Date.now()}`; };
-			const pathParts = file.folderPath.split('/');
-			let currentPath = '';
-			let currentParent = root;
-
-			pathParts.forEach((part, index) => {
-				const isLast = index === pathParts.length - 1;
-				currentPath = currentPath ? `${currentPath}/${part}` : part;
-
-				if (!pathMap.has(currentPath)) {
-					const node = {
-						type: isLast ? 'file' : 'folder',
-						id:fileNameFileId(),
-						isExpanded: true,
-						name: part,
-						...(isLast ? {
-							size: file.size,
-							id: file._id,
-							path: file.folderPath,
-							filename: file.filename,
-							url: file.fileUrl,
-							note: file.note,
-							uploadedAt: file.uploadedAt,
-							expiresAt:file.expiresAt,
-							unlockTime:file.unlockTime,
-							isLocked:file.isLocked,
-						} : { children: [] })
-					};
-
-					pathMap.set(currentPath, node);
-					currentParent.push(node);
-
-					if (isLast && file.size) {
-						totalSize += file.size;
-						const category = getFileCategory(file.filename || '');
-						status[category]++;
-					}
-				}
-
-				if (!isLast) {
-					currentParent = pathMap.get(currentPath).children;
-				}
-			});
-		}
-
-		return { tree: root, totalSize };
-	}
-
-	const { tree, totalSize } = buildTree(files);
-	const sample = files[0] || {};
-
-	res.status(200).json({
-		success: true,
-		message: "Folder tree fetched successfully",
-		metaData: {
-			folderId,
-			name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
-			notes: sample.note,
-			size: totalSize,
-			downloadCount: sample.downloadCount ?? 0,
-			shareCount: sample.shareCount ?? 0,
-			totalFolderSize: totalSize,
-			filesCount: files.length,
-			stats:status,
-			note: sample.note || '',
-			encrypted: sample.encrypted || false,
-			fileType: sample.fileType || false,
-			password: sample.password || false,
-			isLocked: sample.isLocked || false,
-			unlockTime: sample.unlockTime || null,
-			expiresAt: sample.expiresAt || null,
-			shareWith: sample.sendingEmail || [],
-			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/download/${folderId}`,
-			createdAt: sample.uploadedAt || sample.createdAt,
-			updatedAt: sample.updatedAt,
-			deleteAfterDownload: sample.deleteAfterDownload || false,
-			inactivityDays: sample.inactivityDays || 0,
-			lastAccessAt: sample.lastAccessAt || null,
-			autoExtend: sample.autoExtend || false,
-			autoExtendThreshold: sample.autoExtendThreshold || 0,
-			autoExtendBy: sample.autoExtendBy || 0,
-			autoExtendedCount: sample.autoExtendedCount || 0,
-			tree,
-		}
-	});
-}; */
 
 
 export const getFolderTree = async (req, res) => {

@@ -795,11 +795,18 @@ export const uploadFolderChunk = async (req, res) => {
 export const mergeFolderChunks = async (req, res) => {
 	const {
 		folderId,
-		files,userId,uploadedBy,uniqueId, encrypted,requiredAccess, sendingEmail } = req.body;
+		files,
+		userId,
+		uniqueId,
+		
+	} = req.body;
+	
+	console.log('Merging folder chunks for folderId:', req.body);
 
 	if (!folderId || !Array.isArray(files) || files.length === 0) {
 		return res.status(400).json({ error: 'Invalid folder upload data' });
 	}
+	const fileSettings = files[0];
 	const uploadedFiles = [];
 
 	for (const file of files) {
@@ -808,11 +815,22 @@ export const mergeFolderChunks = async (req, res) => {
 			originalName,
 			size,
 			createdAt,
+			uploadedBy,
 			expiresAt,
 			isLocked,
 			unlockTime,
 			password,
 			note,
+			encrypted,
+			requiredAccess,
+			sendingEmail,
+			deleteAfterDownload = false,
+			inactivityDays = null,
+			autoExtend = false,
+			autoExtendThreshold = 5,
+			autoExtendBy = '1d',
+			deleteAfterFirstView = false,
+			maxAccesses = null
 		} = file;
 
 		const safeRelativePath = sanitizePath(relativePath);
@@ -860,15 +878,6 @@ export const mergeFolderChunks = async (req, res) => {
 
 		const hashedPassword = password ? bcrypt.hashSync(password, bcrypt.genSaltSync(10)) : '';
 		const expireTime = getExpiresTime(expiresAt || '30m');
-		const {
-			deleteAfterDownload = false,
-			inactivityDays = null,
-			autoExtend = false,
-			autoExtendThreshold = 5,
-			autoExtendBy = '1d',
-			deleteAfterFirstView = false,
-			maxAccesses = null
-		} = req.body || {};
 		const savedFile = await File.create({
 			fileId: folderId,
 			filename: finalFilename,
@@ -902,22 +911,9 @@ export const mergeFolderChunks = async (req, res) => {
 		});
 
 		uploadedFiles.push(savedFile);
-
-		if (userId) {
-			try {
-				const user = await User.findById(userId);
-				if (user) {
-					user.currentUploadedSize += actualSize;
-					user.totalUploads += 1;
-					await user.save();
-				}
-			} catch (err) {
-				logger.error(`Error updating user upload size: ${err.message}`);
-			}
-		}
 	}
 	await cleanupFolderChunks(folderId);
-	if (sendingEmail?.length > 0) {
+	if (fileSettings?.sendingEmail?.length > 0) {
 		/* try {
 			const{branding,emailTemplate} = await getSettingsFull();
 			const{downloadNotificationEmail} = emailTemplate;
@@ -936,7 +932,7 @@ export const mergeFolderChunks = async (req, res) => {
 			logger.error('Error sending email notifications:' + err.message);
 		} */
 		sendNotifications({
-			emails: sendingEmail,
+			emails: fileSettings.sendingEmail,
 			fileRecord:fileRecords[0],
 		})
 	}
