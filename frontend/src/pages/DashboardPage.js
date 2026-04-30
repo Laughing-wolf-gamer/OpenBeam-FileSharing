@@ -264,6 +264,7 @@ export const DashboardPage = () => {
 											key={activity._id || index}
 											file={activity}
 											index={index}
+											isSelected  = {selectedFiles?.includes(activity.fileId)}
 											selectedFiles={selectedFiles}
 											onSelect={handleSelect}
 											onCopy={handleCopy}

@@ -1,8 +1,10 @@
 import { lazy, Suspense } from "react";
+import logger from "../../utils/logger.utils";
 const FeatureCard = lazy(() => import("./FeatureCard"));
 
 
 const WhyChooseUsSection = ({ whyChooseUs }) => {
+	logger.info("Rendering WhyChooseUsSection with features:", whyChooseUs);
 	if (!whyChooseUs.length) return null;
 	return (
 		<section className="relative z-10 py-12 sm:py-16 bg-white dark:bg-gray-800">
@@ -31,7 +33,11 @@ const WhyChooseUsSection = ({ whyChooseUs }) => {
 							))}
 						</div>
 					}>
-						{whyChooseUs.map((feature, index) => <FeatureCard key={index} feature={feature} index={index} />)}
+						{whyChooseUs.map((feature, index) => {
+							return(
+								<FeatureCard key={index} feature={feature} index={index} />
+							)
+						})}
 					</Suspense>
 				</div>
 			</div>

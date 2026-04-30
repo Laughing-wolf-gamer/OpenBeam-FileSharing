@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useCallback } from "react";
+import { createContext, useContext, useEffect, useCallback, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
 	clearError,
@@ -54,7 +54,7 @@ export const SettingsProvider = ({ children }) => {
 		return () => clearTimeout(timer);
 	}, [error, message, dispatch, toast]);
 
-	const authFlags = Setting?.authSettings || {};
+	const authFlags = useMemo(() => Setting?.authSettings || {}, [Setting]);
 
 	return (
 		<SettingContext.Provider

@@ -37,6 +37,8 @@ const HomePageContentSchema = new mongoose.Schema({
     }],
     whyChooseUs:[{
         title:{type:String, default:''},
+		videoUrlTemplate:{type:String, default:''}, // New field for video URL template
+		videoUrl:{type:String, default:''}, // New field for specific video URL
         description:{type:String, default:''},
         icon:{type:String, default:''},
 		enable:{type:Boolean, default:true}

@@ -1,5 +1,5 @@
 import { RefreshCcw, Trash } from "lucide-react";
-import { memo, useCallback, useState, useDeferredValue, lazy } from "react";
+import { memo, useCallback, useState, useDeferredValue, lazy, Suspense } from "react";
 import { useDispatch } from "react-redux";
 import { CLIENT_URL } from "../../config";
 import { useAuth } from "../../contexts/AuthContext";
@@ -10,6 +10,7 @@ import logger from "../../utils/logger.utils";
 import { isBrowser } from "../../utils/browser";
 import { useToast } from "../../hooks/use-toast";
 import { useUploading } from "../../contexts/UploadingContext";
+import { FixedSizeList as List } from 'react-window';
 const RecentUploadsWithActions = lazy (() => import("./RecentUploadsWithActions"));
 
 
@@ -123,23 +124,25 @@ function RecentFilesUploadsCardViewInner() {
 				</div>
 			</CardHeader>
 
-			<CardContent className="overflow-y-auto max-h-[1150px] space-y-3">
-				{deferredUploads && deferredUploads.length > 0 ? (
+			<CardContent className="overflow-y-auto max-h-[450px] space-y-3">
+				{deferredUploads?.length > 0 ? (
+					<Suspense fallback={<div className="p-4 text-center">Loading uploads...</div>}>
 					<div className="space-y-4">
-					{deferredUploads.map((file, index) => (
-							<RecentUploadsWithActions
-								key={file._id || index}
-								file={file}
-								index={index}
-								onCopy={handleCopy}
-								selectedFiles={selectedFiles}
-								onSelect={handleSelectFile}
-							/>
+						{deferredUploads.map((file, index) => (
+						<RecentUploadsWithActions
+							key={file._id || index}
+							file={file}
+							index={index}
+							onCopy={handleCopy}
+							selectedFiles={selectedFiles}
+							onSelect={handleSelectFile}
+						/>
 						))}
 					</div>
+					</Suspense>
 				) : (
 					<div className="py-10 text-center text-gray-500 dark:text-gray-400">
-						No recent uploads found.
+					No recent uploads found.
 					</div>
 				)}
 			</CardContent>

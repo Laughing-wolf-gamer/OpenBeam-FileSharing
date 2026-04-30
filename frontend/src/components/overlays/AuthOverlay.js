@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
-import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Loader, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLocation } from 'react-router-dom';
@@ -15,7 +14,7 @@ export const AuthOverlayProvider = ({ children }) => {
 	const { user,error,message } = useAuth();
 	const { uploading } = useUploading();
 	const location = useLocation();
-
+	const [mounted, setMounted] = useState(false);
 	const [openState, setOpenState] = useState({ open: false, mode: 'login' });
 
 	const open = useCallback((mode = 'login') => {
@@ -39,17 +38,33 @@ export const AuthOverlayProvider = ({ children }) => {
 	}, [location.pathname, uploading]);
 
 	useEffect(() => {
-		let timerId;
 		if (!user && !openState.open && canPromptOnRoute()) {
-			const minMs = 20_000;
-			const maxMs = 60_000;
-			const delay = Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
-			timerId = setTimeout(() => {
-				if (!user && !openState.open && canPromptOnRoute()) open('login');
+			const idle = requestIdleCallback(() => {
+			const minMs = 20000;
+			const maxMs = 60000;
+			const delay = Math.random() * (maxMs - minMs) + minMs;
+
+			const timerId = setTimeout(() => {
+				if (!user && !openState.open && canPromptOnRoute()) {
+					open('login');
+				}
 			}, delay);
+
+			return () => clearTimeout(timerId);
+			});
+
+			return () => cancelIdleCallback(idle);
 		}
-		return () => { if (timerId) clearTimeout(timerId); };
 	}, [user, openState.open, canPromptOnRoute, open]);
+	
+
+	useEffect(() => {
+		if (openState.open) {
+			requestAnimationFrame(() => setMounted(true));
+		} else {
+			setMounted(false);
+		}
+	}, [openState.open]);
 
 	useEffect(() => {
 		if(!isBrowser) return;
@@ -57,11 +72,11 @@ export const AuthOverlayProvider = ({ children }) => {
 		if (openState.open) window.addEventListener('keydown', onEsc);
 		return () => window.removeEventListener('keydown', onEsc);
 	}, [openState.open, close]);
-
+	const value = React.useMemo(() => ({ open, close }), [open, close]);
 	return (
-		<AuthOverlayContext.Provider value={{ open, close }}>
+		<AuthOverlayContext.Provider value={value}>
 			{children}
-			{openState.open && !user && createPortal(
+			{mounted && openState.open && !user && createPortal(
 				<div className="fixed inset-0 z-[1000]">
 					<div
 						className="absolute inset-0 bg-black/40 backdrop-blur-md transition-opacity"
@@ -71,7 +86,7 @@ export const AuthOverlayProvider = ({ children }) => {
 					<div className="absolute inset-0 flex items-center justify-center p-4">
 						<div
 							onClick={(e) => e.stopPropagation()}
-							className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl shadow-2xl p-6 animate-in fade-in zoom-in-95"
+							className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl shadow-2xl p-6 transition-opacity duration-200 opacity-100"
 						>
 							<h2 className="text-xl font-semibold text-center mb-4 dark:text-white">
 								Welcome to OpenBeam
@@ -85,17 +100,13 @@ export const AuthOverlayProvider = ({ children }) => {
 								<X className="w-4 h-4" />
 							</button>
 
-							<GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
-								<Suspense
-									fallback={
-										<div className="flex justify-center py-10">
-											<Loader className="animate-spin" />
-										</div>
-									}
-								>
-									{openState.mode === "login" ? <LoginAuth /> : <SignupAuth />}
-								</Suspense>
-							</GoogleOAuthProvider>
+							<Suspense fallback={<Loader className="animate-spin" />}>
+								<GoogleAuthWrapper>
+									<Suspense fallback={null}>
+										{openState.mode === "login" ? <LoginAuth /> : <SignupAuth />}
+									</Suspense>
+								</GoogleAuthWrapper>
+							</Suspense>
 
 						</div>
 					</div>
@@ -105,5 +116,14 @@ export const AuthOverlayProvider = ({ children }) => {
 		</AuthOverlayContext.Provider>
 	);
 };
+const GoogleAuthWrapper = lazy(() =>
+	import('@react-oauth/google').then(m => ({
+		default: ({ children }) => (
+			<m.GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
+				{children}
+			</m.GoogleOAuthProvider>
+		)
+	}))
+);
 
 export const useAuthOverlay = () => React.useContext(AuthOverlayContext);

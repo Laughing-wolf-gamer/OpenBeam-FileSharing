@@ -66,7 +66,6 @@ export const HomePage = () => {
 
 	const scrollRef = useRef(null);
 
-	// Initialize scroll and drag hooks safely (must always run in same order)
 	useDragScroll(scrollRef);
 
 	const { scrollY } = useScroll();

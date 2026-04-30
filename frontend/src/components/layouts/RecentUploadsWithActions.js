@@ -9,16 +9,15 @@ import { getTimeAgo } from '../../config';
 import { isBrowser } from '../../utils/browser';
 import logger from '../../utils/logger.utils';
 
-const RecentUploadsWithActions = ({ file, index, onSelect,onCopy, selectedFiles }) => {
+const RecentUploadsWithActions = ({ file, index,isSelected, onSelect,onCopy, selectedFiles }) => {
     const dispatch = useDispatch();
     const expirationText = useExpirationCountdown(file?.expiresAt);
-	const isSelected = useMemo(() => selectedFiles?.includes(file.fileId), [selectedFiles, file.fileId]);
     const isExpired = useMemo(() => expirationText === 'Expired', [expirationText]);
-    const visitDownloadPage = useCallback(() => {
+    const visitDownloadPage = () => {
 		if(isBrowser){
-        	window.open(`/download/${file.fileId}`, '_blank');
+        	window.open(`/download/${file.fileId}`, '_blank', 'noopener,noreferrer');
 		}
-    }, [file.fileId]);
+    };
 
     const handleCopy = useCallback((e) => {
         e.stopPropagation();
@@ -41,11 +40,8 @@ const RecentUploadsWithActions = ({ file, index, onSelect,onCopy, selectedFiles 
     
 
     return (
-        <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.3, delay: index * 0.1 }}
-            className={`flex flex-col md:flex-row items-start gap-4 md:items-center 
+        <div
+            className={`flex flex-col md:flex-row items-start gap-4 md:items-center transition-all duration-200 hover:translate-x-1
 				${isSelected ? 'border-blue-500 border-[0.5px] dark:border-blue-700' : 'dark:border dark:border-gray-50'} 
 				justify-between p-3 hover:cursor-pointer bg-gray-100 dark:bg-gray-700 rounded-lg`
 			}
@@ -85,7 +81,7 @@ const RecentUploadsWithActions = ({ file, index, onSelect,onCopy, selectedFiles 
                     Share
                 </Button>
             </div>
-        </motion.div>
+        </div>
     )
 }
 
