@@ -10,7 +10,6 @@ import logger from "../../utils/logger.utils";
 import { isBrowser } from "../../utils/browser";
 import { useToast } from "../../hooks/use-toast";
 import { useUploading } from "../../contexts/UploadingContext";
-import { FixedSizeList as List } from 'react-window';
 const RecentUploadsWithActions = lazy (() => import("./RecentUploadsWithActions"));
 
 
@@ -75,74 +74,69 @@ function RecentFilesUploadsCardViewInner() {
 		<Card className="shadow-md rounded-2xl border border-gray-200 dark:border-gray-700 min-w-full md:min-w-[400px]">
 			<CardHeader className="flex flex-row items-center justify-between pb-2">
 				<CardTitle className="text-base font-semibold">
-					Recent Uploads ({deferredUploads.length})
+					Recent Uploads ({deferredUploads?.length || 0})
 				</CardTitle>
-				<div
-					className="flex flex-col items-center gap-2 group-hover:opacity-100 transition-opacity duration-200"
-				>
+
+				<div className="flex flex-col items-center gap-2">
 					<Button
 						variant="outline"
 						size="xs"
 						isLoading={isLoading}
 						disabled={isLoading}
 						onClick={fetchRecentFiles}
-						className={"p-1"}
+						className="p-1"
 					>
-						{
-							isLoading ? (
-								<span className="flex items-center gap-2">
-									<RefreshCcw className="animate-spin h-4 w-4" />
-									Loading...
-								</span>
-							) : (
-								<span className="flex items-center gap-2">
-									<RefreshCcw className="h-4 w-4" />
-									Refresh
-								</span>
-							)
-						}
+						{isLoading ? (
+							<span className="flex items-center gap-2">
+								<RefreshCcw className="animate-spin h-4 w-4" />
+								Loading...
+							</span>
+						) : (
+							<span className="flex items-center gap-2">
+								<RefreshCcw className="h-4 w-4" />
+								Refresh
+							</span>
+						)}
 					</Button>
-					{
-						selectedFiles.length > 0 &&
-						(
-							<Button
-								variant="destructive"
-								size="sm"
-								onClick={handleDeleteFiles}
-								disabled={selectedFiles.length <= 0}
-								className={`transition-all duration-200 ${
-									selectedFiles.length > 0
-									? "opacity-100 translate-y-0"
-									: "opacity-0 -translate-y-1 pointer-events-none"
-								}`}
-							>
-								<Trash className="h-4 w-4 mr-1" />
-								Delete ({selectedFiles.length})
-							</Button>
-						)
-					}
+
+					{selectedFiles.length > 0 && (
+						<Button
+							variant="destructive"
+							size="sm"
+							onClick={handleDeleteFiles}
+						>
+							<Trash className="h-4 w-4 mr-1" />
+							Delete ({selectedFiles.length})
+						</Button>
+					)}
 				</div>
 			</CardHeader>
 
 			<CardContent className="overflow-y-auto max-h-[450px] space-y-3">
 				{deferredUploads?.length > 0 ? (
-					<Suspense fallback={<div className="p-4 text-center">Loading uploads...</div>}>
-					<div className="space-y-4">
-						{deferredUploads.map((file, index) => (
-						<RecentUploadsWithActions
-							key={file._id || index}
-							file={file}
-							index={index}
-							onCopy={handleCopy}
-							selectedFiles={selectedFiles}
-							onSelect={handleSelectFile}
-						/>
-						))}
-					</div>
+					<Suspense
+						fallback={
+							<div className="p-4 text-center">
+								Loading uploads...
+							</div>
+						}
+					>
+						<div className="space-y-4">
+							{deferredUploads.map((file, index) => (
+								<RecentUploadsWithActions
+									key={file._id || index}
+									file={file}
+									index={index}
+									onCopy={handleCopy}
+									selectedFiles={selectedFiles}
+									onSelect={handleSelectFile}
+								/>
+							))}
+						</div>
 					</Suspense>
 				) : (
 					<div className="py-10 text-center text-gray-500 dark:text-gray-400">
-					No recent uploads found.
+						No recent uploads found.
 					</div>
 				)}
 			</CardContent>
