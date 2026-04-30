@@ -26,17 +26,17 @@ const BottomNav = () => {
 	];
 
 	useEffect(() => {
-		const hasSeenHint = sessionStorage.getItem('bottomNavScrollHintSeen');
+		const hasSeenHint = sessionStorage.getItem("bottomNavScrollHintSeen");
 
-		if (!hasSeenHint) {
-			const idle = requestIdleCallback(() => {
-				setShowScrollHint(true);
-				animateScrollHint();
-				sessionStorage.setItem('bottomNavScrollHintSeen', 'true');
-			});
+		if (hasSeenHint) return;
 
-			return () => cancelIdleCallback(idle);
-		}
+		const timer = setTimeout(() => {
+			setShowScrollHint(true);
+			animateScrollHint();
+			sessionStorage.setItem("bottomNavScrollHintSeen", "true");
+		}, 1000); // small delay = still smooth UX
+
+		return () => clearTimeout(timer);
 	}, []);
 	const animateScrollHint = () => {
 		const el = listRef.current;
