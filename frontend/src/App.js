@@ -137,6 +137,23 @@ function App() {
 			logger.error('Upload failed:', attempt?.errorMessage || 'Unknown error');
         },
     });
+	useEffect(() => {
+		const handleError = (message, source, lineno, colno, error) => {
+			logger.error("JS ERROR:", { message, source, lineno, colno, error });
+		};
+
+		const handleRejection = (event) => {
+			logger.error("PROMISE ERROR:", event.reason);
+		};
+
+		window.addEventListener("error", handleError);
+		window.addEventListener("unhandledrejection", handleRejection);
+
+		return () => {
+			window.removeEventListener("error", handleError);
+			window.removeEventListener("unhandledrejection", handleRejection);
+		};
+	}, []);
 
 	return (
 		<AuthOverlayProvider>
