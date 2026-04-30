@@ -135,7 +135,7 @@ const RecentFolderCard = () => {
 
         <div className="flex flex-col gap-2">
           <Button
-            size="xs"
+		  	variant="outline"
             isLoading={isLoading}
             onClick={fetchRecentFolders}
           >
