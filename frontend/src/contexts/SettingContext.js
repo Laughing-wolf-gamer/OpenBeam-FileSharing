@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useCallback, useMemo } from "react";
+import { createContext, useContext, useEffect, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
 	clearError,
@@ -32,14 +32,10 @@ export const SettingsProvider = ({ children }) => {
 	);
 
 	useEffect(() => {
-		const idle = requestIdleCallback(() => {
-			if (!hasLoaded) {
-				dispatch(fetchFullSettings());
-			}
-		});
-
-		return () => cancelIdleCallback(idle);
-	}, [hasLoaded, dispatch]);
+		if (!hasLoaded) {
+			dispatch(fetchFullSettings());
+		}
+	}, [Setting, isLoading, dispatch]);
 	useEffect(() => {
 		if (!error && !message) return;
 
@@ -57,40 +53,18 @@ export const SettingsProvider = ({ children }) => {
 
 		return () => clearTimeout(timer);
 	}, [error, message, dispatch, toast]);
-	useEffect(() => {
-		if (!error && !message) return;
 
-		const isError = Boolean(error);
-		const idle = requestIdleCallback(() => {
-			toast({
-				title: isError ? "Error" : "Success",
-				description: error || message,
-				variant: isError ? "destructive" : "success",
-			});
-		});
-		const timer = setTimeout(() => {
-			dispatch(isError ? clearError() : clearMessage());
-		}, 3000);
+	const authFlags = Setting?.authSettings || {};
 
-		return () => {
-			cancelIdleCallback(idle);
-			clearTimeout(timer);
-		};
-	}, [error, message]);
-
-	const authFlags = useMemo(() => Setting?.authSettings || {}, [Setting]);
-	const value = useMemo(()=>{
-		return {
-			Setting,
-			isLoading,
-			isSubscribing,
-			authFlags,
-			subscribeToNewsletter:subscribeToNewsletterHandler,
-		};
-	},[Setting,isLoading,isSubscribing,authFlags,subscribeToNewsletterHandler]);
 	return (
 		<SettingContext.Provider
-			value={value}
+			value={{
+				Setting,
+				isLoading,
+				isSubscribing,
+				authFlags,
+				subscribeToNewsletter:subscribeToNewsletterHandler,
+			}}
 		>
 			{children}
 		</SettingContext.Provider>

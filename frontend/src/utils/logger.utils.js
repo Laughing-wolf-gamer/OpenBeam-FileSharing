@@ -42,8 +42,8 @@ const logger = {
         if (!isProd) console.debug(...args);
     },
     error: (...args) => {
-        console.error(...args);
         if (isProd) {
+        	
             const payload = {
                 level: 'error',
                 message: args.map(formatArg).join(' '),
@@ -57,7 +57,9 @@ const logger = {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
             }).catch(() => {});
-        }
+        }else{
+			console.error(...args);
+		}
     },
 };
 

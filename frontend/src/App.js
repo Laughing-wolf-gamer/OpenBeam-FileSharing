@@ -154,7 +154,6 @@ function App() {
 			window.removeEventListener("unhandledrejection", handleRejection);
 		};
 	}, []);
-
 	return (
 		<AuthOverlayProvider>
 			<SocketProvider>
