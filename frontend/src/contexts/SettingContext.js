@@ -32,10 +32,14 @@ export const SettingsProvider = ({ children }) => {
 	);
 
 	useEffect(() => {
-		if (!hasLoaded) {
-			dispatch(fetchFullSettings());
-		}
-	}, [Setting, isLoading, dispatch]);
+		const idle = requestIdleCallback(() => {
+			if (!hasLoaded) {
+				dispatch(fetchFullSettings());
+			}
+		});
+
+		return () => cancelIdleCallback(idle);
+	}, [hasLoaded, dispatch]);
 	useEffect(() => {
 		if (!error && !message) return;
 
@@ -53,18 +57,40 @@ export const SettingsProvider = ({ children }) => {
 
 		return () => clearTimeout(timer);
 	}, [error, message, dispatch, toast]);
+	useEffect(() => {
+		if (!error && !message) return;
+
+		const isError = Boolean(error);
+		const idle = requestIdleCallback(() => {
+			toast({
+				title: isError ? "Error" : "Success",
+				description: error || message,
+				variant: isError ? "destructive" : "success",
+			});
+		});
+		const timer = setTimeout(() => {
+			dispatch(isError ? clearError() : clearMessage());
+		}, 3000);
+
+		return () => {
+			cancelIdleCallback(idle);
+			clearTimeout(timer);
+		};
+	}, [error, message]);
 
 	const authFlags = useMemo(() => Setting?.authSettings || {}, [Setting]);
-
+	const value = useMemo(()=>{
+		return {
+			Setting,
+			isLoading,
+			isSubscribing,
+			authFlags,
+			subscribeToNewsletter:subscribeToNewsletterHandler,
+		};
+	},[Setting,isLoading,isSubscribing,authFlags,subscribeToNewsletterHandler]);
 	return (
 		<SettingContext.Provider
-			value={{
-				Setting,
-				isLoading,
-				isSubscribing,
-				authFlags,
-				subscribeToNewsletter:subscribeToNewsletterHandler,
-			}}
+			value={value}
 		>
 			{children}
 		</SettingContext.Provider>

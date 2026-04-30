@@ -1,7 +1,7 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
-import { useEffect, useRef, lazy, useState } from 'react';
+import { useEffect, useRef, lazy, useState, Suspense } from 'react';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { trackPageView, trackClick } from './utils/analytics';
 import ScrollToTop from './components/ScrollToTop';
@@ -26,7 +26,7 @@ import LiveRoomPage from './pages/LiveRoomPage';
 import CookieConsentModal from './components/cookie/CookieConsentModal';
 import DownloadPage from './pages/DownloadPage';
 import { HomeDataContextProvider } from './contexts/HomeDataContext';
-const LoginPromptCard = lazy(()=> import('./components/auth/LoginPromptCard'))
+import LoginPromptCard from './components/auth/LoginPromptCard';
 
 const DropZonePage = lazy(()=> import('./pages/DropZonePage').then(m=>({ default: m.DropZonePage })));
 const DashboardPage = lazy(()=> import('./pages/DashboardPage').then(m=>({ default: m.DashboardPage })));

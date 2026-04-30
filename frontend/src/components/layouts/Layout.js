@@ -1,21 +1,19 @@
 import { lazy, Suspense } from 'react';
-const MaintenanceCountdownBanner = lazy (()=> import('./MaintenanceCountdownBanner'));
-const WhatsNewBanner = lazy (()=> import('../global/WhatsNewBanner'));
-const BottomNav = lazy(() => import('./BottomNav'));
-const Footer = lazy(()=> import('./Footer'));
-const Header = lazy(()=> import('./Header'));
+import Footer from './Footer';
+import Header from './Header';
+import MaintenanceCountdownBanner from './MaintenanceCountdownBanner'
+import WhatsNewBanner from "../global/WhatsNewBanner";
+import BottomNav from "./BottomNav";
 
 export const Layout = ({ children }) => {
     return (
-        <div className="flex flex-col min-h-screen">
-            <MaintenanceCountdownBanner />
-            <Header />
+        <div>
+			<Header />
+			<MaintenanceCountdownBanner />
 			<WhatsNewBanner />
-				<main className="flex-grow">{children}</main>
+			<main className="flex-grow">{children}</main>
             <Footer />
-            <Suspense fallback={null}>
-				<BottomNav />
-			</Suspense>
+            <BottomNav />
         </div>
     );
 };

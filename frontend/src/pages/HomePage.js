@@ -1,8 +1,6 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useScroll, useTransform } from 'framer-motion';
 import {
-	useEffect,
-	useState,
 	lazy,
 	useCallback,
 	useMemo,
@@ -18,11 +16,7 @@ import SEOManager from '../hooks/SEOManager';
 import useDragScroll from '../hooks/useDragScroll';
 import logger from '../utils/logger.utils';
 import { useHomeData } from '../contexts/HomeDataContext';
-
-// Lazy load ALL below-the-fold sections for better FCP
-const HeroUploadSection = lazy(() =>
-	import('../components/home/HeroUploadSection')
-);
+import HeroUploadSection from '../components/home/HeroUploadSection';
 
 const WhyChooseUsSection = lazy(() =>
 	import('../components/home/WhyChooseUsSection')
@@ -145,35 +139,24 @@ export const HomePage = () => {
 		},
 		[searchParams, updateActiveTabs]
 	);
-
-	// Log only in development
-	if (process.env.NODE_ENV === 'development') {
-		logger.info(
-			'HomePage rendered with HeroContent:',
-			HomePageContent?.HeroContent
-		);
-	}
-
+	logger.log("Hero content: ", HomePageContent?.HeroContent);
 	return (
 		<main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
 			<SEOManager pageType="website" />
 
-			{/* HERO */}
-			<Suspense fallback={null}>
-				<HeroUploadSection
-					HeroContent={HomePageContent?.HeroContent}
-					blob1Y={blob1Y}
-					blob2Y={blob2Y}
-					blob3Y={blob3Y}
-					icon1Y={icon1Y}
-					icon2Y={icon2Y}
-					icon3Y={icon3Y}
-					scrollRef={scrollRef}
-					activeTabs={activeTabs}
-					updateActiveTabs={updateActiveTabs}
-					onTabKeyDown={onTabKeyDown}
-				/>
-			</Suspense>
+			<HeroUploadSection
+				HeroContent={HomePageContent?.HeroContent}
+				blob1Y={blob1Y}
+				blob2Y={blob2Y}
+				blob3Y={blob3Y}
+				icon1Y={icon1Y}
+				icon2Y={icon2Y}
+				icon3Y={icon3Y}
+				scrollRef={scrollRef}
+				activeTabs={activeTabs}
+				updateActiveTabs={updateActiveTabs}
+				onTabKeyDown={onTabKeyDown}
+			/>
 
 			{/* Spacer for hero height */}
 			<div className="h-screen w-full" aria-hidden="true" />

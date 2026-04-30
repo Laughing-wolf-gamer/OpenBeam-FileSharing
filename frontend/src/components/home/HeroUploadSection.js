@@ -1,4 +1,3 @@
-import { CloudUploadIcon, File, Cloud } from "lucide-react";
 import { FEATURE_TRAIN_ITEMS } from "../../config";
 import SimpleFileUploader from "../layouts/SimpleFileUploader";
 import SimpleFolderUploader from "../layouts/SimpleFolderUploader";
@@ -23,44 +22,25 @@ const HeroUploadSection = ({
 
 		<div className="absolute -top-40 -left-40 w-96 h-96 bg-gradient-to-r from-blue-400 to-cyan-500 rounded-full blur-2xl opacity-20" />
 
-		<div className="absolute top-16 -right-24 w-80 h-80 bg-gradient-to-r from-teal-400 to-green-500 rounded-full blur-2xl opacity-20" />
-
 		<div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[480px] h-[480px] bg-gradient-to-r from-blue-300 to-green-300 rounded-full blur-2xl opacity-15" />
+		<div className="relative z-10 w-full max-w-7xl mx-auto px-6 flex flex-col items-center text-center pt-12">
+	
+			{/* Header */}
+			<header className="w-full sr-only max-w-2xl mx-auto space-y-5 px-2 sm:px-0">
+				<h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-gray-900 dark:text-white leading-snug sm:leading-tight px-2">
+					{HeroContent?.title || 'Effortless File Sharing with OpenBeam'}
+				</h1>
 
-		{/* Static icons */}
+				{/* Subtitle */}
+				<p className="text-xs sm:text-sm md:text-base text-gray-600 dark:text-gray-300 leading-relaxed max-w-xl mx-auto px-4 sm:px-0">
+					{HeroContent?.subtitle || 'Fast, secure device-to-device file sharing without complicated setup.'}
+				</p>
 
-		<CloudUploadIcon
-			className="absolute left-[10%] top-[22%] text-blue-500 opacity-30"
-			size={52}
-		/>
+			</header>
 
-		<File
-			className="absolute right-[15%] top-[30%] text-teal-500 opacity-30"
-			size={48}
-		/>
-
-		<Cloud
-			className="absolute left-[22%] bottom-[26%] text-green-500 opacity-30"
-			size={56}
-		/>
-
-		{/* Upload card */}
-
-		<div className="relative z-10 w-full h-fit max-w-7xl mx-auto px-6 flex justify-center">
-			<div className="w-full max-w-[30rem] sm:max-w-md mt-32 md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700">
-
-				<header className="sr-only text-center px-6 pt-6">
-					<h1>
-						{HeroContent?.title || 'Effortless File Sharing with OpenBeam'}
-					</h1>
-
-					<p>
-						{HeroContent?.subtitle || 'Fast, secure device-to-device file sharing without complicated setup.'}
-					</p>
-				</header>
-
-				{/* Tabs */}
-
+			{/* Upload Card */}
+			<div className="mt-6 w-full max-w-[30rem] sm:max-w-md md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700">
+				
 				<div
 					role="tablist"
 					aria-label="Upload type"
@@ -97,7 +77,7 @@ const HeroUploadSection = ({
 				</div>
 
 				{activeTabs === "file" && (
-					<div className="px-2 pb-6 pt-2">
+					<div className="px-2 pb-6 md:pt-2">
 						<SimpleFileUploader />
 					</div>
 				)}
@@ -107,7 +87,6 @@ const HeroUploadSection = ({
 						<SimpleFolderUploader />
 					</div>
 				)}
-
 			</div>
 		</div>
 	</section>

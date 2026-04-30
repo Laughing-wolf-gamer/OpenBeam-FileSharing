@@ -15,6 +15,7 @@ import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
 import { FaClock } from 'react-icons/fa';
 import logger from '../../utils/logger.utils';
+import NotesSection from './NotesSection';
 
 const MERGE_NS = 'ob:merge:v1';
 const readMerge = () => {
@@ -553,7 +554,6 @@ const SimpleFileUploader = () => {
     return (
         <div className='rounded-xl relative border border-separate p-2 sm:p-4 max-w-full sm:max-w-3xl mx-auto bg-white dark:bg-gray-800 overflow-visible'>
             <div className={`w-full overflow-y-auto ${files.length > 0 ? 'max-h-[60vh]' : 'max-h-min'} overflow-auto custom-scroll`}>
-                
 				<div className="mb-4">
 					<ResumeUploadBanner
 						onResume={(file, fileId) => {
@@ -565,184 +565,167 @@ const SimpleFileUploader = () => {
 						}}
 					/>
 				</div>
-				<AnimatePresence mode="wait">
-						{files.length <= 0 ? (
-							<motion.div
-								key="dropzone"
-								initial={{ opacity: 0 }}
-								animate={{ opacity: 1 }}
-								exit={{ opacity: 0 }}
-								transition={{ duration: 0.25 }}
-								className="h-full w-full md:w-auto flex flex-col gap-4"
-							>
-								<FileDropZone
-									className='rounded-2xl flex-1'
-									getRootProps={getRootProps}
-									getInputProps={getInputProps}
-									isDragActive={isDragActive}
-									user={user}
-									Setting={Setting}
-									maximumUploadSize={`${user
-												? (Setting?.maximumUploadSizeRegistered ?? 1)
-												: (Setting?.maximumUploadSizeOffline ?? 1)} GB`}
-								/>
-							</motion.div>
-						) : (
-							<motion.div
-								key="filedetails"
-								initial={{ opacity: 0 }}
-								animate={{ opacity: 1 }}
-								exit={{ opacity: 0 }}
-								transition={{ duration: 0.25 }}
-								className="h-full flex flex-col"
-							>
-								<div className="mb-4 flex items-center">
-									<Button
-										variant="ghost"
-										size="sm"
-										className="flex items-center gap-2 text-sm sm:text-base"
-										onClick={()=>{
-											setFiles([]);
-											setMergingFileIds([]);
-										}}
-									>
-										<ChevronLeft className="h-5 w-5" />
-										<span>Back</span>
-									</Button>
-								</div>
-								<div className="flex-1 pr-1 custom-scroll">
-									<UploadTotalsBar
-										filesCount={files.length}
-										totalBytes={totalBytes}
-										maxBytes={maxBytes}
-										barBaseColor="emerald"
-									/>
-									{
-									files.length > 0 && (
-										<Suspense
-											fallback={
-												<div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-													<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded" />
-													<div className="space-y-2">
-														{[...Array(3)].map((_, i) => (
-															<div key={i} className="h-10 bg-gray-100 dark:bg-gray-800 rounded" />
-														))}
-													</div>
-												</div>
-											}
-										>
-											<SelectedFilesList
-												files={files}
-												isExpanded={isExpanded}
-												toggleExpand={() => setIsExpanded(!isExpanded)}
-												removeFile={removeFile}
-												clearAllFiles={() => {
-													setFiles([]);
-													setMergingFileIds([]);
-												}}
-												shareIds={shareIds}
-												mergeTozipFileIds={mergingFileIds}
-												setMergeToZip={setMergingFileIds}
-											/>
-										</Suspense>
-									)
-								}
-								{Array.isArray(mergingFileIds) && mergingFileIds.length > 0 && (
-									<div className="mt-4">
-										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-											ZIP file name (optional)
-										</label>
-										<input
-											type="text"
-											value={mergeFileNames}
-											onChange={(e) => setMergeFileNames(e.target.value)}
-											placeholder="e.g., project-assets.zip"
-											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
-										/>
-										<p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-											Leave blank to use a default name. Avoid special characters.
-										</p>
-									</div>
-								)}
-
-								<div className="mt-2 space-y-4">
-									<div>
-										<label className="block text-sm sm:text-base font-medium text-gray-700 dark:text-gray-300 mb-1">
-											Add a Message (Optional)
-										</label>
-										<Suspense fallback={<div className="h-24 rounded-md bg-gray-100 dark:bg-gray-800 animate-pulse" />}>
-											<NotesForm onChangeNotes={(value) => setNote(value)} />
-										</Suspense>
-									</div>
-									<div>
-										<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-											Add Recipient Email (Optional)
-										</label>
-										<TagInputForm
-											isEditing
-											placeholder="Add the recipient email..."
-											className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 text-sm sm:text-base"
-											onChange={(value) => setSendingEmails(value)}
-										/>
-									</div>
-									<div>
-										<label className="flex items-center text-sm sm:text-base font-medium text-gray-700 dark:text-gray-300 mb-1">
-											<FaClock className="h-4 w-4 mr-1" />
-											Set Expiration
-										</label>
-										<select
-											value={expiration}
-											onChange={(e) => setExpiration(e.target.value)}
-											className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white text-sm sm:text-base"
-										>
-											{Setting?.fileExpiresTime?.map((expire, index) => {
-												const locked = expire?.requiredLogin && !user;
-												return (
-													<option disabled={locked} key={index} value={expire.value}>
-														{expire.label} {locked && '(Log In to Unloack)'}
-													</option>
-												);
-											})}
-										</select>
-									</div>
-									<AdvanceSettings
-										unlockTime={unlockTime}
-										setUnlockTime={setUnlockTime}
-										isLocked={isLocked}
-										setIsLocked={setIsLocked}
-										isEncrypted={isEncrypted}
-										toggleEncryption={toggleEncryption}
-										password={password}
-										setPassword={setPassword}
-										deleteAfterDownload={deleteAfterDownload}
-										setDeleteAfterDownload={setDeleteAfterDownload}
-										deleteAfterFirstView={deleteAfterFirstView}
-										setDeleteAfterFirstView={setDeleteAfterFirstView}
-										maxAccesses={maxAccesses}
-										setMaxAccesses={setMaxAccesses}
-										autoExtend={autoExtend}
-										setAutoExtend={setAutoExtend}
-										autoExtendThreshold={autoExtendThreshold}
-										setAutoExtendThreshold={setAutoExtendThreshold}
-										autoExtendBy={autoExtendBy}
-										setAutoExtendBy={setAutoExtendBy}
-										inactivityDays={inactivityDays}
-										setInactivityDays={setInactivityDays}
-										requiredAccess={requiredAccess}
-										setRequiredAccess={setRequiredAccess}
-										files={files}
-										uploading={uploading || isFullLoading}
-										progresses={progresses}
-										totalProgress={totalProgress}
-										handleSubmit={handleSubmit}
-										uploadButtonClassName='sticky bottom-2 z-30'
-									/>
-								</div>
-								
+					{files.length <= 0 ? (
+						<div
+							key="dropzone"
+							className="h-full w-full md:w-auto flex flex-col gap-4"
+						>
+							<FileDropZone
+								className='rounded-2xl flex-1'
+								getRootProps={getRootProps}
+								getInputProps={getInputProps}
+								isDragActive={isDragActive}
+								user={user}
+								Setting={Setting}
+								maximumUploadSize={`${user
+											? (Setting?.maximumUploadSizeRegistered ?? 1)
+											: (Setting?.maximumUploadSizeOffline ?? 1)} GB`}
+							/>
+						</div>
+					) : (
+						<div
+							key="filedetails"
+							className="h-full flex flex-col"
+						>
+							<div className="mb-4 flex items-center">
+								<Button
+									variant="ghost"
+									size="sm"
+									className="flex items-center gap-2 text-sm sm:text-base"
+									onClick={()=>{
+										setFiles([]);
+										setMergingFileIds([]);
+									}}
+								>
+									<ChevronLeft className="h-5 w-5" />
+									<span>Back</span>
+								</Button>
 							</div>
-						</motion.div>
-					)}
-				</AnimatePresence>
+							<div className="flex-1 pr-1 custom-scroll">
+								<UploadTotalsBar
+									filesCount={files.length}
+									totalBytes={totalBytes}
+									maxBytes={maxBytes}
+									barBaseColor="emerald"
+								/>
+								{
+								files.length > 0 && (
+									<Suspense
+										fallback={
+											<div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+												<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded" />
+												<div className="space-y-2">
+													{[...Array(3)].map((_, i) => (
+														<div key={i} className="h-10 bg-gray-100 dark:bg-gray-800 rounded" />
+													))}
+												</div>
+											</div>
+										}
+									>
+										<SelectedFilesList
+											files={files}
+											isExpanded={isExpanded}
+											toggleExpand={() => setIsExpanded(!isExpanded)}
+											removeFile={removeFile}
+											clearAllFiles={() => {
+												setFiles([]);
+												setMergingFileIds([]);
+											}}
+											shareIds={shareIds}
+											mergeTozipFileIds={mergingFileIds}
+											setMergeToZip={setMergingFileIds}
+										/>
+									</Suspense>
+								)
+							}
+							{Array.isArray(mergingFileIds) && mergingFileIds.length > 0 && (
+								<div className="mt-4">
+									<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+										ZIP file name (optional)
+									</label>
+									<input
+										type="text"
+										value={mergeFileNames}
+										onChange={(e) => setMergeFileNames(e.target.value)}
+										placeholder="e.g., project-assets.zip"
+										className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+									/>
+									<p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+										Leave blank to use a default name. Avoid special characters.
+									</p>
+								</div>
+							)}
+
+							<div className="mt-2 space-y-2">
+								<div>
+									<label className="flex items-center text-sm sm:text-base font-medium text-gray-700 dark:text-gray-300 mb-1">
+										<FaClock className="h-4 w-4 mr-1" />
+										Set Expiration
+									</label>
+									<select
+										value={expiration}
+										onChange={(e) => setExpiration(e.target.value)}
+										className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white text-sm sm:text-base"
+									>
+										{Setting?.fileExpiresTime?.map((expire, index) => {
+											const locked = expire?.requiredLogin && !user;
+											return (
+												<option disabled={locked} key={index} value={expire.value}>
+													{expire.label} {locked && '(Log In to Unloack)'}
+												</option>
+											);
+										})}
+									</select>
+								</div>
+								<div>
+									<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+										Add Recipient Email (Optional)
+									</label>
+									<TagInputForm
+										isEditing
+										placeholder="Add the recipient email..."
+										className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 text-sm sm:text-base"
+										onChange={(value) => setSendingEmails(value)}
+									/>
+								</div>
+								<NotesSection setNote={(value) => setNote(value)} />
+								<AdvanceSettings
+									unlockTime={unlockTime}
+									setUnlockTime={setUnlockTime}
+									isLocked={isLocked}
+									setIsLocked={setIsLocked}
+									isEncrypted={isEncrypted}
+									toggleEncryption={toggleEncryption}
+									password={password}
+									setPassword={setPassword}
+									deleteAfterDownload={deleteAfterDownload}
+									setDeleteAfterDownload={setDeleteAfterDownload}
+									deleteAfterFirstView={deleteAfterFirstView}
+									setDeleteAfterFirstView={setDeleteAfterFirstView}
+									maxAccesses={maxAccesses}
+									setMaxAccesses={setMaxAccesses}
+									autoExtend={autoExtend}
+									setAutoExtend={setAutoExtend}
+									autoExtendThreshold={autoExtendThreshold}
+									setAutoExtendThreshold={setAutoExtendThreshold}
+									autoExtendBy={autoExtendBy}
+									setAutoExtendBy={setAutoExtendBy}
+									inactivityDays={inactivityDays}
+									setInactivityDays={setInactivityDays}
+									requiredAccess={requiredAccess}
+									setRequiredAccess={setRequiredAccess}
+									files={files}
+									uploading={uploading || isFullLoading}
+									progresses={progresses}
+									totalProgress={totalProgress}
+									handleSubmit={handleSubmit}
+									uploadButtonClassName='sticky bottom-2 z-30'
+								/>
+							</div>
+							
+						</div>
+					</div>
+				)}
 			</div>
 			<UploadLoadingOverlay
 				Elapsed={Elapsed}

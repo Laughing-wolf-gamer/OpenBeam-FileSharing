@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Sun, Moon, SunMoon, Upload, FolderUp, Users, Files, FolderSearch, FileBox } from 'lucide-react';
+import { Sun, Moon, SunMoon, Upload, FolderUp, Users, Files, FolderSearch, FileBox, FolderUpIcon } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -16,22 +16,23 @@ const BottomNav = () => {
 	const { mode, toggleTheme } = useTheme();
 
     const items = [
-		{ path: '/upload', label: 'Upload Files', icon: Upload },
-		{ path: '/folder-upload', label: 'Upload Folders', icon: FolderUp },
+		{ path: '/upload', label: 'Files', icon: Upload },
+		{ path: '/folder-upload', label: 'Folders', icon: FolderUpIcon },
 		{ path: '/live-share', label: 'Real-Time', icon: Users },
 		{ path: '/blog', label: 'Blogs', icon: Files },
-		{ path: '/files', label: 'Files', icon: Files },
-		{ path: '/folder-history', label: 'Folders', icon: FolderSearch },
+		{ path: '/files', label: 'My Files', icon: Files },
+		{ path: '/folder-history', label: 'My Folders', icon: FolderSearch },
 		{ path: '/drop-zone', label: 'Drop Zone', icon: FileBox },
 	];
+
 	useEffect(() => {
 		const hasSeenHint = sessionStorage.getItem('bottomNavScrollHintSeen');
 
 		if (!hasSeenHint) {
 			const idle = requestIdleCallback(() => {
-			setShowScrollHint(true);
-			animateScrollHint();
-			sessionStorage.setItem('bottomNavScrollHintSeen', 'true');
+				setShowScrollHint(true);
+				animateScrollHint();
+				sessionStorage.setItem('bottomNavScrollHintSeen', 'true');
 			});
 
 			return () => cancelIdleCallback(idle);
@@ -75,7 +76,7 @@ const BottomNav = () => {
 			<ul
 				ref={listRef}
 				className="
-					flex flex-nowrap overflow-x-auto no-scrollbar px-2 gap-4
+					flex flex-nowrap overflow-x-auto no-scrollbar px-2 space-x-2
 				"
 			>
 				{items.map((item) => {
@@ -97,7 +98,7 @@ const BottomNav = () => {
 								title={item.label}
 							>
 								<Icon size={20} />
-								<span className="mt-0.5 whitespace-nowrap">
+								<span className="mt-0.5 text-center leading-tight">
 									{item.label}
 								</span>
 							</Link>

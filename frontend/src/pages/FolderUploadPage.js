@@ -8,6 +8,7 @@ import { useFolderUploadForm } from '../hooks/useFolderUploadForm';
 
 
 import SEOManager from '../hooks/SEOManager';
+import NotesSection from '../components/layouts/NotesSection';
 const FolderSkeleton = lazy(()=> import('../components/folder-upload/FolderSkeleton'));
 const TextAreaSkeleton = lazy(()=> import('../components/folder-upload/TextAreaSkeleton'));
 const AdvanceSkeleton = lazy(()=> import('../components/folder-upload/AdvanceSkeleton'));
@@ -134,9 +135,7 @@ export const FolderUploadPage = () => {
 					"Folder Upload – Openbeam"
 				}
 				description={
-					seoSettings?.FolderUploadPageSeo
-						?.description ||
-					"Upload entire folders securely and easily with Openbeam."
+					seoSettings?.FolderUploadPageSeo?.description || "Upload entire folders securely and easily with Openbeam."
 				}
 				keywords={
 					seoSettings?.FolderUploadPageSeo
@@ -157,7 +156,7 @@ export const FolderUploadPage = () => {
 					</h4>
 				</div>
 				<div className="py-12 flex flex-col relative md:flex-row gap-8">
-					<main className="mx-auto max-w-3xl w-full">
+					<main className="mx-auto max-w-3xl w-full border border-gray-200 dark:border-gray-800 rounded-xl p-6 bg-white dark:bg-gray-800 shadow">
 						<h2 className="text-3xl dark:text-white font-bold mb-4">
 							Select Folders
 						</h2>
@@ -174,49 +173,23 @@ export const FolderUploadPage = () => {
 								getFilesFromDataTransferItems
 							}
 						/>
-
-						{/* Folder list */}
-
 						<Suspense fallback={<FolderSkeleton />}>
 							{renderedFolders}
 						</Suspense>
 
-						{/* Message */}
-
-						<section className="mt-6 space-y-4">
-							<label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-								Add a Message (Optional)
-							</label>
-
-							<Suspense
-								fallback={<TextAreaSkeleton />}
-							>
-								<NotesForm
-									onChangeNotes={setNote}
-								/>
-							</Suspense>
-						</section>
-
-						{/* Email */}
-
 						<section>
-							<label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+							<label className="block my-6 text-sm font-medium text-gray-700 dark:text-gray-300">
 								Add Recipient Email (Optional)
 							</label>
 
-							<Suspense
-								fallback={<TextAreaSkeleton />}
-							>
-								<TagInputForm
-									isEditing
-									placeholder="Add the recipient email..."
-									onChange={setSendingEmails}
-								/>
-							</Suspense>
+							<TagInputForm
+								isEditing
+								placeholder="Add the recipient email..."
+								onChange={setSendingEmails}
+							/>
 						</section>
 
-						{/* Expiration */}
-
+						<NotesSection setNote={setNote} />
 						<section
 							className='mb-6'
 						>

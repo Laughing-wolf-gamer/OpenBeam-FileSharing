@@ -12,7 +12,8 @@ import logger from '../../utils/logger.utils';
 import { QRCodeScannerModal } from '../QRCodeScannerModal';
 import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
-
+const DEFAULT_TITLE = "OpenBeam - Share Up to 100 GB";
+const DEFAULT_LOGO = '/logo2.webp';
 const Header = () => {
 	const {toast} = useToast();
 	const[searchParams] = useSearchParams();
@@ -30,6 +31,9 @@ const Header = () => {
 	const closeMenu = () => setIsMenuOpen(false);
 
 	const isActive = useMemo(() => (path) => location.pathname === path, [location.pathname]);
+
+	const title = Setting?.branding?.headerTitle || DEFAULT_TITLE;
+	const logo = Setting?.branding?.logo || DEFAULT_LOGO;
 	const qrOpen = useMemo(()=>{
 		return searchParams.get('qr');
 	},[searchParams])
@@ -94,13 +98,18 @@ const Header = () => {
 						>
 							<Link to="/" onClick={closeMenu} className="flex items-center gap-2">
 								<img
-									src={Setting?.branding?.logo || '/logo2.webp'}
-									alt="OpenBeam-Logo"
+									src={logo}
+									alt="OpenBeam Logo"
+									width="144"
+									height="36"
+									loading="eager"
+									fetchpriority="high"
+									decoding="async"
 									className="h-9 w-auto object-contain"
 								/>
-								<span className="text-sm md:text-lg font-bold max-w-[180px] md:max-w-[300px] text-gray-900 dark:text-white">
-									{Setting?.branding?.headerTitle}
-								</span>
+								<p className="text-sm md:text-lg font-bold max-w-[180px] md:max-w-[300px] text-gray-900 dark:text-white">
+									{title}
+								</p>
 							</Link>
 						</div>
 						<nav className="hidden lg:flex items-center gap-6 relative">
@@ -423,10 +432,10 @@ const Header = () => {
 								</span>
 
 								<button
-								onClick={closeMenu}
-								className="text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white"
+									onClick={closeMenu}
+									className="text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white"
 								>
-								<X size={24} />
+									<X size={24} />
 								</button>
 							</div>
 

@@ -468,16 +468,6 @@ export const FolderPreviewPage = () => {
 
 	
 
-	const formatHtmlWithImageResize = useMemo(() => (html) => {
-		const container = document.createElement('div');
-		container.innerHTML = html;
-		const images = container.querySelectorAll('img');
-		images.forEach(img => {
-			img.style.maxWidth = '200px';
-			img.style.height = 'auto';
-		});
-		return container.innerHTML;
-	}, []);
 	useEffect(() => {
 		const handleBeforeUnload = (e) => {
 			cancelDownload();
@@ -523,7 +513,16 @@ export const FolderPreviewPage = () => {
 			setIsPasswordLoading(false);
 		}
     }, [toast,selectedFolderTree,axiosInstance]);
-
+	const formatHtmlWithImageResize = (html) => {
+        const container = document.createElement('div');
+        container.innerHTML = html;
+        const images = container.querySelectorAll('img');
+        images.forEach(img => {
+            img.style.maxWidth = '200px';
+            img.style.height = 'auto';
+        });
+        return container.innerHTML;
+    }
 	if (isLoading) {
 		return <LoadingSpinner/>
 	}
@@ -663,7 +662,6 @@ export const FolderPreviewPage = () => {
 						</div>
 					</div>
 
-					{/* File Type Statistics */}
 					<Card className="mb-8">
 						<CardHeader>
 							<CardTitle>File Type Distribution</CardTitle>
@@ -678,6 +676,16 @@ export const FolderPreviewPage = () => {
 										lable ="Scan to Share Folder"
 										className="my-3"
 									/>
+								)
+							}
+							{
+								selectedFolderTree?.note && (
+									<div className="mb-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 border-l-4 rounded">
+										<label className="text-sm font-medium text-yellow-800 dark:text-yellow-200">
+											Note from the uploader:
+										</label>
+										<div className="mb-4" dangerouslySetInnerHTML={{ __html: formatHtmlWithImageResize(selectedFolderTree.note) }} />
+									</div>
 								)
 							}
 							<div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">

@@ -16,13 +16,14 @@ import logger from '../utils/logger.utils';
 import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 import UploadTutorialBanner from '../components/layouts/UploadTutorialBanner';
+import NotesSection from '../components/layouts/NotesSection';
 
 const UploadTotalsBar = lazy(() => import('../components/layouts/UploadTotalsBar'));
 const ResumeUploadBanner = lazy(() => import('../components/layouts/ResumeUploadBanner'));
 const UploadLoadingOverlay = lazy(() => import('../components/layouts/UploadLoadingOverlay'));
 const FileDropZone = lazy(() => import('../components/layouts/FileDropZone'));
 const SelectedFilesList = lazy(() => import('../components/layouts/SelectedFilesList'));
-const NotesForm = lazy(() => import('../components/layouts/NotesForm'));
+// const NotesForm = lazy(() => import('../components/layouts/NotesForm'));
 const TagInputForm = lazy(() => import('../components/layouts/TagInputForm'));
 const QuickNavButton = lazy(() => import('../components/common/QuickNavButton'));
 const RecentFilesUploadsCardView = lazy(() =>import('../components/layouts/RecentFilesUploadsCardView').then(m => ({ default: m.RecentFilesUploadsCardView })));
@@ -707,14 +708,6 @@ export const UploadPage = () => {
 								)}
 
 								<div className="space-y-5">
-									
-									<Suspense fallback={<div className="h-20 bg-gray-100 rounded" />}>
-										<NotesForm onChangeNotes={setNote} />
-									</Suspense>
-
-									<Suspense fallback={<div className="h-10 bg-gray-100 rounded" />}>
-										<TagInputForm onChange={setSendingEmails} />
-									</Suspense>
 
 									<select
 										value={expiration}
@@ -728,40 +721,40 @@ export const UploadPage = () => {
 										))}
 									</select>
 
-									<Suspense fallback={<div className="h-40 animate-pulse" />}>
-										<AdvanceSettings
-											unlockTime={unlockTime}
-											setUnlockTime={setUnlockTime}
-											isLocked={isLocked}
-											setIsLocked={setIsLocked}
-											isEncrypted={isEncrypted}
-											toggleEncryption={toggleEncryption}
-											password={password}
-											setPassword={setPassword}
-											deleteAfterDownload={deleteAfterDownload}
-											setDeleteAfterDownload={setDeleteAfterDownload}
-											deleteAfterFirstView={deleteAfterFirstView}
-											setDeleteAfterFirstView={setDeleteAfterFirstView}
-											maxAccesses={maxAccesses}
-											setMaxAccesses={setMaxAccesses}
-											autoExtend={autoExtend}
-											setAutoExtend={setAutoExtend}
-											autoExtendThreshold={autoExtendThreshold}
-											setAutoExtendThreshold={setAutoExtendThreshold}
-											autoExtendBy={autoExtendBy}
-											setAutoExtendBy={setAutoExtendBy}
-											inactivityDays={inactivityDays}
-											setInactivityDays={setInactivityDays}
-											requiredAccess={requiredAccess}
-											setRequiredAccess={setRequiredAccess}
-											handleSubmit={handleSubmit}
-											uploading={uploading || isFullLoading}
-											files={files}
-											progresses={fileProgresses}
-											totalProgress={totalProgress}
-											handleHumanVerify={setIsHuman}
-										/>
-									</Suspense>
+									<TagInputForm onChange={setSendingEmails} />
+									<NotesSection setNote={setNote} />
+									<AdvanceSettings
+										unlockTime={unlockTime}
+										setUnlockTime={setUnlockTime}
+										isLocked={isLocked}
+										setIsLocked={setIsLocked}
+										isEncrypted={isEncrypted}
+										toggleEncryption={toggleEncryption}
+										password={password}
+										setPassword={setPassword}
+										deleteAfterDownload={deleteAfterDownload}
+										setDeleteAfterDownload={setDeleteAfterDownload}
+										deleteAfterFirstView={deleteAfterFirstView}
+										setDeleteAfterFirstView={setDeleteAfterFirstView}
+										maxAccesses={maxAccesses}
+										setMaxAccesses={setMaxAccesses}
+										autoExtend={autoExtend}
+										setAutoExtend={setAutoExtend}
+										autoExtendThreshold={autoExtendThreshold}
+										setAutoExtendThreshold={setAutoExtendThreshold}
+										autoExtendBy={autoExtendBy}
+										setAutoExtendBy={setAutoExtendBy}
+										inactivityDays={inactivityDays}
+										setInactivityDays={setInactivityDays}
+										requiredAccess={requiredAccess}
+										setRequiredAccess={setRequiredAccess}
+										handleSubmit={handleSubmit}
+										uploading={uploading || isFullLoading}
+										files={files}
+										progresses={fileProgresses}
+										totalProgress={totalProgress}
+										handleHumanVerify={setIsHuman}
+									/>
 								</div>
 							</CardContent>
 						</Card>

@@ -32,13 +32,10 @@ export default memo(function FileDropZone({
 				}
 				${className}`}
 		>
-
-			{/* 🌈 Animated Glow Border */}
 			<div className="absolute inset-0 rounded-2xl pointer-events-none opacity-0 group-hover:opacity-100 transition duration-500">
 				<div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-primary-400 via-blue-400 to-purple-500 blur-xl opacity-20 animate-pulse" />
 			</div>
 
-			{/* Floating Icons */}
 			<div className="absolute inset-0 pointer-events-none">
 				<FaFileImport className="floating-icon left-6 top-6 text-blue-400 opacity-20 w-8 h-8" />
 				<FaFolderOpen className="floating-icon right-10 top-16 text-green-400 opacity-20 w-9 h-9" />
@@ -68,13 +65,10 @@ export default memo(function FileDropZone({
 				`}
 			</style>
 
-			{/* Hidden input */}
 			<input {...getInputProps()} className="hidden" />
 
-			{/* Content */}
 			<div className="relative z-10 flex flex-col items-center justify-center">
 
-				{/* Upload Icon */}
 				<FaCloudUploadAlt
 					className={`text-primary-500 mb-5 transition-all duration-300
 						${isDragActive
@@ -83,19 +77,16 @@ export default memo(function FileDropZone({
 						w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20`}
 				/>
 
-				{/* Title */}
-				<h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-2">
-					{isDragActive ? "Drop it now 🚀" : "Upload to the Beam"}
-				</h3>
+				<p className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-2">
+					{isDragActive ? "Drop it now 👇🏼" : "Upload to the Beam"}
+				</p>
 
-				{/* Subtitle */}
 				<p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mb-6">
 					{isDragActive
 						? "We’re ready to catch your files"
 						: "Drag & drop or click to browse"}
 				</p>
 
-				{/* CTA Button */}
 				<div
 					className="flex items-center justify-center w-16 h-16 md:w-20 md:h-20 rounded-full
 					bg-gradient-to-br from-primary-500 to-primary-600 text-white
@@ -106,7 +97,6 @@ export default memo(function FileDropZone({
 					<CiCirclePlus className="w-8 h-8 md:w-10 md:h-10" strokeWidth={2.5} />
 				</div>
 
-				{/* Info */}
 				{!isDragActive && (
 					<p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-4">
 						Max file size:{" "}
