@@ -27,6 +27,10 @@ function RecentFilesUploadsCardViewInner() {
 
 
 	const deferredUploads = useDeferredValue(RecentUploads);
+	const reloadFiles = ()=>{
+		setSelectedFiles([]);
+		fetchRecentFiles?.();
+	}
 	const handleDeleteFiles = useCallback(async() => {
 		if (selectedFiles.length <= 0) return;
 		const isBulk = selectedFiles.length > 1;
@@ -83,7 +87,7 @@ function RecentFilesUploadsCardViewInner() {
 						size="xs"
 						isLoading={isLoading}
 						disabled={isLoading}
-						onClick={fetchRecentFiles}
+						onClick={reloadFiles}
 						className="p-1"
 					>
 						{isLoading ? (

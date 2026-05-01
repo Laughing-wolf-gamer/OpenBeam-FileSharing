@@ -265,12 +265,20 @@ export const FolderPreviewPage = () => {
 			await writer.close();
 
 			setDownloadProgress(100);
-			await axiosInstance.post(`${BASE_URL}/downloads/folder/mark-complete/${folderId}`);
+			const finalResponse = await axiosInstance.post(`${BASE_URL}/downloads/folder/mark-complete/${folderId}`);
+			if(finalResponse?.data?.deleted){
+				toast({
+					title: "Download Complete",
+					description: "Your download has completed and the file has been removed from the server.",
+					variant: "success",
+				})
+				clearUpload?.();
+			}
 		} catch (err) {
 
 			if (err.name === "AbortError") {
 
-				console.log(
+				logger.info(
 					"Download cancelled"
 				);
 
@@ -289,7 +297,6 @@ export const FolderPreviewPage = () => {
 						"destructive",
 				});
 			}
-
 		} finally {
 
 			setTimeout(

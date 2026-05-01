@@ -72,6 +72,7 @@ export default function DownloadPage() {
 		location, 
 		error: geoError
 	} = useGeoLocation(geoOptions);
+	const[downloadRequested,setDownloadRequested] = useState(false);
     const { id } = useParams();
     const dispatch = useDispatch();
     const navigate = useNavigate();
@@ -354,6 +355,7 @@ export default function DownloadPage() {
 		let authoritativeChunkSize = null;
 		let authoritativeSize = null;
 		downloadStartTimeRef.current = performance.now();
+		setDownloadRequested(true);
 		try {
 			const metaRes = await fetch(`${BASE_URL}/downloads/chunk-metadata/${fileId}`);
 			if (metaRes.ok) {
@@ -490,6 +492,7 @@ export default function DownloadPage() {
 			} finally {
 				setDownloadProgress(0);
 				resetDownloadStats();
+				setDownloadRequested(false);
 			}
 		} else {
 			logger.info(`Buffering download for ${fileName} (small file)`);
@@ -578,6 +581,7 @@ export default function DownloadPage() {
 			} finally {
 				setDownloadProgress(0);
 				resetDownloadStats();
+				setDownloadRequested(false);
 			}
 		}
 		try {
@@ -610,6 +614,7 @@ export default function DownloadPage() {
 		}finally{
 			setDownloadProgress(0);
 			resetDownloadStats();
+			setDownloadRequested(false);
 		}
 	}, [share, unlockTime, unlockCountdown, downloadingFile]);
 
@@ -780,6 +785,7 @@ export default function DownloadPage() {
 								expirationText={expirationText}
 							/> */}
 							<DownloadCardContainer
+								downloadRequested={downloadRequested}
 								downloadSpeed = {downloadSpeed}
 								downloadEta={downloadEta}
 								isUnlocked={isUnlocked}

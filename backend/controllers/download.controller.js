@@ -79,6 +79,29 @@ export const requestAccess = async(req,res)=>{
 
 	res.status(200).json({ success: true, message: 'OTP sent to your email', otpSent: true ,otp});
 }
+const deleteFolderFiles = async (folderId) => {
+	if (!folderId) {
+		throw new Error('Invalid folderId');
+	}
+
+	const folderPath = path.join(UPLOAD_DIR, folderId);
+	if (await fsExtra.pathExists(folderPath)) {	
+		await fsExtra.remove(folderPath);
+	}
+	await File.deleteMany({ 
+		fileId: { $in: [folderId] },
+		fileType: { $ne: 'file' },
+	});
+	try {
+		const cacheKey = `${getCollectionSuffix()}_user_folders:*`;
+		const allCachedKeys = await redis.keys(cacheKey);
+		for (const key of allCachedKeys) {
+			redis.del(key);
+		}
+	} catch (error) {
+		logger.error('Failed to clear Redis cache for userId: ', error);
+	}
+}
 export const markFolderComplete= async(req,res)=>{
 	const { id:folderId } = req.params;
 	if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
@@ -86,22 +109,26 @@ export const markFolderComplete= async(req,res)=>{
 	if (await fsExtra.pathExists(folderPath)) {	
 		await fsExtra.remove(folderPath);
 	}
-	const folders = await File.deleteMany({
-		fileId: { $in: [folderId] },
+	const folderFiles = await File.find({
+		fileId: folderId,
 		fileType: { $ne: 'file' },
-		dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
+		dropzoneFile: { $ne: true }, 
 	});
-	if (!folders) return res.status(404).json({ message: 'Folder not found' });
-	try {
-		const cacheAllKeys = `${getCollectionSuffix()}_user_folders:*`;
-		const cacheKeys = await redis.keys(cacheAllKeys);
-		for (const key of cacheKeys) {
-			if (key.includes(folderId)) {
-				redis.del(key);
-			}
-		}
-	} catch (error) {
-		logger.error('Error deleting folder files:', error);
+	if (!folderFiles) return res.status(404).json({ message: 'Folder not found' });
+	const allFolderExpires = folderFiles.every(f => f.expiresAt && Date.now() >= new Date(f.expiresAt).getTime());
+	const allFolderDeleteAfterDownnload = folderFiles.every(f => f.deleteAfterDownload);
+	const allFolderMaxAccesses = folderFiles.every(f => f.maxAccesses && (f.downloadCount + f.shareCount) >= f.maxAccesses);
+	if (allFolderExpires || allFolderDeleteAfterDownnload || allFolderMaxAccesses) {
+		await deleteFolderFiles(folderId);
+		return res.json({ 
+			success:true, 
+			deleted:true, 
+			reason:`Folder Delete due to 
+			${allFolderExpires ? 'expiration' : 
+				allFolderDeleteAfterDownnload ? 
+				'all files set to delete after download' : 
+				'all files reached maximum accesses'}` 
+			});
 	}
 	return res.status(200).json({
 		success: true,
@@ -109,30 +136,32 @@ export const markFolderComplete= async(req,res)=>{
 		folderId
 	});
 }
+const deleteFileById = async (file) => {
+	if (!file) {
+		throw new Error('Invalid file');
+	}
+	const fileRecord = await File.findOne({ _id: file._id }).select('filePath');
+	if (!fileRecord) {
+		throw new Error('File not found');
+	}
+	try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after first-view fallback '+e.message); }
+	const deletedFile = await File.deleteOne({ _id: file._id });
+
+}
 export const markDownloadComplete = async (req,res) => {
 	const { id } = req.params;
 	if(!id) return res.status(400).json({ message:'Missing id' });
-	const file = await File.findOne({ fileId: id });
-	if(!file) return res.status(404).json({ message:'Not found'});
-	if (file.expiresAt && Date.now() >= new Date(file.expiresAt).getTime()) {
-		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after expiry '+e.message); }
-		await File.deleteOne({ _id: file._id });
+	const file = await File.findOne({ fileId: id }).select('filePath expiresAt deleteAfterDownload maxAccesses downloadCount shareCount');
+	const fileExpired = await file.expiresAt && Date.now() >= new Date(file.expiresAt).getTime();
+	const fileisDeletedAfterDownload = file.deleteAfterDownload;
+	const fileMaxAccessReached = file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses;
+	if (
+		fileExpired ||
+		fileisDeletedAfterDownload ||
+		fileMaxAccessReached
+	) {
+		await deleteFileById(file);
 		return res.json({ success:true, deleted:true, reason:'This file has expired' });
-	}
-	if(file.deleteAfterFirstView && (file.downloadCount + file.shareCount) > 0){
-		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after first-view fallback '+e.message); }
-		await File.deleteOne({ _id: file._id });
-		return res.json({ success:true, deleted:true, reason:'This file has been deleted' });
-	}
-	if(file.deleteAfterDownload){
-		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file '+e.message); }
-		await File.deleteOne({ _id: file._id });
-		return res.json({ success:true, deleted:true, reason:'This file has been deleted' });
-	}
-	if(file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
-		try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after maxAccesses '+e.message); }
-		await File.deleteOne({ _id: file._id });
-		return res.json({ success:true, deleted:true, reason:'This file has reached its maximum number of accesses' });
 	}
 	try {
 		const allrecetfilesKey =  `${getCollectionSuffix()}_recent_uploads:*`

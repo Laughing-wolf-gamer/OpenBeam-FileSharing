@@ -7,6 +7,7 @@ import FileInfoSection from "./FileInfoSection"
 const DownloadHeader = lazy (()=> import ("./DownloadHeader"));
 const DownloadCard = ({
 	downloadSpeed,
+	downloadRequested,
 	downloadEta,
 	isUnlocked,
 	isPasswordCorrect,
@@ -102,6 +103,7 @@ const DownloadCard = ({
 								unlockCountdown={unlockCountdown}
 								downloadInChunk={downloadInChunk}
 								expirationText={expirationText}
+								downloadRequested ={downloadRequested}
 							/>
 						)}
 						

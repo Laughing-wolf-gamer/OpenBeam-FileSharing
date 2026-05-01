@@ -20,6 +20,7 @@ const FileInfoSection = ({
 	unlockCountdown,
 	downloadInChunk,
 	expirationText,
+	downloadRequested,
 }) => {
 	const ext = useMemo(() => getFileExtension(share?.filename), [share?.filename]);
 	const hasPreviewUrl = Boolean(share?.fileUrl);
@@ -142,7 +143,7 @@ const FileInfoSection = ({
 
 			<Button
 				fullWidth
-				disabled={(unlockTime && unlockCountdown !== 'Unlocked!') || (downloadProgress > 0 && downloadProgress < 100)}
+				disabled={downloadRequested || (unlockTime && unlockCountdown !== 'Unlocked!') || (downloadProgress > 0 && downloadProgress < 100)}
 				onClick={()=> expirationText === 'Expired' ? window.location.reload() : downloadInChunk?.()}
 				leftIcon={<Download className="h-5 w-5" />}
 				className={"my-3"}

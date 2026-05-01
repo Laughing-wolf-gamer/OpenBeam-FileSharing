@@ -8,6 +8,7 @@ import { Download, Eye } from "lucide-react";
 const COLLAPSED_WIDTH = 320;
 const COLLAPSED_HEIGHT = 140;
 const DownloadCardContainer = ({
+	downloadRequested,
 	downloadSpeed,
 	downloadEta,
 	isUnlocked,
@@ -100,139 +101,140 @@ const DownloadCardContainer = ({
 			className="relative w-full flex justify-center"
 		>
 			<motion.div
-			drag={isDesktop && isCardCollapsed}
-			dragListener={false}
-			dragControls={dragControls}
-			dragConstraints={viewportConstraints}
-			dragElastic={0}
-			dragMomentum={false}
-			initial={false}
-			className={`
-				transition-all
-				duration-300
-				${
-				isCardCollapsed && isDesktop
-					? "fixed bottom-6 right-6 z-50"
-					: "relative w-full max-w-xl"
-				}
-			`}
-			style={{
-				maxWidth: isCardCollapsed ? COLLAPSED_WIDTH : 720,
-				touchAction: "none",
-			}}
+				drag={isDesktop && isCardCollapsed}
+				dragListener={false}
+				dragControls={dragControls}
+				dragConstraints={viewportConstraints}
+				dragElastic={0}
+				dragMomentum={false}
+				initial={false}
+				className={`
+					transition-all
+					duration-300
+					${
+					isCardCollapsed && isDesktop
+						? "fixed bottom-6 right-6 z-50"
+						: "relative w-full max-w-xl"
+					}
+				`}
+				style={{
+					maxWidth: isCardCollapsed ? COLLAPSED_WIDTH : 720,
+					touchAction: "none",
+				}}
 			>
 				{/* Expanded Card */}
 				{!isCardCollapsed && (
-				<motion.div
-					initial={{ opacity: 0, y: 16 }}
-					animate={{ opacity: 1, y: 0 }}
-					transition={{ duration: 0.28 }}
-					className={`
-					rounded-3xl
-					shadow-2xl
-					border
-					p-3
-					relative
-					overflow-hidden
+					<motion.div
+						initial={{ opacity: 0, y: 16 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 0.28 }}
+						className={`
+						rounded-3xl
+						shadow-2xl
+						border
+						p-3
+						relative
+						overflow-hidden
 
-					${
-						hasBackgroundImage
-						? "bg-white/85 backdrop-blur-xl border-white/40"
-						: "bg-white dark:bg-slate-900"
-					}
-					`}
-				>
-					{hasBackgroundImage && (
-						<div
-							className="
-							pointer-events-none
-							absolute
-							inset-0
-							bg-gradient-to-b
-							from-white/40
-							via-white/20
-							to-white/60
-							dark:from-slate-900/40
-							dark:to-slate-900/60
-							"
-						/>
-					)}
-
-					<div className="relative flex justify-between items-center mb-5">
-						<div className="flex items-center gap-2">
+						${
+							hasBackgroundImage
+							? "bg-white/85 backdrop-blur-xl border-white/40"
+							: "bg-white dark:bg-slate-900"
+						}
+						`}
+					>
+						{hasBackgroundImage && (
 							<div
-							className="
-								w-2.5
-								h-2.5
-								rounded-full
-								bg-green-500
-								animate-pulse
-							"
+								className="
+								pointer-events-none
+								absolute
+								inset-0
+								bg-gradient-to-b
+								from-white/40
+								via-white/20
+								to-white/60
+								dark:from-slate-900/40
+								dark:to-slate-900/60
+								"
 							/>
+						)}
 
-							<h3 className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-								Download Ready
-							</h3>
+						<div className="relative flex justify-between items-center mb-5">
+							<div className="flex items-center gap-2">
+								<div
+								className="
+									w-2.5
+									h-2.5
+									rounded-full
+									bg-green-500
+									animate-pulse
+								"
+								/>
+
+								<h3 className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+									Download Ready
+								</h3>
+							</div>
+
+							<button
+								className="
+								rounded-full
+								px-3
+								py-1
+								text-xs
+								font-semibold
+								bg-primary-100
+								dark:bg-primary-900
+								text-primary-700
+								dark:text-primary-300
+								border
+								shadow-sm
+								hover:bg-primary-200
+								dark:hover:bg-primary-800
+								transition
+								"
+								onClick={() => setIsCardCollapsed(true)}
+							>
+								Minimize
+							</button>
 						</div>
 
-						<button
-							className="
-							rounded-full
-							px-3
-							py-1
-							text-xs
-							font-semibold
-							bg-primary-100
-							dark:bg-primary-900
-							text-primary-700
-							dark:text-primary-300
-							border
-							shadow-sm
-							hover:bg-primary-200
-							dark:hover:bg-primary-800
-							transition
-							"
-							onClick={() => setIsCardCollapsed(true)}
-						>
-							Minimize
-						</button>
-					</div>
-
-					<div className="relative">
-						<DownloadCard
-							downloadSpeed={downloadSpeed}
-							downloadEta={downloadEta}
-							isUnlocked={isUnlocked}
-							isPasswordCorrect={isPasswordCorrect}
-							share={share}
-							encrypted={encrypted}
-							unlockTime={unlockTime}
-							unlockCountdown={unlockCountdown}
-							password={password}
-							setPassword={setPassword}
-							passwordError={passwordError}
-							unlockFiles={unlockFiles}
-							requiredAccess={requiredAccess}
-							isAccessVerified={isAccessVerified}
-							otpSentAccess={otpSentAccess}
-							requestAccess={requestAccess}
-							requestAccessLoading={requestAccessLoading}
-							accessOtp={accessOtp}
-							setAccessOtp={setAccessOtp}
-							verifyAccessOtp={verifyAccessOtp}
-							accessOtpError={accessOtpError}
-							otp={otp}
-							formatHtmlWithImageResize={
-							formatHtmlWithImageResize
-							}
-							downloadProgress={downloadProgress}
-							downloadInChunk={downloadInChunk}
-							expirationText={expirationText}
-							hasBackgroundImage={hasBackgroundImage}
-							openFeedback={openFeedback}
-						/>
-					</div>
-				</motion.div>
+						<div className="relative">
+							<DownloadCard
+								downloadRequested={downloadRequested}
+								downloadSpeed={downloadSpeed}
+								downloadEta={downloadEta}
+								isUnlocked={isUnlocked}
+								isPasswordCorrect={isPasswordCorrect}
+								share={share}
+								encrypted={encrypted}
+								unlockTime={unlockTime}
+								unlockCountdown={unlockCountdown}
+								password={password}
+								setPassword={setPassword}
+								passwordError={passwordError}
+								unlockFiles={unlockFiles}
+								requiredAccess={requiredAccess}
+								isAccessVerified={isAccessVerified}
+								otpSentAccess={otpSentAccess}
+								requestAccess={requestAccess}
+								requestAccessLoading={requestAccessLoading}
+								accessOtp={accessOtp}
+								setAccessOtp={setAccessOtp}
+								verifyAccessOtp={verifyAccessOtp}
+								accessOtpError={accessOtpError}
+								otp={otp}
+								formatHtmlWithImageResize={
+									formatHtmlWithImageResize
+								}
+								downloadProgress={downloadProgress}
+								downloadInChunk={downloadInChunk}
+								expirationText={expirationText}
+								hasBackgroundImage={hasBackgroundImage}
+								openFeedback={openFeedback}
+							/>
+						</div>
+					</motion.div>
 				)}
 
 				{/* Collapsed Mini Widget */}
