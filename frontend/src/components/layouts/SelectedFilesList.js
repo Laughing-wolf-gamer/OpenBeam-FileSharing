@@ -35,8 +35,6 @@ export default memo(function SelectedFilesList({
 		removeFile(id);
 	}, [removeFile]);
 
-
-	// Only use zip preference if user is logged in
 	const [zipPreference, setZipPreference] = useState(() => {
 		if (!user) return "none";
 		const v = sessionStorage.getItem("pref:addToZip");

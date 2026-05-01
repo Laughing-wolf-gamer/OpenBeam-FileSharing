@@ -139,7 +139,6 @@ export const HomePage = () => {
 		},
 		[searchParams, updateActiveTabs]
 	);
-	logger.log("Hero content: ", HomePageContent?.HeroContent);
 	return (
 		<main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
 			<SEOManager pageType="website" />
@@ -159,11 +158,13 @@ export const HomePage = () => {
 			/>
 
 			{/* Spacer for hero height */}
-			<div className="h-screen w-full" aria-hidden="true" />
+			{/* <div className="h-screen w-full" aria-hidden="true" /> */}
 
 			{/* BELOW THE FOLD */}
 			<div className="relative z-10">
-				<Suspense fallback={null}>
+				<Suspense fallback={<div className="py-10 text-center text-gray-500">
+					Loading content...
+				</div>}>
 					<WhyChooseUsSection whyChooseUs={whyChooseUs} />
 
 					<HowItWorksSection howItWorks={howItWorks} />

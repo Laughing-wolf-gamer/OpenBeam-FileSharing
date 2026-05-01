@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { FEATURE_TRAIN_ITEMS } from "../../config";
 import SimpleFileUploader from "../layouts/SimpleFileUploader";
 import SimpleFolderUploader from "../layouts/SimpleFolderUploader";
@@ -8,88 +9,126 @@ const HeroUploadSection = ({
 	activeTabs,
 	updateActiveTabs,
 	onTabKeyDown,
-}) => (
-	<section
-		ref={scrollRef}
-		className="fixed inset-0 z-0 overflow-hidden flex flex-col justify-center items-center"
-		aria-label="File and folder upload section"
-	>
-		{/* Background gradients */}
-
-		<div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-white to-green-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900" />
-
-		{/* Static background blobs (no animation) */}
-
-		<div className="absolute -top-40 -left-40 w-96 h-96 bg-gradient-to-r from-blue-400 to-cyan-500 rounded-full blur-2xl opacity-20" />
-
-		<div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[480px] h-[480px] bg-gradient-to-r from-blue-300 to-green-300 rounded-full blur-2xl opacity-15" />
-		<div className="relative z-10 w-full max-w-7xl mx-auto px-6 flex flex-col items-center text-center pt-12">
-	
-			{/* Header */}
-			<header className="w-full sr-only max-w-2xl mx-auto space-y-5 px-2 sm:px-0">
-				<h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-gray-900 dark:text-white leading-snug sm:leading-tight px-2">
-					{HeroContent?.title || 'Effortless File Sharing with OpenBeam'}
-				</h1>
-
-				{/* Subtitle */}
-				<p className="text-xs sm:text-sm md:text-base text-gray-600 dark:text-gray-300 leading-relaxed max-w-xl mx-auto px-4 sm:px-0">
-					{HeroContent?.subtitle || 'Fast, secure device-to-device file sharing without complicated setup.'}
-				</p>
-
-			</header>
-
-			{/* Upload Card */}
-			<div className="mt-6 w-full max-w-[30rem] sm:max-w-md md:max-w-2xl backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700">
+}) => {
+	const navigate = useNavigate();
+	return(
+		<section
+			className="w-full max-w-7xl mx-auto px-6 pt-2 pb-5"
+			aria-label="File and folder upload section"
+		>
+			<div className="grid md:grid-cols-2 gap-12 items-center">
 				
-				<div
-					role="tablist"
-					aria-label="Upload type"
-					onKeyDown={onTabKeyDown}
-					className="flex items-center justify-center gap-2 px-4 pt-4"
-				>
-					<button
-						role="tab"
-						aria-selected={activeTabs === "file"}
-						onClick={() => updateActiveTabs("file")}
-						className={`text-xs sm:text-sm font-medium px-4 py-2 rounded-full transition
-						${
-							activeTabs === "file"
-								? "bg-blue-600 text-white shadow"
-								: "bg-white/60 text-gray-700 hover:bg-blue-100"
-						}`}
-					>
-						Files
-					</button>
-
-					<button
-						role="tab"
-						aria-selected={activeTabs === "folder"}
-						onClick={() => updateActiveTabs("folder")}
-						className={`text-xs sm:text-sm font-medium px-4 py-2 rounded-full transition
-						${
-							activeTabs === "folder"
-								? "bg-green-600 text-white shadow"
-								: "bg-white/60 text-gray-700 hover:bg-green-100"
-						}`}
-					>
-						Folders
-					</button>
+				{/* LEFT: Content */}
+				<div className="space-y-6 text-center md:text-left max-w-xl mx-auto md:mx-0">
+				<div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 text-xs font-medium">
+					⚡ Fast • Secure • No Signup
 				</div>
 
-				{activeTabs === "file" && (
-					<div className="px-2 pb-6 md:pt-2">
-						<SimpleFileUploader />
-					</div>
-				)}
+				<h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white leading-tight">
+					Send Files & Folders Instantly
+					<span className="block text-blue-600 mt-1">
+						Up to 100GB — Free & Secure
+					</span>
+				</h1>
 
-				{activeTabs === "folder" && (
-					<div className="px-2 pb-6 pt-2">
-						<SimpleFolderUploader />
-					</div>
-				)}
+				{/* Subtext */}
+				<p className="text-gray-600 dark:text-gray-300 text-base">
+					OpenBeam lets you upload files or entire folders and generate secure shareable links in seconds. 
+					No signup, no setup — just simple and fast file sharing.
+				</p>
+
+				<div className="flex flex-wrap justify-center md:justify-start gap-3 text-xs sm:text-sm text-gray-500">
+					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full">
+						📁 Folder Uploads
+					</span>
+					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full">
+						🔗 Instant Links
+					</span>
+					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full">
+						🔒 Secure Transfer
+					</span>
+					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full">
+						🎨 Design Your Download Page
+					</span>
+				</div>
+
+				{/* CTA row */}
+				<div className="flex flex-col sm:flex-row gap-3 justify-center md:justify-start">
+					<button
+						onClick={() => navigate("/upload")}
+						className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition shadow"
+					>
+						Start Uploading
+					</button>
+
+					<button
+						onClick={() =>
+							document
+								.querySelector('[aria-label="Upload type"]')
+								?.scrollIntoView({ behavior: "smooth" })
+						}
+						className="px-6 py-3 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+					>
+						See How It Works
+					</button>
+				</div>
 			</div>
-		</div>
-	</section>
-);
+
+				{/* RIGHT: Upload Card */}
+				<div className="w-full flex justify-center">
+					<div className="w-full max-w-md backdrop-blur-sm bg-white/70 dark:bg-gray-800/60 rounded-xl shadow-lg border border-blue-100 dark:border-gray-700">
+						
+						<div
+							role="tablist"
+							aria-label="Upload type"
+							onKeyDown={onTabKeyDown}
+							className="flex items-center justify-center gap-2 px-4 pt-4"
+						>
+							<button
+								role="tab"
+								aria-selected={activeTabs === "file"}
+								onClick={() => updateActiveTabs("file")}
+								className={`text-xs sm:text-sm font-medium px-4 py-2 rounded-full transition
+								${
+									activeTabs === "file"
+										? "bg-blue-600 text-white shadow"
+										: "bg-white/60 text-gray-700 hover:bg-blue-100"
+								}`}
+							>
+								Files
+							</button>
+
+							<button
+								role="tab"
+								aria-selected={activeTabs === "folder"}
+								onClick={() => updateActiveTabs("folder")}
+								className={`text-xs sm:text-sm font-medium px-4 py-2 rounded-full transition
+								${
+									activeTabs === "folder"
+										? "bg-green-600 text-white shadow"
+										: "bg-white/60 text-gray-700 hover:bg-green-100"
+								}`}
+							>
+								Folders
+							</button>
+						</div>
+
+						{activeTabs === "file" && (
+							<div className="px-2 pb-6 md:pt-2">
+								<SimpleFileUploader />
+							</div>
+						)}
+
+						{activeTabs === "folder" && (
+							<div className="px-2 pb-6 pt-2">
+								<SimpleFolderUploader />
+							</div>
+						)}
+					</div>
+				</div>
+			</div>
+		</section>
+	);
+}
 
 export default HeroUploadSection;
