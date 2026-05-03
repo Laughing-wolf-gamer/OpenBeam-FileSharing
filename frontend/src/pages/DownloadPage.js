@@ -671,37 +671,36 @@ export default function DownloadPage() {
 	};
 
 	const bgStyle = useMemo(() => {
-		if (preset) {
-			const root = document.documentElement;
-			const hasBrandImage = getComputedStyle(root).getPropertyValue('--brand-background-image').trim() !== 'none';
-			if (hasBrandImage) {
-				return {
-					color: 'var(--brand-text)',
-					backgroundImage: 'var(--brand-background-image)',
-					backgroundSize: 'cover',
-					backgroundPosition: 'center',
-					backgroundRepeat: 'no-repeat',
-					backgroundColor: 'var(--brand-primary)',
-				};
-			} else {
-				return {
-					color: 'var(--brand-text)',
-					background: 'var(--brand-bg-gradient)',
-					backgroundColor: 'var(--brand-primary)',
-				};
-			}
+	if (preset) {
+		if (preset.backgroundUrl) {
+			return {
+				color: 'var(--brand-text)',
+				backgroundImage: `url(${preset.backgroundUrl})`,
+				backgroundSize: 'cover',
+				backgroundPosition: 'center',
+				backgroundRepeat: 'no-repeat',
+				backgroundColor: 'var(--brand-primary)',
+			};
+		} else {
+			return {
+				color: 'var(--brand-text)',
+				background: 'var(--brand-bg-gradient)',
+				backgroundColor: 'var(--brand-primary)',
+			};
 		}
-		const fallbackGradient = isDarkMode
-			? 'linear-gradient(135deg, #0f172a, #1e293b)'
-			: 'linear-gradient(to bottom right, #f8fafc, #ffffff)';
-		return {
-			color: 'var(--brand-text)',
-			background: fallbackGradient,
-		};
-	}, [isDarkMode, preset]);
+	}
+
+	const fallbackGradient = isDarkMode
+		? 'linear-gradient(135deg, #0f172a, #1e293b)'
+		: 'linear-gradient(to bottom right, #f8fafc, #ffffff)';
+
+	return {
+		color: 'var(--brand-text)',
+		background: fallbackGradient,
+	};
+}, [isDarkMode, preset]);
 	const hasBackgroundImage = useMemo(() => {
-		const root = document.documentElement;
-		return getComputedStyle(root).getPropertyValue('--brand-background-image').trim() !== 'none';
+		return !!preset?.backgroundUrl;
 	}, [preset]);
 	if(isLoading) return <LoadingSpinner/>
 	return (
