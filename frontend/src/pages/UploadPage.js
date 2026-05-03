@@ -106,7 +106,6 @@ export const UploadPage = () => {
     const [isEncrypted, setIsEncrypted] = useState(false);
     const [password, setPassword] = useState('');
     const [deleteAfterDownload, setDeleteAfterDownload] = useState(false);
-    const [deleteAfterFirstView, setDeleteAfterFirstView] = useState(false);
     const [maxAccesses, setMaxAccesses] = useState('');
     const [inactivityDays, setInactivityDays] = useState('');
     const [requiredAccess, setRequiredAccess] = useState(false);
@@ -127,7 +126,6 @@ export const UploadPage = () => {
 			setIsEncrypted(!!form.isEncrypted);
 			setPassword(form.password ?? '');
 			setDeleteAfterDownload(!!form.deleteAfterDownload);
-			setDeleteAfterFirstView(!!form.deleteAfterFirstView);
 			setMaxAccesses(form.maxAccesses ?? '');
 			setInactivityDays(form.inactivityDays ?? '');
 			setRequiredAccess(!!form.requiredAccess);
@@ -158,7 +156,6 @@ export const UploadPage = () => {
 			isEncrypted,
 			password,
 			deleteAfterDownload,
-			deleteAfterFirstView,
 			maxAccesses,
 			inactivityDays,
 			requiredAccess,
@@ -177,7 +174,6 @@ export const UploadPage = () => {
 		isEncrypted,
 		password,
 		deleteAfterDownload,
-		deleteAfterFirstView,
 		maxAccesses,
 		inactivityDays,
 		requiredAccess,
@@ -204,13 +200,12 @@ export const UploadPage = () => {
 				setIsEncrypted(false);
 				setPassword('');
 				setDeleteAfterDownload(false);
-				setDeleteAfterFirstView(false);
 				setMaxAccesses('');
 				setInactivityDays('');
 				setRequiredAccess(false);
 				setAutoExtend(false);
 				setAutoExtendThreshold(5);
-				setAutoExtendBy('1d');
+				setAutoExtendBy('');
 				setExpiration(user?.fileSettings?.defaultExpiry || '60m');
 			}
 		};
@@ -445,7 +440,6 @@ export const UploadPage = () => {
                     isLocked,
                     unlockTime: user ? (isLocked ? unlockTime : null) : null,
                     deleteAfterDownload: user ? deleteAfterDownload : false,
-                    deleteAfterFirstView: user ? deleteAfterFirstView : false,
                     maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
                     inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
                     autoExtend: user ? autoExtend : false,
@@ -485,7 +479,6 @@ export const UploadPage = () => {
 					isLocked,
 					unlockTime: user ? (isLocked ? unlockTime : null) : null,
 					deleteAfterDownload: user ? deleteAfterDownload : false,
-					deleteAfterFirstView: user ? deleteAfterFirstView : false,
 					maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
 					inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
 					autoExtend: user ? autoExtend : false,
@@ -533,7 +526,6 @@ export const UploadPage = () => {
 					isLocked,
 					unlockTime: user ? (isLocked ? unlockTime : null) : null,
 					deleteAfterDownload: user ? deleteAfterDownload : false,
-					deleteAfterFirstView: user ? deleteAfterFirstView : false,
 					maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
 					inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
 					autoExtend: user ? autoExtend : false,
@@ -567,7 +559,6 @@ export const UploadPage = () => {
         uploadFile,
         toast,
         deleteAfterDownload,
-        deleteAfterFirstView,
         maxAccesses,
         inactivityDays,
         autoExtend,
@@ -734,8 +725,6 @@ export const UploadPage = () => {
 										setPassword={setPassword}
 										deleteAfterDownload={deleteAfterDownload}
 										setDeleteAfterDownload={setDeleteAfterDownload}
-										deleteAfterFirstView={deleteAfterFirstView}
-										setDeleteAfterFirstView={setDeleteAfterFirstView}
 										maxAccesses={maxAccesses}
 										setMaxAccesses={setMaxAccesses}
 										autoExtend={autoExtend}

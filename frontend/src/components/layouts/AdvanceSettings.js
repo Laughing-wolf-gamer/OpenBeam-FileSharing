@@ -22,8 +22,6 @@ const AdvanceSettings = ({
 	setPassword,
 	deleteAfterDownload,
 	setDeleteAfterDownload,
-	deleteAfterFirstView,
-	setDeleteAfterFirstView,
 	maxAccesses,
 	setMaxAccesses,
 	autoExtend,
@@ -116,8 +114,6 @@ const AdvanceSettings = ({
 					setPassword={setPassword}
 					deleteAfterDownload={deleteAfterDownload}
 					setDeleteAfterDownload={setDeleteAfterDownload}
-					deleteAfterFirstView={deleteAfterFirstView}
-					setDeleteAfterFirstView={setDeleteAfterFirstView}
 					maxAccesses={maxAccesses}
 					setMaxAccesses={setMaxAccesses}
 					autoExtend={autoExtend}

@@ -3,12 +3,13 @@ import { FileIcon, X, Link as LinkIcon, ChevronUp } from "lucide-react";
 import { formatBytes } from "../../utils/fileUtils";
 import { ProgressBar } from "../ui/ProgressBar";
 import { useUploading } from "../../contexts/UploadingContext";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
 import ToggleSwitch from "../common/ToggleSwitch";
 import logger from "../../utils/logger.utils";
 import { FaTrash } from "react-icons/fa";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAuthOverlay } from "../overlays/AuthOverlay";
+import { getAutoIcon } from "../../utils/getAutoIcon";
 
 export default memo(function SelectedFilesList({
 	files,
@@ -162,90 +163,87 @@ export default memo(function SelectedFilesList({
 				</button>
 			</div>
 
-			<AnimatePresence>
-				{isExpanded && (
-					<motion.ul
-						initial={{ opacity: 0, height: 0 }}
-						animate={{ opacity: 1, height: "auto" }}
-						exit={{ opacity: 0, height: 0 }}
-						className="max-h-[60vh] sm:max-h-[320px] overflow-y-auto divide-y dark:divide-gray-800 rounded-md p-2 bg-white dark:bg-gray-900"
-					>
-						{files.map((file) => {
-							const id = shareIds?.[file.id] || file.id;
-							const progress = getFileProgress?.(id) || 0;
-							const isDone = progress >= 100 && shareIds?.[file.id];
-							const inZip = mergeTozipFileIds.includes(file.id);
+			{isExpanded && (
+				<ul className="max-h-[60vh] sm:max-h-[320px] overflow-y-auto divide-y dark:divide-gray-800 rounded-md p-2 bg-white dark:bg-gray-900">
+					{files.map((file) => {
+						const id = shareIds?.[file.id] || file.id;
+						const progress = getFileProgress?.(id) || 0;
+						const isDone = progress >= 100 && shareIds?.[file.id];
+						const inZip = mergeTozipFileIds.includes(file.id);
 
-							return (
-								<motion.li
-									key={file.id}
-									initial={{ opacity: 0 }}
-									animate={{ opacity: 1 }}
-									className="py-3"
-								>
-									<div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between bg-slate-50 dark:bg-gray-800 rounded-md">
+						return (
+							<li className="py-2 w-full">
+								<div className="w-full bg-slate-50 dark:bg-gray-800 rounded-md p-3">
 
-										<div className="flex items-center gap-3 flex-1 w-full">
-											<div className="h-10 w-10 flex items-center justify-center bg-slate-50 dark:bg-gray-800 rounded">
-												<FileIcon className="w-5 h-5 text-gray-500" />
-											</div>
+									<div className="flex flex-col sm:flex-row sm:items-center gap-3">
 
-											<div className="w-full">
-												<p className="text-sm sm:text-base font-medium truncate dark:text-gray-100 flex items-center gap-2">
-													<span className="truncate">{file.name}</span>
-
-													{isDone && (
-														<a href={`/share/${shareIds[file.id]}`} target="_blank" rel="noreferrer">
-															<LinkIcon className="w-4 h-4 text-primary-600" />
-														</a>
-													)}
-												</p>
-
-												<p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-													{formatBytes(file.size)}
-												</p>
-											</div>
+									{/* LEFT SECTION */}
+									<div className="flex items-center gap-3 flex-1 min-w-0">
+										<div className="h-10 w-10 flex-shrink-0 flex items-center justify-center bg-gray-200 dark:bg-gray-700 rounded">
+											{React.createElement(getAutoIcon(file.name), { className: "w-5 h-5 text-gray-600 dark:text-gray-300" })}
 										</div>
 
-										<div className="flex items-center gap-3">
-											{
-												files.length > 1 && (
-													<ToggleSwitch
-														value={inZip}
-														disabled={isDone}
-														onChange={() => handleAddToZipChange(file.id, !inZip)}
-													/>
-												)
-											}
+										<div className="min-w-0 w-full">
+										<p className="text-sm sm:text-base font-medium truncate dark:text-gray-100 flex items-center gap-2">
+											<span className="truncate">{file.name}</span>
 
-											{!isDone && (
-												<span className="text-xs sm:text-sm text-gray-500 w-10 text-right">
-													{progress}%
-												</span>
+											{isDone && (
+											<a
+												href={`/share/${shareIds[file.id]}`}
+												target="_blank"
+												rel="noreferrer"
+												className="flex-shrink-0"
+											>
+												<LinkIcon className="w-4 h-4 text-primary-600" />
+											</a>
 											)}
+										</p>
 
-											<button onClick={() => removeFileById(file.id)}>
-												<X className="w-5 h-5 text-gray-400 hover:text-red-500" />
-											</button>
+										<p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+											{formatBytes(file.size)}
+										</p>
 										</div>
+									</div>
+
+									{/* RIGHT SECTION */}
+									<div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+
+										{files.length > 1 && (
+										<ToggleSwitch
+											value={inZip}
+											disabled={isDone}
+											onChange={() => handleAddToZipChange(file.id, !inZip)}
+										/>
+										)}
+
+										{!isDone && (
+										<span className="text-xs sm:text-sm text-gray-500 w-10 text-right">
+											{progress}%
+										</span>
+										)}
+
+										<button onClick={() => removeFileById(file.id)}>
+										<X className="w-5 h-5 text-gray-400 hover:text-red-500" />
+										</button>
+									</div>
 									</div>
 
 									{/* PROGRESS */}
 									{progress > 0 && !isDone && (
-										<ProgressBar className="mt-2" value={progress} />
+									<ProgressBar className="mt-2" value={progress} />
 									)}
 
 									{isDone && (
-										<p className="text-xs sm:text-sm text-green-600 mt-2">
-											Uploaded
-										</p>
+									<p className="text-xs sm:text-sm text-green-600 mt-2">
+										Uploaded
+									</p>
 									)}
-								</motion.li>
-							);
-						})}
-					</motion.ul>
-				)}
-			</AnimatePresence>
+								</div>
+								</li>
+						);
+					})}
+				</ul>
+			)}
 		</div>
 	);
 });

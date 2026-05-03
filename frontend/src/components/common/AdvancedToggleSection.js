@@ -17,8 +17,6 @@ const AdvancedToggleSection = ({
 	setPassword,
 	deleteAfterDownload,
 	setDeleteAfterDownload,
-	deleteAfterFirstView,
-	setDeleteAfterFirstView,
 	maxAccesses,
 	setMaxAccesses,
 	autoExtend,
@@ -63,12 +61,6 @@ const AdvancedToggleSection = ({
 					onChange={() => setDeleteAfterDownload(v => !v)}
 					disabled={!user}
 					label="Delete After Download"
-				/>
-				<ToggleSwitch
-				value={deleteAfterFirstView}
-				onChange={() => setDeleteAfterFirstView(v => !v)}
-				disabled={!user}
-				label="Delete After First View"
 				/>
 				<ToggleSwitch
 				value={requiredAccess}

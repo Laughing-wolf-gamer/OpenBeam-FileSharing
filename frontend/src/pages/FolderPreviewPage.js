@@ -486,6 +486,9 @@ export const FolderPreviewPage = () => {
 		window.addEventListener("beforeunload", handleBeforeUnload);
 		return () => window.removeEventListener("beforeunload", handleBeforeUnload);
 	}, [selectedFolderTree]);
+
+
+
 	const unlockFiles = useCallback(async (password) => {
         if (!selectedFolderTree || !selectedFolderTree.encrypted || isPasswordCorrect) return;
 		if(!password){
@@ -516,6 +519,7 @@ export const FolderPreviewPage = () => {
 				description: error?.response?.data?.message || "Failed to decrypt file",
 				variant: "destructive",
 			});
+			dispatch(clearSelectedFolder())
 		}finally{
 			setIsPasswordLoading(false);
 		}

@@ -34,7 +34,7 @@ const HeroUploadSection = ({
 				{/* Subtext */}
 				<p className="text-gray-600 dark:text-gray-300 text-base">
 					OpenBeam lets you upload files or entire folders and generate secure shareable links in seconds. 
-					No signup, no setup — just simple and fast file sharing.
+					No signup, no setup , just simple and fast file sharing.
 				</p>
 
 				<div className="flex flex-wrap justify-center md:justify-start gap-3 text-xs sm:text-sm text-gray-500">

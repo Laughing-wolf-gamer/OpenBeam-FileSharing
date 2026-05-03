@@ -92,7 +92,6 @@ export async function createFileRecord({
 		autoExtendThreshold: payload.autoExtendThreshold,
 		autoExtendBy: payload.autoExtendBy,
 		lastAccessAt: new Date(),
-		deleteAfterFirstView: payload.deleteAfterFirstView,
 		maxAccesses: payload.maxAccesses ?? null,
 		requiredAccess: userId ? payload.requiredAccess || false : false,
 		dropZoneProxyUserId: payload.dropZoneProxyUserId || null,

@@ -40,7 +40,6 @@ export function useFolderUploadForm() {
 	const [expiration, setExpiration] = useState(user?.fileSettings?.defaultExpiry || '60m');
 	const [requiredAccess, setRequiredAccess] = useState(false);
 	const [deleteAfterDownload, setDeleteAfterDownload] = useState(false);
-	const [deleteAfterFirstView, setDeleteAfterFirstView] = useState(false);
 	const [maxAccesses, setMaxAccesses] = useState('');
 	const [inactivityDays, setInactivityDays] = useState('');
 	const [autoExtend, setAutoExtend] = useState(false);
@@ -345,7 +344,6 @@ export function useFolderUploadForm() {
 				isLocked,
 				unlockTime: user ? (isLocked ? unlockTime : null) : null,
 				deleteAfterDownload: user ? deleteAfterDownload : false,
-				deleteAfterFirstView: user ? deleteAfterFirstView : false,
 				maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses, 10) : null) : null,
 				inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays, 10) : null) : null,
 				autoExtend: user ? autoExtend : false,
@@ -380,7 +378,6 @@ export function useFolderUploadForm() {
 		unlockTime,
 		expiration,
 		deleteAfterDownload,
-		deleteAfterFirstView,
 		maxAccesses,
 		inactivityDays,
 		autoExtend,
@@ -421,8 +418,6 @@ export function useFolderUploadForm() {
 		setRequiredAccess,
 		deleteAfterDownload,
 		setDeleteAfterDownload,
-		deleteAfterFirstView,
-		setDeleteAfterFirstView,
 		maxAccesses,
 		setMaxAccesses,
 		inactivityDays,

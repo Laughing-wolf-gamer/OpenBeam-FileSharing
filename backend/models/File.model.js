@@ -59,7 +59,6 @@ const fileSchema = new Schema(
 		autoExtendBy: { type: String, default: "1d" },
 		autoExtendedCount: { type: Number, default: 0 },
 
-		deleteAfterFirstView: { type: Boolean, default: false },
 		maxAccesses: { type: Number, default: null },
 
 		brandingPreset: { type: String, ref: "BrandingPreset", default: null },

@@ -691,7 +691,6 @@ export default function DownloadPage() {
 				};
 			}
 		}
-		// Fallback to default logic if no preset
 		const fallbackGradient = isDarkMode
 			? 'linear-gradient(135deg, #0f172a, #1e293b)'
 			: 'linear-gradient(to bottom right, #f8fafc, #ffffff)';

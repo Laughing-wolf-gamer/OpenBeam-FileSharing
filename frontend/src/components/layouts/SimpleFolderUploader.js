@@ -38,8 +38,6 @@ const SimpleFolderUploader = () => {
 		setRequiredAccess,
 		deleteAfterDownload,
 		setDeleteAfterDownload,
-		deleteAfterFirstView,
-		setDeleteAfterFirstView,
 		maxAccesses,
 		setMaxAccesses,
 		inactivityDays,
@@ -198,8 +196,6 @@ const SimpleFolderUploader = () => {
 								setPassword={setPassword}
 								deleteAfterDownload={deleteAfterDownload}
 								setDeleteAfterDownload={setDeleteAfterDownload}
-								deleteAfterFirstView={deleteAfterFirstView}
-								setDeleteAfterFirstView={setDeleteAfterFirstView}
 								maxAccesses={maxAccesses}
 								setMaxAccesses={setMaxAccesses}
 								autoExtend={autoExtend}

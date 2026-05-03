@@ -313,7 +313,6 @@ const clearActiveMarkerIfNoLocks = async () => {
 		autoExtend = false,
 		autoExtendThreshold = 5,
 		autoExtendBy = '1d',
-		deleteAfterFirstView = false,
 		maxAccesses = null,
 		willMergeZip = false,
 	} = req.body || {};
@@ -433,7 +432,6 @@ const clearActiveMarkerIfNoLocks = async () => {
 		autoExtendThreshold,
 		autoExtendBy,
 		lastAccessAt: new Date(),
-		deleteAfterFirstView,
 		maxAccesses: maxAccesses ?? null,
 		requiredAccess: userId ? requiredAccess || false : false,
 		dropZoneProxyUserId: dropZoneProxyUserId || null,
@@ -829,7 +827,6 @@ export const mergeFolderChunks = async (req, res) => {
 			autoExtend = false,
 			autoExtendThreshold = 5,
 			autoExtendBy = '1d',
-			deleteAfterFirstView = false,
 			maxAccesses = null
 		} = file;
 
@@ -904,8 +901,7 @@ export const mergeFolderChunks = async (req, res) => {
 			autoExtend,
 			autoExtendThreshold,
 			autoExtendBy,
-			lastAccessAt: new Date()
-			,deleteAfterFirstView,
+			lastAccessAt: new Date(),
 			maxAccesses: maxAccesses ?? null,
 			requiredAccess: requiredAccess || false
 		});
@@ -1543,7 +1539,6 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 			isEncrypted,
 			password,
 			deleteAfterDownload,
-			deleteAfterFirstView,
 			maxAccesses,
 			inactivityDays,
 			autoExtend,
@@ -1654,7 +1649,6 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 			autoExtendThreshold,
 			autoExtendBy,
 			lastAccessAt: new Date(),
-			deleteAfterFirstView,
 			maxAccesses: maxAccesses ?? null,
 		});
 		if(newFile){
@@ -1733,7 +1727,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 			isEncrypted,
 			password,
 			deleteAfterDownload,
-			deleteAfterFirstView,
 			maxAccesses,
 			inactivityDays,
 			autoExtend,
@@ -1836,7 +1829,6 @@ export const mergeFilesIntoZip = async (req, res) => {
 			autoExtendThreshold,
 			autoExtendBy,
 			lastAccessAt: new Date(),
-			deleteAfterFirstView,
 			maxAccesses: maxAccesses ?? null
 		});
 		if(newFile){
@@ -2128,14 +2120,6 @@ export const getShareFile = async (req, res) => {
 				} catch(e){ logger.warn('Auto-extend failed '+e.message); }
 			}
 		}
-	}
-	// Ephemeral: delete after first view
-	if(share.deleteAfterFirstView){
-		logger.info(`getShareFile: File ${id} is set to delete after first view. Deleting file.`);
-		const response = {...share.toObject()};
-		try { await fsExtra.remove(share.filePath); } catch(e){ logger.warn('Fail remove ephemeral view '+e.message); }
-		await File.deleteOne({ _id: share._id });
-		return res.json(response);
 	}
 	var gracesharePeriod = share.lastAccessAt ? (nowShare - new Date(share.lastAccessAt)) < 5*1000 : false; // 5 seconds grace period to prevent multiple counts on refresh
 	var maxGraceShareCount = gracesharePeriod ? 0 : 1; // if within grace period, don't increment share count
@@ -2588,16 +2572,10 @@ export const updateFileLifecycle = async (req, res) => {
 		'autoExtend',
 		'autoExtendThreshold',
 		'autoExtendBy',
-		'deleteAfterFirstView',
 		'maxAccesses'
 	];
 	const totalAccesses = (file.downloadCount || 0) + (file.shareCount || 0);
 	logger.info(`updateFileLifecycle for fileId + shareCount ${file.shareCount}`);
-	/* if(file.deleteAfterFirstView && totalAccesses > 0){
-		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterFirstView '+e.message); }
-		await File.deleteOne({ _id: file._id });
-		return res.json({ success:true, reason:'deleteAfterFirstView already satisfied' });
-	} */
 	if(file.maxAccesses && totalAccesses >= file.maxAccesses){
 		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after lowering maxAccesses '+e.message); }
 		await File.deleteOne({ _id: file._id });
@@ -2614,7 +2592,6 @@ export const updateFileLifecycle = async (req, res) => {
 			switch(f){
 				case 'deleteAfterDownload':
 				case 'autoExtend':
-				case 'deleteAfterFirstView':
 					file[f] = !!req.body[f];
 					break;
 				case 'inactivityDays':

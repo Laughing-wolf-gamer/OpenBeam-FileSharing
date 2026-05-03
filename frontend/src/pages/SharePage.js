@@ -41,7 +41,6 @@ export const SharePage = () => {
 	const{Setting} = useSettings();
     const [lifecycleEdit, setLifecycleEdit] = useState({
         deleteAfterDownload: false,
-        deleteAfterFirstView: false,
         maxAccesses: '',
         inactivityDays: '',
         autoExtend: false,
@@ -76,7 +75,6 @@ export const SharePage = () => {
         if(shareFile){
             setLifecycleEdit({
                 deleteAfterDownload: !!shareFile.deleteAfterDownload,
-                deleteAfterFirstView: !!shareFile.deleteAfterFirstView,
                 maxAccesses: shareFile.maxAccesses ?? '',
                 inactivityDays: shareFile.inactivityDays ?? '',
                 autoExtend: !!shareFile.autoExtend,
@@ -280,7 +278,6 @@ export const SharePage = () => {
 				canonical={`${CLIENT_URL}/share/${id}`}
 			/>
 
-			{/* Expiration Time - Top & Bold */}
 			<div className="w-full flex justify-center items-center py-4">
 				<span className="text-xl font-bold text-primary-700 dark:text-primary-400 bg-primary-100 dark:bg-primary-900 rounded-lg px-6 py-2 shadow">
 					<Clock className="h-5 w-5 inline-block mr-2 align-middle" />
@@ -289,7 +286,6 @@ export const SharePage = () => {
 			</div>
 
 			<div className="py-8 sm:py-12 max-w-full md:max-w-screen-xl mx-auto px-2 sm:px-4 md:px-6 lg:px-8">
-				{/* Header */}
 				<motion.header
 					initial={{ opacity: 0, y: 20 }}
 					animate={{ opacity: 1, y: 0 }}
@@ -495,19 +491,6 @@ export const SharePage = () => {
 												</button>
 												<span>Delete After Download</span>
 											</div>
-											<div className="flex items-center gap-2">
-												<button
-													type="button"
-													onClick={() => setLifecycleEdit(v => ({ ...v, deleteAfterFirstView: !v.deleteAfterFirstView }))
-													}
-													className={`relative inline-flex flex-shrink-0 h-6 w-11 border-2 border-transparent rounded-full cursor-pointer transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 ${lifecycleEdit.deleteAfterFirstView ? 'bg-primary-600' : 'bg-gray-200 dark:bg-gray-700'}`}
-													role="switch"
-													aria-checked={lifecycleEdit.deleteAfterFirstView}
-												>
-													<span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform ring-0 transition duration-200 ${lifecycleEdit.deleteAfterFirstView ? 'translate-x-5' : 'translate-x-0'}`}></span>
-												</button>
-												<span>Delete After First View</span>
-											</div>
 											<div>
 												<label className="block mb-1">Max Accesses</label>
 												<input type="number" value={lifecycleEdit.maxAccesses} onChange={e=>setLifecycleEdit(v=>({...v,maxAccesses:e.target.value}))} className="w-full rounded border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1" placeholder="e.g. 10" />
@@ -515,6 +498,20 @@ export const SharePage = () => {
 											<div>
 												<label className="block mb-1">Inactivity Days</label>
 												<input type="number" value={lifecycleEdit.inactivityDays} onChange={e=>setLifecycleEdit(v=>({...v,inactivityDays:e.target.value}))} className="w-full rounded border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2 py-1" placeholder="e.g. 7" />
+											</div>
+											<div>
+												<label className="block mb-1">Auto Extend By</label>
+												<select
+													value={lifecycleEdit.autoExtendBy}
+													onChange={(e) => setLifecycleEdit(v => ({ ...v, autoExtendBy: e.target.value }))}
+													className="w-full rounded-md border p-1 text-sm"
+												>
+													{Setting?.fileExpiresTime?.map((expire, i) => (
+														<option key={i} value={expire.value}>
+															{expire.label}
+														</option>
+													))}
+												</select>
 											</div>
 											<div className="flex items-center gap-2">
 												<button
@@ -532,7 +529,7 @@ export const SharePage = () => {
 										</div>
 										<div className="mt-4 flex gap-2">
 											<button onClick={submitLifecycle} className="px-3 py-1 text-xs rounded bg-primary-600 text-white hover:bg-primary-700">Save Lifecycle</button>
-											<button onClick={()=>setLifecycleEdit({deleteAfterDownload:false,deleteAfterFirstView:false,maxAccesses:'',inactivityDays:'',autoExtend:false,autoExtendThreshold:5,autoExtendBy:'1d'})} className="px-3 py-1 text-xs rounded bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200">Reset</button>
+											<button onClick={()=>setLifecycleEdit({deleteAfterDownload:false,maxAccesses:'',inactivityDays:'',autoExtend:false,autoExtendThreshold:5,autoExtendBy:''})} className="px-3 py-1 text-xs rounded bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200">Reset</button>
 										</div>
 										<p className="mt-2 text-[10px] text-gray-500 dark:text-gray-400">Changing these may immediately delete the file if conditions are already met.</p>
 									</div>

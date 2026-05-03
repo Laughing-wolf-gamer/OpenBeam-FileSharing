@@ -141,7 +141,24 @@ export const HomePage = () => {
 	);
 	return (
 		<main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
-			<SEOManager pageType="website" />
+			<SEOManager
+			pageType="website"
+			title="OpenBeam - Free 100GB File Sharing"
+			description="Upload and share large files instantly with secure links. No login required."
+			keywords={[
+				"file sharing",
+				"send large files",
+				"free file upload",
+				"file transfer",
+				"expiring links",
+				"password protection",
+				"file preview",
+				"folder upload",
+				"blog hosting",
+				"project asset hosting"
+			]}
+			image="https://openbeam.cloud/og-home.png"
+		/>
 
 			<HeroUploadSection
 				HeroContent={HomePageContent?.HeroContent}

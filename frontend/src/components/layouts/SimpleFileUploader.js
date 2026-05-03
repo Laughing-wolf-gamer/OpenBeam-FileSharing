@@ -85,7 +85,6 @@ const SimpleFileUploader = () => {
     const [password, setPassword] = useState('');
 	
     const [deleteAfterDownload, setDeleteAfterDownload] = useState(false);
-    const [deleteAfterFirstView, setDeleteAfterFirstView] = useState(false);
     const [maxAccesses, setMaxAccesses] = useState('');
     const [inactivityDays, setInactivityDays] = useState('');
     const [autoExtend, setAutoExtend] = useState(false);
@@ -106,7 +105,6 @@ const SimpleFileUploader = () => {
             setIsEncrypted(!!form.isEncrypted);
             setPassword(form.password ?? '');
             setDeleteAfterDownload(!!form.deleteAfterDownload);
-            setDeleteAfterFirstView(!!form.deleteAfterFirstView);
             setMaxAccesses(form.maxAccesses ?? '');
             setInactivityDays(form.inactivityDays ?? '');
             setRequiredAccess(!!form.requiredAccess);
@@ -136,7 +134,6 @@ const SimpleFileUploader = () => {
             isEncrypted,
             password,
             deleteAfterDownload,
-            deleteAfterFirstView,
             maxAccesses,
             inactivityDays,
             requiredAccess,
@@ -155,7 +152,6 @@ const SimpleFileUploader = () => {
         isEncrypted,
         password,
         deleteAfterDownload,
-        deleteAfterFirstView,
         maxAccesses,
         inactivityDays,
         requiredAccess,
@@ -180,7 +176,6 @@ const SimpleFileUploader = () => {
                 setIsEncrypted(false);
                 setPassword('');
                 setDeleteAfterDownload(false);
-                setDeleteAfterFirstView(false);
                 setMaxAccesses('');
                 setInactivityDays('');
                 setRequiredAccess(false);
@@ -380,7 +375,6 @@ const SimpleFileUploader = () => {
                     isLocked,
                     unlockTime: isLocked ? unlockTime : null,
                     deleteAfterDownload,
-                    deleteAfterFirstView,
                     maxAccesses: maxAccesses ? parseInt(maxAccesses,10) : null,
                     inactivityDays: inactivityDays ? parseInt(inactivityDays,10) : null,
                     autoExtend,
@@ -423,7 +417,6 @@ const SimpleFileUploader = () => {
                     isLocked,
                     unlockTime: isLocked ? unlockTime : null,
                     deleteAfterDownload,
-                    deleteAfterFirstView,
                     maxAccesses: maxAccesses ? parseInt(maxAccesses,10) : null,
                     inactivityDays: inactivityDays ? parseInt(inactivityDays,10) : null,
                     autoExtend,
@@ -467,7 +460,6 @@ const SimpleFileUploader = () => {
                    isLocked,
                    unlockTime: user ? (isLocked ? unlockTime : null) : null,
                    deleteAfterDownload: user ? deleteAfterDownload : false,
-                   deleteAfterFirstView: user ? deleteAfterFirstView : false,
                    maxAccesses: user ? (maxAccesses ? parseInt(maxAccesses,10) : null) : null,
                    inactivityDays: user ? (inactivityDays ? parseInt(inactivityDays,10) : null) : null,
                    autoExtend: user ? autoExtend : false,
@@ -502,7 +494,6 @@ const SimpleFileUploader = () => {
         uploadFile,
         toast,
         deleteAfterDownload,
-        deleteAfterFirstView,
         maxAccesses,
         inactivityDays,
         autoExtend,
@@ -700,8 +691,6 @@ const SimpleFileUploader = () => {
 									setPassword={setPassword}
 									deleteAfterDownload={deleteAfterDownload}
 									setDeleteAfterDownload={setDeleteAfterDownload}
-									deleteAfterFirstView={deleteAfterFirstView}
-									setDeleteAfterFirstView={setDeleteAfterFirstView}
 									maxAccesses={maxAccesses}
 									setMaxAccesses={setMaxAccesses}
 									autoExtend={autoExtend}

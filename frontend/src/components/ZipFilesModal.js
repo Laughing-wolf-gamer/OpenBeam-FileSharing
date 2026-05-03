@@ -23,7 +23,6 @@ const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
 	const [password, setPassword] = useState('');
 	// Smart Expiry & Ephemeral
 	const [deleteAfterDownload, setDeleteAfterDownload] = useState(false);
-	const [deleteAfterFirstView, setDeleteAfterFirstView] = useState(false);
 	const [maxAccesses, setMaxAccesses] = useState('');
 	const [inactivityDays, setInactivityDays] = useState('');
 	const [autoExtend, setAutoExtend] = useState(false);
@@ -41,7 +40,6 @@ const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
 			isEncrypted,
 			password,
 			deleteAfterDownload,
-			deleteAfterFirstView,
 			maxAccesses,
 			inactivityDays,
 			autoExtend,
@@ -113,8 +111,6 @@ const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
 						setPassword ={setPassword}
 						deleteAfterDownload ={deleteAfterDownload}
 						setDeleteAfterDownload ={setDeleteAfterDownload}
-						deleteAfterFirstView ={deleteAfterFirstView}
-						setDeleteAfterFirstView ={setDeleteAfterFirstView}
 						maxAccesses ={maxAccesses}
 						setMaxAccesses ={setMaxAccesses}
 						autoExtend ={autoExtend}

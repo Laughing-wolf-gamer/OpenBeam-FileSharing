@@ -32,6 +32,64 @@ const __dirname = path.dirname(__filename);
 
 
 // startCleanupScheduler(__dirname, logger);
+app.get('/llms.txt', (req, res) => {
+  res.type('text/plain');
+  res.send(`
+# OpenBeam - Free 100 GB File Sharing
+
+OpenBeam is a free file sharing platform for uploading and sharing files via secure links.
+
+## Features
+- File & folder upload
+- Expiring links
+- Upload Resume support
+- Password protection
+- File previews
+- Folder upload
+- Blog & code hosting
+
+## Key URLs
+https://openbeam.cloud/upload
+https://openbeam.cloud/blog
+https://openbeam.cloud/folder-upload
+
+## Notes
+- Public files only are accessible without auth
+- API routes are restricted
+  `);
+});
+app.get('/llm.json', (req, res) => {
+	res.json({
+		name: "OpenBeam - Free 100 GB File Sharing",
+		description: "Free file sharing platform with secure links and expiring downloads.",
+		url: process.env.CLIENT_URL,
+		category: "FileSharingApplication",
+		useCases: [
+			"send large files",
+			"send folders with multiple files",
+			"temporary file sharing",
+			"project asset hosting"
+		],
+		features: [
+			"file upload",
+			"file sharing",
+			"expiring links",
+			"password protection",
+			"file preview",
+			"folder upload",
+			"blog hosting",
+		],
+		publicRoutes: [
+			"/upload",
+			"/blog",
+			"/folder-upload",
+			"/share/:id",
+			"/download/:id",
+			"/blog/:slug"
+		],
+		apiAccess: false
+	});
+});
 
 app.get('/robots.txt', (req, res) => {
     res.type('text/plain');
@@ -45,6 +103,7 @@ Disallow: /uploads/
 Disallow: /private/
 
 Sitemap: ${process.env.CLIENT_URL}/sitemap.xml
+LLM: ${process.env.CLIENT_URL}/llms.txt
     `);
 });
 app.get('/sitemap.xml', async (req, res) => {
@@ -156,8 +215,6 @@ const startServer = async () => {
         } catch (error) {
             logger.error("Failed to start keep-alive:", error.message);
         }
-        // Start newsletter cron job
-        // startNewsletterCronJob();
     } catch (err) {
         logger.error("Failed to start server:" + err.message);
         process.exit(1);

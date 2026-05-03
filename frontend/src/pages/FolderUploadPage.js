@@ -46,8 +46,6 @@ export const FolderUploadPage = () => {
 		setRequiredAccess,
 		deleteAfterDownload,
 		setDeleteAfterDownload,
-		deleteAfterFirstView,
-		setDeleteAfterFirstView,
 		maxAccesses,
 		setMaxAccesses,
 		inactivityDays,
@@ -229,8 +227,6 @@ export const FolderUploadPage = () => {
 								setPassword={setPassword}
 								deleteAfterDownload={deleteAfterDownload}
 								setDeleteAfterDownload={setDeleteAfterDownload}
-								deleteAfterFirstView={deleteAfterFirstView}
-								setDeleteAfterFirstView={setDeleteAfterFirstView}
 								maxAccesses={maxAccesses}
 								setMaxAccesses={setMaxAccesses}
 								autoExtend={autoExtend}

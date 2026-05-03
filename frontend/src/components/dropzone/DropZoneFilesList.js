@@ -70,7 +70,6 @@ const openPrintView = (fileUrl, { filename }) => {
         w.document.write(content);
         w.document.close();
     } catch (err) {
-        // Fallback
         window.open(fileUrl, '_blank', 'noopener,noreferrer');
         logger.error('Error opening print view', err);
     }
@@ -124,7 +123,6 @@ const DropZoneFilesList = ({
 
 		const direct = getBestBinaryUrl(item);
 		if (!direct) {
-			// As a last resort open share link in new tab
 			const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/download/${item.fileId}` : null);
 			if (link) window.open(link, '_blank', 'noopener,noreferrer');
 			return;
@@ -136,7 +134,6 @@ const DropZoneFilesList = ({
 				credentials: 'include',
 				headers: {
 					...getAuthHeaders(),
-					// If backend supports it, ask for inline
 					Accept: isImg ? 'image/*' : 'application/pdf',
 				},
 			});
@@ -177,20 +174,9 @@ const DropZoneFilesList = ({
                     disabled={refreshDisabled}
                     className="inline-flex items-center gap-2 text-sm px-3 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-white disabled:opacity-50"
                 >
-					{
-						filesLoading ? (
-							<>
-								<RefreshCw className="h-4 w-4 animate-spin" />
-								Loading...
-							</>
-						) : (
-							<>
-								<RefreshCw className="h-4 w-4" />
-								Refresh
-							</>
-						)
-					}
-                </Button>
+					<RefreshCw className={`h-4 w-4 transition-transform ${filesLoading ? 'animate-spin' : ''}`} />
+						{filesLoading ? 'Refreshing...' : 'Refresh'}
+					</Button>
             </div>
 
             {filesLoading ? (
@@ -230,7 +216,6 @@ const DropZoneFilesList = ({
                                         try {
                                             const response = await fetch(preview.src);
                                             const blob = await response.blob();
-                                            // Use the actual MIME type (e.g. image/png, image/jpeg)
                                             const mimeType = blob.type.startsWith('image/') ? blob.type : 'image/png';
                                             if (!navigator.clipboard || !window.ClipboardItem) {
                                                 alert('Clipboard image copy is not supported in this browser.');

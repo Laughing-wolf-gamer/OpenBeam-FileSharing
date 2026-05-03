@@ -23,6 +23,8 @@ const PromoBanner =lazy(()=> import('../components/download/PromoBanner'));
 const UploadLoadingOverlay =lazy(()=> import('../components/layouts/UploadLoadingOverlay'));
 const UploadTotalsBar =lazy(()=> import('../components/layouts/UploadTotalsBar'));
 const ShareQRCode =lazy(()=> import('../components/layouts/ShareQRCode'));
+const MAX_TOTAL_SIZE = 100 * 1024 * 1024;
+
 export const DropZonePage = () => {
 	const { ownerId: ownerIdParam } = useParams();
 	const navigate = useNavigate();
@@ -60,7 +62,7 @@ export const DropZonePage = () => {
 		const id = setInterval(() => setNow(Date.now()), 30_000);
 		return () => clearInterval(id);
 	}, []);
-	const MAX_TOTAL_SIZE = 100 * 1024 * 1024;
+	
 
 	const totalBytes = useMemo(
 		() => files.reduce((sum, f) => sum + (f.size || 0), 0),
@@ -195,7 +197,6 @@ export const DropZonePage = () => {
 				isLocked: false,
 				unlockTime: null,
 				deleteAfterDownload: false,
-				deleteAfterFirstView: false,
 				maxAccesses: '',
 				inactivityDays: '',
 				autoExtend: false,

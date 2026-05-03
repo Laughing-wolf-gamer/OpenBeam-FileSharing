@@ -37,7 +37,6 @@ export async function shareFilesSequentially(opts) {
 		isLocked = false,
 		unlockTime = null,
 		deleteAfterDownload = false,
-		deleteAfterFirstView = false,
 		maxAccesses = '',
 		inactivityDays = '',
 		autoExtend = false,
@@ -82,7 +81,6 @@ export async function shareFilesSequentially(opts) {
 				isLocked,
 				unlockTime: isLocked ? unlockTime : null,
 				deleteAfterDownload,
-				deleteAfterFirstView,
 				maxAccesses: maxAccesses ? parseInt(maxAccesses, 10) : null,
 				inactivityDays: inactivityDays ? parseInt(inactivityDays, 10) : null,
 				autoExtend,
@@ -119,7 +117,6 @@ export async function shareFilesSequentially(opts) {
 				isLocked,
 				unlockTime: isLocked ? unlockTime : null,
 				deleteAfterDownload,
-				deleteAfterFirstView,
 				maxAccesses: maxAccesses ? parseInt(maxAccesses, 10) : null,
 				inactivityDays: inactivityDays ? parseInt(inactivityDays, 10) : null,
 				autoExtend,
@@ -142,16 +139,13 @@ export async function shareFilesSequentially(opts) {
 		}
 
 		if (uploadedIds.length) {
-			// markUploadSuccess?.({ shareIds: uploadedIds });
 			toast?.('success', files.length > 1 ? 'Files uploaded successfully.' : 'File uploaded successfully.');
 		} else {
-			// markUploadFail?.({ errorMessage: 'Upload failed' });
 			toast?.('error', 'Upload failed');
 		}
 
 		return uploadedIds;
 	} catch (err) {
-		// markUploadFail?.({ errorMessage: err?.message || 'Upload failed' });
 		toast?.('error', err?.message || 'Upload failed');
 		return [];
 	}

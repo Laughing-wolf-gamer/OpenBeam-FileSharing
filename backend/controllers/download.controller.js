@@ -323,13 +323,6 @@ export const getDownloadUrl = async(req,res)=>{
 			}
 		}
 	}
-	// Ephemeral: delete after first view (view = metadata fetch)
-	if(file.deleteAfterFirstView){
-		const response = { ...file.toObject() };
-		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove ephemeral first view '+ e.message); }
-		await File.deleteOne({ _id: file._id });
-		return res.json(response);
-	}
 	file.downloadCount++;
 	file.lastAccessAt = now;
 	if(file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
@@ -463,7 +456,9 @@ export const downloadFolderZipChunk = async (req, res) => {
 
 		await archive.finalize();
 		if (typeof res.flush === 'function') {
-			try { res.flush(); } catch (e) { /* ignore flush errors */ }
+			try { res.flush(); } catch (e) {
+				logger.warn('Failed to flush response after archive finalize: ',e);
+			}
 		}
 	} catch (err) {
 		logger.error(`ZIP Folder chunk download failed: ${err.message}`);
@@ -658,10 +653,11 @@ export const tryDecryptFolderFile = async (req, res) => {
 		fileType: { $ne: 'file' },
 		dropzoneFile: { $ne: true }
 	});
-	if (folder.expiresAt && new Date() > new Date(folder.expiresAt)) {
-		/* await fsExtra.remove(file.filePath)
-		await File.deleteOne({ _id: file._id });
-		return res.status(404).json({ message: 'File has expired and was removed' }); */
+	if(!folder){
+		return res.status(404).json({ message: 'File not found' });
+	}
+	const isExpired = folder.expiresAt && new Date() > new Date(folder.expiresAt);
+	if (isExpired) {
 		const folderPath = path.join(UPLOAD_DIR, id);
 		if (await fsExtra.pathExists(folderPath)) {	
 			await fsExtra.remove(folderPath);
@@ -669,14 +665,11 @@ export const tryDecryptFolderFile = async (req, res) => {
 		const foldersRemoved = await File.deleteMany({
 			fileId: { $in: [id] },
 			fileType: { $ne: 'file' },
-			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
+			dropzoneFile: { $ne: true }
 		});
 		const cacheKey = `${getCollectionSuffix()}_user_folders:${id}`;
 		redis.del(cacheKey);
-		if (!foldersRemoved) return res.status(404).json({ message: 'Folder not found' });
-	}
-	if(!folder){
-		return res.status(404).json({ message: 'File not found' });
+		if (!foldersRemoved) return res.status(404).json({ message: 'Folder is expired and was removed' });
 	}
 	if(folder.encrypted){
 		if(!password) return res.status(400).json({ message: 'Password is required' });
