@@ -2,7 +2,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { sendEmail, trySendingEmail } from "../lib/email.controller.js";
 import { generateOTP } from "../lib/utils/keepAlive.utils.js";
-import File, { getCollectionSuffix } from "../models/File.model.js";
+import File from "../models/File.model.js";
 import mime from 'mime-types';
 import fsExtra from 'fs-extra';
 import { getExpiresTime, normalizeCustomLink, sanitizeFilename } from '../lib/other.utils.js';
@@ -15,6 +15,7 @@ import path from 'path';
 import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
 import { DownloadingLocation } from '../models/downloading-location.model.js';
 import redis from '../lib/connectRed.js';
+import { deleteFolderByFileIdAndCleanup, deleteOneFileAndCleanup } from '../lib/fileDeletion.service.js';
 
 const { remove } = fsExtra;
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex');
@@ -83,24 +84,7 @@ const deleteFolderFiles = async (folderId) => {
 	if (!folderId) {
 		throw new Error('Invalid folderId');
 	}
-
-	const folderPath = path.join(UPLOAD_DIR, folderId);
-	if (await fsExtra.pathExists(folderPath)) {	
-		await fsExtra.remove(folderPath);
-	}
-	await File.deleteMany({ 
-		fileId: { $in: [folderId] },
-		fileType: { $ne: 'file' },
-	});
-	try {
-		const cacheKey = `${getCollectionSuffix()}_user_folders:*`;
-		const allCachedKeys = await redis.keys(cacheKey);
-		for (const key of allCachedKeys) {
-			redis.del(key);
-		}
-	} catch (error) {
-		logger.error('Failed to clear Redis cache for userId: ', error);
-	}
+	await deleteFolderByFileIdAndCleanup({ folderId, redis, uploadDir: UPLOAD_DIR });
 }
 export const markFolderComplete= async(req,res)=>{
 	const { id:folderId } = req.params;
@@ -140,18 +124,15 @@ const deleteFileById = async (file) => {
 	if (!file) {
 		throw new Error('Invalid file');
 	}
-	const fileRecord = await File.findOne({ _id: file._id }).select('filePath');
-	if (!fileRecord) {
-		throw new Error('File not found');
-	}
-	try { await remove(file.filePath); } catch(e){ logger.warn('Failed removing file after first-view fallback '+e.message); }
-	const deletedFile = await File.deleteOne({ _id: file._id });
+	const fileRecord = await File.findOne({ _id: file._id }).select('filePath userId uniqueId fileType fileId');
+	if (!fileRecord) throw new Error('File not found');
+	await deleteOneFileAndCleanup({ file: fileRecord, redis, uploadDir: UPLOAD_DIR });
 
 }
 export const markDownloadComplete = async (req,res) => {
 	const { id } = req.params;
 	if(!id) return res.status(400).json({ message:'Missing id' });
-	const file = await File.findOne({ fileId: id }).select('filePath expiresAt deleteAfterDownload maxAccesses downloadCount shareCount');
+	const file = await File.findOne({ fileId: id }).select('filePath expiresAt deleteAfterDownload maxAccesses downloadCount shareCount userId uniqueId fileType fileId');
 	const fileExpired = await file.expiresAt && Date.now() >= new Date(file.expiresAt).getTime();
 	const fileisDeletedAfterDownload = file.deleteAfterDownload;
 	const fileMaxAccessReached = file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses;
@@ -164,7 +145,7 @@ export const markDownloadComplete = async (req,res) => {
 		return res.json({ success:true, deleted:true, reason:'This file has expired' });
 	}
 	try {
-		const allrecetfilesKey =  `${getCollectionSuffix()}_recent_uploads:*`
+		const allrecetfilesKey =  `recent_uploads:*`
 		const cacheKeys = await redis.keys(allrecetfilesKey);
 		if(cacheKeys.length > 0){
 			for(const key of cacheKeys){
@@ -646,7 +627,7 @@ export const tryDecryptFolderFile = async (req, res) => {
 	const { id } = req.params;
 	if(!id) return res.status(400).json({ message: 'No Id Provided' });
 	const { password } = req.body;
-	console.log('Decrypt request for folder', id, 'with password:', password ? '***' : '(none)');
+	logger.info('Decrypt request for folder', id, 'with password:', password ? '***' : '(none)');
 	if(!password) return res.status(400).json({ message: 'Password is required' });
 	const folder = await File.findOne({ 
 		fileId: id,
@@ -667,7 +648,7 @@ export const tryDecryptFolderFile = async (req, res) => {
 			fileType: { $ne: 'file' },
 			dropzoneFile: { $ne: true }
 		});
-		const cacheKey = `${getCollectionSuffix()}_user_folders:${id}`;
+		const cacheKey = `user_folders:${id}`;
 		redis.del(cacheKey);
 		if (!foldersRemoved) return res.status(404).json({ message: 'Folder is expired and was removed' });
 	}

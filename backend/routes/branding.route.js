@@ -1,8 +1,9 @@
 import express from 'express';
-import { createBrandingPreset, deleteAllBrandingPresets, deleteBrandingPreset, deleteBulkBrandingPresets, fetchAllBranding, getBrandingPreset } from '../controllers/branding.controller.js';
+import { applyBrandingPresetToFile, createBrandingPreset, deleteAllBrandingPresets, deleteBrandingPreset, deleteBulkBrandingPresets, fetchAllBranding, fetchAllFilesBrandingPresets, getBrandingPreset } from '../controllers/branding.controller.js';
 import { processMultipleImage } from '../middleware/processImage.Middleware.js';
 import { protectAdminRoute, verifyLoginToken } from '../middleware/authentication.Middleware.js';
 import multer from 'multer';
+import { createLimiter } from '../lib/other.utils.js';
 const upload = multer({ storage: multer.memoryStorage() });
 function validatePagination(req, res, next) {
     const page = req.query.page;
@@ -32,6 +33,16 @@ router.post(
     createBrandingPreset
 );
 
+const brandingPresets = createLimiter({
+	windowMs: 60 * 1000,
+	max: 50
+});
+const applyPresetLimiter = createLimiter({
+	windowMs: 60 * 1000,
+	max: 30
+});
+router.get('/preset',brandingPresets,verifyLoginToken, fetchAllFilesBrandingPresets);
+router.post("/preset/apply/:fileId",applyPresetLimiter,verifyLoginToken, applyBrandingPresetToFile);
 router.get('/preset/:id', getBrandingPreset);
 
 router.use(protectAdminRoute);

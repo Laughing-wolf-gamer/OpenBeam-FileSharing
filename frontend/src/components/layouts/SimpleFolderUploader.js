@@ -57,6 +57,7 @@ const SimpleFolderUploader = () => {
 		processFiles,
 		handleRemoveNode,
 		handleRemoveRootFolder,
+		handleReorderNode,
 		toggleEncryption,
 		handleStartUpload,
 		fetchRecentFolders,
@@ -99,6 +100,7 @@ const SimpleFolderUploader = () => {
 					(index) => handleRemoveRootFolder(index)
 				}
 				handleRemoveNode={handleRemoveNode}
+				handleReorderNode={handleReorderNode}
 				isExpanded={isExpanded}
 				isShowAll={isShowAll}
 				toggleExpand={toggleExpand}
@@ -110,6 +112,7 @@ const SimpleFolderUploader = () => {
 		folders,
 		handleRemoveRootFolder,
 		handleRemoveNode,
+		handleReorderNode,
 		isExpanded,
 		isShowAll,
 		toggleExpand,

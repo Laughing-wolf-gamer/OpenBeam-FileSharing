@@ -1,12 +1,15 @@
 import { CiTrash } from "react-icons/ci";
 import { CardContent } from "../ui/Card";
-import { lazy, memo, useMemo } from "react";
+import { lazy, memo, useCallback, useMemo } from "react";
+import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import { restrictToFirstScrollableAncestor, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 const FileTree = lazy(() => import('./FileTree'));
 const FolderPanel = memo(function FolderPanel({
 	folder,
 	index,
 	handleRemoveRootFolder,
 	handleRemoveNode,
+	handleReorderNode,
 	isExpanded,
 	isShowAll,
 	toggleExpand,
@@ -15,6 +18,21 @@ const FolderPanel = memo(function FolderPanel({
 	maxDepth = 6
 }) {
 	const progress = useMemo(()=>{return (folder.uploadedFiles / folder.totalFiles) * 100 || 0}, [folder.uploadedFiles, folder.totalFiles]);
+
+	const sensors = useSensors(
+		useSensor(PointerSensor, {
+			activationConstraint: { distance: 8 },
+		})
+	);
+
+	const onDragEnd = useCallback(
+		(event) => {
+			const { active, over } = event;
+			if (!over || active?.id === over?.id) return;
+			handleReorderNode?.(index, active.id, over.id);
+		},
+		[handleReorderNode, index]
+	);
 
 	return (
 		<CardContent className="rounded-xl border bg-white dark:bg-gray-900 shadow-sm p-4 space-y-3">
@@ -50,17 +68,24 @@ const FolderPanel = memo(function FolderPanel({
 
 			{/* Tree */}
 			<div className="max-h-[300px] overflow-auto pr-1">
-				<FileTree
-					nodes={folder.tree}
-					rootIndex={index}
-					isExpanded={isExpanded}
-					isShowAll={isShowAll}
-					toggleExpand={toggleExpand}
-					toggleShowAll={toggleShowAll}
-					handleRemoveNode={handleRemoveNode}
-					VISIBLE_LIMIT={VISIBLE_LIMIT}
-					maxDepth={maxDepth} // <-- Limit depth to 6
-				/>
+				<DndContext
+					sensors={sensors}
+					collisionDetection={closestCenter}
+					onDragEnd={onDragEnd}
+					modifiers={[restrictToVerticalAxis, restrictToFirstScrollableAncestor]}
+				>
+					<FileTree
+						nodes={folder.tree}
+						rootIndex={index}
+						isExpanded={isExpanded}
+						isShowAll={isShowAll}
+						toggleExpand={toggleExpand}
+						toggleShowAll={toggleShowAll}
+						handleRemoveNode={handleRemoveNode}
+						VISIBLE_LIMIT={VISIBLE_LIMIT}
+						maxDepth={maxDepth} // <-- Limit depth to 6
+					/>
+				</DndContext>
 			</div>
 		</CardContent>
 	);

@@ -13,10 +13,7 @@ export default function ShareQRCode({
 }) {
 	const {toast} = useToast();
 	return (
-		<motion.div
-			initial={{ opacity: 0, scale: 0.9 }}
-			animate={{ opacity: 1, scale: 1 }}
-			transition={{ duration: 0.5, delay: 0.2 }}
+		<div
 			className={className}
 		>
 			<Card className="w-full">
@@ -109,6 +106,6 @@ export default function ShareQRCode({
 					</Button>
 				</CardContent>
 			</Card>
-		</motion.div>
+		</div>
 	);
 }

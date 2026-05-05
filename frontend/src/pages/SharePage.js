@@ -5,7 +5,7 @@ import { Link2, Copy, Check, Share2, Mail, Phone, Download, Clock, File, Sparkle
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { fetchShareFile, setShareFile, updateLifecycle } from '../store-slice/upload-slice';
 import { useAuth } from '../contexts/AuthContext';
 import SEOManager from '../hooks/SEOManager';
@@ -20,6 +20,7 @@ import { useToast } from '../hooks/use-toast';
 import { getAutoIcon } from '../utils/getAutoIcon';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import axiosInstance from '../utils/axiosInstance';
+import PresetItem from '../components/PresetItem';
 
 const ShareQRCode = lazy(()=> import ('../components/layouts/ShareQRCode'));
 const UploadFeedbackPopup = lazy(()=> import ('../components/feedback/UploadFeedbackPopup'));
@@ -27,12 +28,15 @@ const InviteEarnPopup = lazy(()=> import ('../components/share/InviteEarnPopup')
 const BrandingCustomizer = lazy(()=> import ('../components/BrandingCustomizer'));
 
 export const SharePage = () => {
-	const [showFeedback, setShowFeedback] = useState(false);
+	const [showFeedback, setShowFeedback] = useState(true);
 	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
-	const [showInviteEarn, setShowInviteEarn] = useState(true);
+	const [showInviteEarn, setShowInviteEarn] = useState(false);
 	const{
 		seoSettings
 	} = useData();
+	const{
+		allFilesPresets
+	} = useSelector((state) => state.branding);
 	const {open} = useAuthOverlay();
 	const { id } = useParams();
 	const {user} = useAuth();
@@ -248,6 +252,35 @@ export const SharePage = () => {
 			});
 		}
 	}
+	async function copyPreset(preset){
+		if(!preset) return;
+		try {			const url = `${getOrigin()}/download/${id}?brand=P${preset._id}`;
+			await navigator.clipboard.writeText(url);
+			toast({
+				title: "Success",
+				description: "Branded link copied to clipboard!",
+				variant: "success",
+			})
+		} catch(e){
+			toast({
+				title: "Error",
+				description: "Failed to copy branded link",
+				variant: "destructive",
+			})
+		}
+	}
+	async function applyPreset(preset){
+		if(!shareFile) return;
+		try {
+			setFileLoading(true);
+			const response = await axiosInstance.post(`${BASE_URL}/branding/preset/apply/${shareFile.fileId}`,{
+				presetId: preset._id
+			})
+			fetchShareFileData();
+		} finally {
+			setFileLoading(false);
+		}
+	}
 	if (fileLoading) {
 		return <LoadingSpinner/>
 	}
@@ -255,7 +288,7 @@ export const SharePage = () => {
 		return (
 			<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
 				<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-					<h1 className="text-3xl font-extrabold text-gray-900 dark:text-white">Link Not Found</h1>
+					<h2 className="text-3xl font-extrabold text-gray-900 dark:text-white">Link Not Found</h2>
 					<p className="mt-4 text-xl text-gray-600 dark:text-gray-300">
 						This link may have expired or been removed.
 					</p>
@@ -302,10 +335,77 @@ export const SharePage = () => {
 
 				{/* Grid Layout */}
 				<div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-					<ShareQRCode 
-						shareUrl={brandedLink || shareFile?.shareUrl} 
-						className="w-full lg:sticky lg:top-4 h-fit" 
-					/>
+					<div
+						className='w-full lg:sticky lg:top-4 h-fit flex flex-col items-start space-y-2'
+					>
+						<ShareQRCode 
+							shareUrl={brandedLink || shareFile?.shareUrl}
+							className={"w-full"} 
+						/>
+						<Card className="w-full">
+							<CardHeader>
+								<CardTitle className="flex items-center justify-between">
+								<div className="flex items-center">
+									<Sparkles className="h-5 w-5 mr-2 text-yellow-500" />
+									Brand Presets
+								</div>
+
+								<span className="text-xs text-gray-400">
+									{allFilesPresets?.length || 0} presets
+								</span>
+								</CardTitle>
+							</CardHeader>
+
+							<CardContent className="space-y-4">
+
+								{/* 🔥 ACTIVE PRESET */}
+								{shareFile?.brandingPreset && (
+								<div>
+									<p className="text-xs font-semibold text-gray-500 mb-2">ACTIVE</p>
+									<div className="p-3 border rounded-lg bg-primary-50 dark:bg-primary-900/20">
+									<PresetItem preset={shareFile.brandingPreset} isActive />
+									</div>
+								</div>
+								)}
+
+								{/* 🕒 RECENT PRESETS */}
+								<div>
+								<p className="text-xs font-semibold text-gray-500 mb-2">RECENT</p>
+								<div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+									{allFilesPresets
+									?.slice(0, 5)
+									.map((preset) => (
+										<PresetItem
+										key={preset._id}
+										preset={preset}
+										isActive={shareFile?.brandingPreset?._id === preset._id}
+										applyPreset={applyPreset}
+										/>
+									))}
+								</div>
+								</div>
+
+								{/* 📦 ALL PRESETS (COLLAPSIBLE) */}
+								<details className="group">
+								<summary className="cursor-pointer text-sm text-primary-600">
+									View All Presets
+								</summary>
+
+								<div className="mt-3 space-y-2 max-h-[300px] overflow-y-auto pr-1">
+									{allFilesPresets.map((preset) => (
+									<PresetItem
+										key={preset._id}
+										preset={preset}
+										isActive={shareFile?.brandingPreset?._id === preset._id}
+										applyPreset={applyPreset}
+									/>
+									))}
+								</div>
+								</details>
+
+							</CardContent>
+							</Card>
+					</div>
 					<motion.div
 						initial={{ opacity: 0, scale: 0.9 }}
 						animate={{ opacity: 1, scale: 1 }}

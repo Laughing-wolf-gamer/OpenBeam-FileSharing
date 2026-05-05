@@ -81,6 +81,8 @@ export const MyFilesPage = () => {
 			}
 		} catch {
 			logger.error("Error occurred while deleting files");
+		}finally{
+			refreshAllUploads?.();
 		}
 	}, [selectedFiles, dispatch, clearSelection]);
 

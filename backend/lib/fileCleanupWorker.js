@@ -9,6 +9,7 @@ import User from '../models/user.model.js';
 import logger from './winston.utils.js';
 import 'dotenv/config';
 import redis from './connectRed.js';
+import { deleteOneFileAndCleanup } from './fileDeletion.service.js';
 
 const { remove, pathExists } = fsExtra;
 
@@ -80,9 +81,6 @@ const cleanupExpiredFiles = async () => {
         const expiredFiles = await File.find({ expiresAt: { $lte: now } });
         logger.info(`[WORKER] Found ${expiredFiles.length} expired files to delete.`);
 
-        const deletedFileIds = new Set();
-        const touchedFolderIds = new Set();
-
         // Batch file deletions
         // const redis = (await import('./connectRed.js')).default;
         await Promise.all(expiredFiles.map(async (file) => {
@@ -102,37 +100,15 @@ const cleanupExpiredFiles = async () => {
                     logger.info(`[WORKER][SKIP] File ${file.fileId} is locked for zip merge, skipping cleanup.`);
                     return;
                 }
-                if (file.filePath && (await pathExists(file.filePath))) {
-                    await remove(file.filePath);
-                    logger.info(`[WORKER][DELETED] File: ${file.filename || file.filePath}`);
-                }
-                if (file.userId) {
-                    const user = await User.findById(file.userId);
-                    if (user) {
-                        user.currentUploadedSize = Math.max(0, (user.currentUploadedSize || 0) - file.size);
-                        await user.save();
-                        logger.info(`[WORKER] Updated user ${user._id} uploaded size.`);
-                    }
-                }
-                if(file.fileType === 'folder') touchedFolderIds.add(file.fileId);
-                deletedFileIds.add(String(file._id));
-                await File.deleteOne({ _id: file._id });
-                logger.info(`[WORKER][DELETED] DB entry for file: ${file.filename || file._id}`);
+                await deleteOneFileAndCleanup({
+                    file,
+                    redis,
+                    uploadDir: UPLOAD_DIR,
+                    updateUserSize: true,
+                });
+                logger.info(`[WORKER][DELETED] File: ${file.filename || file.fileId || file._id}`);
             } catch (err) {
                 logger.error(`[WORKER][ERROR] Failed to delete file ${file.filename || file._id}: ${err.message}`);
-            }
-        }));
-
-        // Batch folder deletions
-        await Promise.all(Array.from(touchedFolderIds).map(async (folderId) => {
-            const folderPath = path.join(UPLOAD_DIR, folderId);
-            try {
-                if (await pathExists(folderPath)) {
-                    await remove(folderPath);
-                    logger.info(`[WORKER][FOLDER DELETED] Entire folder removed: ${folderPath}`);
-                }
-            } catch (err) {
-                logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
             }
         }));
 

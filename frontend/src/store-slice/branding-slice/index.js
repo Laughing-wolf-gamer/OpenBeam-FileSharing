@@ -14,6 +14,18 @@ export const createBrandingPreset = createAsyncThunk(
 		}
 	}
 );
+export const fetchAllFilesBrandingPresets = createAsyncThunk(
+	'branding/fetchAllFilesBrandingPresets',
+	async (_, { rejectWithValue }) => {
+		try {
+			const { data } = await axiosInstance.get(`/branding/preset`);
+			return data;
+		} catch (err) {
+			logger.error('Error fetching file branding presets:', err);
+			return rejectWithValue(err.response?.data || { message: err.message });
+		}
+	}
+);
 
 // Async thunk to fetch branding preset by ID
 export const fetchBrandingPreset = createAsyncThunk(
@@ -32,6 +44,7 @@ const brandingSlice = createSlice({
 	name: 'branding',
 	initialState: {
 		preset: null,
+		allFilesPresets: [],
 		loading: false,
 		error: null,
 	},
@@ -64,7 +77,15 @@ const brandingSlice = createSlice({
 		})
 		.addCase(fetchBrandingPreset.rejected, (state, action) => {
 			state.error = action.payload?.message;
-		});
+		})
+		.addCase(fetchAllFilesBrandingPresets.pending, state => {
+			state.error = null;
+			state.allFilesPresets = [];
+		})
+		.addCase(fetchAllFilesBrandingPresets.fulfilled, (state, action) => {
+			logger.info(`Fetched ${action.payload?.presets?.length || 0} branding presets for file`);
+			state.allFilesPresets = action.payload?.presets || [];
+		})
 	}
 });
 export const { resetBranding } = brandingSlice.actions;

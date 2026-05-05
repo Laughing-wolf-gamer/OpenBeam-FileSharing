@@ -17,6 +17,7 @@ import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 import UploadTutorialBanner from '../components/layouts/UploadTutorialBanner';
 import NotesSection from '../components/layouts/NotesSection';
+import { FaClock } from 'react-icons/fa';
 
 const UploadTotalsBar = lazy(() => import('../components/layouts/UploadTotalsBar'));
 const ResumeUploadBanner = lazy(() => import('../components/layouts/ResumeUploadBanner'));
@@ -687,23 +688,26 @@ export const UploadPage = () => {
 								)}
 
 								{mergeingFileIds?.length > 0 && (
-									<div className="space-y-1">
-										<label className="text-sm font-medium">ZIP file name</label>
+									<div className="space-y-3">
+										<label className="text-sm dark:text-white font-medium">ZIP-FolderName <span>(Optional)</span></label>
 										<input
 											value={mergeFileNames}
 											onChange={(e) => setMergeFileNames(e.target.value)}
-											className="w-full rounded-md border p-2 text-sm"
+											className="w-full px-2 py-2 border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white text-sm sm:text-base"
 											placeholder="project-assets.zip"
 										/>
 									</div>
 								)}
 
-								<div className="space-y-5">
-
+								<div className="space-y-3">
+									<label className="flex items-center text-sm sm:text-base font-medium text-gray-700 dark:text-gray-300 mb-1">
+										<FaClock className="h-4 w-4 mr-1" />
+										Set Expiration
+									</label>
 									<select
 										value={expiration}
 										onChange={(e) => setExpiration(e.target.value)}
-										className="w-full rounded-md border p-2 text-sm"
+										className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white text-sm sm:text-base"
 									>
 										{Setting?.fileExpiresTime?.map((expire, i) => (
 											<option key={i} value={expire.value}>

@@ -1,16 +1,9 @@
 
 import mongoose from "mongoose";
 import 'dotenv/config';
+import logger from "../lib/winston.utils.js";
+import FileUploadBackup, { computeFileUploadBackupExpiresAt } from "./files.upload.backup.js";
 const { Schema } = mongoose;
-
-export const getCollectionSuffix = () => {
-	const env = process.env.NODE_ENV;
-	if (env === 'production') return 'prod';
-	if (env === 'development') return 'dev';
-	return 'dev';
-};
-
-const collectionName = `files_${getCollectionSuffix()}`;
 
 const fileSchema = new Schema(
 	{
@@ -79,6 +72,72 @@ fileSchema.index({ fileId: 1, userId: 1 });
 fileSchema.index({ shareUrl: 1 });
 fileSchema.index({ contentHash: 1 });
 
+const backupFilesBeforeDelete = async (files) => {
+	const list = Array.isArray(files) ? files : [files];
+	const filtered = list.filter(Boolean);
+	if (filtered.length === 0) return;
+
+	const now = new Date();
+	const expiresAt = computeFileUploadBackupExpiresAt(now);
+	const backups = filtered.map((file) => ({
+		fileId: file.fileId,
+		filename: file.filename,
+		fileType: file.fileType,
+		size: file.size,
+		note: file.note,
+		uploadedBy: file.uploadedBy,
+		userId: file.userId,
+		expiresAt,
+	}));
+
+	try {
+		await FileUploadBackup.insertMany(backups, { ordered: false });
+	} catch (err) {
+		logger.warn(`[FILE][BACKUP] Failed creating delete backup: ${err.message}`);
+	}
+};
+
+const backupFromFilterBeforeDelete = async (model, filter, { single } = { single: false }) => {
+	const projection = {
+		fileId: 1,
+		filename: 1,
+		fileType: 1,
+		size: 1,
+		note: 1,
+		uploadedBy: 1,
+		userId: 1,
+	};
+
+	if (single) {
+		const file = await model.findOne(filter).select(projection).lean();
+		await backupFilesBeforeDelete(file);
+		return;
+	}
+
+	const files = await model.find(filter).select(projection).lean();
+	await backupFilesBeforeDelete(files);
+};
+
+fileSchema.pre('deleteOne', { document: true, query: false }, async function () {
+	await backupFilesBeforeDelete(this);
+});
+
+fileSchema.pre('deleteOne', { document: false, query: true }, async function () {
+	await backupFromFilterBeforeDelete(this.model, this.getFilter(), { single: true });
+});
+
+fileSchema.pre('deleteMany', { document: false, query: true }, async function () {
+	await backupFromFilterBeforeDelete(this.model, this.getFilter(), { single: false });
+});
+
+fileSchema.pre('findOneAndDelete', { document: false, query: true }, async function () {
+	await backupFromFilterBeforeDelete(this.model, this.getFilter(), { single: true });
+});
+
+fileSchema.pre('findOneAndRemove', { document: false, query: true }, async function () {
+	await backupFromFilterBeforeDelete(this.model, this.getFilter(), { single: true });
+});
+
 fileSchema.methods.isExpired = function () {
   	return this.expiresAt && this.expiresAt < new Date();
 };
@@ -89,5 +148,5 @@ fileSchema.methods.incrementDownload = async function () {
 	await this.save();
 };
 
-const File = mongoose.model("File", fileSchema, collectionName);
+const File = mongoose.model("File", fileSchema);
 export default File;

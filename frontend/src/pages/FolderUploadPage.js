@@ -65,6 +65,7 @@ export const FolderUploadPage = () => {
 		processFiles,
 		handleRemoveNode,
 		handleRemoveRootFolder,
+		handleReorderNode,
 		toggleEncryption,
 		handleStartUpload,
 		folderTree,
@@ -103,6 +104,7 @@ export const FolderUploadPage = () => {
 				index={index}
 				handleRemoveRootFolder={handleRemoveRootFolder}
 				handleRemoveNode={handleRemoveNode}
+				handleReorderNode={handleReorderNode}
 				isExpanded={isExpanded}
 				isShowAll={isShowAll}
 				toggleExpand={toggleExpand}
@@ -114,6 +116,7 @@ export const FolderUploadPage = () => {
 		folders,
 		handleRemoveRootFolder,
 		handleRemoveNode,
+		handleReorderNode,
 		isExpanded,
 		isShowAll,
 		toggleExpand,

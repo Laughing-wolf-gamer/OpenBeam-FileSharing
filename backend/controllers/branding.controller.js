@@ -109,7 +109,21 @@ export const fetchAllBranding = async (req,res) => {
         }
     });
 };
-
+export const applyBrandingPresetToFile = async (req,res) => {
+	const { fileId } = req.params;
+	const { presetId } = req.body;
+	if(!presetId) return res.status(400).json({ success:false, message:'presetId is required in body' });
+	const preset = await BrandingPreset.findById(presetId);
+	if(!preset) return res.status(404).json({ success:false, message:'Branding preset not found' });
+	const file = await File.findOneAndUpdate({ fileId }, { brandingPreset: preset._id }, { new: true });
+	if(!file) return res.status(404).json({ success:false, message:'File not found' });
+	return res.status(200).json({ success:true, message:'Applied branding preset to file', fileId, presetId });
+}
+export const fetchAllFilesBrandingPresets = async (req,res) => {
+	const userId = req.user?.id;
+	const presets = await BrandingPreset.find({ userId: { $exists: true, $ne: null, $eq: userId } }, BRANDING_PROJECTION).lean();
+	return res.status(200).json({ success:true, message:'Fetched all file branding presets', presets });
+};
 export const deleteBrandingPreset = async (req,res) => {
     const { id } = req.params;
     // Return minimal payload; avoid sending entire doc

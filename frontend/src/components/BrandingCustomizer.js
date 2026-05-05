@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { createBrandingPreset } from "../store-slice/branding-slice";
+import { createBrandingPreset, fetchAllFilesBrandingPresets } from "../store-slice/branding-slice";
 import { applyBrandConfig, DEFAULT_BRAND } from "../utils/branding";
 import { Button } from "./ui/Button";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import { Upload, ImageIcon, Palette } from "lucide-react";
 import logger from "../utils/logger.utils";
+import { useAuth } from "../contexts/AuthContext";
+import { useToast } from "../hooks/use-toast";
 
 const ColorInput = ({ label, value, onChange }) => (
 	<div className="flex flex-col gap-1">
@@ -34,6 +36,12 @@ const BrandingCustomizer = ({
 	fileId,
 	onGenerate,
 }) => {
+	const{
+		user
+	} = useAuth();
+	const{
+		toast
+	} = useToast();
 	const dispatch = useDispatch();
 
 	const { preset: brandingPreset, loading, error } = useSelector((state) => state.branding);
@@ -78,6 +86,14 @@ const BrandingCustomizer = ({
 	};
 
 	const generateLink = () => {
+		if(!user){
+			toast({
+				title:"Authentication Required",
+				description:"Please log in to create a branded link",
+				variant:"destructive"
+			})
+			return;
+		}
 		const formData = new FormData();
 
 		if (logoImage) {
@@ -95,7 +111,6 @@ const BrandingCustomizer = ({
 		formData.append("backgroundStart", bgStart);
 		formData.append("backgroundEnd", bgEnd);
 		formData.append("textColor", textColor);
-
 		dispatch(createBrandingPreset(formData));
 	};
 
@@ -109,6 +124,11 @@ const BrandingCustomizer = ({
 			updatePreview();
 		}
 	}, [activePreset, baseShareUrl]);
+	useEffect(()=>{
+		if(!fileId) return;
+		if(!user) return;
+		dispatch(fetchAllFilesBrandingPresets(fileId));
+	},[dispatch, fileId,user])
 	useEffect(() => {
 		if (!activePreset) return;
 		if (isDirty) return;

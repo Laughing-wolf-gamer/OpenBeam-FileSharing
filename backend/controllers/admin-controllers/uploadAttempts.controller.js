@@ -25,6 +25,7 @@ export const getUploadAttempts = async (req, res) => {
 	if (q) {
 		filter.$or = [
 			...(filter.$or || []),
+			{ 'files.clientId': { $regex: String(q), $options: 'i' } },
 			{ 'files.name': { $regex: String(q), $options: 'i' } },
 			{ note: { $regex: String(q), $options: 'i' } },
 		];
@@ -76,7 +77,6 @@ export const getUploadAttemptById = async (req, res) => {
 };
 export const deleteAttemsptsBulk = async(req,res)=>{
 	const {ids} = req.body;
-	console.log(`Received request to delete upload attempts with ids: `,req.body);
 	if(!Array.isArray(ids) || ids.some(id => !mongoose.isValidObjectId(id))){
 		logger.warn('Invalid ids array provided for deleteAttemsptsBulk:', ids);
 		return res.status(400).json({success:false,message:"Invalid ids array"});

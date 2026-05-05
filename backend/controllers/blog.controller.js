@@ -277,7 +277,7 @@ export const listBlogs = async (req, res) => {
 		res.status(200).json(response);
 
 	} catch (err) {
-		console.error("listBlogs error:", err);
+		logger.error("listBlogs error:", err);
 		res.status(500).json({
 			message: "Failed to fetch blogs"
 		});
@@ -345,7 +345,7 @@ export const getBlogBySlug = async (req, res) => {
 		res.status(200).json(response);
 
 	} catch (err) {
-		console.error(err);
+		logger.error(err);
 
 		res.status(500).json({
 			message: "Failed to fetch blog"

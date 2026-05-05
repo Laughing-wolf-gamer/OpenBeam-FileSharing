@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 export const useExpirationCountdown = (expiresAt) => {
 	const [expirationText, setExpirationText] = useState("");
 	const lastTextRef = useRef("");
+	const intervalRef = useRef(null); // ✅ define here
 
 	useEffect(() => {
 		if (!expiresAt) return;
@@ -35,25 +36,24 @@ export const useExpirationCountdown = (expiresAt) => {
 				newText = text.trim();
 			}
 
-			// Prevent unnecessary re-render
 			if (lastTextRef.current !== newText) {
 				lastTextRef.current = newText;
 				setExpirationText(newText);
 			}
 
-			// Stop interval after expiry
-			if (newText === "Expired") {
+			// ✅ safe now
+			if (newText === "Expired" && intervalRef.current) {
 				clearInterval(intervalRef.current);
 			}
 		};
 
 		updateCountdown();
 
-		const intervalRef = {
-			current: setInterval(updateCountdown, 1000)
-		};
+		intervalRef.current = setInterval(updateCountdown, 1000);
 
-		return () => clearInterval(intervalRef.current);
+		return () => {
+			if (intervalRef.current) clearInterval(intervalRef.current);
+		};
 
 	}, [expiresAt]);
 

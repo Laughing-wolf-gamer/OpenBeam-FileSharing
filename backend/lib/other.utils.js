@@ -306,7 +306,7 @@ export const clearBlogCache = async (slug) => {
 		}
 
 	} catch (err) {
-		console.error("Cache clear error:", err);
+		logger.error("Cache clear error:", err);
 	}
 };
 export const generateId = () => {

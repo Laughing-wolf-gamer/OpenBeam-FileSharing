@@ -1,4 +1,5 @@
 import NodeClam from "clamscan";
+import logger from "./winston.utils.js";
 
 let clamscan;
 
@@ -13,7 +14,7 @@ export const initVirusScanner = async () => {
         },
     });
 
-    console.log("Virus scanner initialized");
+    logger.info("Virus scanner initialized");
 };
 
 export const scanFile = async (filePath) => {
@@ -26,7 +27,7 @@ export const scanFile = async (filePath) => {
         };
 
     } catch (err) {
-        console.error("Virus scan failed:", err);
+        logger.error("Virus scan failed:", err);
 
         throw new Error("Virus scan failed");
     }

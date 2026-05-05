@@ -312,7 +312,7 @@ export const FolderUploadProvider = ({ children }) => {
 			const tasks = [];
 
 			for (const file of files) {
-				const relativePath = file.webkitRelativePath || file.name;
+				const relativePath = file.relativePath || file.fullPath || file.webkitRelativePath || file.name;
 				const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
 
 				uploadItems.push({

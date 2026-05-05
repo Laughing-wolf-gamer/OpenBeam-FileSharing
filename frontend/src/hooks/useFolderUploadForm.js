@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { arrayMove } from '@dnd-kit/sortable';
 import { formatBytes, generateFolderId, generateRandomPassword } from '../utils/fileUtils';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { useNavigate } from 'react-router-dom';
@@ -124,9 +125,9 @@ export function useFolderUploadForm() {
 	const buildFileTree = useCallback((files) => {
 		const tree = [];
 		const pathMap = new Map();
-		const sortedFiles = files.sort((a, b) => (a.webkitRelativePath || a.fullPath || '').localeCompare(b.webkitRelativePath || b.fullPath || ''));
+		const sortedFiles = files.sort((a, b) => (a.relativePath || a.webkitRelativePath || a.fullPath || '').localeCompare(b.relativePath || b.webkitRelativePath || b.fullPath || ''));
 		sortedFiles.forEach((file) => {
-			const rawPath = file.webkitRelativePath || file.fullPath || file.name;
+			const rawPath = file.relativePath || file.webkitRelativePath || file.fullPath || file.name;
 			const pathParts = rawPath.split('/');
 			let currentPath = '';
 			let currentParent = tree;
@@ -134,6 +135,8 @@ export function useFolderUploadForm() {
 				const isLast = index === pathParts.length - 1;
 				currentPath = currentPath ? `${currentPath}/${part}` : part;
 				if (!pathMap.has(currentPath)) {
+					const parentPath = index > 0 ? pathParts.slice(0, index).join('/') : undefined;
+					const parentId = parentPath ? pathMap.get(parentPath)?.id : undefined;
 					const node = {
 						id: generateFolderId(),
 						name: part,
@@ -142,7 +145,8 @@ export function useFolderUploadForm() {
 						size: isLast ? file.size : undefined,
 						file: isLast ? file : undefined,
 						children: isLast ? undefined : [],
-						parent: index > 0 ? pathParts.slice(0, index).join('/') : undefined,
+						parent: parentPath,
+						parentId,
 						isExpanded: true,
 						uploadStatus: 'pending',
 						uploadProgress: 0
@@ -174,6 +178,9 @@ export function useFolderUploadForm() {
 	}, []);
 
 	const processFiles = useCallback((acceptedFiles) => {
+		acceptedFiles.forEach((file) => {
+			file.relativePath = file.relativePath || file.webkitRelativePath || file.fullPath || file.name;
+		});
 		const totalSize = acceptedFiles.reduce((acc, file) => acc + file.size, 0);
 		if (totalSize > maxUploadingSize) {
 			toast({
@@ -227,7 +234,7 @@ export function useFolderUploadForm() {
 	}, []);
 
 	const filterUploadingFiles = useCallback((list, removePath, isFolder) => {
-		const norm = (f) => f.fullPath || f.webkitRelativePath || '';
+		const norm = (f) => f.relativePath || f.fullPath || f.webkitRelativePath || '';
 		if (isFolder) {
 			const prefix = removePath.endsWith('/') ? removePath : `${removePath}/`;
 			return list.filter(f => {
@@ -252,6 +259,175 @@ export function useFolderUploadForm() {
 			return out;
 		};
 		return walk(nodes);
+	}, []);
+
+	const findNodeById = useCallback((nodes, id) => {
+		const walk = (list) => {
+			for (const n of list) {
+				if (n?.id === id) return n;
+				if (n?.type === 'folder' && Array.isArray(n.children)) {
+					const found = walk(n.children);
+					if (found) return found;
+				}
+			}
+			return null;
+		};
+		return walk(nodes);
+	}, []);
+
+	const findNodeIndexInParent = useCallback((nodes, id) => {
+		const walk = (list, parentId = null) => {
+			for (let i = 0; i < list.length; i++) {
+				const n = list[i];
+				if (n?.id === id) {
+					return { parentId, index: i };
+				}
+				if (n?.type === 'folder' && Array.isArray(n.children)) {
+					const res = walk(n.children, n.id);
+					if (res) return res;
+				}
+			}
+			return null;
+		};
+		return walk(nodes, null);
+	}, []);
+
+	const rebaseSubtreePaths = useCallback((node, newParentPath, newParentId) => {
+		const nextPath = newParentPath ? `${newParentPath}/${node.name}` : node.name;
+		const next = {
+			...node,
+			path: nextPath,
+			parent: newParentPath || undefined,
+			parentId: newParentId || undefined,
+		};
+
+		if (next.type === 'file' && next.file) {
+			next.file.relativePath = nextPath;
+			next.file.fullPath = nextPath;
+		}
+
+		if (next.type === 'folder' && Array.isArray(next.children)) {
+			next.children = next.children.map((child) => rebaseSubtreePaths(child, nextPath, next.id));
+		}
+
+		return next;
+	}, []);
+
+	const treeContainsId = useCallback((node, id) => {
+		if (!node) return false;
+		if (node.id === id) return true;
+		if (node.type === 'folder' && Array.isArray(node.children)) {
+			return node.children.some((c) => treeContainsId(c, id));
+		}
+		return false;
+	}, []);
+
+	const removeNodeById = useCallback((nodes, id) => {
+		let removed = null;
+		let removedParentId = null;
+		const walk = (list, parentId) => {
+			const out = [];
+			for (const n of list) {
+				if (n?.id === id) {
+					removed = n;
+					removedParentId = parentId;
+					continue;
+				}
+				if (n?.type === 'folder' && Array.isArray(n.children) && n.children.length) {
+					const nextChildren = walk(n.children, n.id);
+					if (nextChildren !== n.children) out.push({ ...n, children: nextChildren });
+					else out.push(n);
+				} else {
+					out.push(n);
+				}
+			}
+			return out;
+		};
+
+		const nextTree = walk(nodes, null);
+		return { tree: nextTree, removed, removedParentId };
+	}, []);
+
+	const insertNodeIntoParent = useCallback((nodes, parentId, index, node) => {
+		const insertIntoList = (list) => {
+			const safeIndex = Math.max(0, Math.min(index ?? list.length, list.length));
+			return [...list.slice(0, safeIndex), node, ...list.slice(safeIndex)];
+		};
+
+		if (!parentId) return insertIntoList(nodes);
+
+		let changed = false;
+		const walk = (list) =>
+			list.map((n) => {
+				if (n?.type !== 'folder' || !Array.isArray(n.children)) return n;
+				if (n.id === parentId) {
+					changed = true;
+					return { ...n, children: insertIntoList(n.children) };
+				}
+				const nextChildren = walk(n.children);
+				if (nextChildren !== n.children) {
+					changed = true;
+					return { ...n, children: nextChildren };
+				}
+				return n;
+			});
+
+		const next = walk(nodes);
+		return changed ? next : nodes;
+	}, []);
+
+	const flattenTreeFilePaths = useCallback((nodes) => {
+		const out = [];
+		const walk = (list) => {
+			list.forEach((n) => {
+				if (!n) return;
+				if (n.type === 'file') {
+					if (n.path) out.push(n.path);
+					return;
+				}
+				if (n.type === 'folder' && Array.isArray(n.children)) {
+					walk(n.children);
+				}
+			});
+		};
+		walk(nodes);
+		return out;
+	}, []);
+
+	const reorderTreeByParentPath = useCallback((nodes, parentPath, activeId, overId) => {
+		const reorderList = (list) => {
+			const oldIndex = list.findIndex((n) => n?.id === activeId);
+			const newIndex = list.findIndex((n) => n?.id === overId);
+			if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return list;
+			return arrayMove(list, oldIndex, newIndex);
+		};
+
+		if (!parentPath) {
+			const reordered = reorderList(nodes);
+			return reordered === nodes ? nodes : reordered;
+		}
+
+		let changed = false;
+		const walk = (list) =>
+			list.map((n) => {
+				if (n?.type !== 'folder' || !Array.isArray(n.children)) return n;
+
+				if (n.path === parentPath) {
+					const nextChildren = reorderList(n.children);
+					if (nextChildren !== n.children) changed = true;
+					return nextChildren === n.children ? n : { ...n, children: nextChildren };
+				}
+
+				const nextChildren = walk(n.children);
+				if (nextChildren !== n.children) {
+					changed = true;
+					return { ...n, children: nextChildren };
+				}
+				return n;
+			});
+
+		const next = walk(nodes);
+		return changed ? next : nodes;
 	}, []);
 
 	const handleRemoveNode = useCallback((rootIndex, node) => {
@@ -284,6 +460,114 @@ export function useFolderUploadForm() {
 			return copy.filter((_, i) => i !== rootIndex);
 		});
 	}, [clearTreeStateForPath, filterUploadingFiles, setFolders]);
+
+	const handleReorderNode = useCallback((rootIndex, activeId, overId) => {
+		if (!activeId || !overId || activeId === overId) return;
+
+		setFolders((prev) => {
+			const copy = [...prev];
+			const entry = copy[rootIndex];
+			if (!entry?.tree) return prev;
+
+			const activeNode = findNodeById(entry.tree, activeId);
+			const overNode = findNodeById(entry.tree, overId);
+			if (!activeNode || !overNode) return prev;
+
+			// Prevent moving the top-level root node (usually the folder name)
+			if (!activeNode.parentId && !activeNode.parent) return prev;
+
+			const activePos = findNodeIndexInParent(entry.tree, activeId);
+			const overPos = findNodeIndexInParent(entry.tree, overId);
+			if (!activePos || !overPos) return prev;
+
+			const sourceParentId = activePos.parentId;
+			let destinationParentId = overPos.parentId;
+			let destinationIndex = overPos.index;
+
+			// If dropping on a folder from a different container, interpret as "move into that folder"
+			if (overNode.type === 'folder' && sourceParentId !== overPos.parentId) {
+				destinationParentId = overNode.id;
+				destinationIndex = (overNode.children || []).length;
+			}
+
+			// Moving a folder into itself/descendant is not allowed
+			if (activeNode.type === 'folder') {
+				const destinationFolder = destinationParentId ? findNodeById(entry.tree, destinationParentId) : null;
+				if (destinationFolder && treeContainsId(activeNode, destinationFolder.id)) return prev;
+			}
+
+			let nextTree = entry.tree;
+
+			if (sourceParentId === destinationParentId) {
+				// Reorder within the same parent list
+				const parentPath = activeNode.parent || null;
+				nextTree = reorderTreeByParentPath(entry.tree, parentPath, activeId, overId);
+			} else {
+				// Move between parents
+				const { tree: removedTree, removed } = removeNodeById(entry.tree, activeId);
+				if (!removed) return prev;
+
+				const destinationFolder = destinationParentId ? findNodeById(removedTree, destinationParentId) : null;
+				if (destinationParentId && !destinationFolder) return prev;
+				const destinationPath = destinationFolder?.path || null;
+
+				// Prevent duplicate names inside destination
+				const destinationChildren = destinationFolder?.children || (destinationParentId ? [] : removedTree);
+				if (Array.isArray(destinationChildren)) {
+					const hasDuplicate = destinationChildren.some((c) => c?.name === removed.name && c?.type === removed.type);
+					if (hasDuplicate) return prev;
+				}
+
+				const rebased = rebaseSubtreePaths(removed, destinationPath, destinationParentId);
+				nextTree = insertNodeIntoParent(removedTree, destinationParentId, destinationIndex, rebased);
+
+				// Clean expanded/showAll state for the old path to avoid stale toggles
+				clearTreeStateForPath(removed.path);
+			}
+
+			if (nextTree === entry.tree) return prev;
+
+			const rootNode = nextTree?.[0];
+			const rootPath = rootNode?.path || entry.name;
+			const orderedPaths = flattenTreeFilePaths(nextTree);
+			const orderMap = new Map(orderedPaths.map((p, i) => [p, i]));
+
+			setUploadFolder((prevFiles) => {
+				const norm = (f) => f?.relativePath || f?.fullPath || f?.webkitRelativePath || '';
+				const prefix = rootPath ? (rootPath.endsWith('/') ? rootPath : `${rootPath}/`) : '';
+				const belongsToRoot = (f) => {
+					const p = norm(f);
+					if (!rootPath) return false;
+					return p === rootPath || p.startsWith(prefix);
+				};
+
+				const inRoot = prevFiles.filter(belongsToRoot);
+				const sortedInRoot = [...inRoot].sort((a, b) => {
+					const ai = orderMap.get(norm(a));
+					const bi = orderMap.get(norm(b));
+					return (ai ?? Number.MAX_SAFE_INTEGER) - (bi ?? Number.MAX_SAFE_INTEGER);
+				});
+
+				let i = 0;
+				return prevFiles.map((f) => (belongsToRoot(f) ? sortedInRoot[i++] : f));
+			});
+
+			const { totalFiles, totalSize } = calculateFolderStats(nextTree);
+			copy[rootIndex] = { ...entry, tree: nextTree, totalFiles, totalSize };
+			return copy;
+		});
+	}, [
+		calculateFolderStats,
+		clearTreeStateForPath,
+		findNodeById,
+		findNodeIndexInParent,
+		flattenTreeFilePaths,
+		insertNodeIntoParent,
+		rebaseSubtreePaths,
+		reorderTreeByParentPath,
+		removeNodeById,
+		treeContainsId,
+	]);
 
 	const toggleEncryption = useCallback(() => {
 		setIsEncrypted(prev => {
@@ -447,6 +731,7 @@ export function useFolderUploadForm() {
 		pruneTreeByPath,
 		handleRemoveNode,
 		handleRemoveRootFolder,
+		handleReorderNode,
 		toggleEncryption,
 		handleStartUpload,
 		folderTree,

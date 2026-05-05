@@ -4,6 +4,7 @@ import { UPLOAD_DIR } from "../../middleware/uploader.middleware.js";
 import File from "../../models/File.model.js";
 import fsExtra from 'fs-extra';
 import path from 'path';
+import { deleteFolderByFileIdAndCleanup, deleteOneFileAndCleanup } from '../../lib/fileDeletion.service.js';
 const { pathExists,remove } = fsExtra
 export const getFileById= async(req,res)=>{
 	const { id } = req.params;
@@ -214,28 +215,7 @@ export const getAllFoldersByTree = async(req,res)=>{
 export const removeFolderById = async(req,res)=>{
 	const { folderId } = req.params;
 	if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
-	const folderPath = path.join(UPLOAD_DIR, folderId);
-	if (await pathExists(folderPath)) {
-		await remove(folderPath);
-		logger.info(`[UPLOADS FOLDER] Entire folder removed: ${folderPath}`);
-	}
-	const folder = await File.deleteMany({
-		fileId: { $in: [folderId] },
-		fileType: { $ne: 'file' } 
-	});
-	try {
-		const folderUserId = folder?.[0]?.userId;
-		const folderUniqueId = folder?.[0]?.uniqueId;
-		if(folderUserId || folderUniqueId){
-			const keyBase = `user_folders:${folderUserId || folderUniqueId}`;
-			await redis.del(keyBase);
-			logger.info(`[REDIS] Cache cleared for key: ${keyBase}`);
-		}
-	} catch (error) {
-		logger.error(`[ERROR] Failed to delete folder records for folderId: ${folderId}`, { error });
-	}
-	if (!folder) return res.status(404).json({ message: 'Folder not found' });
-	logger.info(`[DATABASE] Folder records deleted for folderId: ${folderId}`);
+	await deleteFolderByFileIdAndCleanup({ folderId, redis, uploadDir: UPLOAD_DIR });
 
 	return res.status(200).json({
 		success: true,
@@ -248,21 +228,8 @@ export const removeFileById = async(req,res)=>{
 	const fileId = req.params.id;
 	logger.info(`[REQUEST] Delete file request received for fileId: ${fileId}`);
 	if(!fileId) return res.status(400).json({ message: 'File not found' });
-
-	const file = await File.findByIdAndDelete(fileId).lean();
-	logger.info(`[DATABASE] File record deleted for fileId: ${fileId}`, { file });
+	const file = await File.findById(fileId).lean();
 	if(!file) return res.status(404).json({ message: 'File not found' });
-	try {
-		if(file.userId || file.uniqueId){
-			const keyBase = `recent_uploads:${file.userId || file.uniqueId}`;
-			await redis.del(keyBase);
-			await redis.del(`drop_zone_recent:${file.userId}`);
-		}
-	} catch (error) {
-		logger.error(`[ERROR] Failed to update cache after deleting fileId: ${fileId}`, error);
-	}
-	if(file.filePath && await pathExists(file.filePath)) {
-		await remove(file.filePath);
-	}
+	await deleteOneFileAndCleanup({ file, redis, uploadDir: UPLOAD_DIR });
 	res.status(200).json({ message: 'File deleted successfully' });
 }

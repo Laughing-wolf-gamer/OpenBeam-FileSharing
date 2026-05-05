@@ -2,7 +2,7 @@ import fsExtra from 'fs-extra';
 import fs from 'fs';
 import path from 'path';
 import archiver from 'archiver';
-import File, { getCollectionSuffix } from '../models/File.model.js';
+import File from '../models/File.model.js';
 import User from '../models/user.model.js';
 import { sendEmail } from '../lib/email.controller.js';
 import { hashFileStream } from '../lib/crypto.utils.js';
@@ -15,7 +15,7 @@ import bcrypt from "bcryptjs"
 import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
 import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileRecord, mergeChunksStream, sendNotifications, trackChunkUpload, updateMultipleFiles, updateRecentUploadsCache } from '../lib/Merge-Helpers/mergeChunksController.js';
 import { tryCatch } from 'bullmq';
-import { log } from 'node:console';
+import { deleteManyFilesAndCleanup, deleteOneFileAndCleanup } from '../lib/fileDeletion.service.js';
 
 const { ensureDir, readdir, createWriteStream, remove } = fsExtra;
 const ACTIVE_UPLOAD_MARKER = path.join(UPLOAD_DIR, '.uploads-active');
@@ -586,12 +586,7 @@ export const mergeChunks = async (
 	req,
 	res
 ) => {
-	const { fileId, filename,payloadUserid } =
-		req.body
-
-	
-	
-
+	const { fileId, filename,payloadUserid } = req.body
 	const chunkDir =
 		path.join(
 			UPLOAD_DIR,
@@ -664,14 +659,15 @@ export const mergeChunks = async (
 			lockPath
 		)
 		const promises = [
-			redis.del(`${getCollectionSuffix()}_upload:${fileId}:chunks`),
-			redis.del(`${getCollectionSuffix()}_upload:${fileId}:meta`),
-			redis.del(`${getCollectionSuffix()}_upload:${fileId}:count`),
-			redis.del(`${getCollectionSuffix()}_upload:${fileId}:merge_started`),
+			redis.del(`upload:${fileId}:chunks`),
+			redis.del(`upload:${fileId}:meta`),
+			redis.del(`upload:${fileId}:count`),
+			redis.del(`upload:${fileId}:merge_started`),
 			clearActiveMarkerIfNoLocks()
 		]
 		await Promise.allSettled(promises);
 		let userId = req.user?.id == undefined ? payloadUserid : req.user?.id;
+		logger.info(`Merge completed for fileId: ${fileId}, userId: ${userId}, finalFilename: ${finalFilename}`);
 		const fileRecord = await createFileRecord({
 			payload: req.body,
 			finalFilePath,
@@ -741,6 +737,14 @@ const cleanupFolderChunks = async (folderId) => {
 	} catch (err) {
 		throw new Error(`Cleanup failed for folder: ${folderId}`);
 	}
+	try {
+		if (await fsExtra.pathExists(ACTIVE_UPLOAD_MARKER)) {
+			await fsExtra.remove(ACTIVE_UPLOAD_MARKER);
+			logger.info('ACTIVE_UPLOAD_MARKER cleared (no active locks)');
+		}
+	} catch (error) {
+		logger.warn('Failed clearing ACTIVE_UPLOAD_MARKER: ' + error.message);
+	}
 };
 
 export const uploadFolderChunk = async (req, res) => {
@@ -798,9 +802,6 @@ export const mergeFolderChunks = async (req, res) => {
 		uniqueId,
 		
 	} = req.body;
-	
-	console.log('Merging folder chunks for folderId:', req.body);
-
 	if (!folderId || !Array.isArray(files) || files.length === 0) {
 		return res.status(400).json({ error: 'Invalid folder upload data' });
 	}
@@ -948,7 +949,7 @@ export const getAllFolders = async (req, res) => {
 		});
 	}
 
-	const cacheKey = `${getCollectionSuffix()}_user_folders:${userId}`;
+	const cacheKey = `user_folders:${userId}`;
 
 	try {
 		const cached =
@@ -1408,7 +1409,7 @@ export const deleteFolderBullkUnique = async (req, res) => {
 			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
 		});
 		try {
-			const cacheKey = `${getCollectionSuffix()}_user_folders:${uniqueId}`;
+			const cacheKey = `user_folders:${uniqueId}`;
 			await redis.del(cacheKey);
 		} catch (error) {
 			logger.error('Failed to clear Redis cache for uniqueId: ', error);
@@ -1446,7 +1447,7 @@ export const deleteFolderBullk = async (req, res) => {
 			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list 
 		});
 		try {
-			const cacheKey = `${getCollectionSuffix()}_user_folders:${userId}`;
+			const cacheKey = `user_folders:${userId}`;
 			await redis.del(cacheKey);
 		} catch (error) {
 			logger.error('Failed to clear Redis cache for userId: ', error);
@@ -1474,7 +1475,7 @@ export const deleteFolderByUniqueId = async (req, res) => {
 			fileType: { $ne: 'file' },
 			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
 		});
-		const cacheKey = `${getCollectionSuffix()}_user_folders:${uniqueId}`;
+		const cacheKey = `user_folders:${uniqueId}`;
 		redis.del(cacheKey);
 		if (!folder) return res.status(404).json({ message: 'Folder not found' });
 		return res.status(200).json({
@@ -1506,7 +1507,7 @@ export const deleteFolderById = async (req, res) => {
 			fileType: { $ne: 'file' },
 			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
 		});
-		const cacheKey = `${getCollectionSuffix()}_user_folders:${userId}`;
+		const cacheKey = `user_folders:${userId}`;
 		await redis.del(cacheKey);
 		if (!folder) return res.status(404).json({ message: 'Folder not found' });
 		return res.status(200).json({
@@ -1552,7 +1553,7 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 		// Find all files by IDs
 		const files = await File.find({ fileId: { $in: fileIds }});
 
-		const zipLockKey = `${getCollectionSuffix()}_zipmerge:${fileIds.sort().join(',')}`;
+		const zipLockKey = `zipmerge:${fileIds.sort().join(',')}`;
 		await redis.set(zipLockKey, 'locked', 'EX', 60 * 60);
 		if (!files || files.length <= 0) {
 			logger.warn('mergeFilesIntoZipUniqueId: No files found for provided Unique IDs');
@@ -1801,7 +1802,7 @@ export const mergeFilesIntoZip = async (req, res) => {
 		} catch (err) {
 			logger.error('Failed to hash file: ' + err.message);
 		}
-		await redis.del(`${getCollectionSuffix()}_recent_uploads:${userId}`);
+		await redis.del(`recent_uploads:${userId}`);
 		const newFile = await File.create({
 			fileId: zipFileId,
 			filename: zipFilename,
@@ -1896,19 +1897,11 @@ export const deleteFileByUniqueId = async (req, res) => {
 	try {
 		const fileId = req.params.id;
 		const uniqueId = req.query.uniqueId;
-		const filetoDelte = await File.findOneAndDelete({uniqueId,fileId});
-		if (!filetoDelte) {
+		const fileToDelete = await File.findOne({ uniqueId, fileId }).lean();
+		if (!fileToDelete) {
 			return res.status(404).json({ message: 'File not found' });
 		}
-		if(await fsExtra.pathExists(filetoDelte.filePath)){
-			await fsExtra.remove(filetoDelte.filePath);
-		}
-		try {
-			await redis.del(`${getCollectionSuffix()}_user_share_files`);
-			await redis.del(`${getCollectionSuffix()}_recent_uploads:${filetoDelte.uniqueId}`);
-		} catch (error) {
-			logger.error('Failed to update recent uploads cache after deletion:', error);
-		}
+		await deleteOneFileAndCleanup({ file: fileToDelete, redis });
 		return res.status(200).json({ message: 'File deleted successfully' ,fileId});
 	} catch (error) {
 		logger.error('Error deleting file: ' + error.message);
@@ -1929,46 +1922,21 @@ export const deleteFile = async (req, res) => {
 			logger.warn('deleteFile: Missing fileId in request parameters');
 			return res.status(404).json({ message: 'File not found' });
 		}
-		let file = await File.findOneAndDelete({
+		let file = await File.findOne({
 			fileId,
 			userId,
 			fileType: { $ne: 'folder' },
-		});
+		}).lean();
 		if(!file){
-			file = await File.findOneAndDelete({
+			file = await File.findOne({
 				fileId,
 				fileType: { $ne: 'folder' },
-			});
+			}).lean();
 		}
 		if(!file){
 			return res.status(404).json({ message: 'File not found' });
 		}
-		if(file.userId){
-			const user = await User.findById(file.userId);
-			if(user){
-				user.currentUploadedSize -= file.size;
-				await user.save();
-			}
-		}
-		if (!file) {
-			return res.status(404).json({ message: 'File not found' });
-		}
-		if(await fsExtra.pathExists(file.filePath)){
-			await fsExtra.remove(file.filePath);
-		}
-		try {	
-			await redis.del(`${getCollectionSuffix()}_recent_uploads:${file.userId}`);
-			await redis.del(`${getCollectionSuffix()}_drop_zone_recent:${file.userId}`);
-		} catch (error) {
-			logger.error('Failed to update user uploaded size after deletion:', error);
-		}
-		try {
-			const idForCache = file.userId || file.uniqueId;
-			const userShareFilesPattern = `${getCollectionSuffix()}_user_share_files`;
-			await redis.del(`${userShareFilesPattern}`);
-		} catch (error) {
-			logger.error('Failed to clear user share files cache after deletion:', error);
-		}
+		await deleteOneFileAndCleanup({ file, redis, updateUserSize: true });
 		return res.status(200).json({ message: 'File deleted successfully',fileId });
 	} catch (error) {
 		logger.error('Error deleting file: ' + error.message);
@@ -1983,36 +1951,12 @@ export const deleteBulkByUniqueId = async(req,res)=>{
 	if (!Array.isArray(ids) || ids.length === 0) {
 		return res.status(400).json({ message: 'No file IDs provided.' });
 	}
-	const filesPaths = await Promise.all(
-		ids.map(async (id) => {
-			const file = await File.findOne({fileId:id,uniqueId});
-			return file?.filePath || null;
-		})
-	);
-
-	await Promise.all(
-		filesPaths.filter(Boolean).map((filePath) => fsExtra.remove(filePath))
-	);
-	for (const path of filesPaths) {
-		if (path && await fsExtra.pathExists(path)) {
-			await fsExtra.remove(path);
-		}
-	}
-	await File.deleteMany({ 
-		fileId: { $in: ids }, 
+	const files = await File.find({
+		fileId: { $in: ids },
 		uniqueId: { $in: [uniqueId] },
 		fileType: { $ne: 'folder' },
-	});
-	try {
-		await redis.del(`${getCollectionSuffix()}_recent_uploads:${uniqueId}`);
-		const userShareFilesPattern = `${getCollectionSuffix()}_user_share_files:${uniqueId}:*`;
-		const keys = await redis.keys(userShareFilesPattern);
-		if (keys && keys.length > 0) {
-			await redis.del(...keys);
-		}
-	} catch (error) {
-		logger.error('Failed to update recent uploads cache after bulk deletion:', error);
-	}
+	}).lean();
+	await deleteManyFilesAndCleanup({ files, redis });
 	return res.status(200).json({ message: 'Files deleted successfully',ids });
 }
 
@@ -2023,33 +1967,12 @@ export const deleteBulk = async (req, res) => {
 	if (!Array.isArray(ids) || ids.length === 0) {
 		return res.status(400).json({ error: 'No file IDs provided.' });
 	}
-	const filesPaths = await Promise.all(
-		ids.map(async (id) => {
-			const file = await File.findOne({
-				fileId:id,
-				userId,
-				fileType: { $ne: 'folder' },
-			});
-			return file?.filePath || null;
-		})
-	);
-
-	await Promise.all(
-		filesPaths.filter(Boolean).map((filePath) => fsExtra.remove(filePath))
-	);
-
-	for (const path of filesPaths) {
-		if (path && await fsExtra.pathExists(path)) {
-			await fsExtra.remove(path);
-		}
-	}
-	await File.deleteMany({ fileId: { $in: ids }, userId: { $in: [userId] }, fileType: { $ne: 'folder' } });
-	try {
-		await redis.del(`${getCollectionSuffix()}_recent_uploads:${userId}`);
-		await redis.del(`${getCollectionSuffix()}_user_share_files:${userId}`);
-	} catch (error) {
-		logger.error('Failed to update recent uploads cache after bulk deletion:', error);
-	}
+	const files = await File.find({
+		fileId: { $in: ids },
+		userId: { $in: [userId] },
+		fileType: { $ne: 'folder' },
+	}).lean();
+	await deleteManyFilesAndCleanup({ files, redis });
 	return res.status(200).json({ message: 'Files deleted successfully',ids });
 };
 
@@ -2059,8 +1982,7 @@ export const tryDecryptFile = async(req,res)=>{
 	if(!password) return res.status(400).json({ message: 'Password is required' });
 	const file = await File.findOne({ fileId: req.params.id });
     if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
-        await fsExtra.remove(file.filePath)
-        await File.deleteOne({ _id: file._id });
+		await deleteOneFileAndCleanup({ file, redis });
         return res.status(404).json({ message: 'File has expired and was removed' });
     }
 	if(!file){
@@ -2077,6 +1999,17 @@ export const tryDecryptFile = async(req,res)=>{
 	res.status(200).json({success:true,message:"File decrypted successfully",unlocked:true});
 }
 
+const removeFilesByIds = async (files) => {
+	try {
+		for (const file of files) {
+			await deleteOneFileAndCleanup({ file, redis });
+			logger.info(`Removed file ${file.fileId} due to expiration or max accesses`);
+		}
+	} catch (error) {
+		logger.error('Error removing files: ' + error.message);
+	}
+}
+
 export const getShareFile = async (req, res) => {
     const { id } = req.params;
     const share = await File.findOne({
@@ -2091,19 +2024,15 @@ export const getShareFile = async (req, res) => {
 
     if (share.expiresAt && new Date() > new Date(share.expiresAt)) {
 		logger.info(`getShareFile: File with id ${id} has expired and will be removed`);
-        await fsExtra.remove(share.filePath)
-        await File.deleteOne({ _id: share._id });
+		await deleteOneFileAndCleanup({ file: share, redis });
         return res.status(404).json({ message: 'File has expired and was removed' });
     }
 
-	// Smart expiry: inactivity & auto-extend on share view
 	const nowShare = new Date();
 	if(share.inactivityDays && share.lastAccessAt){
-		logger.info(`getShareFile: Checking inactivity for file ${id}. Last accessed at ${share.lastAccessAt}, inactivity threshold ${share.inactivityDays} days`);
 		const inactiveMs = nowShare - new Date(share.lastAccessAt);
 		if(inactiveMs > share.inactivityDays * 24*60*60*1000){
-			await fsExtra.remove(share.filePath);
-			await File.deleteOne({ _id: share._id });
+			await deleteOneFileAndCleanup({ file: share, redis });
 			return res.status(404).json({ message: 'File removed after inactivity' });
 		}
 	}
@@ -2130,9 +2059,8 @@ export const getShareFile = async (req, res) => {
 	}
 	if(share.maxAccesses && (share.downloadCount + share.shareCount) >= share.maxAccesses){
 		const response = {...share.toObject()};
-		try { await fsExtra.remove(share.filePath); } catch(e){ logger.warn('Fail remove after maxAccess share '+e.message); }
-		await File.deleteOne({ _id: share._id });
-		return res.json(response);
+		await deleteOneFileAndCleanup({ file: share, redis });
+		return res.status(404).json({ message: 'File has reached maximum accesses and was removed', file: response });
 	}
 	const updateShare = await share.save();
 	logger.info(`getShareFile: File ${id} accessed. Updated share count to ${updateShare.shareCount}, last maxAccesses to ${updateShare.maxAccesses}`);
@@ -2150,8 +2078,7 @@ export const setShareFiles = async(req,res)=>{
 		return res.status(404).json({ message: 'File not found' });
 	}
     if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
-        await fsExtra.remove(file.filePath)
-        await File.deleteOne({ _id: file._id });
+		await deleteOneFileAndCleanup({ file, redis });
         return res.status(404).json({ message: 'File has expired and was removed' });
     }
 	file.sharedWith++;
@@ -2167,7 +2094,7 @@ export const setShareFiles = async(req,res)=>{
 export const getDropZoneUserFiles = async(req,res)=>{
 	const userId = req.user.id;
 	if(!userId) return res.status(404).json({success:true, message: 'User ID is required' });
-	const keyBase = `${getCollectionSuffix()}_drop_zone_recent:${userId}`;
+	const keyBase = `drop_zone_recent:${userId}`;
 	const fetchFiles = async ()=>{
 		const files = await File.find({
 			userId,
@@ -2358,7 +2285,7 @@ export const getUsersShareFiles = async (req, res) => {
 	}
 
 	const cacheKey =
-		`${getCollectionSuffix()}_user_share_files:
+		`user_share_files:
 		${req.user.id}:
 		${pageInt}:
 		${limitInt}:
@@ -2448,7 +2375,7 @@ export const getRecentUploadsByUniqueId = async (req, res) => {
 
 
     try {
-    	const cacheKey = `${getCollectionSuffix()}_recent_uploads:${uniqueId}`;
+    	const cacheKey = `recent_uploads:${uniqueId}`;
         const cached = await redis.get(cacheKey);
 
         if (cached) {
@@ -2527,7 +2454,7 @@ export const getRecentUploads = async (req, res) => {
 
         if (files.length > 0) {
 			await Promise.all([
-				redis.del(`${getCollectionSuffix()}_user_share_files`),
+				redis.del(`user_share_files`),
 				updateMultipleFiles(userId, files,"recent_uploads")
 			])
         }
@@ -2577,13 +2504,11 @@ export const updateFileLifecycle = async (req, res) => {
 	const totalAccesses = (file.downloadCount || 0) + (file.shareCount || 0);
 	logger.info(`updateFileLifecycle for fileId + shareCount ${file.shareCount}`);
 	if(file.maxAccesses && totalAccesses >= file.maxAccesses){
-		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after lowering maxAccesses '+e.message); }
-		await File.deleteOne({ _id: file._id });
+		await deleteOneFileAndCleanup({ file, redis });
 		return res.json({ success:true, deleted:true, reason:'maxAccesses reached' });
 	}
 	if(file.deleteAfterDownload && (file.downloadCount || 0) > 0){
-		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after enabling deleteAfterDownload '+e.message); }
-		await File.deleteOne({ _id: file._id });
+		await deleteOneFileAndCleanup({ file, redis });
 		return res.json({ success:true, deleted:true, reason:'deleteAfterDownload already satisfied' });
 	}
 	let changed = false;
@@ -2630,11 +2555,11 @@ export const updateFileLifecycle = async (req, res) => {
 export const getUploadStatus = async (req, res) => {
 	const { fileId } = req.query;
 	if (!fileId) return res.status(400).json({ error: 'Missing fileId' });
-	const uploadedChunks = await redis.smembers(`${getCollectionSuffix()}_upload:${fileId}:chunks`);
+	const uploadedChunks = await redis.smembers(`upload:${fileId}:chunks`);
 	if(uploadedChunks.length <= 0){
 		return res.status(200).json({ uploadedChunks: [], meta: null });
 	}
-	const meta = await redis.hgetall(`${getCollectionSuffix()}_upload:${fileId}:meta`);
+	const meta = await redis.hgetall(`upload:${fileId}:meta`);
 	return res.json({ uploadedChunks: uploadedChunks.map(Number), meta });
 };
 
