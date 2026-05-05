@@ -12,9 +12,9 @@ import { useToast } from "../../hooks/use-toast";
 import { useUploading } from "../../contexts/UploadingContext";
 const RecentUploadsWithActions = lazy (() => import("./RecentUploadsWithActions"));
 
+const MAX_SELECTED_FILES = 5;
 
-
-function RecentFilesUploadsCardViewInner() {
+export function RecentFilesUploadsCardView() {
 	const dispatch = useDispatch();
 	const { user } = useAuth();
 	const { toast } = useToast();
@@ -58,15 +58,25 @@ function RecentFilesUploadsCardViewInner() {
 		}
 	}, [dispatch, selectedFiles, user]);
 
-	const handleSelectFile = useCallback(
-		(id) => {
-			logger.info("Toggling selection for file ID:", id);
-			setSelectedFiles((prev) =>
-				prev.includes(id) ? prev.filter((fileId) => fileId !== id) : [...prev, id]
-			);
-		},
-		[]
-	);
+	const handleSelectFile = (id) => {
+		if(!id) return;
+		const isSelected = selectedFiles.includes(id);
+		logger.info(`Selecting file ${id}. Selected: ${isSelected}`, selectedFiles);
+		if (isSelected) {
+			setSelectedFiles((prev) => prev.filter((fileId) => fileId !== id));
+			return;
+		}
+		const canSelectMore = selectedFiles.length < MAX_SELECTED_FILES;
+		if(!canSelectMore) {
+			toast({
+				title: "Selection Limit Reached",
+				description: `You can only select up to ${MAX_SELECTED_FILES} files at a time.`,
+				variant: "warning"
+			});
+			return;
+		}
+		setSelectedFiles((prev) => [...prev, id]);
+	}
 	const handleCopy = (fileId) => {
 		if(!fileId) return;
 		if(isBrowser){
@@ -132,10 +142,8 @@ function RecentFilesUploadsCardViewInner() {
 								<RecentUploadsWithActions
 									key={file._id || index}
 									file={file}
-									index={index}
 									isSelected={selectedFiles.includes(file.fileId)}
 									onCopy={handleCopy}
-									selectedFiles={selectedFiles}
 									onSelect={handleSelectFile}
 								/>
 							))}
@@ -151,14 +159,3 @@ function RecentFilesUploadsCardViewInner() {
 	);
 }
 
-const areEqual = (prev, next) => {
-	if (prev.RecentUploads === next.RecentUploads) return true;
-	const a = prev.RecentUploads || [];
-	const b = next.RecentUploads || [];
-	if (a.length !== b.length) return false;
-	const lastA = a[a.length - 1]?._id ?? a[a.length - 1];
-	const lastB = b[b.length - 1]?._id ?? b[b.length - 1];
-	return lastA === lastB;
-};
-
-export const RecentFilesUploadsCardView = memo(RecentFilesUploadsCardViewInner, areEqual);

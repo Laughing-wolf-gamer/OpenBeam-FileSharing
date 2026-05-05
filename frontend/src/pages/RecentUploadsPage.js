@@ -29,7 +29,9 @@ import SEOManager from "../hooks/SEOManager";
 import { useData } from "../contexts/DataContext";
 import { useExpirationCountdown } from "../hooks/useExpirationCountdown";
 import { isBrowser } from "../utils/browser";
-
+import { useToast } from "../hooks/use-toast";
+import logger from "../utils/logger.utils";
+const MAX_SELECTED_FILES = 5; // Limit for maximum selectable files for bulk actions
 const getFileIcon = (filename) => {
 	if (!filename) return <FileIcon className="h-7 w-7 sm:h-8 sm:w-8 text-gray-400" />;
 	const ext = filename.split(".").pop().toLowerCase();
@@ -48,6 +50,9 @@ const getFileIcon = (filename) => {
 
 export const RecentUploadsPage = () => {
 	const dispatch = useDispatch();
+	const{
+		toast
+	} = useToast();
 	const { user } = useAuth();
 	const { seoSettings } = useData();
 	const navigate = useNavigate();
@@ -77,14 +82,25 @@ export const RecentUploadsPage = () => {
 	}, [RecentUploads, navigate, dispatch]);
 
 	const handleSelectFile = useCallback((id) => {
-		setSelectedFiles((prev) =>
-			prev.includes(id) ? prev.filter((fid) => fid !== id) : [...prev, id]
-		);
-	}, []);
+		if (!id) return;
+		const isSelected = selectedFiles.includes(id);
+		if (isSelected) {
+			setSelectedFiles((prev) => prev.filter((fid) => fid !== id));
+			return;
+		}
+		if (selectedFiles.length >= MAX_SELECTED_FILES) {
+			toast({
+				title: "Selection Limit Reached",
+				description: `You can only select up to ${MAX_SELECTED_FILES} files at a time.`,
+				variant: "warning",
+			});
+			return;
+		}
+		setSelectedFiles((prev) => [...prev, id]);
+	}, [selectedFiles, toast]);
 
 	const handleDeleteFiles = useCallback(() => {
 		if (!selectedFiles.length) return;
-
 		const isBulk = selectedFiles.length > 1;
 
 		if (user) {
@@ -98,7 +114,7 @@ export const RecentUploadsPage = () => {
 		}
 
 		setSelectedFiles([]);
-	}, [dispatch, selectedFiles, user]);
+	}, [dispatch, selectedFiles, user, toast]);
 
 	const handleShare = useCallback(
 		(fileId) => {

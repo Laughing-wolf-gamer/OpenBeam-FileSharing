@@ -18,6 +18,7 @@ import { useToast } from '../hooks/use-toast';
 import UploadTutorialBanner from '../components/layouts/UploadTutorialBanner';
 import NotesSection from '../components/layouts/NotesSection';
 import { FaClock } from 'react-icons/fa';
+import { RecentFilesUploadsCardView } from '../components/layouts/RecentFilesUploadsCardView';
 
 const UploadTotalsBar = lazy(() => import('../components/layouts/UploadTotalsBar'));
 const ResumeUploadBanner = lazy(() => import('../components/layouts/ResumeUploadBanner'));
@@ -27,7 +28,6 @@ const SelectedFilesList = lazy(() => import('../components/layouts/SelectedFiles
 // const NotesForm = lazy(() => import('../components/layouts/NotesForm'));
 const TagInputForm = lazy(() => import('../components/layouts/TagInputForm'));
 const QuickNavButton = lazy(() => import('../components/common/QuickNavButton'));
-const RecentFilesUploadsCardView = lazy(() =>import('../components/layouts/RecentFilesUploadsCardView').then(m => ({ default: m.RecentFilesUploadsCardView })));
 const AdvanceSettings = lazy(() => import('../components/layouts/AdvanceSettings'));
 const SKELETON_ITEMS = Array.from({ length: 5 });
 
@@ -135,12 +135,6 @@ export const UploadPage = () => {
 				Number.isFinite(Number(form.autoExtendThreshold)) ? Number(form.autoExtendThreshold) : 5
 			);
 			setAutoExtendBy(form.autoExtendBy ?? '1d');
-
-			/* const mergeState = readMerge();
-			if (Array.isArray(mergeState.fileIds) && mergeState.fileIds.length > 0) {
-				setMergeingFileIds(mergeState.fileIds);
-			}
-			if (mergeState.name) setMergeFileNames(mergeState.name); */
 		} else {
 			clearForm();
 			// clearMerge();
@@ -755,24 +749,7 @@ export const UploadPage = () => {
 					</main>
 
 					<aside className="md:min-w-[10vw] sticky self-start top-10 w-full">
-						<Suspense
-							fallback={
-								<div className="rounded-2xl border p-4">
-									<div className="space-y-3">
-										{SKELETON_ITEMS.map(
-											(_, i) => (
-												<div
-													key={i}
-													className="h-14 bg-gray-100 dark:bg-gray-800 rounded-lg animate-pulse"
-												/>
-											)
-										)}
-									</div>
-								</div>
-							}
-						>
-							<RecentFilesUploadsCardView />
-						</Suspense>
+						<RecentFilesUploadsCardView />
 						<QuickNavButton/>
 					</aside>
 				</div>

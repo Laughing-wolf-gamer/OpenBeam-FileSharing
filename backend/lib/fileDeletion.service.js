@@ -9,17 +9,8 @@ import redisDefault from './connectRed.js';
 const { remove, pathExists } = fsExtra;
 
 const getUploadDir = () => process.env.UPLOAD_DIR || path.resolve('uploads');
-
-const getEnvSuffix = () => {
-	const env = process.env.NODE_ENV;
-	if (env === 'production') return 'prod';
-	if (env === 'development') return 'dev';
-	return 'dev';
-};
-
 const buildRedisKeyVariants = (key) => {
-	const suffix = getEnvSuffix();
-	return [key, `${suffix}_${key}`];
+	return [key, `${key}`];
 };
 
 const redisDelSafe = async (redis, keys) => {
@@ -45,31 +36,82 @@ const redisDelPatternSafe = async (redis, pattern) => {
 const clearRedisCachesForOwners = async ({ redis, userIds, uniqueIds }) => {
 	const uids = Array.from(new Set((userIds || []).filter(Boolean).map(String)));
 	const qids = Array.from(new Set((uniqueIds || []).filter(Boolean).map(String)));
-
 	for (const id of uids) {
-		await redisDelSafe(redis, buildRedisKeyVariants(`recent_uploads:${id}`));
-		await redisDelSafe(redis, buildRedisKeyVariants(`drop_zone_recent:${id}`));
-		await redisDelSafe(redis, buildRedisKeyVariants(`user_share_files:${id}`));
+		logger.info(`Clearing Redis caches for user ${id}`);
+		await redisDelSafe(redis, `recent_uploads:${id}`);
+		await redisDelSafe(redis, `drop_zone_recent:${id}`);
+		await redisDelSafe(redis, `user_share_files:${id}`);
+		await redisDelPatternSafe(redis, `user_share_files:${id}:*`);
 	}
 	for (const id of qids) {
-		await redisDelSafe(redis, buildRedisKeyVariants(`recent_uploads:${id}`));
+		logger.info(`Clearing Redis caches for uniqueId ${id}`);
+		await redisDelSafe(redis, `recent_uploads:${id}`);
 		await redisDelPatternSafe(redis, `user_share_files:${id}:*`);
-		await redisDelPatternSafe(redis, `${getEnvSuffix()}_user_share_files:${id}:*`);
 	}
 
 	// Some code uses a global key without owner
-	await redisDelSafe(redis, buildRedisKeyVariants('user_share_files'));
+	await redisDelSafe(redis, 'user_share_files');
+};
+
+const getLocalPathCandidates = (filePath, uploadDir) => {
+	if (!filePath) return [];
+	const fp = String(filePath);
+	if (path.isAbsolute(fp)) return [fp];
+	return [fp, path.resolve(uploadDir, fp)];
+};
+
+const resolveExistingLocalPath = async (filePath, uploadDir) => {
+	const candidates = getLocalPathCandidates(filePath, uploadDir);
+	for (const candidate of candidates) {
+		if (await pathExists(candidate)) return candidate;
+	}
+	return null;
+};
+
+const hydrateFilePathsForLocalDeletion = async (files) => {
+	const list = Array.isArray(files) ? files.filter(Boolean) : [];
+	const idsToHydrate = list
+		.filter((f) => f && !f.filePath && f._id)
+		.map((f) => String(f._id));
+
+	const uniqueIds = Array.from(new Set(idsToHydrate));
+	if (uniqueIds.length === 0) return list;
+
+	let docs = [];
+	try {
+		docs = await File.find({ _id: { $in: uniqueIds } })
+			.select({ filePath: 1 })
+			.lean();
+	} catch (err) {
+		logger.warn(`[DELETE][DB] Failed hydrating filePath for local deletion: ${err.message}`);
+		return list;
+	}
+
+	const filePathById = new Map(docs.map((d) => [String(d._id), d.filePath]));
+	return list.map((f) => {
+		if (!f || f.filePath || !f._id) return f;
+		const hydratedPath = filePathById.get(String(f._id));
+		if (!hydratedPath) return f;
+		return { ...f, filePath: hydratedPath };
+	});
 };
 
 const removeLocalForFile = async (file, uploadDir) => {
-	if (!file) return;
-	const fp = file.filePath;
-	if (!fp) return;
-	if (await pathExists(fp)) {
-		await remove(fp).catch((e) => {
-			logger.warn(`Failed removing file at ${fp}: ${e.message}`);
-		});
+	if (!file) {
+		logger.warn('No file provided for local removal');
+		return;
 	}
+	const fp = file.filePath;
+	logger.info(`Attempting to remove local file for ${file?._id}: ${fp}`);
+	if (!fp) return;
+	const resolved = await resolveExistingLocalPath(fp, uploadDir);
+	if (!resolved) {
+		logger.warn(`File path does not exist for removal: ${fp}`);
+		return;
+	}
+	await remove(resolved).catch((e) => {
+		logger.warn(`Failed removing file at ${resolved}: ${e.message}`);
+	});
 };
 
 const updateUsersUploadedSize = async (files) => {
@@ -108,16 +150,49 @@ export const deleteOneFileAndCleanup = async ({
 	const forceCleanup = Boolean(deleteDb);
 	const shouldRemoveLocal = forceCleanup || removeLocal;
 	const shouldClearRedis = forceCleanup || clearRedis;
+	let localPathToDelete = null;
 
-	if (shouldRemoveLocal) await removeLocalForFile(file, uploadDir);
-	if (updateUserSize) await updateUsersUploadedSize(files);
-	if (deleteDb && file._id) await File.deleteOne({ _id: file._id });
-	if (shouldClearRedis) {
-		await clearRedisCachesForOwners({
-			redis,
-			userIds: [file.userId],
-			uniqueIds: [file.uniqueId],
-		});
+	try {
+		if (shouldRemoveLocal) {
+			const [hydrated] = await hydrateFilePathsForLocalDeletion([file]);
+			localPathToDelete = await resolveExistingLocalPath((hydrated || file)?.filePath, uploadDir);
+		}
+	} catch (err) {
+		logger.warn(`[DELETE][LOCAL] Failed resolving local path: ${err.message}`);
+	}
+
+	try {
+		if (updateUserSize) await updateUsersUploadedSize(files);
+	} catch (err) {
+		logger.warn(`[DELETE][USER] Failed updating uploaded size: ${err.message}`);
+	}
+
+	try {
+		if (deleteDb && file._id) await File.deleteOne({ _id: file._id });
+	} catch (err) {
+		logger.warn(`[DELETE][DB] Failed deleting DB file ${file?._id}: ${err.message}`);
+	}
+
+	try {
+		if (shouldRemoveLocal && localPathToDelete) {
+			await remove(localPathToDelete).catch((e) => {
+				logger.warn(`Failed removing file at ${localPathToDelete}: ${e.message}`);
+			});
+		}
+	} catch (err) {
+		logger.warn(`[DELETE][LOCAL] Failed removing local file: ${err.message}`);
+	}
+
+	try {
+		if (shouldClearRedis) {
+			await clearRedisCachesForOwners({
+				redis,
+				userIds: [file.userId],
+				uniqueIds: [file.uniqueId],
+			});
+		}
+	} catch (err) {
+		logger.warn(`[DELETE][REDIS] Failed clearing redis: ${err.message}`);
 	}
 	return file;
 };
@@ -136,25 +211,58 @@ export const deleteManyFilesAndCleanup = async ({
 	const forceCleanup = Boolean(deleteDb);
 	const shouldRemoveLocal = forceCleanup || removeLocal;
 	const shouldClearRedis = forceCleanup || clearRedis;
+	let localPathsToDelete = [];
+	let hydratedList = list;
 
-	if (shouldRemoveLocal) {
-		await Promise.allSettled(list.map((f) => removeLocalForFile(f, uploadDir)));
-	}
-	if (updateUserSize) {
-		await updateUsersUploadedSize(list);
-	}
-	if (deleteDb) {
-		const ids = list.map((f) => f._id).filter(Boolean);
-		if (ids.length > 0) {
-			await File.deleteMany({ _id: { $in: ids } });
+	try {
+		if (shouldRemoveLocal) {
+			hydratedList = await hydrateFilePathsForLocalDeletion(list);
+			const resolved = await Promise.all(
+				hydratedList.map((f) => resolveExistingLocalPath(f?.filePath, uploadDir))
+			);
+			localPathsToDelete = resolved.filter(Boolean);
 		}
+	} catch (err) {
+		logger.warn(`[DELETE][LOCAL] Failed resolving local paths: ${err.message}`);
 	}
-	if (shouldClearRedis) {
-		await clearRedisCachesForOwners({
-			redis,
-			userIds: list.map((f) => f.userId),
-			uniqueIds: list.map((f) => f.uniqueId),
-		});
+
+	try {
+		if (updateUserSize) await updateUsersUploadedSize(list);
+	} catch (err) {
+		logger.warn(`[DELETE][USER] Failed updating uploaded size: ${err.message}`);
+	}
+
+	try {
+		if (deleteDb) {
+			const ids = list.map((f) => f._id).filter(Boolean);
+			if (ids.length > 0) await File.deleteMany({ _id: { $in: ids } });
+		}
+	} catch (err) {
+		logger.warn(`[DELETE][DB] Failed deleting DB files: ${err.message}`);
+	}
+
+	try {
+		if (shouldRemoveLocal && localPathsToDelete.length > 0) {
+			for (const localPath of localPathsToDelete) {
+				await remove(localPath).catch((e) => {
+					logger.warn(`Failed removing file at ${localPath}: ${e.message}`);
+				});
+			}
+		}
+	} catch (err) {
+		logger.warn(`[DELETE][LOCAL] Failed removing local files: ${err.message}`);
+	}
+
+	try {
+		if (shouldClearRedis) {
+			await clearRedisCachesForOwners({
+				redis,
+				userIds: hydratedList.map((f) => f.userId),
+				uniqueIds: hydratedList.map((f) => f.uniqueId),
+			});
+		}
+	} catch (err) {
+		logger.warn(`[DELETE][REDIS] Failed clearing redis: ${err.message}`);
 	}
 	return { deletedCount: list.length };
 };
@@ -192,7 +300,7 @@ export const deleteFolderByFileIdAndCleanup = async ({
 			await redisDelSafe(redis, buildRedisKeyVariants(`${ownerCacheKey}:${ownerId}`));
 		} else {
 			await redisDelPatternSafe(redis, `${ownerCacheKey}:*`);
-			await redisDelPatternSafe(redis, `${getEnvSuffix()}_${ownerCacheKey}:*`);
+			await redisDelPatternSafe(redis, `${ownerCacheKey}:*`);
 		}
 	}
 

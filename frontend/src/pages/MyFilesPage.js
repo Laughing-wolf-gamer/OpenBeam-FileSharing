@@ -33,12 +33,13 @@ import logger from '../utils/logger.utils';
 import SEOManager from '../hooks/SEOManager';
 import { useUnlockCountdown } from '../hooks/useUnlockCountdown';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
+import { useToast } from '../hooks/use-toast';
 
 
 const ZipFilesModal = lazy(()=> import('../components/ZipFilesModal'));
 const GridFileCard = lazy(()=> import('../components/common/GridFileCard'));
 const RowFileCard = lazy(()=> import('../components/common/RowFileCard'));
-
+const MAX_SELECTED_FILES = 5; // Limit for maximum selectable files for bulk actions
 export const MyFilesPage = () => {
 	const{
 		files,
@@ -57,12 +58,37 @@ export const MyFilesPage = () => {
 	const [page,setPage] = useState(1);
 	const[searchParams, setSearchParams] = useSearchParams();
 	const [showZipModal, setShowZipModal] = useState(false);
-
+	const {toast} = useToast();
 	const toggleFileSelection = useCallback((id) => {
-		setSelectedFiles(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+		if(!id) return;
+		const isSelected = selectedFiles.includes(id);
+		if (isSelected) {
+			setSelectedFiles((prev) => prev.filter((x) => x !== id));
+			return;
+		}
+		const canSelectMore = selectedFiles.length < MAX_SELECTED_FILES;
+		if(!canSelectMore){
+			logger.warn(`Selection limit of ${MAX_SELECTED_FILES} reached. Cannot select more files.`);
+			toast({
+				title: "Selection Limit Reached",
+				description: `You can only select up to ${MAX_SELECTED_FILES} files at a time.`,
+				variant: "warning"
+			});
+			return;
+		}
+		setSelectedFiles((prev) => [...prev, id]);
 	}, [selectedFiles]);
 	const clearSelection = useCallback(() => setSelectedFiles([]), []);
 	const selectAllOnPage = useCallback(() => {
+		if(!files?.length) return;
+		if(files.length + selectedFiles.length > MAX_SELECTED_FILES){
+			toast({
+				title: "Selection Limit Reached",
+				description: `Selecting all files on this page would exceed the limit of ${MAX_SELECTED_FILES} files. Please select fewer files.`,
+				variant: "warning"
+			})
+			return;
+		}
 		if (files?.length) setSelectedFiles(()=> [...new Set([...selectedFiles, ...files.map(f => f.fileId)])]);
 	}, [files]);
 

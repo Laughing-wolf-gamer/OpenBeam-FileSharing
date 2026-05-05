@@ -10,7 +10,7 @@ import { isBrowser } from '../../utils/browser';
 import logger from '../../utils/logger.utils';
 import { useAuth } from '../../contexts/AuthContext';
 
-const RecentUploadsWithActions = ({ file, index,isSelected, onSelect,onCopy, selectedFiles }) => {
+const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy }) => {
     const dispatch = useDispatch();
 	const{
 		user
@@ -44,13 +44,7 @@ const RecentUploadsWithActions = ({ file, index,isSelected, onSelect,onCopy, sel
 			return;
 		}
         visitDownloadPage();
-    }, [visitDownloadPage,isExpired, file.fileId, user, dispatch]);
-
-    const handleSelect = useCallback(() => {
-        onSelect?.(file.fileId);
-    }, [file.fileId]);
-
-    
+    }, [visitDownloadPage,isExpired, file.fileId, user, dispatch]);    
 
     return (
         <div
@@ -58,7 +52,7 @@ const RecentUploadsWithActions = ({ file, index,isSelected, onSelect,onCopy, sel
 				${isSelected ? 'border-blue-500 border-[0.5px] dark:border-blue-700' : 'dark:border dark:border-gray-50'} 
 				justify-between p-3 hover:cursor-pointer bg-gray-100 dark:bg-gray-700 rounded-lg`
 			}
-            onClick={handleSelect}
+            onClick={() => onSelect?.(file.fileId)}
         >
             <div className="flex flex-1 items-center">
                 <FileUp className="h-5 w-5 text-gray-500 dark:text-gray-400 mr-3" />

@@ -136,8 +136,6 @@ export async function updateRecentUploadsCache(userId, fileRecord, keyPrefix) {
 			files = files.filter(file => file.fileId !== fileRecord.fileId);
 		}
 		files.unshift(fileRecord);
-		files = files.slice(0, 10);
-
 		await redis.set(key, JSON.stringify(files), "EX", 3600);
 	} catch (err) {
 		logger.error("Redis cache error:", err);
@@ -156,9 +154,8 @@ export async function updateMultipleFiles(userId,files,keyPrefix) {
 					existingFiles.unshift(file);
 				}
 			});
-			existingFiles = existingFiles.slice(0, 10);
 		} else {
-			existingFiles = files.slice(0, 10);
+			existingFiles = files;
 		}
 		await redis.set(key, JSON.stringify(existingFiles), "EX", 60);
 	} catch (error) {

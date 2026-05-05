@@ -17,7 +17,7 @@ import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileR
 import { tryCatch } from 'bullmq';
 import { deleteManyFilesAndCleanup, deleteOneFileAndCleanup } from '../lib/fileDeletion.service.js';
 
-const { ensureDir, readdir, createWriteStream, remove } = fsExtra;
+const { ensureDir, readdir, createWriteStream, remove, pathExists } = fsExtra;
 const ACTIVE_UPLOAD_MARKER = path.join(UPLOAD_DIR, '.uploads-active');
 
 const cleanupChunks = async (fileId) => {
@@ -910,24 +910,15 @@ export const mergeFolderChunks = async (req, res) => {
 		uploadedFiles.push(savedFile);
 	}
 	await cleanupFolderChunks(folderId);
-	if (fileSettings?.sendingEmail?.length > 0) {
-		/* try {
-			const{branding,emailTemplate} = await getSettingsFull();
-			const{downloadNotificationEmail} = emailTemplate;
-			const sendTasks = sendingEmail.map(email => {
-				const data = {
-					filename: `${uploadedFiles.length} file(s) in folder`,
-					link: `${process.env.CLIENT_URL}/download/${folderId}`,
-					note: uploadedFiles[0]?.note || '',
-					copyright: `${branding.copyright}`,
-				};
-				const html = fillTemplate(downloadNotificationEmail, data);
-				return sendEmail(email, 'Your folder is ready', '', html);
-			});
-			await Promise.all(sendTasks);
+	if (userId) {
+		try {
+			await redis.del(`user_folders:${userId}`);
+			logger.info(`Cache invalidated for user_folders:${userId}`);
 		} catch (err) {
-			logger.error('Error sending email notifications:' + err.message);
-		} */
+			logger.warn(`Failed to invalidate folder cache: ${err.message}`);
+		}
+	}
+	if (fileSettings?.sendingEmail?.length > 0) {
 		sendNotifications({
 			emails: fileSettings.sendingEmail,
 			fileRecord:fileRecords[0],
@@ -1393,27 +1384,30 @@ export const deleteFolderBullkUnique = async (req, res) => {
 			const folderPath = path.join(UPLOAD_DIR, folderId);
 
 			try {
-				if (await pathExists(folderPath)) {
-					await remove(folderPath);
+				if (await fsExtra.pathExists(folderPath)) {
+					await fsExtra.remove(folderPath);
+					await File.deleteMany({
+						fileId: { $in: folderIds }, 
+						uniqueId: { $in: [uniqueId] } ,
+						fileType: { $ne: 'file' },
+						dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
+					});
+					try {
+						const cacheKey = `user_folders:${uniqueId}`;
+						await redis.del(cacheKey);
+					} catch (error) {
+						logger.error('Failed to clear Redis cache for uniqueId: ', error);
+					}
 				} else {
 					logger.warn(`[WORKER][SKIP] Folder already missing: ${folderPath}`);
+					return res.status(404).json({ message: `Folder not found: ${folderId}` });
 				}
 			} catch (err) {
 				logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
 			}
 		}
-		await File.deleteMany({
-			fileId: { $in: folderIds }, 
-			uniqueId: { $in: [uniqueId] } ,
-			fileType: { $ne: 'file' },
-			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
-		});
-		try {
-			const cacheKey = `user_folders:${uniqueId}`;
-			await redis.del(cacheKey);
-		} catch (error) {
-			logger.error('Failed to clear Redis cache for uniqueId: ', error);
-		}
+		
+		
 		return res.status(200).json({ success: true, message: 'Folders deleted successfully', folderIds });
 	} catch (error) {
 		logger.error('Error in deleteFolderBullkUnique: ' + error.message);
@@ -1435,22 +1429,23 @@ export const deleteFolderBullk = async (req, res) => {
 			try {
 				if (await pathExists(folderPath)) {
 					await remove(folderPath);
+					await File.deleteMany({ 
+						fileId: { $in: folderIds },
+						userId: { $in: [userId] },
+						fileType: { $ne: 'file' },
+						dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list 
+					});
+					try {
+						const cacheKey = `user_folders:${userId}`;
+						await redis.del(cacheKey);
+					} catch (error) {
+						logger.error('Failed to clear Redis cache for userId: ', error);
+					}
 				}
 			} catch (err) {
 				logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
+				return res.status(500).json({ message: `Failed to delete folder: ${folderId}` });
 			}
-		}
-		await File.deleteMany({ 
-			fileId: { $in: folderIds },
-			userId: { $in: [userId] },
-			fileType: { $ne: 'file' },
-			dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list 
-		});
-		try {
-			const cacheKey = `user_folders:${userId}`;
-			await redis.del(cacheKey);
-		} catch (error) {
-			logger.error('Failed to clear Redis cache for userId: ', error);
 		}
 		return res.status(200).json({ success: true, message: 'Folders deleted successfully', folderIds });
 		
@@ -1898,6 +1893,7 @@ export const deleteFileByUniqueId = async (req, res) => {
 		const fileId = req.params.id;
 		const uniqueId = req.query.uniqueId;
 		const fileToDelete = await File.findOne({ uniqueId, fileId }).lean();
+		console.log('File to delete:', fileToDelete,uniqueId,fileId);
 		if (!fileToDelete) {
 			return res.status(404).json({ message: 'File not found' });
 		}
@@ -1945,35 +1941,48 @@ export const deleteFile = async (req, res) => {
 }
 
 export const deleteBulkByUniqueId = async(req,res)=>{
-	const { uniqueId } = req.query;
-	const { ids } = req.body;
-	
-	if (!Array.isArray(ids) || ids.length === 0) {
-		return res.status(400).json({ message: 'No file IDs provided.' });
+	try {
+		const { uniqueId } = req.query;
+		const { ids } = req.body;
+		
+		
+		if (!Array.isArray(ids) || ids.length === 0) {
+			return res.status(400).json({ message: 'No file IDs provided.' });
+		}
+		
+		const files = await File.find({
+			fileId: { $in: ids },
+			uniqueId: { $in: [uniqueId] },
+			fileType: { $ne: 'folder' },
+		}).lean();
+		await deleteManyFilesAndCleanup({ files, redis });
+		return res.status(200).json({ message: 'Files deleted successfully',ids });
+	} catch (error) {
+		logger.error('Error deleting bulk files by uniqueId: ' + error.message);
+		return res.status(500).json({ message: 'Internal server error' });
 	}
-	const files = await File.find({
-		fileId: { $in: ids },
-		uniqueId: { $in: [uniqueId] },
-		fileType: { $ne: 'folder' },
-	}).lean();
-	await deleteManyFilesAndCleanup({ files, redis });
-	return res.status(200).json({ message: 'Files deleted successfully',ids });
 }
 
 
 export const deleteBulk = async (req, res) => {
-	const userId = req.user.id;
-	const { ids } = req.body;
-	if (!Array.isArray(ids) || ids.length === 0) {
-		return res.status(400).json({ error: 'No file IDs provided.' });
+	try {
+		const userId = req.user.id;
+		const { ids } = req.body;
+		if (!Array.isArray(ids) || ids.length === 0) {
+			return res.status(400).json({ error: 'No file IDs provided.' });
+		}
+		const files = await File.find({
+			fileId: { $in: ids },
+			userId: { $in: [userId] },
+			fileType: { $ne: 'folder' },
+		}).lean();
+		console.log('Files to delete:', ids);
+		await deleteManyFilesAndCleanup({ files, redis });
+		return res.status(200).json({ message: 'Files deleted successfully',ids });
+	} catch (error) {
+		logger.error('Error deleting bulk files: ' + error.message);
+		return res.status(500).json({ message: 'Internal server error' });
 	}
-	const files = await File.find({
-		fileId: { $in: ids },
-		userId: { $in: [userId] },
-		fileType: { $ne: 'folder' },
-	}).lean();
-	await deleteManyFilesAndCleanup({ files, redis });
-	return res.status(200).json({ message: 'Files deleted successfully',ids });
 };
 
 export const tryDecryptFile = async(req,res)=>{
@@ -1981,13 +1990,13 @@ export const tryDecryptFile = async(req,res)=>{
 	const{password} = req.body;
 	if(!password) return res.status(400).json({ message: 'Password is required' });
 	const file = await File.findOne({ fileId: req.params.id });
+	if(!file){
+		return res.status(404).json({ message: 'File not found' });
+	}
     if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
 		await deleteOneFileAndCleanup({ file, redis });
         return res.status(404).json({ message: 'File has expired and was removed' });
     }
-	if(!file){
-		return res.status(404).json({ message: 'File not found' });
-	}
 	if(file.encrypted){
 		if(!password) return res.status(400).json({ message: 'Password is required' });
 		const isMatch = await bcrypt.compare(password,file.password || '');
@@ -2396,7 +2405,7 @@ export const getRecentUploadsByUniqueId = async (req, res) => {
 
         if (files.length > 0) {
 			logger.info("Fetched recent uploads for uniqueId", uniqueId, "from DB - files:", files);
-			await updateMultipleFiles(uniqueId, files,"recent_uploads");
+			await updateMultipleFiles(uniqueId, files,cacheKey);
         }
 
         return res.status(200).json({
@@ -2424,7 +2433,7 @@ export const getRecentUploads = async (req, res) => {
                 message: 'User ID is required'
             });
         }
-        /* const cacheKey = `recent_uploads:${userId}`;
+        const cacheKey = `recent_uploads:${userId}`;
 
         const cached = await redis.get(cacheKey);
         if (cached) {
@@ -2438,7 +2447,7 @@ export const getRecentUploads = async (req, res) => {
                 files,
                 source: 'cache'
             });
-        } */
+        }
 
 		logger.info(`Querying recent uploads for userId ${userId} from DB`);
 
@@ -2455,7 +2464,7 @@ export const getRecentUploads = async (req, res) => {
         if (files.length > 0) {
 			await Promise.all([
 				redis.del(`user_share_files`),
-				updateMultipleFiles(userId, files,"recent_uploads")
+				updateMultipleFiles(userId, files,cacheKey)
 			])
         }
 

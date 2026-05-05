@@ -30,13 +30,17 @@ import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { isBrowser } from '../utils/browser';
 import logger from '../utils/logger.utils';
+import { useToast } from '../hooks/use-toast';
 const FolderCard = lazy(()=> import('../components/common/FolderCard'));
 const EmptyFolderState = lazy(()=> import('../components/common/EmptyFolderState'));
-
+const MAX_SELECTED_FILES = 5; // Limit for maximum selectable folders for bulk actions
 export const FolderHistoryPage = () => {
 	const{
 		folderTree
 	} = useSelector(state=> state.uploads)
+	const{
+		toast
+	} = useToast();
 	const dispatch = useDispatch();
 	const location = useLocation();
 	const navigate = useNavigate();
@@ -51,6 +55,22 @@ export const FolderHistoryPage = () => {
 
 	const toggleFolderSelection = useCallback((folderId) => {
 		logger.info(`FolderCard: Toggling selection for folder ${folderId}`);
+		if(!folderId) return;
+		const isSelected = selectedFolders.includes(folderId);
+		if (isSelected) {
+			setSelectedFolders((prev) => prev.filter((id) => id !== folderId));
+			return;
+		}
+		const canSelectMore = selectedFolders.length < MAX_SELECTED_FILES;
+		if(!canSelectMore){
+			logger.warn(`Selection limit of ${MAX_SELECTED_FILES} reached. Cannot select more files.`);
+			toast({
+				title: "Selection Limit Reached",
+				description: `You can only select up to ${MAX_SELECTED_FILES} files at a time.`,
+				variant: "warning"
+			});
+			return;
+		}
 		setSelectedFolders((prev)=> {
 			if(prev.includes(folderId)){
 				return prev.filter(id => id !== folderId);
