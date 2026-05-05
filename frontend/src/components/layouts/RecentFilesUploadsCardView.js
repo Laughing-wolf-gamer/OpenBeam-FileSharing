@@ -45,7 +45,7 @@ function RecentFilesUploadsCardViewInner() {
 				description: `${selectedFiles.length} file(s) deleted successfully.`,
 				variant: 'success',
 			});
-			setSelectedFiles([]);
+			
 		} catch (error) {
 			logger.error("Error deleting files:", error);
 			toast({
@@ -53,6 +53,8 @@ function RecentFilesUploadsCardViewInner() {
 				description: 'An error occurred while deleting files.',
 				variant: 'destructive',
 			});
+		}finally{
+			setSelectedFiles([]);
 		}
 	}, [dispatch, selectedFiles, user]);
 
@@ -131,6 +133,7 @@ function RecentFilesUploadsCardViewInner() {
 									key={file._id || index}
 									file={file}
 									index={index}
+									isSelected={selectedFiles.includes(file.fileId)}
 									onCopy={handleCopy}
 									selectedFiles={selectedFiles}
 									onSelect={handleSelectFile}

@@ -4,13 +4,17 @@ import { Download, FileUp, Share2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { useExpirationCountdown } from '../../hooks/useExpirationCountdown';
 import { useDispatch } from 'react-redux';
-import { removeFileById } from '../../store-slice/upload-slice';
+import { deleteUploads, deleteUploadUnique, removeFileById } from '../../store-slice/upload-slice';
 import { getTimeAgo } from '../../config';
 import { isBrowser } from '../../utils/browser';
 import logger from '../../utils/logger.utils';
+import { useAuth } from '../../contexts/AuthContext';
 
 const RecentUploadsWithActions = ({ file, index,isSelected, onSelect,onCopy, selectedFiles }) => {
     const dispatch = useDispatch();
+	const{
+		user
+	} = useAuth();
     const expirationText = useExpirationCountdown(file?.expiresAt);
     const isExpired = useMemo(() => expirationText === 'Expired', [expirationText]);
     const visitDownloadPage = () => {
@@ -24,14 +28,23 @@ const RecentUploadsWithActions = ({ file, index,isSelected, onSelect,onCopy, sel
 		onCopy(file.fileId);
     }, [file?.fileId, onCopy]);
 
-    const handleDownload = useCallback((e) => {
+    const handleDownload = useCallback(async(e) => {
         e.stopPropagation();
 		if(isExpired){
-			dispatch(removeFileById(file.fileId));
+			try {
+				if (user) {
+					await dispatch(deleteUploads(file.fileId)).unwrap();
+				} else {
+					await dispatch(deleteUploadUnique(file.fileId)).unwrap();
+				}
+				dispatch(removeFileById(file.fileId));
+			} catch (error) {
+				logger.error("Error deleting expired file:", error);
+			}
 			return;
 		}
         visitDownloadPage();
-    }, [visitDownloadPage,isExpired]);
+    }, [visitDownloadPage,isExpired, file.fileId, user, dispatch]);
 
     const handleSelect = useCallback(() => {
         onSelect?.(file.fileId);

@@ -64,15 +64,11 @@ const clearRedisCachesForOwners = async ({ redis, userIds, uniqueIds }) => {
 const removeLocalForFile = async (file, uploadDir) => {
 	if (!file) return;
 	const fp = file.filePath;
-	if (fp && (await pathExists(fp))) {
-		await remove(fp).catch(() => {});
-		return;
-	}
-	if (file.fileType === 'folder') {
-		const folderPath = path.join(uploadDir, String(file.fileId));
-		if (await pathExists(folderPath)) {
-			await remove(folderPath).catch(() => {});
-		}
+	if (!fp) return;
+	if (await pathExists(fp)) {
+		await remove(fp).catch((e) => {
+			logger.warn(`Failed removing file at ${fp}: ${e.message}`);
+		});
 	}
 };
 
@@ -109,17 +105,14 @@ export const deleteOneFileAndCleanup = async ({
 } = {}) => {
 	if (!file) return null;
 	const files = [file];
+	const forceCleanup = Boolean(deleteDb);
+	const shouldRemoveLocal = forceCleanup || removeLocal;
+	const shouldClearRedis = forceCleanup || clearRedis;
 
-	if (removeLocal) {
-		await removeLocalForFile(file, uploadDir);
-	}
-	if (updateUserSize) {
-		await updateUsersUploadedSize(files);
-	}
-	if (deleteDb && file._id) {
-		await File.deleteOne({ _id: file._id });
-	}
-	if (clearRedis) {
+	if (shouldRemoveLocal) await removeLocalForFile(file, uploadDir);
+	if (updateUserSize) await updateUsersUploadedSize(files);
+	if (deleteDb && file._id) await File.deleteOne({ _id: file._id });
+	if (shouldClearRedis) {
 		await clearRedisCachesForOwners({
 			redis,
 			userIds: [file.userId],
@@ -140,8 +133,11 @@ export const deleteManyFilesAndCleanup = async ({
 } = {}) => {
 	const list = Array.isArray(files) ? files.filter(Boolean) : [];
 	if (list.length === 0) return { deletedCount: 0 };
+	const forceCleanup = Boolean(deleteDb);
+	const shouldRemoveLocal = forceCleanup || removeLocal;
+	const shouldClearRedis = forceCleanup || clearRedis;
 
-	if (removeLocal) {
+	if (shouldRemoveLocal) {
 		await Promise.allSettled(list.map((f) => removeLocalForFile(f, uploadDir)));
 	}
 	if (updateUserSize) {
@@ -153,7 +149,7 @@ export const deleteManyFilesAndCleanup = async ({
 			await File.deleteMany({ _id: { $in: ids } });
 		}
 	}
-	if (clearRedis) {
+	if (shouldClearRedis) {
 		await clearRedisCachesForOwners({
 			redis,
 			userIds: list.map((f) => f.userId),
@@ -174,8 +170,11 @@ export const deleteFolderByFileIdAndCleanup = async ({
 	ownerCacheKey = 'user_folders',
 } = {}) => {
 	if (!folderId) return { deletedCount: 0 };
+	const forceCleanup = Boolean(deleteDb);
+	const shouldRemoveLocal = forceCleanup || removeLocal;
+	const shouldClearRedis = forceCleanup || clearRedis;
 
-	if (removeLocal) {
+	if (shouldRemoveLocal) {
 		const folderPath = path.join(uploadDir, String(folderId));
 		if (await pathExists(folderPath)) {
 			await remove(folderPath).catch(() => {});
@@ -188,7 +187,7 @@ export const deleteFolderByFileIdAndCleanup = async ({
 		deletedCount = res?.deletedCount || 0;
 	}
 
-	if (clearRedis) {
+	if (shouldClearRedis) {
 		if (ownerId) {
 			await redisDelSafe(redis, buildRedisKeyVariants(`${ownerCacheKey}:${ownerId}`));
 		} else {

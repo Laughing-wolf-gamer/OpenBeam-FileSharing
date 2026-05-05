@@ -172,6 +172,7 @@ const SimpleFolderUploader = () => {
 							</label>
 							<select
 								value={expiration}
+								defaultValue={Setting?.defaultExpiration || "60m"}
 								onChange={(e) => setExpiration(e.target.value)}
 								className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:focus:ring-primary-500 dark:focus:border-primary-500 dark:bg-gray-800 dark:text-white"
 							>

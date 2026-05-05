@@ -55,6 +55,7 @@ export const SettingsProvider = ({ children }) => {
 	}, [error, message, dispatch, toast]);
 
 	const authFlags = Setting?.authSettings || {};
+	logger.info("Auth Flags:", Setting);
 
 	return (
 		<SettingContext.Provider

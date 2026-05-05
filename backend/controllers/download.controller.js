@@ -792,6 +792,25 @@ export const getFolderTree = async (req, res) => {
 
 	const { tree, totalSize } = buildTree(files);
 	const sample = files[0] || {};
+	const isExpired = sample.expiresAt && new Date() > new Date(sample.expiresAt);
+	const maxDownloadCount = sample.maxAccesses || 0;
+	const currentAccessCount = (sample.downloadCount || 0) + (sample.shareCount || 0);
+	const isMaxAccessReached = maxDownloadCount > 0 && currentAccessCount >= maxDownloadCount;
+	if (isExpired || isMaxAccessReached || (sample.deleteAfterDownload && currentAccessCount > 0)) {
+		const folderPath = path.join(UPLOAD_DIR, folderId);
+		if (await fsExtra.pathExists(folderPath)) {	
+			await fsExtra.remove(folderPath);
+			await File.deleteMany({
+				fileId: { $in: [folderId] },
+				fileType: { $ne: 'file' },
+				dropzoneFile: { $ne: true }
+			});
+			const cacheKey = `user_folders:${folderId}`;
+			redis.del(cacheKey);
+			return res.status(404).json({ message: 'Folder is expired and was removed' });
+		}
+	}
+	
 
 	return res.status(200).json({
 		success: true,

@@ -100,7 +100,7 @@ export const UploadPage = () => {
 	const [mergeingFileIds, setMergeingFileIds] = useState([]);
     const [sendingEmails, setSendingEmails] = useState([]);
     const [isExpanded, setIsExpanded] = useState(true);
-    const [expiration, setExpiration] = useState(user?.fileSettings?.defaultExpiry || '60m');
+    const [expiration, setExpiration] = useState(Setting?.defaultExpiration || '60m');
     const [maxUploadingSize, setMaxUploadingSize] = useState(50);
     const [isLocked, setIsLocked] = useState(false);
     const [unlockTime, setUnlockTime] = useState('');
@@ -121,7 +121,7 @@ export const UploadPage = () => {
 			const form = readForm();
 			setNote(form.note ?? '');
 			setSendingEmails(Array.isArray(form.sendingEmails) ? form.sendingEmails : []);
-			setExpiration(form.expiration ?? (user?.fileSettings?.defaultExpiry || '60m'));
+			setExpiration(form.expiration ?? (Setting?.defaultExpiration || '60m'));
 			setIsLocked(!!form.isLocked);
 			setUnlockTime(form.unlockTime ?? '');
 			setIsEncrypted(!!form.isEncrypted);
@@ -145,7 +145,7 @@ export const UploadPage = () => {
 			clearForm();
 			// clearMerge();
 		}
-	}, []);
+	}, [Setting?.defaultExpiration, hasResumePending]);
 
 	useEffect(() => {
 		saveForm({
@@ -586,7 +586,7 @@ export const UploadPage = () => {
 		}
 		return 0;
 	}, [files, getFileProgress, fileProgresses]);
-	
+
     const totalBytes = useMemo(() => files.reduce((s, f) => s + (f?.size || 0), 0), [files]);
     const maxBytes = useMemo(() => Math.max(0, (maxUploadingSize || 0) * 1024 * 1024 * 1024), [maxUploadingSize]);
 	
@@ -705,6 +705,7 @@ export const UploadPage = () => {
 										Set Expiration
 									</label>
 									<select
+										defaultValue={Setting?.defaultExpiration || '60m'}
 										value={expiration}
 										onChange={(e) => setExpiration(e.target.value)}
 										className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white text-sm sm:text-base"

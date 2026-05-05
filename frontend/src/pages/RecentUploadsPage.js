@@ -82,7 +82,6 @@ export const RecentUploadsPage = () => {
 		);
 	}, []);
 
-	/* ---------- DELETE ---------- */
 	const handleDeleteFiles = useCallback(() => {
 		if (!selectedFiles.length) return;
 
@@ -133,9 +132,9 @@ export const RecentUploadsPage = () => {
 				{/* HEADER */}
 				<div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
 					<header>
-						<h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
+						<h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">
 							Recent Uploads
-						</h1>
+						</h3>
 						<p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-1">
 							Manage and share your uploaded files.
 						</p>
@@ -154,7 +153,6 @@ export const RecentUploadsPage = () => {
 					)}
 				</div>
 
-				{/* CONTENT */}
 				{hasFiles ? (
 					<div className="space-y-3">
 						{RecentUploads.map((file) => (
@@ -181,7 +179,6 @@ export const RecentUploadsPage = () => {
 	);
 };
 
-/* ================= FILE CARD ================= */
 const FileCard = ({
 	file,
 	onSelect,
@@ -194,23 +191,13 @@ const FileCard = ({
 
 	const isExpired = expirationText === "Expired";
 
-	useEffect(() => {
-		if (isExpired) {
-			dispatch(removeFileById(file.fileId));
-		}
-	}, [isExpired, dispatch, file.fileId]);
-
 	return (
-		<motion.div
-			initial={{ opacity: 0, y: 20 }}
-			animate={{ opacity: 1, y: 0 }}
-			whileHover={{ scale: 1.01 }}
+		<div
 			className={`flex flex-col sm:flex-row justify-between gap-3 p-3 sm:p-4 rounded-lg border bg-white dark:bg-gray-900 cursor-pointer
 			${isSelected ? "border-primary-500 ring-2 ring-primary-400" : ""}
 			${isExpired ? "opacity-50 pointer-events-none border-red-500" : "hover:bg-gray-50 dark:hover:bg-gray-800"}`}
 			onClick={!isExpired ? () => onSelect(file.fileId) : undefined}
 		>
-			{/* LEFT */}
 			<div className="flex items-center gap-3 min-w-0 flex-1">
 				{getFileIcon(file.filename)}
 
@@ -263,7 +250,7 @@ const FileCard = ({
 					Download
 				</Button>
 			</div>
-		</motion.div>
+		</div>
 	);
 };
 

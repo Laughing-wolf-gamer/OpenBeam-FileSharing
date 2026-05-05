@@ -77,7 +77,7 @@ const SimpleFileUploader = () => {
     const [sendingEmails, setSendingEmails] = useState([]);
 	const[mergeFileNames,setMergeFileNames] = useState("");
     const [isExpanded, setIsExpanded] = useState(true);
-    const [expiration, setExpiration] = useState("1m");
+    const [expiration, setExpiration] = useState(Setting?.defaultExpiration);
     const [maxUploadingSize, setMaxUploadingSize] = useState(50);
     const [isLocked, setIsLocked] = useState(false);
     const [unlockTime, setUnlockTime] = useState('');
@@ -99,7 +99,7 @@ const SimpleFileUploader = () => {
             const form = readForm();
             setNote(form.note ?? '');
             setSendingEmails(Array.isArray(form.sendingEmails) ? form.sendingEmails : []);
-            setExpiration(form.expiration ?? (user?.fileSettings?.defaultExpiry || '60m'));
+            setExpiration(form.expiration ?? (Setting?.defaultExpiration || '60m'));
             setIsLocked(!!form.isLocked);
             setUnlockTime(form.unlockTime ?? '');
             setIsEncrypted(!!form.isEncrypted);
@@ -182,12 +182,12 @@ const SimpleFileUploader = () => {
                 setAutoExtend(false);
                 setAutoExtendThreshold(5);
                 setAutoExtendBy('1d');
-                setExpiration(user?.fileSettings?.defaultExpiry || '60m');
+                setExpiration(Setting?.defaultExpiration || '60m');
             }
         };
         window.addEventListener('resume:changed', onResumeChanged);
         return () => window.removeEventListener('resume:changed', onResumeChanged);
-    }, [user]);
+    }, [Setting?.defaultExpiration]);
 
     useEffect(() => {
         const state = readMerge();
@@ -209,7 +209,7 @@ const SimpleFileUploader = () => {
 
     useEffect(() => {
         setMaxUploadingSize(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1));
-		setExpiration(user?.fileSettings?.defaultExpiry || '60m');
+		setExpiration(Setting?.defaultExpiration || '60m');
     }, [Setting, user]);
 
     const removeFile = useCallback((id) =>{
@@ -655,6 +655,7 @@ const SimpleFileUploader = () => {
 									</label>
 									<select
 										value={expiration}
+										defaultValue={Setting?.defaultExpiration || "60m"}
 										onChange={(e) => setExpiration(e.target.value)}
 										className="w-full border-dashed border-2 rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white text-sm sm:text-base"
 									>
@@ -662,7 +663,7 @@ const SimpleFileUploader = () => {
 											const locked = expire?.requiredLogin && !user;
 											return (
 												<option disabled={locked} key={index} value={expire.value}>
-													{expire.label} {locked && '(Log In to Unloack)'}
+													{expire.label} {locked && '(Log In to Unlock)'}
 												</option>
 											);
 										})}

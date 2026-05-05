@@ -38,7 +38,7 @@ export function useFolderUploadForm() {
 	const [unlockTime, setUnlockTime] = useState('');
 	const [isEncrypted, setIsEncrypted] = useState(false);
 	const [password, setPassword] = useState('');
-	const [expiration, setExpiration] = useState(user?.fileSettings?.defaultExpiry || '60m');
+	const [expiration, setExpiration] = useState(Setting?.defaultExpiration || '60m');
 	const [requiredAccess, setRequiredAccess] = useState(false);
 	const [deleteAfterDownload, setDeleteAfterDownload] = useState(false);
 	const [maxAccesses, setMaxAccesses] = useState('');
