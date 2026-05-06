@@ -25,16 +25,15 @@ const HeroUploadSection = ({
 				</div>
 
 				<h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white leading-tight">
-					Send Files & Folders Instantly
+					{HeroContent?.title || "Send Files & Folders Instantly"}
 					<span className="block text-blue-600 mt-1">
-						Up to 100GB — Free & Secure
+						{HeroContent?.subtitle || "Up to 100GB — Free & Secure"}
 					</span>
 				</h1>
 
 				{/* Subtext */}
 				<p className="text-gray-600 dark:text-gray-300 text-base">
-					OpenBeam lets you upload files or entire folders and generate secure shareable links in seconds. 
-					No signup, no setup , just simple and fast file sharing.
+					{HeroContent?.description || "OpenBeam lets you upload files or entire folders and generate secure shareable links in seconds. No signup, no setup , just simple and fast file sharing."}
 				</p>
 
 				<div className="flex flex-wrap justify-center md:justify-start gap-3 text-xs sm:text-sm text-gray-500">

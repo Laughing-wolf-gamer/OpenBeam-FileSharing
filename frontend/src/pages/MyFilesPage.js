@@ -39,7 +39,7 @@ import { useToast } from '../hooks/use-toast';
 const ZipFilesModal = lazy(()=> import('../components/ZipFilesModal'));
 const GridFileCard = lazy(()=> import('../components/common/GridFileCard'));
 const RowFileCard = lazy(()=> import('../components/common/RowFileCard'));
-const MAX_SELECTED_FILES = 5; // Limit for maximum selectable files for bulk actions
+const MAX_SELECTED_FILES = 5;
 export const MyFilesPage = () => {
 	const{
 		files,
@@ -59,6 +59,7 @@ export const MyFilesPage = () => {
 	const[searchParams, setSearchParams] = useSearchParams();
 	const [showZipModal, setShowZipModal] = useState(false);
 	const {toast} = useToast();
+
 	const toggleFileSelection = useCallback((id) => {
 		if(!id) return;
 		const isSelected = selectedFiles.includes(id);
@@ -94,21 +95,32 @@ export const MyFilesPage = () => {
 
 
 	const bulkDelete = useCallback(async () => {
-		if (!selectedFiles.length) return;
-		clearSelection();
-		if(selectedFiles.length < 0){
+		if(selectedFiles.length <= 0){
+			toast({
+				title: "No Files Selected",
+				description: "Please select at least one file to delete.",
+				variant: "warning"
+			})
+			return;
+		}
+		if(selectedFiles.length > MAX_SELECTED_FILES){
+			toast({
+				title: "Selection Limit Exceeded",
+				description: `You have selected ${selectedFiles.length} files. Please select fewer than ${MAX_SELECTED_FILES} files to perform bulk actions.`,
+				variant: "warning"
+			});
 			return;
 		}
 		try {
 			if(selectedFiles.length === 1){
-				await dispatch(deleteUploads(selectedFiles[0])).unwrap();
+				dispatch(deleteUploads(selectedFiles[0]))
 			}else{
-				await dispatch(deleteBulk(selectedFiles)).unwrap();
+				dispatch(deleteBulk(selectedFiles))
 			}
-		} catch {
-			logger.error("Error occurred while deleting files");
+		} catch (error) {
+			logger.error("Error occurred while deleting files",error);
 		}finally{
-			refreshAllUploads?.();
+			clearSelection?.();
 		}
 	}, [selectedFiles, dispatch, clearSelection]);
 

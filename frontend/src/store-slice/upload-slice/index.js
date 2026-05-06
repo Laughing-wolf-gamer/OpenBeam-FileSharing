@@ -445,9 +445,13 @@ const uploadsSlice = createSlice({
                 state.folderTree = state.folderTree.filter((f) => f.folderId !== action.payload?.folderId);
             })
             .addCase(deleteBulk.fulfilled, (state, action) => {
+				logger.info("Bulk delete successful for file IDs:", action.payload);
                 action.payload?.ids.forEach((fileId) => {
                     state.RecentUploads = state.RecentUploads?.filter((f) => f.fileId !== fileId);
                 });
+				action.payload?.ids.forEach((fileId) => {
+					state.files = state.files?.filter((f) => f.fileId !== fileId);
+				})
                 action.payload?.ids.forEach((fileId) => {
                     state.uploadedFiles = state.uploadedFiles?.filter((f) => f.fileId !== fileId);
                 });

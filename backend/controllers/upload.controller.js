@@ -1095,11 +1095,9 @@ export const getAllFolders = async (req, res) => {
 	}
 };
 
-export const getRecentFoldersByUniqueId =
-async (req, res) => {
+export const getRecentFoldersByUniqueId = async (req, res) => {
 	try {
-		const { uniqueId } =
-			req.query;
+		const { uniqueId } = req.query;
 
 		if (!uniqueId) {
 			return res.status(400).json({
@@ -1892,16 +1890,23 @@ export const deleteFileByUniqueId = async (req, res) => {
 	try {
 		const fileId = req.params.id;
 		const uniqueId = req.query.uniqueId;
+		if(!fileId) return res.status(400).json({ message: 'Missing fileId' });
+		if(!uniqueId) return res.status(400).json({ message: 'Missing uniqueId' });
+		try {
+			await redis.del(`recent_uploads:${uniqueId}`);
+		} catch (error) {
+			logger.error('Error clearing recent uploads cache for uniqueId: ', error);
+		}
 		const fileToDelete = await File.findOne({ uniqueId, fileId }).lean();
-		console.log('File to delete:', fileToDelete,uniqueId,fileId);
 		if (!fileToDelete) {
 			return res.status(404).json({ message: 'File not found' });
 		}
+		
 		await deleteOneFileAndCleanup({ file: fileToDelete, redis });
 		return res.status(200).json({ message: 'File deleted successfully' ,fileId});
 	} catch (error) {
 		logger.error('Error deleting file: ' + error.message);
-		res.status(500).json({ message: 'Internal server error' });
+		return res.status(500).json({ message: 'Internal server error' });
 	}
 }
 
@@ -1968,6 +1973,15 @@ export const deleteBulk = async (req, res) => {
 	try {
 		const userId = req.user.id;
 		const { ids } = req.body;
+		try {
+			await Promise.all([
+				redis.del(`recent_uploads:${userId}`),
+				redis.del(`user_share_files`),
+				redis.del(`user_folders:${userId}`),
+			])
+		} catch (error) {
+			logger.error('Error fetching files for bulk delete: ', error);
+		}
 		if (!Array.isArray(ids) || ids.length === 0) {
 			return res.status(400).json({ error: 'No file IDs provided.' });
 		}
@@ -1976,8 +1990,8 @@ export const deleteBulk = async (req, res) => {
 			userId: { $in: [userId] },
 			fileType: { $ne: 'folder' },
 		}).lean();
-		console.log('Files to delete:', ids);
 		await deleteManyFilesAndCleanup({ files, redis });
+		
 		return res.status(200).json({ message: 'Files deleted successfully',ids });
 	} catch (error) {
 		logger.error('Error deleting bulk files: ' + error.message);
@@ -2187,6 +2201,8 @@ export const getUsersShareFiles = async (req, res) => {
 			);
 		});
 	};
+	const userId = req.user.id;
+	if(!userId) return res.status(400).json({ message: 'User ID is required' });
 	const {
 		page = 1,
 		limit = 10,
@@ -2205,7 +2221,7 @@ export const getUsersShareFiles = async (req, res) => {
 
 	const sort = {};
 	const filter = {
-		userId: req.user.id,
+		userId: userId,
 		fileType: { $ne: "folder" },
 		dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
 	};
@@ -2293,9 +2309,9 @@ export const getUsersShareFiles = async (req, res) => {
 
 	}
 
-	const cacheKey =
+	let cacheKey =
 		`user_share_files:
-		${req.user.id}:
+		${userId}:
 		${pageInt}:
 		${limitInt}:
 		${sortBy}:
@@ -2463,7 +2479,7 @@ export const getRecentUploads = async (req, res) => {
 
         if (files.length > 0) {
 			await Promise.all([
-				redis.del(`user_share_files`),
+				redis.del(cacheKey),
 				updateMultipleFiles(userId, files,cacheKey)
 			])
         }
@@ -2487,8 +2503,8 @@ export const getRecentUploads = async (req, res) => {
 
 export const updateFileLifecycle = async (req, res) => {
 	const userId = req.user.id;
+	if(!userId) return res.status(400).json({ message: 'User ID is required' });
 	const { id } = req.params;
-	logger.info(`updateFileLifecycle called for fileId ${id} by userId ${userId} with body: ${JSON.stringify(req.body)}`);
 	if(!id) return res.status(400).json({ message: 'Missing id' });
 	const file = await File.findOne({
 		fileId: id,
@@ -2498,7 +2514,7 @@ export const updateFileLifecycle = async (req, res) => {
 	});
 	if(!file) return res.status(404).json({ message: 'File not found' });
 
-	if(req.user && file.userId && file.userId.toString() !== req.user.id){
+	if(file.userId && file.userId.toString() !== userId){
 		return res.status(403).json({ message: 'Not allowed to modify this file' });
 	}
 

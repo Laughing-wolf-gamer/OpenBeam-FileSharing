@@ -157,7 +157,6 @@ export const HomePage = () => {
 				"blog hosting",
 				"project asset hosting"
 			]}
-			image="https://openbeam.cloud/og-home.png"
 		/>
 
 			<HeroUploadSection

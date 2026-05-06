@@ -12,9 +12,18 @@ import logger from '../../utils/logger.utils';
 import { QRCodeScannerModal } from '../QRCodeScannerModal';
 import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
+import { useSelector } from 'react-redux';
+
 const DEFAULT_TITLE = "OpenBeam - Share Up to 100 GB";
 const DEFAULT_LOGO = '/logo2.webp';
+
 const Header = () => {
+	const{
+		RecentUploads,
+		files
+	} = useSelector(state => state.uploads);
+	const hasRecentUploads = Array.isArray(RecentUploads) && RecentUploads.length > 0;
+	const hasFiles =(Array.isArray(files) && files.length > 0);
 	const {toast} = useToast();
 	const[searchParams] = useSearchParams();
 	const { open } = useAuthOverlay();
@@ -156,6 +165,24 @@ const Header = () => {
 										>
 											{group.label}
 											<span className="text-xs">▼</span>
+											<span className="inline-flex items-center gap-2">
+												{
+													group.items.some(item => item.path === '/files') && hasFiles ? (
+														<span
+														className="h-2 w-2 rounded-full bg-primary-500"
+														aria-hidden="true"
+													/>
+													) : null
+												}
+												{
+													group.items.some(item => item.path === '/upload') && hasRecentUploads ? (
+														<span
+															className="h-2 w-2 rounded-full bg-primary-500"
+															aria-hidden="true"
+														/>
+													) : null
+												}
+											</span>
 										</button>
 										<div
 											className="
@@ -213,7 +240,27 @@ const Header = () => {
 														transition-colors
 													"
 												>
-													{item.label}
+														<span className="inline-flex items-center gap-2">
+															{item.label}
+															{item.path === '/files' && hasFiles ? (
+																<span
+																	className="h-2 w-2 rounded-full bg-primary-500"
+																	aria-hidden="true"
+																/>
+															) : null}
+															{
+																item.path === '/upload' && hasRecentUploads ? (
+																	<span
+																		className="h-2 w-2 rounded-full bg-primary-500"
+																		aria-hidden="true"
+																	/>
+																) : null
+															}
+															<span className="sr-only">
+																{item.path === '/files' && hasFiles ? ' (has files)' : ''}
+																{item.path === '/upload' && hasRecentUploads ? ' (has recent uploads)' : ''}
+															</span>
+														</span>
 												</Link>
 											))}
 
