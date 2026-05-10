@@ -62,34 +62,11 @@ export const MyFilesPage = () => {
 
 	const toggleFileSelection = useCallback((id) => {
 		if(!id) return;
-		const isSelected = selectedFiles.includes(id);
-		if (isSelected) {
-			setSelectedFiles((prev) => prev.filter((x) => x !== id));
-			return;
-		}
-		const canSelectMore = selectedFiles.length < MAX_SELECTED_FILES;
-		if(!canSelectMore){
-			logger.warn(`Selection limit of ${MAX_SELECTED_FILES} reached. Cannot select more files.`);
-			toast({
-				title: "Selection Limit Reached",
-				description: `You can only select up to ${MAX_SELECTED_FILES} files at a time.`,
-				variant: "warning"
-			});
-			return;
-		}
 		setSelectedFiles((prev) => [...prev, id]);
 	}, [selectedFiles]);
 	const clearSelection = useCallback(() => setSelectedFiles([]), []);
 	const selectAllOnPage = useCallback(() => {
 		if(!files?.length) return;
-		if(files.length + selectedFiles.length > MAX_SELECTED_FILES){
-			toast({
-				title: "Selection Limit Reached",
-				description: `Selecting all files on this page would exceed the limit of ${MAX_SELECTED_FILES} files. Please select fewer files.`,
-				variant: "warning"
-			})
-			return;
-		}
 		if (files?.length) setSelectedFiles(()=> [...new Set([...selectedFiles, ...files.map(f => f.fileId)])]);
 	}, [files]);
 

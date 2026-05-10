@@ -18,17 +18,27 @@ const DEFAULT_TITLE = "OpenBeam - Share Up to 100 GB";
 const DEFAULT_LOGO = '/logo2.webp';
 
 const Header = () => {
+	const { user,isLoading, logout } = useAuth();
 	const{
-		RecentUploads,
-		files
-	} = useSelector(state => state.uploads);
-	const hasRecentUploads = Array.isArray(RecentUploads) && RecentUploads.length > 0;
-	const hasFiles =(Array.isArray(files) && files.length > 0);
+		uploadedFileCount,
+		uploadedFolderCount,
+		dropZoneFileCount,
+		recentUploadsCount
+	} = useMemo(()=>{
+		if(isLoading || !user) return {};
+		return {
+			uploadedFileCount: user.uploadedFileCount || 0,
+			uploadedFolderCount: user.uploadedFolderCount || 0,
+			dropZoneFileCount: user.dropZoneFileCount || 0,
+			recentUploadsCount: user.recentUploadsCount || 0,
+		}
+	},[user])
+	const hasRecentUploads = recentUploadsCount > 0;
+	const hasFiles =(uploadedFileCount > 0 || uploadedFolderCount > 0 || dropZoneFileCount > 0);
 	const {toast} = useToast();
 	const[searchParams] = useSearchParams();
 	const { open } = useAuthOverlay();
 	const { isDarkMode,mode, toggleTheme,setThemeMode, modes } = useTheme();
-	const { user,isLoading, logout } = useAuth();
 	const { Setting } = useSettings();
 	const navigate = useNavigate();
 	const location = useLocation();

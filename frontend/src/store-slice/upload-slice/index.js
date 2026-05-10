@@ -236,34 +236,6 @@ export const fetchFolderById = createAsyncThunk("/uploads/folder", async (id, { 
     }
 ); */
 
-export const removeFoldersBulk = createAsyncThunk("/uploads/folders/remove-bulk", async (folderIds, { rejectWithValue }) => {
-    try {
-        const response = await axiosInstance.delete(`${BASE_URL}/upload/folders/delete-bulk`, {
-            data: { folderIds }
-        });
-        return response.data;
-    } catch (error) {
-        const errMsg = error.response?.data?.message || error.message || "An error occurred";
-        return rejectWithValue({ message: errMsg });
-    }
-});
-
-export const removeFolderBulkUniqueId = createAsyncThunk(
-    "/uploads/folder/remove-unique-bulk",
-    async (folderIds, { rejectWithValue }) => {
-        try {
-            const response = await axiosInstance.delete(
-                `${BASE_URL}/upload/folders/delete-bulk-unique?uniqueId=${getOrCreateVisitorId()}`,
-                { data: { folderIds } }
-            );
-            return response.data;
-        } catch (error) {
-            const errMsg = error.response?.data?.message || error.message || "An error occurred";
-            return rejectWithValue({ message: errMsg });
-        }
-    }
-);
-
 export const removeFolder = createAsyncThunk("/uploads/folder/remove", async (id, { rejectWithValue }) => {
     try {
         const response = await axiosInstance.delete(`${BASE_URL}/upload/folders/delete/${id}`);
@@ -428,16 +400,6 @@ const uploadsSlice = createSlice({
                     state.message = "Lifecycle updated";
                 }
             })
-            .addCase(removeFoldersBulk.fulfilled, (state, action) => {
-                action.payload?.folderIds.forEach((folderId) => {
-                    state.folderTree = state.folderTree.filter((f) => f.folderId !== folderId);
-                });
-            })
-            .addCase(removeFolderBulkUniqueId.fulfilled, (state, action) => {
-                action.payload?.folderIds.forEach((folderId) => {
-                    state.folderTree = state.folderTree.filter((f) => f.folderId !== folderId);
-                });
-            })
             .addCase(removeFolder.fulfilled, (state, action) => {
                 state.folderTree = state.folderTree.filter((f) => f.folderId !== action.payload?.folderId);
             })
@@ -445,7 +407,7 @@ const uploadsSlice = createSlice({
                 state.folderTree = state.folderTree.filter((f) => f.folderId !== action.payload?.folderId);
             })
             .addCase(deleteBulk.fulfilled, (state, action) => {
-				logger.info("Bulk delete successful for file IDs:", action.payload);
+				logger.info("Deleting files with IDs:", action.payload);
                 action.payload?.ids.forEach((fileId) => {
                     state.RecentUploads = state.RecentUploads?.filter((f) => f.fileId !== fileId);
                 });
@@ -465,6 +427,7 @@ const uploadsSlice = createSlice({
                 });
             })
             .addCase(deleteUploads.fulfilled, (state, action) => {
+				state.files = state.files?.filter((f) => f.fileId !== action.payload?.fileId);
                 state.RecentUploads = state.RecentUploads?.filter((f) => f.fileId !== action.payload?.fileId);
                 state.uploadedFiles = state.uploadedFiles?.filter((f) => f.fileId !== action.payload?.fileId);
 				state.dropZoneFiles = state.dropZoneFiles?.filter((f) => f.fileId !== action.payload?.fileId);
@@ -472,7 +435,6 @@ const uploadsSlice = createSlice({
             .addCase(deleteUploadUnique.fulfilled, (state, action) => {
                 state.RecentUploads = state.RecentUploads?.filter((f) => f.fileId !== action.payload?.fileId);
                 state.uploadedFiles = state.uploadedFiles?.filter((f) => f.fileId !== action.payload?.fileId);
-				logger.info("Deleted file with unique ID:", action.payload?.fileId);
             })
             .addCase(mergeFileToZip.fulfilled, (state, action) => {
                 state.message = action.payload?.message;

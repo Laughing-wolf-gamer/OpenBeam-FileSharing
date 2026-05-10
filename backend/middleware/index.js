@@ -8,6 +8,7 @@ import compression from 'compression';
 import { requestLogger } from './logger.middleware.js';
 import { checkCorsOrigin } from '../lib/utils/keepAlive.utils.js';
 import 'dotenv/config.js';
+import File from '../models/File.model.js';
 
 export function applyMiddlewares(app,UPLOAD_DIR) {
     if(process.env.NODE_ENV !== 'production') {
@@ -28,6 +29,43 @@ export function applyMiddlewares(app,UPLOAD_DIR) {
         },
     }));
 	
+    // Block direct access to DropZone files from the public static file server.
+    // (DropZone binaries should be served via authenticated endpoints only.)
+    const dropzoneStaticBlockCache = new Map();
+    app.use('/api/files/:filename', async (req, res, next) => {
+        try {
+            const filename = req.params.filename;
+            if (!filename) return next();
+
+            const cached = dropzoneStaticBlockCache.get(filename);
+            if (cached && cached.expiresAt > Date.now()) {
+                if (cached.blocked) {
+                    return res.status(403).json({ message: 'Forbidden' });
+                }
+                return next();
+            }
+
+            const file = await File.findOne({ 
+				filename, 
+				dropzoneFile:{ $ne: false },
+				fileType: { $ne: 'folder' },
+			}).lean();
+            const blocked = Boolean(file?.dropzoneFile);
+            dropzoneStaticBlockCache.set(filename, {
+                blocked,
+                expiresAt: Date.now() + 60_000,
+            });
+
+            if (blocked) {
+                return res.status(403).json({ message: 'Forbidden' });
+            }
+            return next();
+        } catch {
+            // Fail open for non-dropzone files if DB is unavailable.
+            return next();
+        }
+    });
+
     app.use('/api/files', express.static(UPLOAD_DIR, {
         maxAge: '365d',
         etag: true,

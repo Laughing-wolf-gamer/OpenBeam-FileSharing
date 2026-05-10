@@ -8,6 +8,7 @@ import Settings from "../models/site.settings.model.js";
 import logger from "../lib/winston.utils.js"
 import { oauth2, oAuthGoogleClient } from "../lib/auth.config.js"
 import redis from "../lib/connectRed.js"
+import File from "../models/File.model.js"
 
 // Helper to set HttpOnly cookie
 function setRefreshCookie(res, token, days = 14) {
@@ -286,15 +287,26 @@ export const getUser = async (req, res) => {
 
 		// 1️⃣ Check cache first
 		const cachedUser = await redis.get(cacheKey);
-
 		if (cachedUser) {
 			return res.status(200).json(JSON.parse(cachedUser));
 		}
 
 		// 2️⃣ Fetch from DB
-		const user = await User.findById(userId)
-			.select("-password -__v -privateKey")
-			.lean();
+
+		const[
+			user,
+			recentUploadsCount,
+			uploadedFileCount,
+			uploadedFolderCount,
+			dropZoneFileCount
+		] = await Promise.all([
+			User.findById(userId).select("-password -__v -privateKey").lean(),
+			File.countDocuments({ userId,createdAt: { $gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) }, dropzoneFile: { $ne: true }, fileType: { $ne: 'folder' } }),
+			File.countDocuments({ userId: userId ,fileType: { $ne: 'folder' }, dropzoneFile: { $ne: true } }),
+			File.countDocuments({ userId: userId, fileType: { $eq: 'folder' }, dropzoneFile: { $ne: true } }),
+			File.countDocuments({ userId: userId, dropzoneFile:{ $eq: true } ,fileType: { $ne: 'folder' } })
+		]);		
+
 
 		if (!user)
 			return res.status(400).json({
@@ -317,7 +329,11 @@ export const getUser = async (req, res) => {
 				qrCode: user.qrCode,
 				fileSettings: user?.fileSettings,
 				privacy: user?.privacy,
-				notifications: user?.notifications
+				notifications: user?.notifications,
+				uploadedFileCount,
+				uploadedFolderCount,
+				dropZoneFileCount,
+				recentUploadsCount
 			}
 		};
 

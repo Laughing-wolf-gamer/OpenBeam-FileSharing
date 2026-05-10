@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link as LinkIcon, Copy, RefreshCw, Printer, Eye, X, Trash } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { RefreshCw, Printer, Trash } from 'lucide-react';
 import { formatBytes } from '../../utils/fileUtils';
 import { useExpirationCountdown } from '../../hooks/useExpirationCountdown';
 import { useDispatch } from 'react-redux';
 import { deleteUploads } from '../../store-slice/upload-slice';
 import logger from '../../utils/logger.utils';
 import { isBrowser } from '../../utils/browser';
+import { BASE_URL } from '../../config';
 import { Button } from '../ui/Button';
 
 const getExt = (name = '') => (name.split('.').pop() || '').toLowerCase();
@@ -18,6 +19,34 @@ const buildPdfUrl = (url) => {
     } catch { return url; }
 };
 const buildDocsViewerUrl = (url) => `https://docs.google.com/viewer?embedded=1&url=${encodeURIComponent(url)}`;
+
+const canUsePrint = () => {
+    if (!isBrowser) return false;
+    return typeof window !== 'undefined' && typeof window.print === 'function';
+};
+
+const useHasConnectedPrinter = () => {
+    const [hasPrinter, setHasPrinter] = useState(false);
+
+    useEffect(() => {
+        if (!canUsePrint()) {
+            setHasPrinter(false);
+            return;
+        }
+
+        const printing = typeof navigator !== 'undefined' ? navigator.printing : null;
+        if (printing && typeof printing.getPrinters === 'function') {
+            printing
+                .getPrinters()
+                .then((printers) => setHasPrinter(Array.isArray(printers) && printers.length > 0))
+                .catch(() => setHasPrinter(true));
+            return;
+        }
+        setHasPrinter(true);
+    }, []);
+
+    return hasPrinter;
+};
 
 const openPrintView = (fileUrl, { filename }) => {
     try {
@@ -86,7 +115,7 @@ const getAuthHeaders = () => {
 };
 
 const getBestBinaryUrl = (item) => {
-	if (item?.fileUrl) return item.fileUrl;
+    if (item?.fileId) return `${BASE_URL}/upload/drop-zone-binary/${encodeURIComponent(item.fileId)}`;
 	return null;
 };
 
@@ -97,69 +126,6 @@ const DropZoneFilesList = ({
 	refreshDisabled = false,
 	emptyMessage = 'No files found yet. Ask others to scan your DropZone QR and send files here.'
 }) => {
-	const [preview, setPreview] = useState({ open: false, src: '', name: '', kind: '' });
-	const objectUrlRef = useRef(null);
-
-	const revokeObjectUrl = () => {
-		if (objectUrlRef.current) {
-			URL.revokeObjectURL(objectUrlRef.current);
-			objectUrlRef.current = null;
-		}
-	};
-
-	useEffect(() => {
-		return () => revokeObjectUrl();
-	}, []);
-
-	const openPreview = async (item) => {
-		revokeObjectUrl();
-
-		const name = item.filename || item.name || 'Document';
-		const ext = getExt(name);
-		const isImg = isImageExt(ext);
-		const isPdf = isPdfExt(ext);
-
-		if (!isImg && !isPdf) return;
-
-		const direct = getBestBinaryUrl(item);
-		if (!direct) {
-			const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/download/${item.fileId}` : null);
-			if (link) window.open(link, '_blank', 'noopener,noreferrer');
-			return;
-		}
-
-		try {
-			const res = await fetch(direct, {
-				method: 'GET',
-				credentials: 'include',
-				headers: {
-					...getAuthHeaders(),
-					Accept: isImg ? 'image/*' : 'application/pdf',
-				},
-			});
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const buf = await res.arrayBuffer();
-			const blob = new Blob([buf], { type: isImg ? 'image/*' : 'application/pdf' });
-			const url = URL.createObjectURL(blob);
-			objectUrlRef.current = url;
-
-			setPreview({
-				open: true,
-				src: url,
-				name,
-				kind: isImg ? 'image' : 'pdf',
-			});
-		} catch (e) {
-			window.open(direct, '_blank', 'noopener,noreferrer');
-			logger.error('Error fetching file for preview:', e);
-		}
-	};
-
-	const closePreview = () => {
-		setPreview({ open: false, src: '', name: '', kind: '' });
-		revokeObjectUrl();
-	};
-
     return (
         <div className="rounded-xl p-2 bg-white dark:bg-gray-800">
             <div className="flex items-center justify-between mb-3">
@@ -187,7 +153,6 @@ const DropZoneFilesList = ({
                         <DropZonefileSingle
                             key={item.fileId || item.id || item._id || idx}
                             item={item}
-                            onPreview={() => openPreview(item)}
                         />
                     ))}
                 </ul>
@@ -196,105 +161,49 @@ const DropZoneFilesList = ({
                     {emptyMessage}
                 </div>
             )}
-
-            {preview.open && (
-                <div
-                    className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
-                    onClick={closePreview}
-                    role="dialog"
-                    aria-modal="true"
-                >
-                    <div
-                        className="relative w-full max-w-5xl h-[80vh] rounded-lg overflow-hidden  bg-white dark:bg-gray-900"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="absolute top-2 right-2 flex items-center gap-2 z-10 dark:text-white">
-                            {preview.kind === 'image' && (
-                                <button
-                                    type="button"
-                                    onClick={async () => {
-                                        try {
-                                            const response = await fetch(preview.src);
-                                            const blob = await response.blob();
-                                            const mimeType = blob.type.startsWith('image/') ? blob.type : 'image/png';
-                                            if (!navigator.clipboard || !window.ClipboardItem) {
-                                                alert('Clipboard image copy is not supported in this browser.');
-                                                return;
-                                            }
-                                            await navigator.clipboard.write([
-                                                new window.ClipboardItem({ [mimeType]: blob })
-                                            ]);
-                                            alert('Image copied to clipboard!');
-                                        } catch (err) {
-                                            alert('Copy failed: ' + (err.message || err));
-                                        }
-                                    }}
-                                    className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
-                                    title="Copy Image"
-                                >
-                                    <Copy className="h-4 w-4" />
-                                    Copy Image
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => openPrintView(preview.src, { filename: preview.name })}
-                                className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
-                                title="Print"
-                            >
-                                <Printer className="h-4 w-4" />
-                                Print
-                            </button>
-                            <button
-                                type="button"
-                                onClick={closePreview}
-                                className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700"
-                                title="Close"
-                            >
-                                <X className="h-4 w-4" />
-                                Close
-                            </button>
-                        </div>
-                        {preview.kind === 'image' ? (
-                            <img
-                                src={preview.src}
-                                alt={preview.name}
-                                className="w-full h-full object-contain bg-white dark:bg-gray-900"
-                            />
-                        ) : (
-                            <iframe
-                                title={preview.name}
-                                src={preview.src}
-                                className="w-full h-full"
-                                allow="clipboard-write; autoplay"
-                            />
-                        )}
-                    </div>
-                </div>
-            )}
         </div>
     );
 };
 
-const DropZonefileSingle = ({ item, onPreview }) => {
+const DropZonefileSingle = ({ item }) => {
     const dispatch = useDispatch();
     const expirationText = useExpirationCountdown(item?.expiresAt);
     const name = item.filename || item.name || 'Unnamed';
     const size = typeof item.size === 'number' ? item.size : item.totalSize;
     const when = item.uploadedAt || item.createdAt || item.updatedAt;
     const expiresAt = item.expiresAt || item.expireAt || item.expirationAt || item.expiration;
-    const link = item.shareUrl || item.downloadUrl || (item.fileId ? `${window.location.origin}/download/${item.fileId}` : null);
-    const directPrintLink = item.fileUrl || link;
 
-    const ext = getExt(name);
-    const canPreview = isImageExt(ext) || isPdfExt(ext);
+	const hasConnectedPrinter = useHasConnectedPrinter();
+	const ext = useMemo(() => getExt(name), [name]);
+	const canPrintThisFile = isImageExt(ext) || isPdfExt(ext);
+	const directPrintLink = getBestBinaryUrl(item);
 
-    const onPrint = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (!directPrintLink) return;
-        openPrintView(directPrintLink, { filename: name });
-    };
+	const onPrint = async (e) => {
+		e.preventDefault();
+		e.stopPropagation();
+		if (!hasConnectedPrinter) return;
+		if (!canPrintThisFile) return;
+		if (!directPrintLink) return;
+
+		try {
+			const res = await fetch(directPrintLink, {
+				method: 'GET',
+				credentials: 'include',
+				headers: {
+					...getAuthHeaders(),
+					Accept: isImageExt(ext) ? 'image/*' : 'application/pdf',
+				},
+			});
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const buf = await res.arrayBuffer();
+			const blob = new Blob([buf], { type: isImageExt(ext) ? 'image/*' : 'application/pdf' });
+			const url = URL.createObjectURL(blob);
+			openPrintView(url, { filename: name });
+			setTimeout(() => URL.revokeObjectURL(url), 60_000);
+		} catch (err) {
+			logger.error('Error fetching file for print:', err);
+		}
+	};
     const isExpired = expirationText === "Expired";
     
     useEffect(() => {
@@ -318,29 +227,7 @@ const DropZonefileSingle = ({ item, onPreview }) => {
                 </div>
             </div>
             <div className="flex flex-row justify-between items-center gap-2 shrink-0 text-gray-600 dark:text-gray-300">
-                {canPreview && (
-                    <button
-                        type="button"
-                        onClick={onPreview}
-                        className="group inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-blue-50 dark:hover:bg-gray-700 transition"
-                        title="Preview"
-                    >
-                        <Eye className="h-4 w-4 transition-transform duration-200 group-hover:scale-125 group-hover:text-indigo-500" />
-                        Preview
-                    </button>
-                )}
-                {link && (
-                    <button
-                        type="button"
-                        onClick={() => navigator.clipboard.writeText(link)}
-                        className="group inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-green-50 dark:hover:bg-gray-700 transition"
-                        title="Copy link"
-                    >
-                        <Copy className="h-4 w-4 transition-transform duration-200 group-hover:scale-125 group-hover:text-green-500" />
-                        Copy
-                    </button>
-                )}
-                {directPrintLink && (
+                {hasConnectedPrinter && canPrintThisFile && directPrintLink && (
                     <button
                         type="button"
                         onClick={onPrint}
@@ -351,27 +238,15 @@ const DropZonefileSingle = ({ item, onPreview }) => {
                         Print
                     </button>
                 )}
-                {item.fileUrl && (
+				{item.fileId && (
                     <button
-                        onClick={()=> dispatch(deleteUploads(item.fileId))}
+					onClick={() => dispatch(deleteUploads(item.fileId))}
                         className="group inline-flex items-center text-red-400 gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-red-50 dark:hover:bg-gray-700 transition"
                         title="Delete"
                     >
                         <Trash className="h-4 w-4 transition-transform duration-200 group-hover:scale-125 group-hover:text-red-600" />
                         Delete
                     </button>
-                )}
-                {link && (
-                    <a
-                        href={link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="group inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-blue-50 dark:hover:bg-gray-700 transition"
-                        title="Open link"
-                    >
-                        <LinkIcon className="h-4 w-4 transition-transform duration-200 group-hover:scale-125 group-hover:text-blue-500" />
-                        Open
-                    </a>
                 )}
             </div>
         </li>

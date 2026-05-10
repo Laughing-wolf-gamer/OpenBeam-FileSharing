@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import React, { memo } from 'react';
 import * as IconComponent from 'lucide-react';
 
 const FeatureCard = ({ feature }) => {
@@ -10,11 +10,9 @@ const FeatureCard = ({ feature }) => {
 		<div className="rounded-lg bg-gray-50 dark:bg-gray-900">
 		<div className="px-5 py-6">
 
-			{/* MEDIA (always same container size) */}
 			{(hasImage || hasVideo) && (
 			<div className="w-full h-52 mb-4 overflow-hidden rounded-md bg-gray-200 dark:bg-gray-800">
 
-				{/* ✅ Show image FIRST (fast LCP) */}
 				{hasImage && (
 				<img
 					src={feature.videoUrlTemplate}
@@ -25,7 +23,6 @@ const FeatureCard = ({ feature }) => {
 				/>
 				)}
 
-				{/* ✅ Optional video (only if exists, and NOT autoplay) */}
 				{hasVideo && (
 				<video
 					src={feature.videoUrl}
@@ -41,9 +38,9 @@ const FeatureCard = ({ feature }) => {
 
 			{/* ICON fallback */}
 			{!hasImage && !hasVideo && Icon && (
-			<span className="inline-flex items-center justify-center p-3 bg-primary-500 rounded-md mb-3">
-				<Icon className="h-5 w-5 text-white" />
-			</span>
+				<span className="inline-flex items-center justify-center p-3 bg-primary-500 rounded-md mb-3">
+					{React.createElement(Icon, { className: "h-6 w-6 text-white" })}
+				</span>
 			)}
 
 			{/* TEXT */}

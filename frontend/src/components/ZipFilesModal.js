@@ -13,7 +13,8 @@ const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
 	const { Setting } = useSettings();
 	const { user } = useAuth();
     const [note, setNote] = useState('');
-	const[isHuman, setIsHuman] = useState(false);
+	const [zipFileName, setZipFileName] = useState('');
+	const [isHuman, setIsHuman] = useState(false);
 	
 	const [sendingEmails, setSendingEmails] = useState([]);
 	const [expiration, setExpiration] = useState('60m');
@@ -32,6 +33,7 @@ const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
     const handleSubmit = () => {
 		onSubmit?.({
 			userId: user._id,
+			mergeFileName: zipFileName?.trim() || undefined,
 			note,
 			sendingEmails,
 			expiration,
@@ -55,10 +57,25 @@ const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
 			}
 			return !prev;
 		});
-	}, [ password]);
+	}, [password]);
     return (
         <Modal open={open} onClose={onClose} title="Zip Selected Files">
             <div className="mt-6 space-y-4">
+				<div className="mt-4">
+					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+						ZIP file name (optional)
+					</label>
+					<input
+						type="text"
+						value={zipFileName}
+						onChange={(e) => setZipFileName(e.target.value)}
+						placeholder="e.g., project-assets.zip"
+						className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+					/>
+					<p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+						Leave blank to use a default name. Avoid special characters.
+					</p>
+				</div>
 				<div>
 					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 						Add a Message (Optional)

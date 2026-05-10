@@ -327,14 +327,6 @@ export default function DownloadPage() {
 			});
 			return;
 		}
-		if (!share.fileUrl) {
-			toast({
-				title: "Error",
-				description: "File URL not found!",
-				variant: "destructive",
-			});
-			return;
-		}
 		if (unlockTime && unlockCountdown !== 'Unlocked!') {
 			toast({
 				title: "Error",

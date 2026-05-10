@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Card, CardContent } from "../ui/Card";
 import { LazyLoadImage } from "react-lazy-load-image-component";
 import 'react-lazy-load-image-component/src/effects/blur.css';
-import { Eye, FolderOpen } from "lucide-react";
+import { Eye, FolderOpen, Trash2 } from "lucide-react";
 import { Button } from "../ui/Button";
 import { formatBytes, getTimeAgo } from "../../config";
 import logger from "../../utils/logger.utils";
@@ -11,10 +11,9 @@ import logger from "../../utils/logger.utils";
 const FolderCard = memo(function FolderCard({
     folder,
     index,
-    isSelected,
     viewMode,
-    toggleFolderSelection,
     handlePreviewFolder,
+    handleDeleteFolder,
 }) {
 
     const formattedDate = useMemo(
@@ -26,12 +25,7 @@ const FolderCard = memo(function FolderCard({
     const formattedSize = useMemo(
         () => formatBytes(folder.totalFolderSize),
         [folder.totalFolderSize]
-    );
-
-    const handleSelect = () =>{
-		toggleFolderSelection(folder.folderId);
-	}
-        
+    );        
 
     const handlePreview = (e) => {
         e.stopPropagation();
@@ -50,12 +44,10 @@ const FolderCard = memo(function FolderCard({
 			className="w-full"
 		>
 			<Card
-				onClick={handleSelect}
 				className={`
 					cursor-pointer
 					transition-all
 					hover:shadow-lg
-					${isSelected ? "border-2 border-primary-500" : ""}
 					${viewMode === "list" ? "flex items-center" : ""}
 				`}
 			>
@@ -98,7 +90,7 @@ const FolderCard = memo(function FolderCard({
 								</div>
 							</div>
 
-							<div className="ml-4">
+							<div className="ml-4 space-y-2">
 								<Button
 									variant="outline"
 									size="sm"
@@ -106,6 +98,15 @@ const FolderCard = memo(function FolderCard({
 									leftIcon={<Eye className="h-4 w-4" />}
 								>
 									Open
+								</Button>
+								<Button
+									variant="destructive"
+									size="sm"
+									onClick={() => handleDeleteFolder(folder.folderId)}
+									leftIcon={<Trash2 className="h-4 w-4" />}
+									className="text-error-600 hover:text-error-700"
+								>
+									Delete
 								</Button>
 							</div>
 						</CardContent>
@@ -156,16 +157,28 @@ const FolderCard = memo(function FolderCard({
 									Uploaded {formattedDate}
 								</div>
 							</div>
-
-							<Button
-								variant="outline"
-								size="sm"
-								fullWidth
-								onClick={handlePreview}
-								leftIcon={<Eye className="h-4 w-4" />}
+							<div
+								className="space-y-3 mt-4"
 							>
-								Download and Share
-							</Button>
+								<Button
+									variant="outline"
+									size="sm"
+									fullWidth
+									onClick={handlePreview}
+									leftIcon={<Eye className="h-4 w-4" />}
+								>
+									Download and Share
+								</Button>
+								<Button
+									variant="destructive"
+									size="sm"
+									fullWidth
+									onClick={() => handleDeleteFolder(folder.folderId)}
+									leftIcon={<Trash2 className="h-4 w-4" />}
+								>
+									Delete
+								</Button>
+							</div>
 						</CardContent>
 					</>
 				)}

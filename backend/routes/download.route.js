@@ -54,6 +54,5 @@ router.get('/folders/folder/:folderId', getFolderTree);
 router.get('/c/:slug',moveToCustomLinkDownload);
 router.put('/download/loc/:id',locationUpdateLimiter, updateDownloadLocation);
 router.get('/download-data/:id', downloadDataRequestLimiter, getDownloadUrl);
-router.use(verifyLoginToken);
 
 export default router;

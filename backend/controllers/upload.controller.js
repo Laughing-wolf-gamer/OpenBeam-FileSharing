@@ -16,6 +16,7 @@ import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
 import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileRecord, mergeChunksStream, sendNotifications, trackChunkUpload, updateMultipleFiles, updateRecentUploadsCache } from '../lib/Merge-Helpers/mergeChunksController.js';
 import { tryCatch } from 'bullmq';
 import { deleteManyFilesAndCleanup, deleteOneFileAndCleanup } from '../lib/fileDeletion.service.js';
+import mime from 'mime-types';
 
 const { ensureDir, readdir, createWriteStream, remove, pathExists } = fsExtra;
 const ACTIVE_UPLOAD_MARKER = path.join(UPLOAD_DIR, '.uploads-active');
@@ -931,7 +932,10 @@ export const mergeFolderChunks = async (req, res) => {
 		fileCount: uploadedFiles.length,
 	});
 };
-export const getAllFolders = async (req, res) => {
+export const getAllFolders = async (
+	req,
+	res
+) => {
 	const userId = req.user?.id;
 
 	if (!userId) {
@@ -959,6 +963,7 @@ export const getAllFolders = async (req, res) => {
 		logger.info(
 			"CACHE MISS: folders"
 		);
+
 		const allUserFiles =
 			await File.find(
 				{
@@ -989,6 +994,7 @@ export const getAllFolders = async (req, res) => {
 				folders: []
 			});
 		}
+
 		const folderGroups =
 			new Map();
 
@@ -1010,10 +1016,6 @@ export const getAllFolders = async (req, res) => {
 			group.push(file);
 		}
 
-		/* -------------------------
-		   BUILD RESPONSE
-		-------------------------- */
-
 		const response = [];
 
 		for (const [
@@ -1023,18 +1025,21 @@ export const getAllFolders = async (req, res) => {
 			const sample =
 				files[0];
 
-			const {
-				tree,
-				totalSize
-			} =
-				buildTree(files);
+			const totalSize =
+				files.reduce(
+					(acc, file) =>
+						acc +
+						(file.size || 0),
+					0
+				);
 
 			response.push({
 				folderId,
 
 				name:
-					sample.folderPath
-						?.split("/")[0] ??
+					sample.folderPath?.split(
+						"/"
+					)[0] ??
 					"Unnamed Folder",
 
 				size: totalSize,
@@ -1054,8 +1059,6 @@ export const getAllFolders = async (req, res) => {
 					sample.uploadedAt ??
 					sample.createdAt,
 
-				tree,
-
 				totalFolderSize:
 					totalSize
 			});
@@ -1067,10 +1070,6 @@ export const getAllFolders = async (req, res) => {
 				"All folders fetched successfully",
 			folders: response
 		};
-
-		/* -------------------------
-		   CACHE STORE
-		-------------------------- */
 
 		await redis.set(
 			cacheKey,
@@ -1367,89 +1366,6 @@ export const getRecentFoldersByUniqueId = async (req, res) => {
 			message:
 				"Failed to fetch folders"
 		});
-	}
-};
-
-export const deleteFolderBullkUnique = async (req, res) => {
-	try {
-		const { uniqueId } = req.query;
-		const { folderIds } = req.body;
-		if (!Array.isArray(folderIds) || folderIds.length === 0) {
-			return res.status(400).json({ message: 'Invalid folderIds' });
-		}
-
-		for (const folderId of folderIds) {
-			const folderPath = path.join(UPLOAD_DIR, folderId);
-
-			try {
-				if (await fsExtra.pathExists(folderPath)) {
-					await fsExtra.remove(folderPath);
-					await File.deleteMany({
-						fileId: { $in: folderIds }, 
-						uniqueId: { $in: [uniqueId] } ,
-						fileType: { $ne: 'file' },
-						dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
-					});
-					try {
-						const cacheKey = `user_folders:${uniqueId}`;
-						await redis.del(cacheKey);
-					} catch (error) {
-						logger.error('Failed to clear Redis cache for uniqueId: ', error);
-					}
-				} else {
-					logger.warn(`[WORKER][SKIP] Folder already missing: ${folderPath}`);
-					return res.status(404).json({ message: `Folder not found: ${folderId}` });
-				}
-			} catch (err) {
-				logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
-			}
-		}
-		
-		
-		return res.status(200).json({ success: true, message: 'Folders deleted successfully', folderIds });
-	} catch (error) {
-		logger.error('Error in deleteFolderBullkUnique: ' + error.message);
-		return res.status(500).json({ message: 'Internal server error' });
-	}
-};
-
-export const deleteFolderBullk = async (req, res) => {
-	try {
-		const userId = req.user.id;
-		const { folderIds } = req.body;
-		if (!Array.isArray(folderIds) || folderIds.length <= 0) {
-			return res.status(400).json({ message: 'Invalid folderIds' });
-		}
-
-		for (const folderId of folderIds) {
-			const folderPath = path.join(UPLOAD_DIR, folderId);
-
-			try {
-				if (await pathExists(folderPath)) {
-					await remove(folderPath);
-					await File.deleteMany({ 
-						fileId: { $in: folderIds },
-						userId: { $in: [userId] },
-						fileType: { $ne: 'file' },
-						dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list 
-					});
-					try {
-						const cacheKey = `user_folders:${userId}`;
-						await redis.del(cacheKey);
-					} catch (error) {
-						logger.error('Failed to clear Redis cache for userId: ', error);
-					}
-				}
-			} catch (err) {
-				logger.error(`[WORKER][ERROR] Failed to delete folder: ${folderPath}, Error: ${err.message}`);
-				return res.status(500).json({ message: `Failed to delete folder: ${folderId}` });
-			}
-		}
-		return res.status(200).json({ success: true, message: 'Folders deleted successfully', folderIds });
-		
-	} catch (error) {
-		logger.error('Error in deleteFolderBullk: ',error);
-		return res.status(500).json({ message: 'Internal server error' });
 	}
 };
 
@@ -1937,10 +1853,17 @@ export const deleteFile = async (req, res) => {
 		if(!file){
 			return res.status(404).json({ message: 'File not found' });
 		}
+		try {
+			await redis.del(`recent_uploads:${userId}`);
+			await redis.del(`user_share_files:${userId}`);
+			await redis.del(`drop_zone_recent:${userId}`);
+		} catch (error) {
+			logger.error('Error clearing recent uploads cache for userId: ', error);
+		}
 		await deleteOneFileAndCleanup({ file, redis, updateUserSize: true });
 		return res.status(200).json({ message: 'File deleted successfully',fileId });
 	} catch (error) {
-		logger.error('Error deleting file: ' + error.message);
+		logger.error('Error deleting file: ', error);
 		res.status(500).json({ message: 'Internal server error' });
 	}
 }
@@ -1973,10 +1896,11 @@ export const deleteBulk = async (req, res) => {
 	try {
 		const userId = req.user.id;
 		const { ids } = req.body;
+		console.log('deleteBulk called with userId:', userId, 'ids:', ids);
 		try {
 			await Promise.all([
 				redis.del(`recent_uploads:${userId}`),
-				redis.del(`user_share_files`),
+				redis.del(`user_share_files:${userId}`),
 				redis.del(`user_folders:${userId}`),
 			])
 		} catch (error) {
@@ -2081,16 +2005,29 @@ export const getShareFile = async (req, res) => {
 		share.lastAccessAt = nowShare;
 	}
 	if(share.maxAccesses && (share.downloadCount + share.shareCount) >= share.maxAccesses){
-		const response = {...share.toObject()};
+		const response = { ...share.toObject() };
+		delete response.fileUrl;
+		delete response.filePath;
+		delete response.password;
+		delete response.encryptedKey;
+		delete response.encryptionIv;
+		delete response.iv;
 		await deleteOneFileAndCleanup({ file: share, redis });
 		return res.status(404).json({ message: 'File has reached maximum accesses and was removed', file: response });
 	}
 	const updateShare = await share.save();
 	logger.info(`getShareFile: File ${id} accessed. Updated share count to ${updateShare.shareCount}, last maxAccesses to ${updateShare.maxAccesses}`);
+	const safe = updateShare.toObject();
+	delete safe.fileUrl;
+	delete safe.filePath;
+	delete safe.password;
+	delete safe.encryptedKey;
+	delete safe.encryptionIv;
+	delete safe.iv;
     res.json({
 		success: true,
 		message: 'File fetched successfully',
-		file: updateShare
+		file: safe
 	});
 }
 
@@ -2118,14 +2055,27 @@ export const getDropZoneUserFiles = async(req,res)=>{
 	const userId = req.user.id;
 	if(!userId) return res.status(404).json({success:true, message: 'User ID is required' });
 	const keyBase = `drop_zone_recent:${userId}`;
+	const sanitize = (f) => ({
+		fileId: f.fileId,
+		filename: f.filename,
+		size: f.size,
+		totalSize: f.totalSize,
+		uploadedAt: f.uploadedAt,
+		createdAt: f.createdAt,
+		updatedAt: f.updatedAt,
+		expiresAt: f.expiresAt,
+		dropzoneFile: true,
+	});
 	const fetchFiles = async ()=>{
 		const files = await File.find({
 			userId,
 			dropzoneFile: { $in: true },
 			fileType: { $ne: 'folder' },
 		}).sort({createdAt:-1});
-		await redis.set(keyBase, JSON.stringify(files), 'EX', 60 * 5); // cache for 5 minutes
-		return files;
+		logger.info(`getDropZoneUserFiles: Fetched ${files.length} files from database for userId ${userId}`);
+		const sanitized = files.map(sanitize);
+		await redis.set(keyBase, JSON.stringify(sanitized), 'EX', 60 * 5); // cache for 5 minutes
+		return sanitized;
 	}
 	const cached = await redis.get(keyBase);
 	if (cached) {
@@ -2134,259 +2084,470 @@ export const getDropZoneUserFiles = async(req,res)=>{
 			const files = await fetchFiles();
 			return res.status(200).json({success:true,message:"Files fetched successfully!", files });
 		}
+		logger.info(`getDropZoneUserFiles: Fetched ${parsed.length} files from cache for userId ${userId}`);
 		return res.status(200).json({success:true,message:"Files fetched successfully!", files: parsed });
 	}
 	const files = await fetchFiles();
 	return res.status(200).json({success:true,message:"Files fetched successfully!", files});
 }
 
-export const getUsersShareFiles = async (req, res) => {
+export const getDropZoneFileBinary = async (req, res) => {
+	try {
+		const userId = req.user?.id;
+		const { id } = req.params;
+		if (!userId) {
+			return res.status(401).json({ message: 'Unauthorized' });
+		}
+		if (!id) {
+			return res.status(400).json({ message: 'File ID is required' });
+		}
 
-	const sortFilesFromCache = (
-		files,
-		sortBy = "createdAt",
-		sortDirection = "desc"
-	) => {
-		if (!Array.isArray(files) || files.length === 0)
-			return files;
+		const file = await File.findOne({
+			fileId: id,
+			userId,
+			dropzoneFile: true,
+			fileType: { $ne: 'folder' },
+		}).select('fileId filename filePath expiresAt').lean();
+		if (!file) {
+			return res.status(404).json({ message: 'File not found' });
+		}
 
-		const allowedSortFields = [
-			"createdAt",
-			"filename",
-			"size",
-			"expiresAt"
-		];
-
-		const sortField = allowedSortFields.includes(sortBy)
-			? sortBy
-			: "createdAt";
-
-		const direction =
-			sortDirection === "asc" ? 1 : -1;
-
-		return files.sort((a, b) => {
-			let valA = a?.[sortField];
-			let valB = b?.[sortField];
-
-			if (valA === undefined) return 1;
-			if (valB === undefined) return -1;
-
-			// Numeric sorting (size)
-			if (sortField === "size") {
-				valA = Number(valA);
-				valB = Number(valB);
-				return (valA - valB) * direction;
+		if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
+			const full = await File.findOne({ fileId: id, userId, dropzoneFile: true });
+			if (full) {
+				await deleteOneFileAndCleanup({ file: full, redis });
 			}
+			return res.status(404).json({ message: 'File has expired and was removed' });
+		}
 
-			// Date sorting
-			if (
-				sortField === "createdAt" ||
-				sortField === "expiresAt"
-			) {
-				valA = new Date(valA).getTime();
-				valB = new Date(valB).getTime();
-				return (valA - valB) * direction;
+		const fileExists = await fsExtra.pathExists(file.filePath);
+		if (!fileExists) {
+			return res.status(404).json({ message: 'File not found' });
+		}
+
+		const contentType = mime.lookup(file.filename) || 'application/octet-stream';
+		res.setHeader('Content-Type', contentType);
+		res.setHeader('Content-Disposition', `inline; filename="${String(file.filename).replace(/"/g, '')}"`);
+		res.setHeader('Cache-Control', 'no-store, private, max-age=0');
+		res.setHeader('Pragma', 'no-cache');
+		res.setHeader('Expires', '0');
+		res.setHeader('X-Content-Type-Options', 'nosniff');
+		res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+
+		const stream = fs.createReadStream(file.filePath);
+		stream.on('error', (err) => {
+			logger.error('getDropZoneFileBinary stream error: ' + err.message);
+			if (!res.headersSent) {
+				res.status(500).json({ message: 'Failed to read file' });
+			} else {
+				res.end();
 			}
-
-			// String sorting
-			return (
-				String(valA).localeCompare(
-					String(valB),
-					undefined,
-					{
-						numeric: true,
-						sensitivity: "base"
-					}
-				) * direction
-			);
 		});
-	};
-	const userId = req.user.id;
-	if(!userId) return res.status(400).json({ message: 'User ID is required' });
-	const {
-		page = 1,
-		limit = 10,
-		keyword,
-		sortBy = "createdAt",
-		sortDirection = "desc",
-		dateRangeStart,
-		dateRangeEnd,
-		fileType,
-		sizeRangeMin,
-		sizeRangeMax,
-	} = req.query;
-
-	const pageInt = parseInt(page);
-	const limitInt = parseInt(limit);
-
-	const sort = {};
-	const filter = {
-		userId: userId,
-		fileType: { $ne: "folder" },
-		dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
-	};
-
-	/* SORT */
-
-	if (sortBy) {
-		sort[sortBy] =
-			sortDirection === "asc" ? 1 : -1;
+		return stream.pipe(res);
+	} catch (err) {
+		logger.error('getDropZoneFileBinary error: ' + (err?.message || err));
+		return res.status(500).json({ message: 'Internal server error' });
 	}
+};
+export const getUsersShareFiles = async (req, res) => {
+	try {
+		const userId = req.user.id;
 
-	/* KEYWORD */
+		if (!userId) {
+			logger.warn(
+				"getUsersShareFiles: Missing userId in request"
+			);
 
-	if (keyword?.trim()) {
+			return res.status(400).json({
+				message: "User ID is required",
+			});
+		}
 
-		const currentKeyword =
-			keyword.trim();
+		const {
+			page = 1,
+			limit = 10,
+			keyword,
+			sortBy = "createdAt",
+			sortDirection = "desc",
+			dateRangeStart,
+			dateRangeEnd,
+			fileType,
+			sizeRangeMin,
+			sizeRangeMax,
+		} = req.query;
 
-		filter.$or = [
-			{
-				filename: {
-					$regex: currentKeyword,
-					$options: "i",
-				},
-			},
-			{
-				$expr: {
-					$regexMatch: {
-						input: {
-							$toString: "$size",
-						},
-						regex: currentKeyword,
-						options: "i",
+		const pageInt = parseInt(page);
+		const limitInt = parseInt(limit);
+
+		const filter = {
+			userId,
+			fileType: { $ne: "folder" },
+			dropzoneFile: { $ne: true },
+		};
+
+		/* KEYWORD */
+
+		if (keyword?.trim()) {
+			const currentKeyword = keyword.trim();
+
+			filter.$or = [
+				{
+					filename: {
+						$regex: currentKeyword,
+						$options: "i",
 					},
 				},
-			},
-		];
-
-	}
-
-	/* FILE TYPE */
-
-	if (fileType && fileType !== "all") {
-
-		filter.fileType = {
-			$regex: `^${fileType}`,
-			$options: "i",
-		};
-
-	}
-
-	/* DATE RANGE */
-
-	if (dateRangeStart || dateRangeEnd) {
-
-		filter.createdAt = {};
-
-		if (dateRangeStart) {
-			filter.createdAt.$gte =
-				new Date(dateRangeStart);
+				{
+					$expr: {
+						$regexMatch: {
+							input: {
+								$toString: "$size",
+							},
+							regex: currentKeyword,
+							options: "i",
+						},
+					},
+				},
+			];
 		}
 
-		if (dateRangeEnd) {
-			filter.createdAt.$lte =
-				new Date(dateRangeEnd);
+		/* FILE TYPE */
+
+		if (fileType && fileType !== "all") {
+			filter.fileType = {
+				$regex: `^${fileType}`,
+				$options: "i",
+			};
 		}
 
-	}
+		/* DATE RANGE */
 
-	/* SIZE RANGE */
+		if (dateRangeStart || dateRangeEnd) {
+			filter.createdAt = {};
 
-	if (sizeRangeMin || sizeRangeMax) {
+			if (dateRangeStart) {
+				filter.createdAt.$gte =
+					new Date(dateRangeStart);
+			}
 
-		filter.size = {};
-
-		if (sizeRangeMin) {
-			filter.size.$gte =
-				Number(sizeRangeMin);
+			if (dateRangeEnd) {
+				filter.createdAt.$lte =
+					new Date(dateRangeEnd);
+			}
 		}
 
-		if (sizeRangeMax) {
-			filter.size.$lte =
-				Number(sizeRangeMax);
+		/* SIZE RANGE */
+
+		if (sizeRangeMin || sizeRangeMax) {
+			filter.size = {};
+
+			if (sizeRangeMin) {
+				filter.size.$gte =
+					Number(sizeRangeMin);
+			}
+
+			if (sizeRangeMax) {
+				filter.size.$lte =
+					Number(sizeRangeMax);
+			}
 		}
 
-	}
+		/* SORT */
 
-	let cacheKey =
-		`user_share_files:
-		${userId}:
-		${pageInt}:
-		${limitInt}:
-		${sortBy}:
-		${sortDirection}:
-		${keyword || ""}:
-		${fileType || ""}:
-		${dateRangeStart || ""}:
-		${dateRangeEnd || ""}:
-		${sizeRangeMin || ""}:
-		${sizeRangeMax || ""}`;
-
-	let files;
-	let total;
-
-	const cached = await redis.get(cacheKey);
-
-	if (cached) {
-		const parsed = JSON.parse(cached);
-
-		files = parsed.files;
-		total = parsed.total;
-		files = sortFilesFromCache(
-			files,
-			sortBy,
-			sortDirection
-		);
-
-	} else {
 		const sort = {
 			[sortBy]:
-				sortDirection === "asc" ? 1 : -1
+				sortDirection === "asc" ? 1 : -1,
 		};
 
-		files = await File.find(filter)
+		/* FETCH FILES */
+
+		const files = await File.find(filter)
 			.sort(sort)
-			.skip((page - 1) * limit)
-			.limit(limit)
+			.skip((pageInt - 1) * limitInt)
+			.limit(limitInt)
 			.populate("userId")
 			.lean();
 
-		total = await File.countDocuments(
+		const total = await File.countDocuments(
 			filter
 		);
 
-		await redis.set(
-			cacheKey,
-			JSON.stringify({
-				files,
-				total
-			}),
-			"EX",
-			60
-		);
-	}
+		return res.status(200).json({
+			success: true,
+			message: "Files fetched successfully",
 
-	return res.status(200).json({
+			files,
 
-		success: true,
-		message:
-			"Files fetched successfully",
-
-		files,
-
-		pagination: {
-			total,
-			page: pageInt,
-			limit: limitInt,
-			totalPages:
-				Math.ceil(
+			pagination: {
+				total,
+				page: pageInt,
+				limit: limitInt,
+				totalPages: Math.ceil(
 					total / limitInt
 				),
-		},
+			},
+		});
+	} catch (error) {
+		logger.error(
+			`getUsersShareFiles error: ${error.message}`
+		);
 
-	});
+		return res.status(500).json({
+			success: false,
+			message: "Internal server error",
+		});
+	}
 };
+// export const getUsersShareFiles = async (req, res) => {
+
+// 	const sortFilesFromCache = (
+// 		files,
+// 		sortBy = "createdAt",
+// 		sortDirection = "desc"
+// 	) => {
+// 		if (!Array.isArray(files) || files.length === 0)
+// 			return files;
+
+// 		const allowedSortFields = [
+// 			"createdAt",
+// 			"filename",
+// 			"size",
+// 			"expiresAt"
+// 		];
+
+// 		const sortField = allowedSortFields.includes(sortBy)
+// 			? sortBy
+// 			: "createdAt";
+
+// 		const direction =
+// 			sortDirection === "asc" ? 1 : -1;
+
+// 		return files.sort((a, b) => {
+// 			let valA = a?.[sortField];
+// 			let valB = b?.[sortField];
+
+// 			if (valA === undefined) return 1;
+// 			if (valB === undefined) return -1;
+
+// 			// Numeric sorting (size)
+// 			if (sortField === "size") {
+// 				valA = Number(valA);
+// 				valB = Number(valB);
+// 				return (valA - valB) * direction;
+// 			}
+
+// 			// Date sorting
+// 			if (
+// 				sortField === "createdAt" ||
+// 				sortField === "expiresAt"
+// 			) {
+// 				valA = new Date(valA).getTime();
+// 				valB = new Date(valB).getTime();
+// 				return (valA - valB) * direction;
+// 			}
+
+// 			// String sorting
+// 			return (
+// 				String(valA).localeCompare(
+// 					String(valB),
+// 					undefined,
+// 					{
+// 						numeric: true,
+// 						sensitivity: "base"
+// 					}
+// 				) * direction
+// 			);
+// 		});
+// 	};
+// 	const userId = req.user.id;
+// 	if(!userId){
+// 		logger.warn('getUsersShareFiles: Missing userId in request');
+// 		return res.status(400).json({ message: 'User ID is required' });
+// 	}
+// 	const {
+// 		page = 1,
+// 		limit = 10,
+// 		keyword,
+// 		sortBy = "createdAt",
+// 		sortDirection = "desc",
+// 		dateRangeStart,
+// 		dateRangeEnd,
+// 		fileType,
+// 		sizeRangeMin,
+// 		sizeRangeMax,
+// 	} = req.query;
+
+// 	const pageInt = parseInt(page);
+// 	const limitInt = parseInt(limit);
+
+// 	const sort = {};
+// 	const filter = {
+// 		userId: userId,
+// 		fileType: { $ne: "folder" },
+// 		dropzoneFile: { $ne: true }// exclude dropzone files from recent uploads list
+// 	};
+
+// 	// SORT
+
+// 	if (sortBy) {
+// 		sort[sortBy] =
+// 			sortDirection === "asc" ? 1 : -1;
+// 	}
+
+// 	// KEYWORD
+
+// 	if (keyword?.trim()) {
+
+// 		const currentKeyword =
+// 			keyword.trim();
+
+// 		filter.$or = [
+// 			{
+// 				filename: {
+// 					$regex: currentKeyword,
+// 					$options: "i",
+// 				},
+// 			},
+// 			{
+// 				$expr: {
+// 					$regexMatch: {
+// 						input: {
+// 							$toString: "$size",
+// 						},
+// 						regex: currentKeyword,
+// 						options: "i",
+// 					},
+// 				},
+// 			},
+// 		];
+
+// 	}
+
+// 	/* FILE TYPE */
+
+// 	if (fileType && fileType !== "all") {
+
+// 		filter.fileType = {
+// 			$regex: `^${fileType}`,
+// 			$options: "i",
+// 		};
+
+// 	}
+
+// 	/* DATE RANGE */
+
+// 	if (dateRangeStart || dateRangeEnd) {
+
+// 		filter.createdAt = {};
+
+// 		if (dateRangeStart) {
+// 			filter.createdAt.$gte =
+// 				new Date(dateRangeStart);
+// 		}
+
+// 		if (dateRangeEnd) {
+// 			filter.createdAt.$lte =
+// 				new Date(dateRangeEnd);
+// 		}
+
+// 	}
+
+// 	/* SIZE RANGE */
+
+// 	if (sizeRangeMin || sizeRangeMax) {
+
+// 		filter.size = {};
+
+// 		if (sizeRangeMin) {
+// 			filter.size.$gte =
+// 				Number(sizeRangeMin);
+// 		}
+
+// 		if (sizeRangeMax) {
+// 			filter.size.$lte =
+// 				Number(sizeRangeMax);
+// 		}
+
+// 	}
+
+// 	let cacheKey =
+// 		`user_share_files:
+// 		${userId}:
+// 		${pageInt}:
+// 		${limitInt}:
+// 		${sortBy}:
+// 		${sortDirection}:
+// 		${keyword || ""}:
+// 		${fileType || ""}:
+// 		${dateRangeStart || ""}:
+// 		${dateRangeEnd || ""}:
+// 		${sizeRangeMin || ""}:
+// 		${sizeRangeMax || ""}`;
+
+// 	let files;
+// 	let total;
+
+// 	const cached = await redis.get(cacheKey);
+
+// 	if (cached) {
+// 		const parsed = JSON.parse(cached);
+
+// 		files = parsed.files;
+// 		total = parsed.total;
+// 		files = sortFilesFromCache(
+// 			files,
+// 			sortBy,
+// 			sortDirection
+// 		);
+
+// 	} else {
+// 		const sort = {
+// 			[sortBy]:
+// 				sortDirection === "asc" ? 1 : -1
+// 		};
+
+// 		files = await File.find(filter)
+// 			.sort(sort)
+// 			.skip((page - 1) * limit)
+// 			.limit(limit)
+// 			.populate("userId")
+// 			.lean();
+
+// 		total = await File.countDocuments(
+// 			filter
+// 		);
+
+// 		await redis.set(
+// 			cacheKey,
+// 			JSON.stringify({
+// 				files,
+// 				total
+// 			}),
+// 			"EX",
+// 			60
+// 		);
+// 	}
+
+// 	return res.status(200).json({
+
+// 		success: true,
+// 		message:
+// 			"Files fetched successfully",
+
+// 		files,
+
+// 		pagination: {
+// 			total,
+// 			page: pageInt,
+// 			limit: limitInt,
+// 			totalPages:
+// 				Math.ceil(
+// 					total / limitInt
+// 				),
+// 		},
+
+// 	});
+// };
 
 export const getRecentUploadsByUniqueId = async (req, res) => {
     const { uniqueId } = req.query;

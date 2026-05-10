@@ -25,7 +25,7 @@ import { Input } from '../components/ui/Input';
 import { Card, CardContent } from '../components/ui/Card';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchAllFolders, removeFolder, removeFoldersBulk } from '../store-slice/upload-slice';
+import { fetchAllFolders, removeFolder } from '../store-slice/upload-slice';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
 import { isBrowser } from '../utils/browser';
@@ -41,45 +41,17 @@ export const FolderHistoryPage = () => {
 	const{
 		toast
 	} = useToast();
+
 	const dispatch = useDispatch();
 	const location = useLocation();
 	const navigate = useNavigate();
 	const [viewMode, setViewMode] = useState('grid');
 	const [searchQuery, setSearchQuery] = useState('');
-	const [selectedFolders, setSelectedFolders] = useState([]);
 	const [sortBy, setSortBy] = useState('date');
 	const [sortDirection, setSortDirection] = useState('desc');
 	const [showFilters, setShowFilters] = useState(false);
 	const[page,setPage] = useState(1);
 	const[searchParams, setSearchParams] = useSearchParams();
-
-	const toggleFolderSelection = useCallback((folderId) => {
-		logger.info(`FolderCard: Toggling selection for folder ${folderId}`);
-		if(!folderId) return;
-		const isSelected = selectedFolders.includes(folderId);
-		if (isSelected) {
-			setSelectedFolders((prev) => prev.filter((id) => id !== folderId));
-			return;
-		}
-		const canSelectMore = selectedFolders.length < MAX_SELECTED_FILES;
-		if(!canSelectMore){
-			logger.warn(`Selection limit of ${MAX_SELECTED_FILES} reached. Cannot select more files.`);
-			toast({
-				title: "Selection Limit Reached",
-				description: `You can only select up to ${MAX_SELECTED_FILES} files at a time.`,
-				variant: "warning"
-			});
-			return;
-		}
-		setSelectedFolders((prev)=> {
-			if(prev.includes(folderId)){
-				return prev.filter(id => id !== folderId);
-			}else{
-				return [...prev, folderId];
-			}
-		})
-	},[selectedFolders]);
-	logger.info(`FolderHistoryPage: Rendered with`,selectedFolders);
 
 	const handleSortChange = (newSortBy) => {
 		if (sortBy === newSortBy) {
@@ -106,11 +78,11 @@ export const FolderHistoryPage = () => {
 			setSearchParams(newParams);
 		}
 	};
-	const handleDeleteFolder = () => {
-		if(selectedFolders.length > 1) {
-			dispatch(removeFoldersBulk(selectedFolders));
-		}else{
-			dispatch(removeFolder(selectedFolders[0]));
+	const handleDeleteFolder = (folderId) => {
+		if(!folderId) return;
+		if(!isBrowser) return;
+		if (window.confirm('Are you sure you want to delete this folder? This action cannot be undone.')) {
+			dispatch(removeFolder(folderId));
 		}
 	}
 	useEffect(() => {
@@ -200,7 +172,7 @@ export const FolderHistoryPage = () => {
 		setSearchQuery('');
 	};
 	const refreshAllUploads = ()=>{
-		dispatch(fetchAllFolders({page,limit:10}));
+		dispatch(fetchAllFolders({page,limit:5}));
 	}
 	const isEmpty = useMemo(()=> folderTree?.length <= 0, [folderTree]);
 
@@ -213,16 +185,11 @@ export const FolderHistoryPage = () => {
 					folder={folder}
 					index={index}
 					viewMode={viewMode}
-					isSelected={
-						selectedFolders.includes(
-							folder.folderId
-						)
-					}
-					toggleFolderSelection={
-						toggleFolderSelection
-					}
 					handlePreviewFolder={
 						handlePreviewFolder
+					}
+					handleDeleteFolder={
+						handleDeleteFolder
 					}
 				/>
 
@@ -231,9 +198,7 @@ export const FolderHistoryPage = () => {
 
 	}, [
 		folderTree,
-		selectedFolders,
 		viewMode,
-		toggleFolderSelection
 	]);
 	useEffect(()=>{
 		refreshAllUploads?.();
@@ -441,52 +406,6 @@ export const FolderHistoryPage = () => {
 						</div>
 					</div>
 				)}
-
-				{/* Selected Folders Actions */}
-				{selectedFolders.length > 0 && (
-					<motion.div
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 flex items-center gap-4 z-50"
-					>
-						<span className="text-sm text-gray-600 dark:text-gray-400">
-							{selectedFolders.length} selected
-						</span>
-						<div className="flex gap-2">
-							<Button
-								variant="outline"
-								size="sm"
-								leftIcon={<Download className="h-4 w-4" />}
-							>
-								Download
-							</Button>
-							<Button
-								variant="outline"
-								size="sm"
-								leftIcon={<Share2 className="h-4 w-4" />}
-							>
-								Share
-							</Button>
-							<Button
-								variant="outline"
-								size="sm"
-								leftIcon={<Archive className="h-4 w-4" />}
-							>
-								Archive
-							</Button>
-							<Button
-								onClick={handleDeleteFolder}
-								variant="outline"
-								size="sm"
-								leftIcon={<Trash2 className="h-4 w-4" />}
-								className="text-error-600 hover:text-error-700"
-							>
-								Delete
-							</Button>
-						</div>
-					</motion.div>
-				)}
-
 				{isEmpty ? (
 
 					<EmptyFolderState

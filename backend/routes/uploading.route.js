@@ -16,15 +16,16 @@ import {
 	updateFileLifecycle,
 	deleteBulk,
 	deleteFolderById,
-	deleteFolderBullk,
+	// deleteFolderBullk,
 	getRecentUploadsByUniqueId,
 	getRecentFoldersByUniqueId,
 	deleteFileByUniqueId,
 	deleteFolderByUniqueId,
 	deleteBulkByUniqueId,
-	deleteFolderBullkUnique,
+	// deleteFolderBullkUnique,
 	mergeFilesIntoZipUniqueId,
 	getDropZoneUserFiles,
+	getDropZoneFileBinary,
 	getUploadStatus
 } from '../controllers/upload.controller.js';
 
@@ -186,11 +187,6 @@ router.delete(
 	deleteFolderByUniqueId
 );
 
-router.delete(
-	'/folders/delete-bulk-unique',
-	deleteLimiter,
-	deleteFolderBullkUnique
-);
 router.post(
 	'/decrypt/:id',
 	decryptLimiter,
@@ -209,11 +205,6 @@ router.post(
 	mergeFilesIntoZip
 );
 
-router.delete(
-	'/folders/delete-bulk',
-	deleteLimiter,
-	deleteFolderBullk
-);
 
 router.delete(
 	'/folders/delete/:folderId',
@@ -255,6 +246,12 @@ router.get(
 	'/drop-zone-files',
 	readLimiter,
 	getDropZoneUserFiles
+);
+
+router.get(
+	'/drop-zone-binary/:id',
+	readLimiter,
+	getDropZoneFileBinary
 );
 
 export default router;

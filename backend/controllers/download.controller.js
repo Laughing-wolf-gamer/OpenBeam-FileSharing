@@ -270,6 +270,7 @@ export const getDownloadUrl = async(req,res)=>{
 	if(!req.params.id) return res.status(400).json({ message: 'No Id Provided' });
 	const file = await File.findOne({
 		fileId: req.params.id,
+		dropzoneFile: { $ne: true },
 		fileType: { $ne: 'folder' },
 	}).populate('userId','_id name email');
 	logger.info(`Download requested for fileId=${req.params.id} from IP=${req.ip}`);
@@ -308,13 +309,26 @@ export const getDownloadUrl = async(req,res)=>{
 	file.lastAccessAt = now;
 	if(file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
 		const response = { ...file.toObject() };
+		delete response.fileUrl;
+		delete response.filePath;
+		delete response.password;
+		delete response.encryptedKey;
+		delete response.encryptionIv;
+		delete response.iv;
 		try { await fsExtra.remove(file.filePath); } catch(e){ logger.warn('Failed remove after maxAccess metadata '+ e.message); }
 		await File.deleteOne({ _id: file._id });
 		return res.json(response);
 	}
 
 	await file.save();
-	res.json(file);
+	const safe = file.toObject();
+	delete safe.fileUrl;
+	delete safe.filePath;
+	delete safe.password;
+	delete safe.encryptedKey;
+	delete safe.encryptionIv;
+	delete safe.iv;
+	res.json(safe);
 }
 
 
