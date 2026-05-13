@@ -67,7 +67,7 @@ const fileSchema = new Schema(
 );
 
 fileSchema.index({ uploadedAt: -1 });
-fileSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0, partialFilterExpression: { expiresAt: { $exists: true } } });
+fileSchema.index({ expiresAt: 1 }, { partialFilterExpression: { expiresAt: { $exists: true } } });
 fileSchema.index({ fileId: 1, userId: 1 });
 fileSchema.index({ shareUrl: 1 });
 fileSchema.index({ contentHash: 1 });

@@ -128,9 +128,6 @@ export const deleteFile = async (req, res) => {
 				fileType: { $ne: 'folder' },
 			}).lean();
 		}
-		if(!file){
-			return res.status(404).json({ message: 'File not found' });
-		}
 		try {
 			await redis.del(`recent_uploads:${userId}`);
 			await redis.del(`user_share_files:${userId}`);
@@ -139,6 +136,9 @@ export const deleteFile = async (req, res) => {
 			logger.error('Error clearing recent uploads cache for userId: ', error);
 		}
 		await deleteOneFileAndCleanup({ file, redis, updateUserSize: true });
+		if(!file){
+			return res.status(404).json({ message: 'File not found' });
+		}
 		return res.status(200).json({ message: 'File deleted successfully',fileId });
 	} catch (error) {
 		logger.error('Error deleting file: ', error);

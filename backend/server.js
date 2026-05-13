@@ -4,7 +4,7 @@ import "dotenv/config";
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-import { connectToDb } from './lib/connectDB.js';
+import { connectToDb, fixIndexes } from './lib/connectDB.js';
 import { UPLOAD_DIR } from './middleware/uploader.middleware.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import { allowedOrigins } from './lib/other.utils.js';
@@ -220,5 +220,4 @@ const startServer = async () => {
         process.exit(1);
     }
 };
-
 startServer();

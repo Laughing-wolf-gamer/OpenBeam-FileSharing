@@ -164,7 +164,8 @@ export async function updateMultipleFiles(userId,files,keyPrefix) {
 		} else {
 			existingFiles = files;
 		}
-		await redis.set(key, JSON.stringify(existingFiles), "EX", 60);
+		await redis.set(key, JSON.stringify(existingFiles), "EX", 60);// cache for 1 minute
+		logger.info(`Updated cache for ${key} with ${files.length} files (total in cache: ${existingFiles.length})`);
 	} catch (error) {
 		logger.error("Error updating multiple files:", error);
 	}
