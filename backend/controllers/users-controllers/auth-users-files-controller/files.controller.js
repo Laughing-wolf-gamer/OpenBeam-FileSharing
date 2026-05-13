@@ -196,8 +196,8 @@ export const getShareFile = async (req, res) => {
 			}
 		}
 	}
-	var gracesharePeriod = share.lastAccessAt ? (nowShare - new Date(share.lastAccessAt)) < 5*1000 : false; // 5 seconds grace period to prevent multiple counts on refresh
-	var maxGraceShareCount = gracesharePeriod ? 0 : 1; // if within grace period, don't increment share count
+	var gracesharePeriod = share.lastAccessAt ? (nowShare - new Date(share.lastAccessAt)) < 5*1000 : false;
+	var maxGraceShareCount = gracesharePeriod ? 0 : 1;
 	logger.info(`getShareFile: Accessing file ${id}. Grace share period: ${gracesharePeriod}, max grace share count: ${maxGraceShareCount}`);
 	if(!gracesharePeriod){
 		share.shareCount++;
@@ -263,7 +263,7 @@ export const getRecentUploads = async (req, res) => {
 			dropzoneFile: { $ne: true }
 		})
 		.sort({ createdAt: -1 })
-		.limit(10);
+		.limit(5);
 
 		logger.info(`Queried recent uploads for userId ${userId} from DB - ${files.length} files`);
 

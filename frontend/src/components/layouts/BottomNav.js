@@ -4,13 +4,23 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Button } from '../ui/Button';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { getVisitedPages, markPageVisited } from '../../utils/visitedPages';
 
 const BottomNav = () => {
 	const listRef = useRef(null);
 	const [showScrollHint, setShowScrollHint] = useState(false);
 	const { user } = useAuth();
 	const location = useLocation();
+	useEffect(() => {
+		markPageVisited(location.pathname);
+	}, [location.pathname]);
+
+	const visitedPages = useMemo(() => getVisitedPages(), [location.pathname]);
+	const isUnvisited = useMemo(
+		() => (path) => !visitedPages.has(path),
+		[visitedPages]
+	);
 	const navigate = useNavigate();
 	const { open } = useAuthOverlay();
 	const { mode, toggleTheme } = useTheme();
@@ -98,8 +108,11 @@ const BottomNav = () => {
 								title={item.label}
 							>
 								<Icon size={20} />
-								<span className="mt-0.5 text-center leading-tight">
+								<span className="mt-0.5 text-center leading-tight inline-flex items-center gap-1">
 									{item.label}
+									{isUnvisited(item.path) ? (
+										<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+									) : null}
 								</span>
 							</Link>
 						</li>

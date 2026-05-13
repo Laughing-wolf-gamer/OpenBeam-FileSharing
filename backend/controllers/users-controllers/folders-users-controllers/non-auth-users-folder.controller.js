@@ -284,6 +284,12 @@ export const deleteFolderByUniqueId = async (req, res) => {
 		const { folderId } = req.params;
 		const { uniqueId } = req.query;
 		if (!folderId) return res.status(400).json({ message: 'Missing folderId' });
+		try {
+			const cacheKey = `user_folders:${uniqueId}`;
+			await redis.del(cacheKey);
+		} catch (error) {
+			logger.error('Error clearing user folders cache for uniqueId: ', error);
+		}
 		const folderPath = path.join(UPLOAD_DIR, folderId);
 		if (await fsExtra.pathExists(folderPath)) {	
 			await fsExtra.remove(folderPath);
@@ -294,8 +300,6 @@ export const deleteFolderByUniqueId = async (req, res) => {
 			fileType: { $ne: 'file' },
 			dropzoneFile: { $ne: true }
 		});
-		const cacheKey = `user_folders:${uniqueId}`;
-		redis.del(cacheKey);
 		if (!folder) return res.status(404).json({ message: 'Folder not found' });
 		return res.status(200).json({
 			success: true,

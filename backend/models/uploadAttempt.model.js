@@ -54,6 +54,7 @@ const UploadAttemptSchema = new Schema(
 
 		startedAt: { type: Date, default: Date.now, index: true },
 		endedAt: { type: Date },
+		expiresAt: { type: Date, index: true },
 	},
 	{ timestamps: true }
 );

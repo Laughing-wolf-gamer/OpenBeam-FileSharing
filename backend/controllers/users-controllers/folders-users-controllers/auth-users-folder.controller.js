@@ -48,7 +48,9 @@ export const getFolderTree = async (req, res) => {
 		fileId: folderId,
 		fileType: { $ne: 'file' },
 		dropzoneFile: { $ne: true }, 
-	}).lean();
+	})
+	.select('folderPath filename size fileUrl note uploadedAt expiresAt unlockTime isLocked fileType password encrypted sendingEmail shareUrl downloadCount shareCount deleteAfterDownload inactivityDays autoExtend autoExtendThreshold autoExtendBy autoExtendedCount')
+	.lean();
 	if(!files || files.length <= 0) return res.status(404).json({success:false, message: 'No files found in this folder' });
 	const status = {
 		images: 0,
@@ -337,7 +339,7 @@ export const getAllFolders = async (
 			cacheKey,
 			JSON.stringify(result),
 			"EX",
-			300
+			60
 		);
 
 		return res

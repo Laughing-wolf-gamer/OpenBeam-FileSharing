@@ -72,7 +72,7 @@ export const updateFileLifecycle = async (req, res) => {
 	const updatedFile = await File.findOne({
 		fileId: id,
 		userId,
-		fileType: 'file',
+		fileType: { $ne: 'folder' },
 		dropzoneFile: { $ne: true }
 	}).populate('brandingPreset','_id primaryColor backgroundStart backgroundEnd textColor logoUrl backgroundUrl').lean();
 
@@ -99,7 +99,7 @@ export const deleteFileByUniqueId = async (req, res) => {
 		await deleteOneFileAndCleanup({ file: fileToDelete, redis });
 		return res.status(200).json({ message: 'File deleted successfully' ,fileId});
 	} catch (error) {
-		logger.error('Error deleting file: ' + error.message);
+		logger.error('Error deleting file: ',error);
 		return res.status(500).json({ message: 'Internal server error' });
 	}
 }
@@ -129,15 +129,14 @@ export const deleteFile = async (req, res) => {
 			}).lean();
 		}
 		try {
-			await redis.del(`recent_uploads:${userId}`);
-			await redis.del(`user_share_files:${userId}`);
-			await redis.del(`drop_zone_recent:${userId}`);
+			await Promise.allSettled([
+				redis.del(`recent_uploads:${userId}`),
+				redis.del(`user_share_files:${userId}`),
+				redis.del(`drop_zone_recent:${userId}`),
+				deleteOneFileAndCleanup({ file, redis, updateUserSize: true }),
+			])
 		} catch (error) {
 			logger.error('Error clearing recent uploads cache for userId: ', error);
-		}
-		await deleteOneFileAndCleanup({ file, redis, updateUserSize: true });
-		if(!file){
-			return res.status(404).json({ message: 'File not found' });
 		}
 		return res.status(200).json({ message: 'File deleted successfully',fileId });
 	} catch (error) {
@@ -150,18 +149,23 @@ export const deleteBulkByUniqueId = async(req,res)=>{
 	try {
 		const { uniqueId } = req.query;
 		const { ids } = req.body;
-		
-		
 		if (!Array.isArray(ids) || ids.length === 0) {
 			return res.status(400).json({ message: 'No file IDs provided.' });
 		}
-		
 		const files = await File.find({
 			fileId: { $in: ids },
 			uniqueId: { $in: [uniqueId] },
-			fileType: { $ne: 'folder' },
+			fileType: { $ne: 'folder' }
 		}).lean();
-		await deleteManyFilesAndCleanup({ files, redis });
+		try{
+			await Promise.all([
+				redis.del(`recent_uploads:${uniqueId}`),
+				redis.del(`user_share_files:${uniqueId}`),
+				deleteManyFilesAndCleanup({ files, redis })
+			])
+		} catch (error) {
+			logger.error('Error clearing recent uploads cache for uniqueId: ', error);
+		}
 		return res.status(200).json({ message: 'Files deleted successfully',ids });
 	} catch (error) {
 		logger.error('Error deleting bulk files by uniqueId: ' + error.message);
@@ -196,7 +200,7 @@ export const deleteBulk = async (req, res) => {
 		
 		return res.status(200).json({ message: 'Files deleted successfully',ids });
 	} catch (error) {
-		logger.error('Error deleting bulk files: ' + error.message);
+		logger.error('Error deleting bulk files: ', error);
 		return res.status(500).json({ message: 'Internal server error' });
 	}
 };

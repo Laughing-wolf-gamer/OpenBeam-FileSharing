@@ -7,6 +7,9 @@ import { Input } from '../ui/Input';
 const AdvancedToggleSection = ({
 	showAdvanced,
 	setShowAdvanced,
+	showNewDot = false,
+	showFeatureDot,
+	onFeatureUsed,
 	unlockTime,
 	setUnlockTime,
 	isLocked,
@@ -41,7 +44,15 @@ const AdvancedToggleSection = ({
 				onClick={() => setShowAdvanced(!showAdvanced)}
 			>
 				<ChevronUp className={`h-4 w-4 transition-transform duration-300 ${showAdvanced ? 'rotate-180' : ''}`} />
-				<span>{showAdvanced ? 'Hide Advanced Options' : 'Show Advanced Options'}</span>
+				<span className="flex items-center gap-2">
+					<span>{showAdvanced ? 'Hide Advanced Options' : 'Show Advanced Options'}</span>
+					{showNewDot && !showAdvanced ? (
+						<span
+							className="inline-block h-2 w-2 rounded-full bg-red-500"
+							aria-label="New advanced settings"
+						/>
+					) : null}
+				</span>
 			</Button>
 		</div>
 		<AnimatePresence>
@@ -58,37 +69,135 @@ const AdvancedToggleSection = ({
 			<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 				<ToggleSwitch
 					value={deleteAfterDownload}
-					onChange={() => setDeleteAfterDownload(v => !v)}
+					onChange={() => {
+						onFeatureUsed?.('deleteAfterDownload');
+						setDeleteAfterDownload((v) => !v);
+					}}
 					disabled={!user}
-					label="Delete After Download"
+					label={
+						<span className="inline-flex items-center gap-2">
+							<span>Delete After Download</span>
+							{showFeatureDot?.('deleteAfterDownload') ? (
+								<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+							) : null}
+						</span>
+					}
 				/>
 				<ToggleSwitch
 				value={requiredAccess}
-				onChange={() => setRequiredAccess(v => !v)}
+				onChange={() => {
+					onFeatureUsed?.('requiredAccess');
+					setRequiredAccess((v) => !v);
+				}}
 				disabled={!user}
-				label="Required Access"
+				label={
+					<span className="inline-flex items-center gap-2">
+						<span>Required Access</span>
+						{showFeatureDot?.('requiredAccess') ? (
+							<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+						) : null}
+					</span>
+				}
 				/>
 				<div>
-				<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Max Accesses (Total)</label>
-				<Input disabled={!user} type="number" min="1" value={maxAccesses} onChange={e => setMaxAccesses(e.target.value)} placeholder="e.g. 10" />
+				<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+					<span className="inline-flex items-center gap-2">
+						<span>Max Accesses (Total)</span>
+						{showFeatureDot?.('maxAccesses') ? (
+							<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+						) : null}
+					</span>
+				</label>
+				<Input
+					disabled={!user}
+					type="number"
+					min="1"
+					value={maxAccesses}
+					onChange={(e) => {
+						onFeatureUsed?.('maxAccesses');
+						setMaxAccesses(e.target.value);
+					}}
+					placeholder="e.g. 10"
+				/>
 				</div>
 				<div>
-				<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Inactivity Days</label>
-				<Input disabled={!user} type="number" min="1" value={inactivityDays} onChange={e => setInactivityDays(e.target.value)} placeholder="e.g. 7" />
+				<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+					<span className="inline-flex items-center gap-2">
+						<span>Inactivity Days</span>
+						{showFeatureDot?.('inactivityDays') ? (
+							<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+						) : null}
+					</span>
+				</label>
+				<Input
+					disabled={!user}
+					type="number"
+					min="1"
+					value={inactivityDays}
+					onChange={(e) => {
+						onFeatureUsed?.('inactivityDays');
+						setInactivityDays(e.target.value);
+					}}
+					placeholder="e.g. 7"
+				/>
 				</div>
 				<div>
-				<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Auto Extend Threshold</label>
-				<Input disabled={!user} type="number" min="1" value={autoExtendThreshold} onChange={e => setAutoExtendThreshold(e.target.value)} placeholder="e.g. 7" />
+				<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+					<span className="inline-flex items-center gap-2">
+						<span>Auto Extend Threshold</span>
+						{showFeatureDot?.('autoExtendThreshold') ? (
+							<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+						) : null}
+					</span>
+				</label>
+				<Input
+					disabled={!user}
+					type="number"
+					min="1"
+					value={autoExtendThreshold}
+					onChange={(e) => {
+						onFeatureUsed?.('autoExtendThreshold');
+						setAutoExtendThreshold(e.target.value);
+					}}
+					placeholder="e.g. 7"
+				/>
 				</div>
 				<div>
-				<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Auto Extend By</label>
-				<Input disabled={!user} type="number" min="1" value={autoExtendBy} onChange={e => setAutoExtendBy(e.target.value)} placeholder="e.g. 7" />
+				<label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+					<span className="inline-flex items-center gap-2">
+						<span>Auto Extend By</span>
+						{showFeatureDot?.('autoExtendBy') ? (
+							<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+						) : null}
+					</span>
+				</label>
+				<Input
+					disabled={!user}
+					type="number"
+					min="1"
+					value={autoExtendBy}
+					onChange={(e) => {
+						onFeatureUsed?.('autoExtendBy');
+						setAutoExtendBy(e.target.value);
+					}}
+					placeholder="e.g. 7"
+				/>
 				</div>
 				<ToggleSwitch
 				value={autoExtend}
-				onChange={() => setAutoExtend(v => !v)}
+				onChange={() => {
+					onFeatureUsed?.('autoExtend');
+					setAutoExtend((v) => !v);
+				}}
 				disabled={!user}
-				label="Auto Extend Near Expiry"
+				label={
+					<span className="inline-flex items-center gap-2">
+						<span>Auto Extend Near Expiry</span>
+						{showFeatureDot?.('autoExtend') ? (
+							<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+						) : null}
+					</span>
+				}
 				/>
 			</div>
 			{/* Unlock Time */}
@@ -96,12 +205,20 @@ const AdvancedToggleSection = ({
 				<div className="flex items-center mb-2">
 				<ToggleSwitch
 					value={isLocked}
-					onChange={() => setIsLocked(!isLocked)}
+					onChange={() => {
+						onFeatureUsed?.('isLocked');
+						setIsLocked(!isLocked);
+					}}
 					disabled={!user}
 					label={
 					<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
 						<Clock className="h-4 w-4 inline-block mr-1" />
-						Set Unlock Time
+						<span className="inline-flex items-center gap-2">
+							<span>Set Unlock Time</span>
+							{showFeatureDot?.('isLocked') ? (
+								<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+							) : null}
+						</span>
 					</span>
 					}
 				/>
@@ -109,8 +226,13 @@ const AdvancedToggleSection = ({
 				{isLocked && (
 				<div className="space-y-1">
 					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-					<Clock className="h-4 w-4 inline-block mr-1" />
-					Unlock Time
+						<Clock className="h-4 w-4 inline-block mr-1" />
+						<span className="inline-flex items-center gap-2">
+							<span>Unlock Time</span>
+							{showFeatureDot?.('unlockTime') ? (
+								<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+							) : null}
+						</span>
 					</label>
 					<div className="relative">
 					<span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -119,7 +241,10 @@ const AdvancedToggleSection = ({
 					<Input
 						type="datetime-local"
 						value={unlockTime}
-						onChange={e => setUnlockTime(e.target.value)}
+						onChange={(e) => {
+							onFeatureUsed?.('unlockTime');
+							setUnlockTime(e.target.value);
+						}}
 						className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
 					/>
 					</div>
@@ -131,12 +256,20 @@ const AdvancedToggleSection = ({
 				<div className="flex items-center mb-2">
 				<ToggleSwitch
 					value={isEncrypted}
-					onChange={toggleEncryption}
+					onChange={() => {
+						onFeatureUsed?.('isEncrypted');
+						toggleEncryption?.();
+					}}
 					disabled={!user}
 					label={
 					<span className="ml-3 text-sm font-medium text-gray-700 dark:text-gray-300">
 						<Shield className="h-4 w-4 inline-block mr-1" />
-						Enable Encryption
+						<span className="inline-flex items-center gap-2">
+							<span>Enable Encryption</span>
+							{showFeatureDot?.('isEncrypted') ? (
+								<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+							) : null}
+						</span>
 					</span>
 					}
 				/>
@@ -145,14 +278,22 @@ const AdvancedToggleSection = ({
 				<div className="space-y-1">
 					<label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 					<Shield className="h-4 w-4 inline-block mr-1" />
-					Encryption Password
+					<span className="inline-flex items-center gap-2">
+						<span>Encryption Password</span>
+						{showFeatureDot?.('password') ? (
+							<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+						) : null}
+					</span>
 					</label>
 					<div className="relative">
 					<Input
 						disabled={!user}
 						type="text"
 						value={password}
-						onChange={e => setPassword(e.target.value)}
+						onChange={(e) => {
+							onFeatureUsed?.('password');
+							setPassword(e.target.value);
+						}}
 						placeholder="Password for encryption"
 						leftIcon={<Lock className="h-4 w-4" />}
 						className="pl-10 block w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm focus:ring-primary-500 focus:border-primary-500 sm:text-sm"

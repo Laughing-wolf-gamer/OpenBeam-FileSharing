@@ -28,11 +28,11 @@ export const getRecentUploadsByUniqueId = async (req, res) => {
 
 		const files = await File.find({
 			uniqueId,
-			fileType: "file",
+			fileType: { $ne: 'folder' },
 			dropzoneFile: { $ne: true }
 		})
 		.sort({ createdAt: -1 })
-		.limit(10);
+		.limit(5);
 
 		if (files.length > 0) {
 			logger.info("Fetched recent uploads for uniqueId", uniqueId, "from DB - files:", files);

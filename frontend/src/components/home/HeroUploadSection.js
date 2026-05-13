@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FEATURE_TRAIN_ITEMS } from "../../config";
 import SimpleFileUploader from "../layouts/SimpleFileUploader";
@@ -11,6 +12,49 @@ const HeroUploadSection = ({
 	onTabKeyDown,
 }) => {
 	const navigate = useNavigate();
+
+	const tabKey = useMemo(() => {
+		return {
+			file: 'openbeam:hero-upload-tab-clicked:file',
+			folder: 'openbeam:hero-upload-tab-clicked:folder',
+		};
+	}, []);
+
+	const [clicked, setClicked] = useState({ file: true, folder: true });
+
+	useEffect(() => {
+		try {
+			if (typeof window === 'undefined') return;
+			const fileClicked = window.localStorage.getItem(tabKey.file) === '1';
+			const folderClicked = window.localStorage.getItem(tabKey.folder) === '1';
+			setClicked({ file: fileClicked, folder: folderClicked });
+		} catch {
+			// If storage is blocked, avoid showing dots forever
+			setClicked({ file: true, folder: true });
+		}
+	}, [tabKey]);
+
+	const markClicked = (which) => {
+		try {
+			if (typeof window === 'undefined') return;
+			const key = tabKey[which];
+			if (!key) return;
+			window.localStorage.setItem(key, '1');
+		} catch {
+			// ignore
+		}
+		setClicked((prev) => ({ ...prev, [which]: true }));
+	};
+
+	const showDot = (which) => {
+		if (activeTabs === which) return false;
+		return clicked?.[which] === false;
+	};
+
+	const onTabClick = (which) => {
+		markClicked(which);
+		updateActiveTabs(which);
+	};
 	return(
 		<section
 			className="w-full max-w-7xl mx-auto px-6 pt-2 pb-5"
@@ -27,13 +71,13 @@ const HeroUploadSection = ({
 				<h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white leading-tight">
 					{HeroContent?.title || "Send Files & Folders Instantly"}
 					<span className="block text-blue-600 mt-1">
-						{HeroContent?.subtitle || "Up to 100GB — Free & Secure"}
+						{HeroContent?.subtitle || "Up to 100GB - Free & Secure"}
 					</span>
 				</h1>
 
 				{/* Subtext */}
 				<p className="text-gray-600 dark:text-gray-300 text-base">
-					{HeroContent?.description || "OpenBeam lets you upload files or entire folders and generate secure shareable links in seconds. No signup, no setup , just simple and fast file sharing."}
+					{HeroContent?.description || "OpenBeam lets you upload files or entire folders and generate secure shareable links in seconds. No signup, no setup, just simple and fast file sharing."}
 				</p>
 
 				<div className="flex flex-wrap justify-center md:justify-start gap-3 text-xs sm:text-sm text-gray-500">
@@ -86,7 +130,7 @@ const HeroUploadSection = ({
 							<button
 								role="tab"
 								aria-selected={activeTabs === "file"}
-								onClick={() => updateActiveTabs("file")}
+								onClick={() => onTabClick('file')}
 								className={`text-xs sm:text-sm font-medium px-4 py-2 rounded-full transition
 								${
 									activeTabs === "file"
@@ -94,13 +138,18 @@ const HeroUploadSection = ({
 										: "bg-white/60 text-gray-700 hover:bg-blue-100"
 								}`}
 							>
-								Files
+								<span className="inline-flex items-center gap-2">
+									<span>Files</span>
+									{showDot('file') ? (
+										<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+									) : null}
+								</span>
 							</button>
 
 							<button
 								role="tab"
 								aria-selected={activeTabs === "folder"}
-								onClick={() => updateActiveTabs("folder")}
+								onClick={() => onTabClick('folder')}
 								className={`text-xs sm:text-sm font-medium px-4 py-2 rounded-full transition
 								${
 									activeTabs === "folder"
@@ -108,7 +157,12 @@ const HeroUploadSection = ({
 										: "bg-white/60 text-gray-700 hover:bg-green-100"
 								}`}
 							>
-								Folders
+								<span className="inline-flex items-center gap-2">
+									<span>Folders</span>
+									{showDot('folder') ? (
+										<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+									) : null}
+								</span>
 							</button>
 						</div>
 

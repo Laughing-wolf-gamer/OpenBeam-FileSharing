@@ -28,6 +28,7 @@ export const startAttempt = async (req, res) => {
 	const {
 		userId,
 		guestEmail,
+		expiresAt,
 		recipientEmails,
 		files,
 		totalBytes,
@@ -50,6 +51,7 @@ export const startAttempt = async (req, res) => {
 
 	const attempt = await UploadAttempt.create({
 		userId: mongoose.isValidObjectId(userId) ? userId : undefined,
+		expiresAt: expiresAt ? new Date(expiresAt) : undefined,
 		guestEmail: normStr(guestEmail),
 		recipientEmails: Array.isArray(recipientEmails)
 			? recipientEmails.map(normStr).filter(Boolean)
@@ -71,7 +73,6 @@ export const startAttempt = async (req, res) => {
 		await redis.set(`attempt:${attempt._id}`, JSON.stringify(attempt), 'EX', 60 * 10); // 10 min expiry
 		await redis.set(`uploading:${attempt._id}`, 'started', 'EX', 60 * 10);
 	} catch (err) {
-		// log but don't block
 		logger.error('Redis cache error (startAttempt):', err);
 	}
 

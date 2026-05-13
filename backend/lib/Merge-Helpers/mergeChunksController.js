@@ -143,7 +143,7 @@ export async function updateRecentUploadsCache(userId, fileRecord, keyPrefix) {
 			files = files.filter(file => file.fileId !== fileRecord.fileId);
 		}
 		files.unshift(fileRecord);
-		await redis.set(key, JSON.stringify(files), "EX", 3600);
+		await redis.set(key, JSON.stringify(files), "EX", 60);// cache for 1 minute
 	} catch (err) {
 		logger.error("Redis cache error:", err);
 	}

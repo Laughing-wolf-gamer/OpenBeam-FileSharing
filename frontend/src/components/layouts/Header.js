@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Moon, Sun, Menu, X, SunMoon, QrCodeIcon } from 'lucide-react';
@@ -13,6 +13,7 @@ import { QRCodeScannerModal } from '../QRCodeScannerModal';
 import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
 import { useSelector } from 'react-redux';
+import { getVisitedPages, markPageVisited } from '../../utils/visitedPages';
 
 const DEFAULT_TITLE = "OpenBeam - Share Up to 100 GB";
 const DEFAULT_LOGO = '/logo2.webp';
@@ -42,6 +43,19 @@ const Header = () => {
 	const { Setting } = useSettings();
 	const navigate = useNavigate();
 	const location = useLocation();
+	useEffect(() => {
+		markPageVisited(location.pathname);
+	}, [location.pathname]);
+
+	const visitedPages = useMemo(() => getVisitedPages(), [location.pathname]);
+	const isUnvisited = useMemo(
+		() => (path) => !visitedPages.has(path),
+		[visitedPages]
+	);
+	const groupHasUnvisited = useMemo(
+		() => (group) => Array.isArray(group?.items) && group.items.some((it) => isUnvisited(it.path)),
+		[isUnvisited]
+	);
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 	const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -149,7 +163,12 @@ const Header = () => {
 												transition-colors
 											"
 										>
-											{group.label}
+											<span className="inline-flex items-center gap-2">
+												{group.label}
+												{isUnvisited(group.path) ? (
+													<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+												) : null}
+											</span>
 										</Link>
 									);
 								}
@@ -173,9 +192,12 @@ const Header = () => {
 												transition-colors
 											"
 										>
-											{group.label}
+												{group.label}
 											<span className="text-xs">▼</span>
 											<span className="inline-flex items-center gap-2">
+													{groupHasUnvisited(group) ? (
+														<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+													) : null}
 												{
 													group.items.some(item => item.path === '/files') && hasFiles ? (
 														<span
@@ -252,6 +274,9 @@ const Header = () => {
 												>
 														<span className="inline-flex items-center gap-2">
 															{item.label}
+															{isUnvisited(item.path) ? (
+																<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+															) : null}
 															{item.path === '/files' && hasFiles ? (
 																<span
 																	className="h-2 w-2 rounded-full bg-primary-500"
@@ -269,6 +294,7 @@ const Header = () => {
 															<span className="sr-only">
 																{item.path === '/files' && hasFiles ? ' (has files)' : ''}
 																{item.path === '/upload' && hasRecentUploads ? ' (has recent uploads)' : ''}
+																{isUnvisited(item.path) ? ' (new)' : ''}
 															</span>
 														</span>
 												</Link>
@@ -526,7 +552,12 @@ const Header = () => {
 														: 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
 												}`}
 											>
-												{link.label}
+												<span className="inline-flex items-center gap-2">
+													{link.label}
+													{isUnvisited(link.path) ? (
+														<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+													) : null}
+												</span>
 											</Link>
 										</motion.div>
 									))}
