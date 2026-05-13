@@ -899,7 +899,7 @@ export const mergeFolderChunks = async (req, res) => {
 			encrypted: !!encrypted,
 			password: hashedPassword,
 			userId: userId || null,
-			uniqueId: uniqueId || null,
+			uniqueId: userId ? null : uniqueId,
 			note: note || '',
 			sendingEmail: sendingEmail?.length > 0 ? sendingEmail : [],
 			uploadedAt: createdAt ? new Date(createdAt) : new Date(),
