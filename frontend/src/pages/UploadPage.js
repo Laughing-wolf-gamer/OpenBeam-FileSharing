@@ -407,6 +407,7 @@ export const UploadPage = () => {
 				createUploadAttempt({
 					userId: user?._id,
 					guestEmail,
+					expiresAt: getExpiresTime(expiration),
 					recipientEmails: sendingEmails,
 					files,
 					totalBytes: files.reduce((s, f) => s + (f.size || 0), 0),
