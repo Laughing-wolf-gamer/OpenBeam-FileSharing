@@ -52,6 +52,7 @@ export const startAttempt = async (req, res) => {
 	const attempt = await UploadAttempt.create({
 		userId: mongoose.isValidObjectId(userId) ? userId : undefined,
 		expiresAt: expiresAt ? expiresAt : undefined,
+		env:process.env.NODE_ENV || 'development',
 		guestEmail: normStr(guestEmail),
 		recipientEmails: Array.isArray(recipientEmails)
 			? recipientEmails.map(normStr).filter(Boolean)
