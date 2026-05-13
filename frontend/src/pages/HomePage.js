@@ -42,6 +42,10 @@ const TestimonialsSection = lazy(() =>
 	import('../components/home/TestimonialsSection')
 );
 
+const FAQSection = lazy(() =>
+	import('../components/home/FAQSection')
+);
+
 const NewsletterSection = lazy(() =>
 	import('../components/home/NewsletterSection')
 );
@@ -142,22 +146,22 @@ export const HomePage = () => {
 	return (
 		<main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
 			<SEOManager
-			pageType="website"
-			title="OpenBeam - Free 100GB File Sharing"
-			description="Upload and share large files instantly with secure links. No login required."
-			keywords={[
-				"file sharing",
-				"send large files",
-				"free file upload",
-				"file transfer",
-				"expiring links",
-				"password protection",
-				"file preview",
-				"folder upload",
-				"blog hosting",
-				"project asset hosting"
-			]}
-		/>
+				pageType="website"
+				title="OpenBeam - Secure 100GB File Sharing Platform"
+				description="OpenBeam lets users securely upload and share files up to 100GB with expiring links, password protection, media previews, folder uploads, and fast browser-based transfers."
+				keywords={[
+					"secure file sharing",
+					"100GB file upload",
+					"temporary file sharing",
+					"large file transfer",
+					"password protected links",
+					"browser based file transfer",
+					"folder upload",
+					"media sharing",
+					"project asset hosting",
+					"privacy focused file sharing"
+				]}
+			/>
 
 			<HeroUploadSection
 				HeroContent={HomePageContent?.HeroContent}
@@ -172,10 +176,44 @@ export const HomePage = () => {
 				updateActiveTabs={updateActiveTabs}
 				onTabKeyDown={onTabKeyDown}
 			/>
+			<section className="max-w-7xl sr-only mx-auto px-6 py-20">
+				<h2 className="text-4xl font-bold mb-6">
+					Secure Large File Sharing Platform
+				</h2>
 
-			{/* Spacer for hero height */}
-			{/* <div className="h-screen w-full" aria-hidden="true" /> */}
+				<p className="mb-4">
+					OpenBeam is a browser-based file sharing platform that
+					allows users to upload and transfer large files up to
+					100GB securely using temporary expiring links.
+				</p>
 
+				<p className="mb-4">
+					The platform supports password protected sharing,
+					folder uploads, media previews, and fast delivery
+					without requiring complex desktop software.
+				</p>
+
+				<p className="mb-4">
+					OpenBeam is designed for developers, creators,
+					students, teams, and businesses that need a reliable
+					and privacy-focused way to share project assets,
+					videos, documents, and large media files online.
+				</p>
+
+				<h3 className="text-2xl font-semibold mt-10 mb-4">
+					Key Features
+				</h3>
+
+				<ul className="list-disc pl-6 space-y-2">
+					<li>Upload files up to 100GB</li>
+					<li>Temporary expiring download links</li>
+					<li>Password protected sharing</li>
+					<li>Folder upload support</li>
+					<li>Fast browser-based transfers</li>
+					<li>Preview support for media files</li>
+					<li>No software installation required</li>
+				</ul>
+			</section>
 			{/* BELOW THE FOLD */}
 			<div className="relative z-10">
 				<Suspense fallback={<div className="py-10 text-center text-gray-500">
@@ -200,6 +238,8 @@ export const HomePage = () => {
 
 					<TestimonialsSection testimonials={testimonials} />
 
+					<FAQSection />
+
 					<NewsletterSection
 						subscribeToNewsletter={subscribeToNewsletter}
 					/>
@@ -209,6 +249,7 @@ export const HomePage = () => {
 					/>
 				</Suspense>
 			</div>
+			
 		</main>
 	);
 };

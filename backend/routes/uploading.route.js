@@ -1,31 +1,13 @@
 import express from 'express'
 import {
 	cancelUpload,
-	deleteFile,
-	getAllFolders,
-	getRecentUploads,
-	getShareFile,
-	getUsersShareFiles,
 	mergeChunks,
 	mergeFilesIntoZip,
 	mergeFolderChunks,
-	setShareFiles,
 	tryDecryptFile,
 	uploadChunk,
 	uploadFolderChunk,
-	updateFileLifecycle,
-	deleteBulk,
-	deleteFolderById,
-	// deleteFolderBullk,
-	getRecentUploadsByUniqueId,
-	getRecentFoldersByUniqueId,
-	deleteFileByUniqueId,
-	deleteFolderByUniqueId,
-	deleteBulkByUniqueId,
-	// deleteFolderBullkUnique,
 	mergeFilesIntoZipUniqueId,
-	getDropZoneUserFiles,
-	getDropZoneFileBinary,
 	getUploadStatus
 } from '../controllers/upload.controller.js';
 
@@ -33,16 +15,19 @@ import {
 	checkTokenPresent,
 	verifyLoginToken
 } from '../middleware/authentication.Middleware.js';
-
+import folderRoutes from './folders.route.js';
 import { createLimiter } from '../lib/other.utils.js';
 import { upload } from '../middleware/uploader.middleware.js';
 
+
+import { deleteBulk, deleteBulkByUniqueId, deleteFile, deleteFileByUniqueId, updateFileLifecycle } from '../controllers/users-controllers/update-files.controller.js';
+import { getDropZoneFileBinary, getDropZoneUserFiles } from '../controllers/drop-zone/dropzone-controller.js';
+import { getRecentUploads, getShareFile, getUsersShareFiles, setShareFiles } from '../controllers/users-controllers/auth-users-files-controller/files.controller.js';
+import { getRecentUploadsByUniqueId } from '../controllers/users-controllers/non-auth-users-files-controller.js/files.controller.js';
+import { deleteFolderById, getAllFolders } from '../controllers/users-controllers/folders-users-controllers/auth-users-folder.controller.js';
+import { deleteFolderByUniqueId, getRecentFoldersByUniqueId } from '../controllers/users-controllers/folders-users-controllers/non-auth-users-folder.controller.js';
+
 const router = express.Router();
-
-//
-// LIMITERS
-//
-
 const uploadChunkLimiter = createLimiter({
 	windowMs: 60 * 1000,
 	max: 300,
@@ -163,11 +148,7 @@ router.get(
 	getRecentUploadsByUniqueId
 );
 
-router.get(
-	'/folders/get-folders-unique-id',
-	readLimiter,
-	getRecentFoldersByUniqueId
-);
+
 
 router.delete(
 	'/delete-unique/:id',
@@ -181,42 +162,18 @@ router.delete(
 	deleteBulkByUniqueId
 );
 
-router.delete(
-	'/folders/delete-unique/:folderId',
-	deleteLimiter,
-	deleteFolderByUniqueId
-);
 
 router.post(
 	'/decrypt/:id',
 	decryptLimiter,
 	tryDecryptFile
 );
+router.use('/folders',folderRoutes)
 router.use(verifyLoginToken);
+router.patch('/lifecycle/:id',lifecycleLimiter,updateFileLifecycle);
 
+router.post('/merge-zip',mergeFilesIntoZip);
 
-router.patch(
-	'/lifecycle/:id',
-	lifecycleLimiter,
-	updateFileLifecycle
-);
-router.post(
-	'/merge-zip',
-	mergeFilesIntoZip
-);
-
-
-router.delete(
-	'/folders/delete/:folderId',
-	deleteLimiter,
-	deleteFolderById
-);
-
-router.get(
-	'/folders/all-folders',
-	readLimiter,
-	getAllFolders
-);
 
 router.get(
 	'/get-uploads-user',
@@ -253,5 +210,7 @@ router.get(
 	readLimiter,
 	getDropZoneFileBinary
 );
+
+
 
 export default router;

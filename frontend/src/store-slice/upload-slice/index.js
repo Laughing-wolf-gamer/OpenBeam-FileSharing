@@ -213,7 +213,7 @@ export const fetchRecentFoldersByUniqueId = createAsyncThunk(
 
 export const fetchFolderById = createAsyncThunk("/uploads/folder", async (id, { rejectWithValue }) => {
     try {
-        const response = await axiosInstance.get(`${BASE_URL}/downloads/folders/folder/${id}`);
+        const response = await axiosInstance.get(`${BASE_URL}/upload/folders/folder/${id}`);
         return response.data;
     } catch (error) {
         const errMsg = error.response?.data?.message || error.message || "An error occurred";
