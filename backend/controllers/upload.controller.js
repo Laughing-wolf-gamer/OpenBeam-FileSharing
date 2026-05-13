@@ -620,11 +620,15 @@ export const mergeChunks = async (
 				await readdir(
 					chunkDir
 				)
-			).sort(
-				(a, b) =>
-					parseInt(a) -
-					parseInt(b)
 			)
+				.filter((name) => /^\d+$/.test(String(name)))
+				.sort((a, b) => Number(a) - Number(b));
+
+		if (chunkFiles.length === 0) {
+			return res.status(400).json({
+				message: 'No chunks found to merge',
+			});
+		}
 
 		const expectedSize =
 			await calculateExpectedSize(
@@ -649,7 +653,12 @@ export const mergeChunks = async (
 			const st = await fsExtra.stat(finalFilePath);
 			actualSize = st.size;
 			if (actualSize !== expectedSize) {
-				logger.warn(`Size mismatch after merge: expected=${expectedSize} actual=${actualSize} reported=${size} file=${finalFilename}`);
+				const reportedSize = Number(req.body?.size);
+				logger.warn(
+					`Size mismatch after merge: expected=${expectedSize} actual=${actualSize}` +
+					`${Number.isFinite(reportedSize) ? ` reported=${reportedSize}` : ''}` +
+					` file=${finalFilename} fileId=${fileId}`
+				);
 			}
 		} catch (e) {
 			logger.error('Failed to stat merged file: ' + e.message);

@@ -1,5 +1,6 @@
 import redis from "../../../lib/connectRed.js";
 import { deleteOneFileAndCleanup } from "../../../lib/fileDeletion.service.js";
+import { updateMultipleFiles } from "../../../lib/Merge-Helpers/mergeChunksController.js";
 import logger from "../../../lib/winston.utils.js";
 import File from "../../../models/File.model.js";
 import User from "../../../models/user.model.js";

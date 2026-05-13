@@ -51,10 +51,17 @@ export async function createFileRecord({
 	payloaduserId,
 	userId
 }) {
-	const expiresAt =
-		getExpiresTime(
-			payload.expiresAt
-		).toISOString()
+	let expiresAt = null;
+	if (payload?.expiresAt) {
+		try {
+			expiresAt = getExpiresTime(payload.expiresAt);
+		} catch (err) {
+			logger.warn(
+				`Invalid expiresAt value for fileId=${payload?.fileId}: ${String(payload.expiresAt)} (${err?.message || err})`
+			);
+			expiresAt = new Date(Date.now() + 60 * 60 * 1000);// default to 1 hour if invalid
+		}
+	}
 
 	const hashedPassword =
 		payload.password
