@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useCallback, useState } from 'react';
 import { motion, LazyMotion, domAnimation } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { FileUp, Clock, Settings, Inbox, FolderOpen, Files, Download, Lock, Trash } from 'lucide-react';
+import { FileUp, Clock, Settings, Inbox, FolderOpen, Files, Download, Lock, Trash, Coins, Workflow } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
-import { deleteUploads, fetchAllUploads, fetchAllFolders, setShareFile, deleteBulk } from '../store-slice/upload-slice';
+import { deleteUploads, fetchAllUploads, fetchAllFolders, setShareFile, deleteBulk, replaceUploadedFile } from '../store-slice/upload-slice';
 import RecentUploadsWithActions from '../components/layouts/RecentUploadsWithActions';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import { useUploading } from '../contexts/UploadingContext';
@@ -30,6 +30,11 @@ export const DashboardPage = () => {
 	const { user } = useAuth();
 	const { files, isLoading, folderTree } = useSelector((state) => state.uploads);
 	const { toast } = useToast();
+	const isPremiumUser = useMemo(() => {
+		if (!user) return false;
+		if (user.role === 'admin' || user.role === 'superadmin') return true;
+		return Boolean(user.hasActiveSubscription);
+	}, [user]);
 
 	const stats = useMemo(() => {
 		const totalUploads = user?.totalUploads ?? files?.length ?? 0;
@@ -55,6 +60,7 @@ export const DashboardPage = () => {
 		})?.length || 0;
 
 		return [
+			{ label: 'Tokens', value: user?.tokenBalance ?? 0, icon: Coins },
 			{ label: 'Uploads', value: totalUploads, icon: FileUp },
 			{ label: 'Downloads', value: totalDownloads, icon: Download },
 			{ label: 'Encrypted Files', value: `${encryptedFileCount} (${encryptedFilePct}%)`, icon: Lock },
@@ -69,6 +75,7 @@ export const DashboardPage = () => {
 	const quickActions = useMemo(
 		() => [
 			{ label: 'Upload Files', path: '/upload', icon: FileUp },
+			{ label: 'Workspaces', path: '/workspace', icon: Workflow },
 			{ label: 'My Files', path: '/files', icon: Files },
 			// { label: 'My Inbox', path: '/inbox', icon: Inbox },
 			{ label: 'My Folders', path: '/folder-history', icon: FolderOpen },
@@ -85,6 +92,7 @@ export const DashboardPage = () => {
 		},
 		[]
 	);
+	logger.info('DashboardPage rendered with stats:', user);
 
 	const HandleDeletFiles = useCallback(async () => {
 		if (!selectedFiles.length) return;
@@ -135,6 +143,37 @@ export const DashboardPage = () => {
 		[dispatch, toast,isBrowser]
 	);
 
+	const handleReplace = useCallback(async (fileId, replacementFile) => {
+		if (!isPremiumUser) {
+			toast({
+				title: 'Premium Feature',
+				description: 'Replace File Without Changing Link requires premium subscription.',
+				variant: 'warning',
+			});
+			return;
+		}
+
+		try {
+			await dispatch(replaceUploadedFile({ id: fileId, file: replacementFile })).unwrap();
+			await Promise.all([
+				dispatch(fetchAllUploads({ page: 1, limit: 10 })).unwrap(),
+				dispatch(fetchAllFolders({ page: 1, limit: 10 })).unwrap(),
+			]);
+			fetchRecentFiles?.();
+			toast({
+				title: 'Success',
+				description: 'File replaced without changing link.',
+				variant: 'success',
+			});
+		} catch (error) {
+			toast({
+				title: 'Replace Failed',
+				description: error?.message || 'Unable to replace file',
+				variant: 'destructive',
+			});
+		}
+	}, [dispatch, fetchRecentFiles, isPremiumUser, toast]);
+
 	useEffect(() => {
 		if (!user) {
 			open('/login');
@@ -167,7 +206,13 @@ export const DashboardPage = () => {
 							Here's what's happening with your files
 						</p>
 					</div>
-					<div className="mt-4 md:mt-0">
+					<div className="mt-4 md:mt-0 flex items-center gap-2">
+						<Button
+							variant="outline"
+							onClick={() => navigate('/pricing#token-packs')}
+						>
+							Recharge Tokens
+						</Button>
 						<Button onClick={() => navigate('/upload')} leftIcon={<FileUp className="h-5 w-5" />}>
 							Upload Files
 						</Button>
@@ -268,6 +313,8 @@ export const DashboardPage = () => {
 											selectedFiles={selectedFiles}
 											onSelect={handleSelect}
 											onCopy={handleCopy}
+											onReplace={handleReplace}
+											canReplace={isPremiumUser}
 										/>
 									))}
 								</div>

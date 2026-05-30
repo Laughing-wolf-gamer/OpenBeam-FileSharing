@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axiosInstance from "../../utils/axiosInstance";
-import { BASE_URL, getOrCreateVisitorId } from "../../config";
+import { BASE_URL, CHUNK_SIZE, getOrCreateVisitorId, MAX_RETRIES } from "../../config";
 import logger from "../../utils/logger.utils";
 import { isBrowser } from "../../utils/browser";
 
@@ -10,6 +10,12 @@ const isUploadsRejected = (action) =>
     action.type.startsWith("/uploads/") && action.type.endsWith("/rejected");
 const isUploadsFulfilled = (action) =>
     action.type.startsWith("/uploads/") && action.type.endsWith("/fulfilled");
+
+const toPercent = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(0, Math.min(100, Math.round(n)));
+};
 
 export const mergeFileToZip = createAsyncThunk("/uploads/merge-zip", async (zipData, { rejectWithValue }) => {
     try {
@@ -41,6 +47,17 @@ export const fetchAllUploads = createAsyncThunk("/uploads/get-uploads", async ({
         return response.data;
     } catch (error) {
         const errMsg = error.response?.data?.message || error.message || "An error occurred";
+        return rejectWithValue({ message: errMsg });
+    }
+});
+
+export const fetchOwnedUploadById = createAsyncThunk('/uploads/get-owned-file', async (id, { rejectWithValue }) => {
+    try {
+        if (!id) throw new Error('File ID is required');
+        const response = await axiosInstance.get(`${BASE_URL}/upload/file/${id}`);
+        return response.data;
+    } catch (error) {
+        const errMsg = error.response?.data?.message || error.message || 'An error occurred';
         return rejectWithValue({ message: errMsg });
     }
 });
@@ -268,6 +285,65 @@ export const updateLifecycle = createAsyncThunk("/uploads/lifecycle/update", asy
     }
 });
 
+export const replaceUploadedFile = createAsyncThunk("/uploads/replace-file", async ({ id, file }, { rejectWithValue, dispatch }) => {
+    try {
+        if (!id) throw new Error("File ID is required to replace file");
+        if (!file) throw new Error("Replacement file is required");
+
+        const replacementSessionId = `replace-${id}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+        const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+        let uploadedBytes = 0;
+
+        dispatch(setReplaceProgress({ fileId: id, progress: 0, status: 'uploading' }));
+
+        for (let i = 0; i < totalChunks; i++) {
+            const chunk = file.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+            const formData = new FormData();
+            formData.append('chunk', chunk);
+
+            let attempts = 0;
+            while (attempts <= MAX_RETRIES) {
+                try {
+                    await axiosInstance.post(`${BASE_URL}/upload/replace-chunk`, formData, {
+                        headers: {
+                            'file-id': replacementSessionId,
+                            'chunk-number': i,
+                            'total-chunks': totalChunks,
+                            'x-filename': file.name,
+                            'x-chunk-size': chunk.size,
+                        }
+                    });
+					uploadedBytes += chunk.size;
+					const uploadProgress = file.size > 0 ? (uploadedBytes / file.size) * 95 : ((i + 1) / totalChunks) * 95;
+					dispatch(setReplaceProgress({ fileId: id, progress: toPercent(uploadProgress), status: 'uploading' }));
+                    break;
+                } catch (error) {
+                    attempts += 1;
+                    if (attempts > MAX_RETRIES) throw error;
+                    await new Promise((r) => setTimeout(r, attempts * 1000));
+                }
+            }
+        }
+
+		dispatch(setReplaceProgress({ fileId: id, progress: 98, status: 'merging' }));
+
+        const response = await axiosInstance.post(`${BASE_URL}/upload/replace-merge`, {
+            targetFileId: id,
+            replaceSessionId: replacementSessionId,
+            filename: file.name,
+            size: file.size,
+        });
+		dispatch(setReplaceProgress({ fileId: id, progress: 100, status: 'done' }));
+        return response.data;
+    } catch (error) {
+        if (id) {
+			dispatch(clearReplaceProgress(id));
+		}
+        const errMsg = error.response?.data?.message || error.message || "An error occurred";
+        return rejectWithValue({ message: errMsg });
+    }
+});
+
 // Initial state
 const initialState = {
     isLoading: true,
@@ -282,7 +358,9 @@ const initialState = {
     selectedFolderTree: null,
     downloadingFile: null,
     shareFile: null,
-    uploadedFiles: []
+    currentFileSettings: null,
+    uploadedFiles: [],
+	replaceProgressByFileId: {}
 };
 
 const uploadsSlice = createSlice({
@@ -301,9 +379,25 @@ const uploadsSlice = createSlice({
         clearSelectedFolder: (state) => {
             state.selectedFolderTree = null;
         },
+        clearCurrentFileSettings: (state) => {
+            state.currentFileSettings = null;
+        },
 		clearRecentUploads: (state) => {
 			state.RecentUploads = [];
 		},
+        setReplaceProgress: (state, action) => {
+            const fileId = action.payload?.fileId;
+            if (!fileId) return;
+            state.replaceProgressByFileId[fileId] = {
+                progress: toPercent(action.payload?.progress),
+                status: action.payload?.status || 'uploading',
+            };
+        },
+        clearReplaceProgress: (state, action) => {
+            const fileId = action.payload;
+            if (!fileId) return;
+            delete state.replaceProgressByFileId[fileId];
+        },
         removeFileById: (state, action) => {
             const fileId = action.payload;
             state.files = state.files.filter((file) => file.fileId !== fileId);
@@ -336,6 +430,15 @@ const uploadsSlice = createSlice({
             .addCase(fetchAllUploads.fulfilled, (state, action) => {
                 state.Pagination = action.payload?.pagination;
                 state.files = action.payload?.files;
+            })
+            .addCase(fetchOwnedUploadById.pending, (state) => {
+                state.currentFileSettings = null;
+            })
+            .addCase(fetchOwnedUploadById.fulfilled, (state, action) => {
+                state.currentFileSettings = action.payload?.file || null;
+            })
+            .addCase(fetchOwnedUploadById.rejected, (state) => {
+                state.currentFileSettings = null;
             })
             .addCase(fetchRecentUploads.fulfilled, (state, action) => {
                 state.RecentUploads = action.payload.files;
@@ -392,14 +495,41 @@ const uploadsSlice = createSlice({
                     if (state.shareFile && state.shareFile.fileId === action.meta.arg.id) {
                         state.shareFile = null;
                     }
+                    if (state.currentFileSettings && state.currentFileSettings.fileId === action.meta.arg.id) {
+                        state.currentFileSettings = null;
+                    }
                     state.message = "File deleted due to lifecycle change";
                 } else if (action.payload?.file) {
                     if (state.shareFile && state.shareFile.fileId === action.payload.file.fileId) {
                         state.shareFile = action.payload.file;
                     }
+                    if (state.currentFileSettings && state.currentFileSettings.fileId === action.payload.file.fileId) {
+                        state.currentFileSettings = {
+                            ...state.currentFileSettings,
+                            ...action.payload.file,
+                        };
+                    }
+                    state.files = state.files?.map((f) => f.fileId === action.payload.file.fileId ? { ...f, ...action.payload.file } : f);
+                    state.RecentUploads = state.RecentUploads?.map((f) => f.fileId === action.payload.file.fileId ? { ...f, ...action.payload.file } : f);
                     state.message = "Lifecycle updated";
                 }
             })
+            .addCase(replaceUploadedFile.fulfilled, (state, action) => {
+                const updated = action.payload?.file;
+                if (!updated?.fileId) return;
+                state.files = state.files?.map((f) => f.fileId === updated.fileId ? { ...f, ...updated } : f);
+                state.RecentUploads = state.RecentUploads?.map((f) => f.fileId === updated.fileId ? { ...f, ...updated } : f);
+                state.uploadedFiles = state.uploadedFiles?.map((f) => f.fileId === updated.fileId ? { ...f, ...updated } : f);
+                if (state.shareFile?.fileId === updated.fileId) {
+                    state.shareFile = { ...state.shareFile, ...updated };
+                }
+                state.message = action.payload?.message || 'File replaced successfully';
+				delete state.replaceProgressByFileId[updated.fileId];
+            })
+            .addCase(replaceUploadedFile.rejected, (state, action) => {
+				const id = action.meta?.arg?.id;
+				if (id) delete state.replaceProgressByFileId[id];
+			})
             .addCase(removeFolder.fulfilled, (state, action) => {
                 state.folderTree = state.folderTree.filter((f) => f.folderId !== action.payload?.folderId);
             })
@@ -480,8 +610,11 @@ export const {
     clearMessage,
     clearDownloadingFile,
     clearSelectedFolder,
+	clearCurrentFileSettings,
     removeFileById,
 	clearRecentUploads,
+    setReplaceProgress,
+    clearReplaceProgress,
 } = uploadsSlice.actions;
 
 export const selectUploadsState = (state) => state.uploads;

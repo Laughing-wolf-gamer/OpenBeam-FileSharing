@@ -26,7 +26,7 @@ import { formatBytes } from '../utils/fileUtils';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { deleteBulk, deleteUploads, fetchAllUploads, mergeFileToZip } from '../store-slice/upload-slice';
+import { deleteBulk, deleteUploads, fetchAllUploads, mergeFileToZip, replaceUploadedFile } from '../store-slice/upload-slice';
 import { CLIENT_URL, fileTypeOptions, getTimeAgo, sortOptions } from '../config';
 import { useSearchParams } from 'react-router-dom';
 import logger from '../utils/logger.utils';
@@ -34,6 +34,7 @@ import SEOManager from '../hooks/SEOManager';
 import { useUnlockCountdown } from '../hooks/useUnlockCountdown';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useToast } from '../hooks/use-toast';
+import { hasSubscriptionFeature, SUBSCRIPTION_FEATURES } from '../utils/subscriptionEntitlements';
 
 
 const ZipFilesModal = lazy(()=> import('../components/ZipFilesModal'));
@@ -41,6 +42,7 @@ const GridFileCard = lazy(()=> import('../components/common/GridFileCard'));
 const RowFileCard = lazy(()=> import('../components/common/RowFileCard'));
 const MAX_SELECTED_FILES = 5;
 export const MyFilesPage = () => {
+	const location = useLocation();
 	const{
 		files,
 		isLoading:uploadLoading,
@@ -59,16 +61,27 @@ export const MyFilesPage = () => {
 	const[searchParams, setSearchParams] = useSearchParams();
 	const [showZipModal, setShowZipModal] = useState(false);
 	const {toast} = useToast();
+	const canReplaceFiles = useMemo(() => (
+		hasSubscriptionFeature(user, SUBSCRIPTION_FEATURES.FILE_REPLACE_KEEP_LINK)
+	), [user]);
 
 	const toggleFileSelection = useCallback((id) => {
 		if(!id) return;
-		setSelectedFiles((prev) => [...prev, id]);
-	}, [selectedFiles]);
+		setSelectedFiles((prev) => (
+			prev.includes(id)
+				? prev.filter((currentId) => currentId !== id)
+				: [...prev, id]
+		));
+	}, []);
 	const clearSelection = useCallback(() => setSelectedFiles([]), []);
 	const selectAllOnPage = useCallback(() => {
 		if(!files?.length) return;
-		if (files?.length) setSelectedFiles(()=> [...new Set([...selectedFiles, ...files.map(f => f.fileId)])]);
+		setSelectedFiles((prev) => [...new Set([...prev, ...files.map((f) => f.fileId)])]);
 	}, [files]);
+	const openFileSettings = useCallback((file) => {
+		if (!file?.fileId) return;
+		navigate(`/files/${file.fileId}/settings`);
+	}, [navigate]);
 
 
 	const bulkDelete = useCallback(async () => {
@@ -134,7 +147,7 @@ export const MyFilesPage = () => {
 		}
 
 		setSearchParams(newParams);
-	}, [sortBy, sortDirection]);
+	}, [sortBy, sortDirection, searchParams, setSearchParams]);
 	const handleFindKeywoard = useCallback((e) => {
         e.preventDefault();
         if(searchQuery.trim() !== ''){
@@ -173,20 +186,13 @@ export const MyFilesPage = () => {
 	}, []);
 
 
-	// Update URL params when sort changes; searchParams effect will refetch
-	useEffect(() => {
-	    const newParams = new URLSearchParams(searchParams.toString());
-	    if (sortBy?.trim()) newParams.set('sortBy', sortBy); else newParams.delete('sortBy');
-	    if (sortDirection?.trim()) newParams.set('sortDirection', sortDirection); else newParams.delete('sortDirection');
-	    setSearchParams(newParams);
-	}, [sortBy, sortDirection]);
 	useEffect(()=>{
 	    if(!user && !isLoading){
 	        navigate('/login',{ state: { from: location } });
 	    }else{
 	        refreshAllUploads();
 	    }
-	},[user, isLoading]);
+	},[user, isLoading, navigate, location, refreshAllUploads]);
 
 	const removeFile = useCallback(async (fileId) => {
 		try {
@@ -197,6 +203,33 @@ export const MyFilesPage = () => {
 			refreshAllUploads();
 		}
 	}, [dispatch, refreshAllUploads]);
+
+	const handleReplaceFile = useCallback(async (fileId, replacementFile) => {
+		if (!canReplaceFiles) {
+			toast({
+				title: 'Premium Feature',
+				description: 'Replace File Without Changing Link requires premium subscription.',
+				variant: 'warning',
+			});
+			return;
+		}
+
+		try {
+			await dispatch(replaceUploadedFile({ id: fileId, file: replacementFile })).unwrap();
+			toast({
+				title: 'Success',
+				description: 'File replaced without changing link.',
+				variant: 'success',
+			});
+			refreshAllUploads?.();
+		} catch (error) {
+			toast({
+				title: 'Replace Failed',
+				description: error?.message || 'Unable to replace file',
+				variant: 'destructive',
+			});
+		}
+	}, [dispatch, canReplaceFiles, refreshAllUploads, toast]);
 	const hasActiveFilters = useMemo(() => {
 		const filterKeys = [
 			'dateRangeStart',
@@ -263,15 +296,7 @@ export const MyFilesPage = () => {
 
 		return FileIcon;
 	}, []);
-	const location = useLocation();
-	useEffect(()=>{
-		if(!user && !isLoading){
-			navigate('/login',{ state: { from: location } });
-		}else{
-			refreshAllUploads?.()
-		}
 
-	},[])
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900 min-h-screen'>
 			<SEOManager
@@ -534,11 +559,13 @@ export const MyFilesPage = () => {
 									key={file._id}
 									index={index}
 									file={file}
-									onShare={(url) => navigate(url)}
+									onOpenSettings={openFileSettings}
 									OnDelete={removeFile}
 									getFileIcon={getFileIcon}
 									selectedFiles={selectedFiles}
 									toggleFileSelection={toggleFileSelection}
+									onReplace={handleReplaceFile}
+									canReplace={canReplaceFiles}
 								/>
 							))}
 						</div>
@@ -550,12 +577,14 @@ export const MyFilesPage = () => {
 										key={file._id}
 										index={index}
 										file={file}
-										onShare={(url) => navigate(url)}
+										onOpenSettings={openFileSettings}
 										OnDelete={removeFile}
 										getFileIcon={getFileIcon}
 										selectedFiles={selectedFiles}
 										toggleFileSelection={toggleFileSelection}
 										isSelected={selectedFiles.includes(file.fileId)}
+										onReplace={handleReplaceFile}
+										canReplace={canReplaceFiles}
 									/>
 								))}
 							</div>

@@ -5,6 +5,7 @@ import path from 'path';
 import fs from 'fs/promises';
 
 import File from '../models/File.model.js';
+import Workspace from '../models/workspace.model.js';
 import User from '../models/user.model.js';
 import logger from './winston.utils.js';
 import 'dotenv/config';
@@ -85,6 +86,13 @@ const cleanupExpiredFiles = async () => {
         // const redis = (await import('./connectRed.js')).default;
         await Promise.all(expiredFiles.map(async (file) => {
             try {
+                if (file.workspaceId) {
+                    const workspace = await Workspace.findById(file.workspaceId).select('status').lean();
+                    if (workspace?.status === 'active') {
+                        logger.info(`[WORKER][SKIP] File ${file.fileId} belongs to active workspace, skipping cleanup.`);
+                        return;
+                    }
+                }
                 // Check if file is part of an active zip merge (Redis lock)
                 const lockKey = `zipmerge:${file.fileId}`;
                 const keys = await redis.keys('zipmerge:*');

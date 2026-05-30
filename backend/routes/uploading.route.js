@@ -8,7 +8,9 @@ import {
 	uploadChunk,
 	uploadFolderChunk,
 	mergeFilesIntoZipUniqueId,
-	getUploadStatus
+	getUploadStatus,
+	uploadReplaceChunk,
+	mergeReplaceChunks
 } from '../controllers/upload.controller.js';
 
 import {
@@ -18,9 +20,11 @@ import {
 import folderRoutes from './folders.route.js';
 import { createLimiter } from '../lib/other.utils.js';
 import { upload } from '../middleware/uploader.middleware.js';
+import { requireEntitlement } from '../middleware/entitlement.middleware.js';
+import { SUBSCRIPTION_FEATURES } from '../lib/subscriptionEntitlements.js';
 
 
-import { deleteBulk, deleteBulkByUniqueId, deleteFile, deleteFileByUniqueId, updateFileLifecycle } from '../controllers/users-controllers/update-files.controller.js';
+import { deleteBulk, deleteBulkByUniqueId, deleteFile, deleteFileByUniqueId, getOwnFileSettings, replaceFileWithoutChangingLink, updateFileLifecycle } from '../controllers/users-controllers/update-files.controller.js';
 import { getDropZoneFileBinary, getDropZoneUserFiles } from '../controllers/drop-zone/dropzone-controller.js';
 import { getRecentUploads, getShareFile, getUsersShareFiles, setShareFiles } from '../controllers/users-controllers/auth-users-files-controller/files.controller.js';
 import { getRecentUploadsByUniqueId } from '../controllers/users-controllers/non-auth-users-files-controller.js/files.controller.js';
@@ -119,6 +123,7 @@ router.post(
 router.post(
 	'/folder-merge',
 	mergeLimiter,
+	checkTokenPresent,
 	mergeFolderChunks
 );
 
@@ -170,7 +175,11 @@ router.post(
 );
 router.use('/folders',folderRoutes)
 router.use(verifyLoginToken);
+router.post('/replace-chunk',upload,uploadReplaceChunk);
+router.post('/replace-merge',mergeLimiter,requireEntitlement(SUBSCRIPTION_FEATURES.FILE_REPLACE_KEEP_LINK),mergeReplaceChunks);
+router.put('/replace-file/:id',lifecycleLimiter,requireEntitlement(SUBSCRIPTION_FEATURES.FILE_REPLACE_KEEP_LINK),upload,replaceFileWithoutChangingLink);
 router.patch('/lifecycle/:id',lifecycleLimiter,updateFileLifecycle);
+router.get('/file/:id',readLimiter,getOwnFileSettings);
 
 router.post('/merge-zip',mergeFilesIntoZip);
 

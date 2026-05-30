@@ -16,9 +16,16 @@ import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
 import { DownloadingLocation } from '../models/downloading-location.model.js';
 import redis from '../lib/connectRed.js';
 import { deleteFolderByFileIdAndCleanup, deleteOneFileAndCleanup } from '../lib/fileDeletion.service.js';
+import Workspace from '../models/workspace.model.js';
 
 const { remove } = fsExtra;
 const ENCRYPTION_KEY = Buffer.from(process.env.ENCRYPTION_KEY, 'hex');
+
+const isActiveWorkspaceProtectedFile = async (file) => {
+	if (!file?.workspaceId) return false;
+	const workspace = await Workspace.findById(file.workspaceId).select('status').lean();
+	return workspace?.status === 'active';
+};
 
 
 export const requestAccess = async(req,res)=>{
@@ -99,6 +106,10 @@ export const markFolderComplete= async(req,res)=>{
 		dropzoneFile: { $ne: true }, 
 	});
 	if (!folderFiles) return res.status(404).json({ message: 'Folder not found' });
+	const hasActiveWorkspaceFiles = await Promise.all(folderFiles.map((f) => isActiveWorkspaceProtectedFile(f)));
+	if (hasActiveWorkspaceFiles.some(Boolean)) {
+		return res.json({ success: true, deleted: false, reason: 'Folder belongs to active workspace.' });
+	}
 	const allFolderExpires = folderFiles.every(f => f.expiresAt && Date.now() >= new Date(f.expiresAt).getTime());
 	const allFolderDeleteAfterDownnload = folderFiles.every(f => f.deleteAfterDownload);
 	const allFolderMaxAccesses = folderFiles.every(f => f.maxAccesses && (f.downloadCount + f.shareCount) >= f.maxAccesses);
@@ -132,10 +143,12 @@ const deleteFileById = async (file) => {
 export const markDownloadComplete = async (req,res) => {
 	const { id } = req.params;
 	if(!id) return res.status(400).json({ message:'Missing id' });
-	const file = await File.findOne({ fileId: id }).select('filePath expiresAt deleteAfterDownload maxAccesses downloadCount shareCount userId uniqueId fileType fileId');
-	const fileExpired = await file.expiresAt && Date.now() >= new Date(file.expiresAt).getTime();
-	const fileisDeletedAfterDownload = file.deleteAfterDownload;
-	const fileMaxAccessReached = file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses;
+	const file = await File.findOne({ fileId: id }).select('filePath expiresAt deleteAfterDownload maxAccesses downloadCount shareCount userId uniqueId fileType fileId workspaceId');
+	if (!file) return res.status(404).json({ message: 'File not found' });
+	const workspaceProtected = await isActiveWorkspaceProtectedFile(file);
+	const fileExpired = !workspaceProtected && file.expiresAt && Date.now() >= new Date(file.expiresAt).getTime();
+	const fileisDeletedAfterDownload = !workspaceProtected && file.deleteAfterDownload;
+	const fileMaxAccessReached = !workspaceProtected && file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses;
 	if (
 		fileExpired ||
 		fileisDeletedAfterDownload ||
@@ -277,14 +290,15 @@ export const getDownloadUrl = async(req,res)=>{
 	if(!file){
 		return res.status(404).json({ message: 'File not found' });
 	}
+	const workspaceProtected = await isActiveWorkspaceProtectedFile(file);
 	
-    if (file.expiresAt && new Date() > new Date(file.expiresAt)) {
+    if (!workspaceProtected && file.expiresAt && new Date() > new Date(file.expiresAt)) {
         await fsExtra.remove(file.filePath)
         await File.deleteOne({ _id: file._id });
         return res.status(404).json({ message: 'File has expired and was removed' });
     }
 	const now = new Date();
-	if(file.inactivityDays && file.lastAccessAt){
+	if(!workspaceProtected && file.inactivityDays && file.lastAccessAt){
 		const inactiveMs = now - new Date(file.lastAccessAt);
 		if(inactiveMs > file.inactivityDays * 24 * 60 * 60 * 1000){
 			await fsExtra.remove(file.filePath);
@@ -292,7 +306,7 @@ export const getDownloadUrl = async(req,res)=>{
 			return res.status(404).json({ message: 'File removed after inactivity' });
 		}
 	}
-	if(file.autoExtend && file.expiresAt){
+	if(!workspaceProtected && file.autoExtend && file.expiresAt){
 		const remainingMs = new Date(file.expiresAt) - now;
 		const totalLifetimeMs = (new Date(file.expiresAt) - new Date(file.uploadedAt));
 		if(totalLifetimeMs > 0 && remainingMs / totalLifetimeMs < 0.25 && file.autoExtendedCount < 3){
@@ -307,7 +321,7 @@ export const getDownloadUrl = async(req,res)=>{
 	}
 	file.downloadCount++;
 	file.lastAccessAt = now;
-	if(file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
+	if(!workspaceProtected && file.maxAccesses && (file.downloadCount + file.shareCount) >= file.maxAccesses){
 		const response = { ...file.toObject() };
 		delete response.fileUrl;
 		delete response.filePath;
@@ -336,15 +350,16 @@ export const downloadChunkFiles = async (req, res) => {
 	const { id, chunkIndex } = req.params;
 	const file = await File.findOne({ fileId: id }).populate('userId','_id name email')
 	if (!file) return res.status(404).json({ message: 'File not found' });
+	const workspaceProtected = await isActiveWorkspaceProtectedFile(file);
 
 	const nowChunk = new Date();
-	if(file.inactivityDays && file.lastAccessAt){
+	if(!workspaceProtected && file.inactivityDays && file.lastAccessAt){
 		const inactiveMs = nowChunk - new Date(file.lastAccessAt);
 		if(inactiveMs > file.inactivityDays * 24*60*60*1000){
 			return res.status(410).json({ message: 'This file has expired (inactivity).' });
 		}
 	}
-	if(file.autoExtend && file.expiresAt){
+	if(!workspaceProtected && file.autoExtend && file.expiresAt){
 		const remainingMs = new Date(file.expiresAt) - nowChunk;
 		const totalLifetimeMs = (new Date(file.expiresAt) - new Date(file.uploadedAt));
 		if(totalLifetimeMs>0 && remainingMs/ totalLifetimeMs < 0.25 && file.autoExtendedCount < 3){

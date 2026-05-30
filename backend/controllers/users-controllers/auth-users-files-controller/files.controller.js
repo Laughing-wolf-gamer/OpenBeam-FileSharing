@@ -264,9 +264,6 @@ export const getRecentUploads = async (req, res) => {
 		})
 		.sort({ createdAt: -1 })
 		.limit(5);
-
-		logger.info(`Queried recent uploads for userId ${userId} from DB - ${files.length} files`);
-
 		if (files.length > 0) {
 			await Promise.all([
 				redis.del(cacheKey),

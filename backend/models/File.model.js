@@ -16,6 +16,11 @@ const fileSchema = new Schema(
 		uploadedBy: { type: String },
 		userId: { type: Schema.Types.ObjectId, ref: "User" },
 		dropZoneProxyUserId: { type: Schema.Types.ObjectId, ref: "User" },
+		workspaceId: { type: Schema.Types.ObjectId, ref: 'Workspace', index: true, default: null },
+		workspaceSectionId: { type: String, default: null },
+		workspacePinned: { type: Boolean, default: false },
+		workspaceReviewStatus: { type: String, default: 'needs-review' },
+		workspaceOrderIndex: { type: Number, default: 0 },
 
 		filePath: { type: String, required: true },
 		fileUrl: { type: String, required: true },
@@ -71,6 +76,7 @@ fileSchema.index({ expiresAt: 1 }, { partialFilterExpression: { expiresAt: { $ex
 fileSchema.index({ fileId: 1, userId: 1 });
 fileSchema.index({ shareUrl: 1 });
 fileSchema.index({ contentHash: 1 });
+fileSchema.index({ workspaceId: 1, workspacePinned: -1, workspaceOrderIndex: 1 });
 
 const backupFilesBeforeDelete = async (files) => {
 	const list = Array.isArray(files) ? files : [files];

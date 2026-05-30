@@ -4,7 +4,6 @@ const FeatureCard = lazy(() => import("./FeatureCard"));
 
 
 const WhyChooseUsSection = ({ whyChooseUs }) => {
-	logger.info("Rendering WhyChooseUsSection with features:", whyChooseUs);
 	if (!whyChooseUs.length) return null;
 	return (
 		<section className="relative z-10 py-12 sm:py-16 bg-white dark:bg-gray-800">

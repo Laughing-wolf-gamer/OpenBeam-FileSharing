@@ -7,9 +7,80 @@ import { pipeline } from "stream/promises"
 import { createHash } from "crypto"
 import logger from "../winston.utils.js"
 import File from "../../models/File.model.js"
+import User from "../../models/user.model.js"
 import { fillTemplate, getExpiresTime, getSettingsFull } from "../other.utils.js"
 import bcrypt from "bcryptjs"
 import { sendEmail } from "../email.controller.js"
+
+const PREMIUM_ADVANCED_FEATURES = {
+	DELETE_AFTER_DOWNLOAD: 'deleteAfterDownload',
+	UNLOCK_TIME: 'unlockTimeLock',
+	AUTO_EXTEND: 'autoExtend',
+	REQUIRED_ACCESS: 'requiredAccess',
+	MAX_ACCESSES: 'maxAccesses',
+	INACTIVITY_DAYS: 'inactivityDays',
+};
+
+function toPositiveNumber(value) {
+	if (value === null || value === undefined || value === '') return null;
+	const n = typeof value === 'number' ? value : Number(value);
+	if (!Number.isFinite(n) || n <= 0) return null;
+	return n;
+}
+
+function getPremiumFeaturesUsed(payload) {
+	const features = new Set();
+	if (!payload) return [];
+	if (payload.deleteAfterDownload) features.add(PREMIUM_ADVANCED_FEATURES.DELETE_AFTER_DOWNLOAD);
+	if (payload.isLocked) features.add(PREMIUM_ADVANCED_FEATURES.UNLOCK_TIME);
+	if (payload.autoExtend) features.add(PREMIUM_ADVANCED_FEATURES.AUTO_EXTEND);
+	if (payload.requiredAccess) features.add(PREMIUM_ADVANCED_FEATURES.REQUIRED_ACCESS);
+	if (toPositiveNumber(payload.maxAccesses) != null) features.add(PREMIUM_ADVANCED_FEATURES.MAX_ACCESSES);
+	if (toPositiveNumber(payload.inactivityDays) != null) features.add(PREMIUM_ADVANCED_FEATURES.INACTIVITY_DAYS);
+	return Array.from(features);
+}
+
+function isPremiumUser(user) {
+	if (!user) return false;
+	if (user.role === 'admin' || user.role === 'superadmin') return true;
+	return Boolean(user.hasActiveSubscription);
+}
+
+function isUploadTokenBypassUser(user) {
+	if (!user) return false;
+	return user.role === 'admin' || user.role === 'superadmin';
+}
+
+function getBaseUploadTokenCost() {
+	const raw = process.env.UPLOAD_BASE_TOKEN_COST;
+	const n = raw == null ? 0 : Number(raw);
+	if (!Number.isFinite(n) || n <= 0) return 0;
+	return Math.floor(n);
+}
+
+function getPremiumFeatureTokenCost() {
+	const raw = process.env.UPLOAD_PREMIUM_TOKEN_COST;
+	// Default is 1 token per enabled premium feature (backwards compatible)
+	const n = raw == null ? 1 : Number(raw);
+	if (!Number.isFinite(n) || n < 0) return 1;
+	return Math.floor(n);
+}
+
+function getFolderUploadTokenMultiplier() {
+	const raw = process.env.UPLOAD_FOLDER_TOKEN_MULTIPLIER;
+	// Default: folder uploads use the same token multiplier as normal files
+	const n = raw == null ? 1 : Number(raw);
+	if (!Number.isFinite(n) || n <= 0) return 1;
+	return Math.floor(n);
+}
+
+function isFolderUploadPayload(payload) {
+	if (!payload) return false;
+	if (payload.scope === 'folder') return true;
+	if (payload.isFolderUpload) return true;
+	if (payload.fileType === 'folder') return true;
+	return false;
+}
 export async function sendNotifications({
 	emails,
 	fileRecord
@@ -51,6 +122,69 @@ export async function createFileRecord({
 	payloaduserId,
 	userId
 }) {
+	// Premium gating (either active subscription OR spend tokens per enabled premium feature)
+	// Locked premium settings: unlock time, auto-extend, required access, max accesses, inactivity days
+	let chargedTokens = 0;
+	if (userId) {
+		const premiumFeaturesUsed = getPremiumFeaturesUsed(payload);
+		const baseUploadCost = getBaseUploadTokenCost();
+		const premiumFeatureTokenCost = getPremiumFeatureTokenCost();
+		if (premiumFeaturesUsed.length > 0 || baseUploadCost > 0) {
+			const user = await User.findById(userId).select('role hasActiveSubscription tokenBalance tokensSpent').lean(false);
+			if (!user) {
+				const err = new Error('User not found');
+				err.statusCode = 404;
+				throw err;
+			}
+			if (!isUploadTokenBypassUser(user)) {
+				const premiumTokens = premiumFeaturesUsed.length * premiumFeatureTokenCost;
+				const baseCost = baseUploadCost + premiumTokens;
+				const multiplier = isFolderUploadPayload(payload) ? getFolderUploadTokenMultiplier() : 1;
+				const cost = baseCost * multiplier; // per-file cost
+				const current = Number(user.tokenBalance || 0);
+				if (!Number.isFinite(current) || current < cost) {
+					const costMsg = baseUploadCost > 0 && premiumFeaturesUsed.length > 0
+						? `${baseUploadCost} upload token(s) + ${premiumTokens} premium token(s)`
+						: baseUploadCost > 0
+							? `${baseUploadCost} upload token(s)`
+							: `${premiumTokens} premium token(s)`;
+					const multMsg = multiplier > 1 ? ` (x${multiplier} folder multiplier)` : '';
+					const featureMsg = premiumFeaturesUsed.length > 0
+						? ` Premium features used: ${premiumFeaturesUsed.join(', ')}`
+						: '';
+					const err = new Error(
+						`This upload requires ${cost} token(s) (${costMsg})${multMsg} (missing ${Math.max(0, cost - current)}).` +
+						featureMsg +
+						' Buy tokens or subscribe to continue.'
+					);
+					err.statusCode = 402;
+					err.code = 'INSUFFICIENT_TOKENS';
+					throw err;
+				}
+
+				await User.updateOne(
+					{ _id: userId },
+					{ $inc: { tokenBalance: -cost, tokensSpent: cost } }
+				);
+				chargedTokens = cost;
+				redis.del(`user:${userId}`).catch(() => {});
+			}
+		}
+	} else {
+		// Guests cannot set premium-only fields
+		if (payload) {
+			payload.deleteAfterDownload = false;
+			payload.isLocked = false;
+			payload.unlockTime = null;
+			payload.autoExtend = false;
+			payload.autoExtendThreshold = 5;
+			payload.autoExtendBy = '1d';
+			payload.requiredAccess = false;
+			payload.maxAccesses = null;
+			payload.inactivityDays = null;
+		}
+	}
+
 	let expiresAt = null;
 	if (payload?.expiresAt) {
 		try {
@@ -62,6 +196,10 @@ export async function createFileRecord({
 			expiresAt = new Date(Date.now() + 60 * 60 * 1000);// default to 1 hour if invalid
 		}
 	}
+	const isWorkspaceFile = Boolean(payload?.workspaceId);
+	if (isWorkspaceFile) {
+		expiresAt = null;
+	}
 
 	const hashedPassword =
 		payload.password
@@ -70,6 +208,12 @@ export async function createFileRecord({
 					10
 			  )
 			: ""
+
+	const normalizedMaxAccesses = toPositiveNumber(payload?.maxAccesses);
+	const normalizedInactivityDays = toPositiveNumber(payload?.inactivityDays);
+	const normalizedRequiredAccess = Boolean(payload?.requiredAccess);
+	const normalizedIsLocked = Boolean(payload?.isLocked);
+	const normalizedAutoExtend = Boolean(payload?.autoExtend);
 
 	const fileRecordPayload = {
 		fileId: payload.fileId,
@@ -89,23 +233,29 @@ export async function createFileRecord({
 		sendingEmail: payload.sendingEmail && payload.sendingEmail.length > 0 ? payload.sendingEmail : [],
 		uploadedAt: payload.createdAt ? new Date(payload.createdAt) : new Date(),
 		expiresAt: expiresAt ? new Date(expiresAt) : null,
-		isLocked: payload.isLocked || false,
-		unlockTime: payload.unlockTime || null,
-		fileType: 'file',
+		isLocked: userId ? normalizedIsLocked : false,
+		unlockTime: userId && normalizedIsLocked ? (payload.unlockTime || null) : null,
+		fileType: payload?.fileType || 'file',
+		folderPath: payload?.folderPath || undefined,
 		contentHash,
-		deleteAfterDownload: payload.deleteAfterDownload,
-		inactivityDays: payload.inactivityDays ?? null,
-		autoExtend: payload.autoExtend,
-		autoExtendThreshold: payload.autoExtendThreshold,
-		autoExtendBy: payload.autoExtendBy,
+		deleteAfterDownload: isWorkspaceFile ? false : payload.deleteAfterDownload,
+		inactivityDays: isWorkspaceFile ? null : (userId ? normalizedInactivityDays : null),
+		autoExtend: userId ? normalizedAutoExtend : false,
+		autoExtendThreshold: userId && normalizedAutoExtend ? (toPositiveNumber(payload.autoExtendThreshold) ?? 5) : 5,
+		autoExtendBy: userId && normalizedAutoExtend ? (payload.autoExtendBy || '1d') : '1d',
 		lastAccessAt: new Date(),
-		maxAccesses: payload.maxAccesses ?? null,
-		requiredAccess: userId ? payload.requiredAccess || false : false,
+		maxAccesses: isWorkspaceFile ? null : (userId ? normalizedMaxAccesses : null),
+		requiredAccess: userId ? normalizedRequiredAccess : false,
 		dropZoneProxyUserId: payload.dropZoneProxyUserId || null,
 		dropzoneFile: payload.dropzoneFile || false,
+		workspaceId: payload.workspaceId || null,
+		workspaceSectionId: payload.workspaceSectionId || null,
+		workspacePinned: Boolean(payload.workspacePinned),
+		workspaceReviewStatus: payload.workspaceReviewStatus || 'needs-review',
+		workspaceOrderIndex: Number.isFinite(Number(payload.workspaceOrderIndex)) ? Number(payload.workspaceOrderIndex) : 0,
 	};
 	const fileRecord = await File.create(fileRecordPayload);
-	if(!payload?.willMergeZip && !payload?.dropzoneFile){
+	if(!payload?.willMergeZip && !payload?.dropzoneFile && fileRecordPayload.fileType !== 'folder'){
 		const sendingEmails = payload?.sendingEmail?.length > 0 ? payload.sendingEmail : [payload.uploadedBy];
 		sendNotifications({
 			emails: sendingEmails,

@@ -6,6 +6,22 @@ import LiveShare from '../models/liveShare.model.js';
 import logger from './winston.utils.js';
 dotenv.config();
 
+let ioServer = null;
+
+export const getSocketServer = () => ioServer;
+
+export const emitWorkspaceEvent = (workspaceId, eventName, payload = {}) => {
+	if (!ioServer || !workspaceId) return false;
+	ioServer.to(`workspace:${workspaceId}`).emit(eventName, payload);
+	return true;
+};
+
+export const emitToAdminDashboard = (eventName, payload = {}) => {
+	if (!ioServer) return false;
+	ioServer.to('admin-dashboard').emit(eventName, payload);
+	return true;
+};
+
 
 
 
@@ -18,6 +34,8 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		},
 		transports: ['websocket', 'polling'],
 	});
+
+	ioServer = io;
 
 	io.on('connection', async (socket) => {
 
@@ -197,6 +215,16 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 			io.to(roomId).emit('all-chat', await roomDB.getAllMessages());
 		});
 
+		socket.on('join-workspace', ({ workspaceId }) => {
+			if (!workspaceId) return;
+			socket.join(`workspace:${workspaceId}`);
+		});
+
+		socket.on('leave-workspace', ({ workspaceId }) => {
+			if (!workspaceId) return;
+			socket.leave(`workspace:${workspaceId}`);
+		});
+
 		socket.on('disconnect', async () => {
 			const roomsList = await roomDB.getRoomList();
 			roomsList.forEach(async ({ roomId }) => {
@@ -221,6 +249,16 @@ export const initSocketServer = (httpServer, allowedOrigins) => {
 		emitRoomList();
 
 		/* ===== End-to-End Encryption Handshake Events ===== */
+		socket.on('admin-dashboard:join', async () => {
+			socket.join('admin-dashboard');
+			logger.info(`Admin dashboard socket joined: ${socket.id}`);
+		});
+
+		socket.on('admin-dashboard:leave', async () => {
+			socket.leave('admin-dashboard');
+			logger.info(`Admin dashboard socket left: ${socket.id}`);
+		});
+
 		socket.on('e2e-init', async ({ roomId, salt, version }, ack) => {
 		const room = await roomDB.getRoom(roomId);
 		if (!room) {

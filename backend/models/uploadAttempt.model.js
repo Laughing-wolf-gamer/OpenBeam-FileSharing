@@ -17,6 +17,7 @@ const FileMetaSchema = new Schema(
 const UploadAttemptSchema = new Schema(
 	{
 		userId: { type: Schema.Types.ObjectId, ref: 'User', index: true, sparse: true },
+		uniqueId: { type: String, index: true, sparse: true },
 		guestEmail: { type: String, index: true, sparse: true },
 		recipientEmails: { type: [String], default: [] },
 

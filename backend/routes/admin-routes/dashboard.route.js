@@ -17,13 +17,18 @@ import {
     getVisitorEngament,
     getFolderUploadFrequency,
     getDashboardSummary,
-	getAllFilesDownloadedLocation
+	getAllFilesDownloadedLocation,
+	updateToken,
+    updateUserTokens,
+    getUserTokensById,
+	updateUserData,
 } from "../../controllers/admin-controllers/dashboard.controller.js";
 
 const router = express.Router();
 
 router.use(protectAdminRoute);
 
+router.post('/update-token-user',updateUserTokens);
 router.get('/dashboard-user', getAllUser);
 router.get('/average-user', getAverageUserIncrease);
 router.get('/average-file', getAverageTotalFilesChange);
@@ -31,6 +36,11 @@ router.get('/dashboard-average-expireTime', getAverageExpireTime);
 router.get('/dashboard-chart', getUploadingChart);
 router.get('/fetch-user-id/:id', getUserById);
 router.post('/send-email', trySendingEmail);
+
+router.patch("/update-token/:id", updateToken)
+router.patch('/user-update/:id',updateUserData)
+router.get('/tokens/:id', getUserTokensById);
+
 
 router.get('/folders-freq', getFolderUploadFrequency);
 router.get('/new-user', getNewUsersPerDay);

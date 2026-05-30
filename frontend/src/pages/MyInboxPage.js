@@ -40,7 +40,8 @@ export const MyInboxPage = () => {
 		handleMerge,
 		progresses,
 		RecentUploads,
-		fetchRecentFiles
+		fetchRecentFiles,
+		createUploadAttempt,
 	} = useUploading();
 	
 
@@ -105,6 +106,59 @@ export const MyInboxPage = () => {
                 }
             }
             try {
+				// Preflight: create upload attempt (enforces guest session limit)
+				try {
+					const attemptFiles = files.map((f) => ({
+						id: f?.id,
+						name: f?.name,
+						size: typeof f?.size === 'number' ? f.size : Number(f?.size) || 0,
+						type: f?.type,
+					}));
+					const attemptResp = await createUploadAttempt(
+						{
+							userId: user?._id,
+							expiresAt: getExpiresTime(expiration),
+							recipientEmails: sendingEmails,
+							files: attemptFiles,
+							totalBytes: attemptFiles.reduce((s, f) => s + (f.size || 0), 0),
+							note: note.trim(),
+							zipMerged: files.length > 1,
+							// premium flags for token estimation (server ignores for guests)
+							isLocked,
+							requiredAccess: false,
+							autoExtend: false,
+							maxAccesses: null,
+							inactivityDays: null,
+						},
+						{ enforce: true }
+					);
+					if (attemptResp && attemptResp.canUpload === false) {
+						if (isBrowser) {
+							window.dispatchEvent(new CustomEvent('pricing:open-modal', {
+								detail: {
+									reason: attemptResp?.code || 'INSUFFICIENT_TOKENS',
+									message: attemptResp?.message,
+									requiredTokens: attemptResp?.meta?.requiredTokens,
+									tokenBalance: attemptResp?.meta?.tokenBalance,
+								},
+							}));
+						}
+						toast({
+							title: 'Not enough tokens',
+							description: attemptResp?.message || 'Insufficient tokens to upload. Recharge tokens or subscribe to continue.',
+							variant: 'destructive',
+						});
+						return;
+					}
+				} catch (err) {
+					toast({
+						title: 'Unable to start upload',
+						description: err?.message || 'Could not start upload. Please try again.',
+						variant: 'destructive',
+					});
+					return;
+				}
+
                 const currentFilesData = files.length > 1 ? await handleMerge(files) : files[0];
                 const shareId = generateId();
                 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);

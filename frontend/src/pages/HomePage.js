@@ -219,9 +219,9 @@ export const HomePage = () => {
 				<Suspense fallback={<div className="py-10 text-center text-gray-500">
 					Loading content...
 				</div>}>
-					<WhyChooseUsSection whyChooseUs={whyChooseUs} />
-
 					<HowItWorksSection howItWorks={howItWorks} />
+
+					<WhyChooseUsSection whyChooseUs={whyChooseUs} />
 
 					<BlogSection
 						featuredBlogs={featuredBlogs}

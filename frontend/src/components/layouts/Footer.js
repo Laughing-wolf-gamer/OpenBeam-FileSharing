@@ -151,8 +151,8 @@ const Footer = () => {
 								<h3 className="text-lg font-semibold text-gray-500 dark:text-gray-300 tracking-wider">FEATURES</h3>
 								<ul role="list" className="mt-4 space-y-4">
 									<li>
-										<a href="/" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-											Home
+										<a href="/pricing" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+											Pricing
 										</a>
 									</li>
 									<li>

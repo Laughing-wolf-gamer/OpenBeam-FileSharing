@@ -598,15 +598,15 @@ export function useFolderUploadForm() {
 			const expiresAt = getExpiresTime(expiration);
 			if (expiresAt.getTime() <= unlockDate.getTime()) {
 				toast({
-				title: 'Error',
-				description: 'Expiration time must be later than the unlock time.',
-				variant: 'destructive',
+					title: 'Error',
+					description: 'Expiration time must be later than the unlock time.',
+					variant: 'destructive',
 				});
 				return;
 			}
 		}
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-			if (!sendingEmails.every(e => emailRegex.test(e))) {
+		if (!sendingEmails.every(e => emailRegex.test(e))) {
 			toast({
 				title: 'Error',
 				description: 'Invalid email addresses',

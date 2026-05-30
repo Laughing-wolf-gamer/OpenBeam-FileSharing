@@ -17,6 +17,7 @@ import { SocketProvider } from './contexts/SocketContext';
 import { useToast } from './hooks/use-toast';
 
 import { AuthOverlayProvider } from './components/overlays/AuthOverlay';
+import { PricingModalOverlayProvider } from './components/overlays/PricingModalOverlay';
 import { HomePage } from './pages/HomePage';
 import { UploadPage } from './pages/UploadPage';
 import { FolderUploadPage } from './pages/FolderUploadPage';
@@ -28,9 +29,11 @@ import DownloadPage from './pages/DownloadPage';
 import { HomeDataContextProvider } from './contexts/HomeDataContext';
 import LoginPromptCard from './components/auth/LoginPromptCard';
 
+const WorkspacePage = lazy(()=> import('./pages/WorkspacePage').then(m=>({ default: m.WorkspacePage })));
 const DropZonePage = lazy(()=> import('./pages/DropZonePage').then(m=>({ default: m.DropZonePage })));
 const DashboardPage = lazy(()=> import('./pages/DashboardPage').then(m=>({ default: m.DashboardPage })));
 const MyFilesPage = lazy(()=> import('./pages/MyFilesPage').then(m=>({ default: m.MyFilesPage })));
+const FileSettingsPage = lazy(()=> import('./pages/FileSettingsPage').then(m=>({ default: m.FileSettingsPage })));
 const SettingsPage = lazy(()=> import('./pages/SettingsPage').then(m=>({ default: m.SettingsPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
@@ -45,6 +48,7 @@ const CookieSettingsPage = lazy(()=> import('./pages/CookieSettingsPage').then(m
 const RecentUploadsPage = lazy(()=> import('./pages/RecentUploadsPage').then(m=>({ default: m.RecentUploadsPage })));
 const SideBannerAd = lazy(()=> import('./components/home/SideBannerAd').then(m=>({ default: m.default })));
 const LiveShareBannerAd = lazy(()=> import('./components/home/LiveShareBannerAd').then(m=>({ default: m.default })));
+const PricingPage = lazy(() => import('./pages/PricingPage').then(m => ({ default: m.PricingPage })));
 
 const ProtectedRoute = ({ children }) => {
     const { user, isLoading } = useAuth();
@@ -156,83 +160,113 @@ function App() {
 	}, []);
 	return (
 		<AuthOverlayProvider>
-			<SocketProvider>
-				<Layout>
-					<ScrollToTop/>
-					<RouteChangeTracker />
-					<Routes>
-						<Route path="/" element={
-							<HomeDataContextProvider>
-								<HomePage />
-							</HomeDataContextProvider>
-						} />
-						<Route path="/upload" element={<UploadPage />} />
-						<Route path="/folder-upload" element={<FolderUploadPage />} />
-						<Route path="/folder-preview/:folderId" element={<FolderPreviewPage />} />
-						<Route path="/share/:id" element={<SharePage />} />
-						<Route path="/download/:id" element={<DownloadPage />} />
-						<Route path="/forgot-password" element={<ForgotPasswordPage />} />
-						<Route path="/github/callback" element={<GitHubCallbackPage />} />
-						<Route path="/blog" element={<BlogPage />} />
-						<Route path="/blog/:id" element={<BlogDetailsPage />} />
-						<Route path="/cookies" element={<CookieSettingsPage />} />
-						<Route path="/recent-file" element={<RecentUploadsPage />} />
-						<Route path="/profile" element={
-							<ProtectedRoute>
-								<DashboardPage/>
-							</ProtectedRoute>
-						} />
-						<Route path="/files" element={
-							<ProtectedRoute>
-								<MyFilesPage />
-							</ProtectedRoute>
-						} />
-						<Route path="/folder-history" element={
-							<ProtectedRoute>
-								<FolderHistoryPage />
-							</ProtectedRoute>
-						} />
-						<Route path="/settings" element={
-							<ProtectedRoute>
-								<SettingsPage />
-							</ProtectedRoute>
-						} />
-
-						<Route
-							path="/live-share"
-							element={
+			<PricingModalOverlayProvider>
+				<SocketProvider>
+					<Layout>
+						<ScrollToTop/>
+						<RouteChangeTracker />
+						<Routes>
+							<Route path="/" element={
+								<HomeDataContextProvider>
+									<HomePage />
+								</HomeDataContextProvider>
+							} />
+							<Route path="/upload" element={<UploadPage />} />
+							<Route path="/folder-upload" element={<FolderUploadPage />} />
+							<Route path="/folder-preview/:folderId" element={<FolderPreviewPage />} />
+							<Route path="/share/:id" element={<SharePage />} />
+							<Route path="/download/:id" element={<DownloadPage />} />
+							<Route path="/forgot-password" element={<ForgotPasswordPage />} />
+							<Route path="/github/callback" element={<GitHubCallbackPage />} />
+							<Route path="/blog" element={<BlogPage />} />
+							<Route path="/blog/:id" element={<BlogDetailsPage />} />
+							<Route path="/cookies" element={<CookieSettingsPage />} />
+							<Route path="/recent-file" element={<RecentUploadsPage />} />
+							<Route path="/profile" element={
 								<ProtectedRoute>
-									<LiveSharePage />
+									<DashboardPage/>
 								</ProtectedRoute>
-							}
-						/>
-						<Route
-							path="/live-room/:roomId"
-							element={
+							} />
+							<Route path="/files" element={
 								<ProtectedRoute>
-									<LiveRoomPage />
+									<MyFilesPage />
 								</ProtectedRoute>
-							}
-						/>
+							} />
+							<Route path="/files/:id/settings" element={
+								<ProtectedRoute>
+									<FileSettingsPage />
+								</ProtectedRoute>
+							} />
+							<Route path="/folder-history" element={
+								<ProtectedRoute>
+									<FolderHistoryPage />
+								</ProtectedRoute>
+							} />
+							<Route path="/settings" element={
+								<ProtectedRoute>
+									<SettingsPage />
+								</ProtectedRoute>
+							} />
 
-						<Route path='/drop-zone' element={
-							<ProtectedRoute>
-								<DropZonePage />
-							</ProtectedRoute>
-						} />
-						<Route path="/drop-zone/:ownerId" element={<DropZonePage />} />
-						<Route path="/about" element={<AboutPage />} />
-						<Route path="/faq" element={<FAQPage />} />
-						<Route path="/contact" element={<ContactUsPage />} />
-						<Route path="/terms-of-service" element={<TermsPage />} />
-						<Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-						<Route path="*" element={<NotFoundPage />} />
-					</Routes>
-					<CookieConsentModal />
-					<SideBannerAd showSideBanner={showSideBanner} handleDismissBanner={handleDismissBanner} />
-					<LiveShareBannerAd showBanner={showLiveShareBanner} handleDismiss={handleDismissLiveShareBanner} />
-				</Layout>
-			</SocketProvider>
+							<Route
+								path="/live-share"
+								element={
+									<ProtectedRoute>
+										<LiveSharePage />
+									</ProtectedRoute>
+								}
+							/>
+							<Route
+								path="/live-room/:roomId"
+								element={
+									<ProtectedRoute>
+										<LiveRoomPage />
+									</ProtectedRoute>
+								}
+							/>
+							<Route
+								path="/workspace"
+								element={
+									<ProtectedRoute>
+										<WorkspacePage />
+									</ProtectedRoute>
+								}
+							/>
+							<Route
+								path="/workspace/:workspaceId"
+								element={
+									<ProtectedRoute>
+										<WorkspacePage />
+									</ProtectedRoute>
+								}
+							/>
+							<Route
+								path="/workspace/join/:token"
+								element={
+									<ProtectedRoute>
+										<WorkspacePage />
+									</ProtectedRoute>
+								}
+							/>
+
+							<Route path='/drop-zone' element={
+								<ProtectedRoute>
+									<DropZonePage />
+								</ProtectedRoute>
+							} />
+							<Route path="/drop-zone/:ownerId" element={<DropZonePage />} />
+							<Route path="/about" element={<AboutPage />} />
+							<Route path="/faq" element={<FAQPage />} />
+							<Route path="/pricing" element={<PricingPage />} />
+							<Route path="/contact" element={<ContactUsPage />} />
+							<Route path="/terms-of-service" element={<TermsPage />} />
+							<Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+							<Route path="*" element={<NotFoundPage />} />
+						</Routes>
+						<CookieConsentModal />
+					</Layout>
+				</SocketProvider>
+			</PricingModalOverlayProvider>
 		</AuthOverlayProvider>
 	);
 }

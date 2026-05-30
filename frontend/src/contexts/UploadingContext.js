@@ -55,7 +55,13 @@ const apiRequest = async (url, method = "GET", body = null) => {
 		body: body ? JSON.stringify(body) : null,
 	});
 	const data = await res.json();
-	if (!res.ok) throw new Error(data?.message || "Request failed");
+	if (!res.ok) {
+		const err = new Error(data?.message || "Request failed");
+		err.status = res.status;
+		err.code = data?.code;
+		err.details = data;
+		throw err;
+	}
 	return data;
 };
 
@@ -288,15 +294,36 @@ export const UploadingProvider = ({ children }) => {
 	};
 
 
-	const createUploadAttempt = async (payload) => {
-		if (!inProduction) return;
-		const { attempt } = await apiRequest(
+	const createUploadAttempt = async (payload, options = {}) => {
+		const enforce = options?.enforce === true;
+		// if (!inProduction && !enforce) return null;
+		const safeFiles = Array.isArray(payload?.files)
+			? payload.files.map((f) => ({
+				id: f?.id || f?.clientId,
+				clientId: f?.clientId,
+				name: f?.name,
+				size: typeof f?.size === 'number' ? f.size : Number(f?.size) || 0,
+				type: f?.type,
+				relativePath: f?.relativePath || f?.webkitRelativePath || f?.fullPath,
+			}))
+			: payload?.files;
+		const uniqueId = payload?.uniqueId || getOrCreateVisitorId();
+		const finalPayload = {
+			...payload,
+			uniqueId,
+			...(Array.isArray(safeFiles) ? { files: safeFiles } : {}),
+		};
+		const data = await apiRequest(
 			`${BASE_URL}/upload-attempts`,
 			"POST",
-			payload
+			finalPayload
 		);
-		attemptIdRef.current = attempt?._id;
-		emitUploadAttempt({ attempt });
+		const attempt = data?.attempt;
+		if (attempt?._id) {
+			attemptIdRef.current = attempt._id;
+			emitUploadAttempt({ attempt });
+		}
+		return data;
 	};
 
 	const markUploadSuccess = async () => {

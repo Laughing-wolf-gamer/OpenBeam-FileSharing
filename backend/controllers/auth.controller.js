@@ -9,6 +9,7 @@ import logger from "../lib/winston.utils.js"
 import { oauth2, oAuthGoogleClient } from "../lib/auth.config.js"
 import redis from "../lib/connectRed.js"
 import File from "../models/File.model.js"
+import { getEntitlementSnapshotForUser } from '../lib/subscriptionEntitlements.js';
 
 // Helper to set HttpOnly cookie
 function setRefreshCookie(res, token, days = 14) {
@@ -61,6 +62,7 @@ export const registerUser = async(req,res)=>{
 	const access = signAccessToken({ userId: user._id, role: user.role });
     const refresh = await rotateRefresh(user, 14);
     setRefreshCookie(res, refresh, 14);
+	const entitlements = await getEntitlementSnapshotForUser(user);
 	sendauthEmail(user,req);
 	return res.status(200).json({
 		token: access,
@@ -75,9 +77,14 @@ export const registerUser = async(req,res)=>{
 			currentUploadedSize:user.currentUploadedSize,
 			maxUploadSize:user.maxUploadSize,
 			qrCode:user.qrCode,
+			entitlements,
 			fileSettings:user?.fileSettings,
 			privacy:user?.privacy,
 			notifications:user?.notifications,
+			hasActiveSubscription: user.hasActiveSubscription,
+			tokenBalance: user.tokenBalance,
+			tokensPurchased: user.tokensPurchased,
+			tokensSpent: user.tokensSpent,
 		}
 	})
 }
@@ -123,6 +130,7 @@ export const logInUsingGoogle = async(req,res)=>{
 	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
+	const entitlements = await getEntitlementSnapshotForUser(updatedUser);
 	sendauthEmail(updatedUser, req);
 	return res.status(200).json({
 		success:true, 
@@ -138,10 +146,15 @@ export const logInUsingGoogle = async(req,res)=>{
 			currentUploadedSize:updatedUser.currentUploadedSize,
 			maxUploadSize:updatedUser.maxUploadSize,
 			qrCode:updatedUser.qrCode,
+			entitlements,
 			fileSettings:updatedUser?.fileSettings,
 			privacy:updatedUser?.privacy,
 			notifications:updatedUser?.notifications,
 			lastLogIn:updatedUser.lastLogIn,
+			hasActiveSubscription: updatedUser.hasActiveSubscription,
+			tokenBalance: updatedUser.tokenBalance,
+			tokensPurchased: updatedUser.tokensPurchased,
+			tokensSpent: updatedUser.tokensSpent,
 		}
 	});
 }
@@ -201,6 +214,7 @@ export const logInUser = async(req,res)=>{
     const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
+	const entitlements = await getEntitlementSnapshotForUser(updatedUser);
 	sendauthEmail(updatedUser,req);
     return res.status(200).json({
         success:true,
@@ -217,9 +231,14 @@ export const logInUser = async(req,res)=>{
             currentUploadedSize:updatedUser.currentUploadedSize,
             maxUploadSize:updatedUser.maxUploadSize,
             qrCode:updatedUser.qrCode,
+			entitlements,
             fileSettings:updatedUser?.fileSettings,
             privacy:updatedUser?.privacy,
             notifications:updatedUser?.notifications,
+			hasActiveSubscription: updatedUser.hasActiveSubscription,
+			tokenBalance: updatedUser.tokenBalance,
+			tokensPurchased: updatedUser.tokensPurchased,
+			tokensSpent: updatedUser.tokensSpent,
         }
     })
 }
@@ -227,6 +246,7 @@ export const logInUser = async(req,res)=>{
 export const verifyGithubLogin = async(req,res)=>{
 	const user = await User.findById(req.user.id).select('-__v');
 	if (!user) return res.status(404).json({ message: 'User not found' });
+	const entitlements = await getEntitlementSnapshotForUser(user);
 	
 	res.status(200).json({
 		success: true,
@@ -242,9 +262,14 @@ export const verifyGithubLogin = async(req,res)=>{
 			currentUploadedSize:user.currentUploadedSize,
 			maxUploadSize:user.maxUploadSize,
 			qrCode:user.qrCode,
+			entitlements,
 			fileSettings:user?.fileSettings,
 			privacy:user?.privacy,
 			notifications:user?.notifications,
+			hasActiveSubscription: user.hasActiveSubscription,
+			tokenBalance: user.tokenBalance,
+			tokensPurchased: user.tokensPurchased,
+			tokensSpent: user.tokensSpent,
 		},
 	});
 }
@@ -259,6 +284,7 @@ export const gitHubUser = async(req,res)=>{
 	const access = signAccessToken({ userId: user._id, role: user.role });
     const refresh = await rotateRefresh(user, 14);
     setRefreshCookie(res, refresh, 14);
+	const entitlements = await getEntitlementSnapshotForUser(user);
 	return res.status(200).json({
 		success:true,
 		message:"User fetched successfully",
@@ -273,9 +299,14 @@ export const gitHubUser = async(req,res)=>{
 			currentUploadedSize:user.currentUploadedSize,
 			maxUploadSize:user.maxUploadSize,
 			qrCode:user.qrCode,
+			entitlements,
 			fileSettings:user?.fileSettings,
 			privacy:user?.privacy,
 			notifications:user?.notifications,
+			hasActiveSubscription: user.hasActiveSubscription,
+			tokenBalance: user.tokenBalance,
+			tokensPurchased: user.tokensPurchased,
+			tokensSpent: user.tokensSpent,
 		}
 	})
 }
@@ -314,6 +345,8 @@ export const getUser = async (req, res) => {
 				message: "User not found"
 			});
 
+		const entitlements = await getEntitlementSnapshotForUser(user);
+
 		const response = {
 			success: true,
 			message: "User fetched successfully",
@@ -327,9 +360,14 @@ export const getUser = async (req, res) => {
 				currentUploadedSize: user.currentUploadedSize,
 				maxUploadSize: user.maxUploadSize,
 				qrCode: user.qrCode,
+				entitlements,
 				fileSettings: user?.fileSettings,
 				privacy: user?.privacy,
 				notifications: user?.notifications,
+				hasActiveSubscription: user.hasActiveSubscription,
+				tokenBalance: user.tokenBalance,
+				tokensPurchased: user.tokensPurchased,
+				tokensSpent: user.tokensSpent,
 				uploadedFileCount,
 				uploadedFolderCount,
 				dropZoneFileCount,
@@ -342,7 +380,7 @@ export const getUser = async (req, res) => {
 			cacheKey,
 			JSON.stringify(response),
 			"EX",
-			60 * 5 // Cache for 5 minutes
+			30 // Cache for 30 seconds
 		);
 
 		res.status(200).json(response);
@@ -353,6 +391,51 @@ export const getUser = async (req, res) => {
 		res.status(500).json({
 			success: false,
 			message: "Failed to fetch user"
+		});
+	}
+};
+
+export const getUserTokens = async (req, res) => {
+	try {
+		const userId = req.user.id;
+		const cacheKey = `user:tokens:${userId}`;
+
+		const cached = await redis.get(cacheKey);
+		if (cached) {
+			return res.status(200).json(JSON.parse(cached));
+		}
+
+		const user = await User.findById(userId)
+			.select('tokenBalance tokensPurchased tokensSpent hasActiveSubscription role')
+			.lean();
+
+		if (!user) {
+			return res.status(404).json({
+				success: false,
+				message: 'User not found',
+			});
+		}
+
+		const response = {
+			success: true,
+			message: 'User token summary fetched successfully',
+			data: {
+				userId,
+				tokenBalance: Number(user.tokenBalance || 0),
+				tokensPurchased: Number(user.tokensPurchased || 0),
+				tokensSpent: Number(user.tokensSpent || 0),
+				hasActiveSubscription: Boolean(user.hasActiveSubscription),
+				role: user.role,
+			},
+		};
+
+		await redis.set(cacheKey, JSON.stringify(response), 'EX', 30);
+		return res.status(200).json(response);
+	} catch (err) {
+		logger.error('getUserTokens error:', err);
+		return res.status(500).json({
+			success: false,
+			message: 'Failed to fetch user token summary',
 		});
 	}
 };
@@ -391,7 +474,6 @@ export const updateUserSettings = async(req,res)=>{
         // Map frontend keys to model keys
 		const userPrivacy = {
 			publicProfile: privacy.publicProfile ?? user.privacy.publicProfile,
-			showActivity: privacy.showActivity ?? user.privacy.showActivity,
 			allowIndexing: privacy.allowIndexing ?? user.privacy.allowIndexing,
 		}
 		user.privacy = userPrivacy;

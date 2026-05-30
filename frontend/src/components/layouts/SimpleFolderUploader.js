@@ -1,10 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo } from 'react';
 import {
   	Clock,
+	Sparkles,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useFolderUploadForm } from '../../hooks/useFolderUploadForm';
+import UploadLimitsNotice from './UploadLimitsNotice';
+import logger from '../../utils/logger.utils';
 
 const FolderSkeleton = lazy(()=> import('../folder-upload/FolderSkeleton'));
 const TextAreaSkeleton = lazy(()=> import('../folder-upload/TextAreaSkeleton'));
@@ -73,6 +76,73 @@ const SimpleFolderUploader = () => {
 	} = useFolderUploadForm();
 	const navigate = useNavigate();
 	const { user } = useAuth();
+
+	const estimatedBaseUploadTokenCost = useMemo(() => {
+		const raw = process.env.REACT_APP_UPLOAD_BASE_TOKEN_COST;
+		const n = raw == null ? 0 : Number(raw);
+		if (!Number.isFinite(n) || n <= 0) return 0;
+		return Math.floor(n);
+	}, []);
+
+	const estimatedPremiumFeatureTokenCost = useMemo(() => {
+		const raw = process.env.REACT_APP_UPLOAD_PREMIUM_TOKEN_COST;
+		const n = raw == null ? 1 : Number(raw);
+		if (!Number.isFinite(n) || n < 0) return 1;
+		return Math.floor(n);
+	}, []);
+
+	const folderTokenMultiplierEstimate = useMemo(() => {
+		const raw = process.env.REACT_APP_UPLOAD_FOLDER_TOKEN_MULTIPLIER;
+		logger.log('Folder token multiplier raw value', { raw });
+		const n = raw == null ? 1 : Number(raw);
+		if (!Number.isFinite(n) || n <= 0) return 1;
+		return Math.floor(n);
+	}, []);
+
+	const premiumFeatureCountEstimate = useMemo(() => {
+		if (!user) return 0;
+		let count = 0;
+		if (deleteAfterDownload) count += 1;
+		if (isLocked) count += 1;
+		if (autoExtend) count += 1;
+		if (requiredAccess) count += 1;
+		if (Number.isFinite(Number(maxAccesses)) && Number(maxAccesses) > 0) count += 1;
+		if (Number.isFinite(Number(inactivityDays)) && Number(inactivityDays) > 0) count += 1;
+		return count;
+	}, [
+		autoExtend,
+		deleteAfterDownload,
+		inactivityDays,
+		isLocked,
+		maxAccesses,
+		requiredAccess,
+		user,
+	]);
+
+	const isPremiumUser = useMemo(() => {
+		if (!user) return false;
+		if (user.role === 'admin' || user.role === 'superadmin') return true;
+		return Boolean(user.hasActiveSubscription);
+	}, [user]);
+
+	const tokensPerFileEstimate = useMemo(() => {
+		if (!user || isPremiumUser) return 0;
+		const premiumPerFileCost = premiumFeatureCountEstimate * estimatedPremiumFeatureTokenCost;
+		return Math.max(0, (estimatedBaseUploadTokenCost + premiumPerFileCost) * folderTokenMultiplierEstimate);
+	}, [
+		estimatedBaseUploadTokenCost,
+		estimatedPremiumFeatureTokenCost,
+		folderTokenMultiplierEstimate,
+		isPremiumUser,
+		premiumFeatureCountEstimate,
+		user,
+	]);
+
+	const estimatedTotalTokens = useMemo(() => {
+		if (!user || isPremiumUser) return 0;
+		const totalFiles = Math.max(1, Number(uploadingFolder?.length || 0));
+		return tokensPerFileEstimate * totalFiles;
+	}, [isPremiumUser, tokensPerFileEstimate, uploadingFolder?.length, user]);
 
 	useEffect(() => {
 		const size = (user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1)) * 1024 * 1024 * 1024;
@@ -165,6 +235,23 @@ const SimpleFolderUploader = () => {
 
 					{/* Expiration + Advanced */}
 					<div className="space-y-4">
+						{user ? (
+							<div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 px-3 py-2 text-sm">
+								<div className="flex items-center justify-center sm:justify-start gap-2 dark:text-white">
+									<Sparkles className="w-4 h-4 text-amber-500 flex-shrink-0" />
+									<div className="flex flex-col items-center sm:items-start">
+										<span className="font-medium text-center sm:text-left">
+											{isPremiumUser ? 'Premium User' : `Spending ${estimatedTotalTokens} Tokens`}
+										</span>
+										{!isPremiumUser ? (
+											<span className="text-[11px] text-gray-500 dark:text-gray-400 text-center sm:text-left">
+												{estimatedBaseUploadTokenCost} base + {premiumFeatureCountEstimate} premium x {estimatedPremiumFeatureTokenCost} x {folderTokenMultiplierEstimate} = {tokensPerFileEstimate}/file
+											</span>
+										) : null}
+									</div>
+								</div>
+							</div>
+						) : null}
 						<section>
 							<label className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
 								<Clock className="h-4 w-4 mr-1" />

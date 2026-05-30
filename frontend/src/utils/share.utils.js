@@ -2,21 +2,30 @@ import { getExpiresTime } from '../config';
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function pushToast(toast, variant, message) {
+	if (typeof toast !== 'function') return;
+	toast({
+		title: variant === 'success' ? 'Success' : 'Error',
+		description: message,
+		variant: variant === 'success' ? 'success' : 'destructive',
+	});
+}
+
 export function validateShareBasics({ files, sendingEmails, isLocked, unlockTime, expiration, toast }) {
 	if (!files || files.length === 0) {
-		toast?.('error', 'Please add files to upload.');
+		pushToast(toast, 'error', 'Please add files to upload.');
 		return false;
 	}
 	if (isLocked && unlockTime) {
 		const unlockDate = new Date(unlockTime);
 		const expiresAt = getExpiresTime(expiration);
 		if (expiresAt.getTime() <= unlockDate.getTime()) {
-			toast?.('error', 'Expiration time must be later than the unlock time.');
+			pushToast(toast, 'error', 'Expiration time must be later than the unlock time.');
 			return false;
 		}
 	}
 	if (!sendingEmails.every(e => emailRegex.test(e))) {
-		toast?.('error', 'Invalid email addresses');
+		pushToast(toast, 'error', 'Invalid email addresses');
 		return false;
 	}
 	return true;
@@ -49,6 +58,7 @@ export async function shareFilesSequentially(opts) {
 		userIdForUpload,      // ownerId to attribute to
 		// deps
 		uploadFile,
+		createUploadAttempt,
 		toast,
 		// ui hooks
 		onBeforeFileUpload,   // (tempId, id) => void
@@ -57,6 +67,43 @@ export async function shareFilesSequentially(opts) {
 
 	if (!validateShareBasics({ files, sendingEmails, isLocked, unlockTime, expiration, toast })) {
 		return [];
+	}
+
+	// Create one upload attempt per "share" session (enables server-side guest session limiting)
+	if (typeof createUploadAttempt === 'function') {
+		try {
+			const attemptFiles = Array.isArray(files)
+				? files.map((f) => ({
+					id: f?.id,
+					name: f?.name,
+					size: typeof f?.size === 'number' ? f.size : Number(f?.size) || 0,
+					type: f?.type,
+				}))
+				: [];
+			const totalBytes = attemptFiles.reduce((s, f) => s + (f.size || 0), 0);
+			await createUploadAttempt(
+				{
+					userId: userIdForUpload ?? user?._id ?? '',
+					guestEmail: guestEmail || '',
+					expiresAt: getExpiresTime(expiration),
+					recipientEmails: sendingEmails,
+					files: attemptFiles,
+					totalBytes,
+					note,
+					zipMerged: false,
+					// Premium flags (server will ignore for guests)
+					isLocked,
+					autoExtend,
+					requiredAccess,
+					maxAccesses,
+					inactivityDays,
+				},
+				{ enforce: true }
+			);
+		} catch (err) {
+			pushToast(toast, 'error', err?.message || 'Unable to start upload');
+			return [];
+		}
 	}
 
 	try {
@@ -139,14 +186,14 @@ export async function shareFilesSequentially(opts) {
 		}
 
 		if (uploadedIds.length) {
-			toast?.('success', files.length > 1 ? 'Files uploaded successfully.' : 'File uploaded successfully.');
+			pushToast(toast, 'success', files.length > 1 ? 'Files uploaded successfully.' : 'File uploaded successfully.');
 		} else {
-			toast?.('error', 'Upload failed');
+			pushToast(toast, 'error', 'Upload failed');
 		}
 
 		return uploadedIds;
 	} catch (err) {
-		toast?.('error', err?.message || 'Upload failed');
+		pushToast(toast, 'error', err?.message || 'Upload failed');
 		return [];
 	}
 }

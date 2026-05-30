@@ -188,7 +188,6 @@ export const DropZonePage = () => {
 			const uploadedIds = await shareFilesSequentially({
 				files,
 				user,
-				dropzoneFile:true,
 				guestEmail: null,
 				sendingEmails,
 				expiration,
@@ -209,6 +208,7 @@ export const DropZonePage = () => {
 				uploadFile,
 				toast,
 				dropzoneFile: true,
+				createUploadAttempt,
 				onBeforeFileUpload: (tempId, id) => setShareIds(prev => ({ ...prev, [tempId]: id })),
 				onFileUploaded: (id) => setShareIds(prev => ({ ...prev, [id]: id })),
 			});

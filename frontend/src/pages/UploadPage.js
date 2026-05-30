@@ -1,6 +1,6 @@
 import '../styles/scrollbar.css';
 import { useState, useCallback, useEffect, useMemo, lazy, Suspense, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import { useDispatch } from 'react-redux';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
@@ -17,6 +17,7 @@ import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 import UploadTutorialBanner from '../components/layouts/UploadTutorialBanner';
 import NotesSection from '../components/layouts/NotesSection';
+import UploadLimitsNotice from '../components/layouts/UploadLimitsNotice';
 import { FaClock } from 'react-icons/fa';
 import { RecentFilesUploadsCardView } from '../components/layouts/RecentFilesUploadsCardView';
 
@@ -25,7 +26,6 @@ const ResumeUploadBanner = lazy(() => import('../components/layouts/ResumeUpload
 const UploadLoadingOverlay = lazy(() => import('../components/layouts/UploadLoadingOverlay'));
 const FileDropZone = lazy(() => import('../components/layouts/FileDropZone'));
 const SelectedFilesList = lazy(() => import('../components/layouts/SelectedFilesList'));
-// const NotesForm = lazy(() => import('../components/layouts/NotesForm'));
 const TagInputForm = lazy(() => import('../components/layouts/TagInputForm'));
 const QuickNavButton = lazy(() => import('../components/common/QuickNavButton'));
 const AdvanceSettings = lazy(() => import('../components/layouts/AdvanceSettings'));
@@ -69,9 +69,11 @@ const hasResumePending = () => {
 export const UploadPage = () => {
 	const [isHuman, setIsHuman] = useState(false);
 	const [verifyError, setVerifyError] = useState('');
+	const didToastFileLimitRef = useRef(false);
 	const{
 		seoSettings,
 	} = useData();
+	const location = useLocation();
     const {
 		Elapsed, 
 		Speed,
@@ -114,6 +116,73 @@ export const UploadPage = () => {
     const [autoExtendThreshold, setAutoExtendThreshold] = useState(5);
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
 	const [mergeFileNames,setMergeFileNames] = useState("");
+	const workspaceIdFromQuery = useMemo(() => {
+		try {
+			return new URLSearchParams(location.search).get('workspaceId') || location.state?.workspaceId || '';
+		} catch {
+			return location.state?.workspaceId || '';
+		}
+	}, [location]);
+
+	const estimatedBaseUploadTokenCost = useMemo(() => {
+		const raw = process.env.REACT_APP_UPLOAD_BASE_TOKEN_COST;
+		const n = raw == null ? 0 : Number(raw);
+		if (!Number.isFinite(n) || n <= 0) return 0;
+		return Math.floor(n);
+	}, []);
+
+	const estimatedPremiumFeatureTokenCost = useMemo(() => {
+		const raw = process.env.REACT_APP_UPLOAD_PREMIUM_TOKEN_COST;
+		// Default 1 token per enabled premium feature (matches backend default)
+		const n = raw == null ? 1 : Number(raw);
+		if (!Number.isFinite(n) || n < 0) return 1;
+		return Math.floor(n);
+	}, []);
+
+	const premiumTokensPerFileEstimate = useMemo(() => {
+		if (!user) return 0;
+		let count = 0;
+		if (deleteAfterDownload) count += 1;
+		if (isLocked) count += 1;
+		if (autoExtend) count += 1;
+		if (requiredAccess) count += 1;
+		if (Number.isFinite(Number(maxAccesses)) && Number(maxAccesses) > 0) count += 1;
+		if (Number.isFinite(Number(inactivityDays)) && Number(inactivityDays) > 0) count += 1;
+		return count * estimatedPremiumFeatureTokenCost;
+	}, [
+		autoExtend,
+		deleteAfterDownload,
+		inactivityDays,
+		isLocked,
+		maxAccesses,
+		requiredAccess,
+		user,
+		estimatedPremiumFeatureTokenCost,
+	]);
+
+	const premiumFeatureCountEstimate = useMemo(() => {
+		if (!user) return 0;
+		let count = 0;
+		if (deleteAfterDownload) count += 1;
+		if (isLocked) count += 1;
+		if (autoExtend) count += 1;
+		if (requiredAccess) count += 1;
+		if (Number.isFinite(Number(maxAccesses)) && Number(maxAccesses) > 0) count += 1;
+		if (Number.isFinite(Number(inactivityDays)) && Number(inactivityDays) > 0) count += 1;
+		return count;
+	}, [autoExtend, deleteAfterDownload, inactivityDays, isLocked, maxAccesses, requiredAccess, user]);
+
+	const isPremiumUser = useMemo(() => {
+		if (!user) return false;
+		if (user.role === 'admin' || user.role === 'superadmin') return true;
+		return Boolean(user.hasActiveSubscription);
+	}, [user]);
+
+	const tokensPerFileEstimate = useMemo(() => {
+		if (!user) return 0;
+		if (isPremiumUser) return 0;
+		return Math.max(0, estimatedBaseUploadTokenCost + premiumTokensPerFileEstimate);
+	}, [estimatedBaseUploadTokenCost, isPremiumUser, premiumTokensPerFileEstimate, user]);
 
 	useEffect(() => {
 		const pending = hasResumePending();
@@ -221,9 +290,49 @@ export const UploadPage = () => {
 	}, [mergeingFileIds, mergeFileNames]);
 
     const onDrop = useCallback((acceptedFiles) => {
+		const maxGuest = (() => {
+			const n = Number(process.env.REACT_APP_UPLOAD_MAX_FILES_GUEST ?? 3);
+			if (!Number.isFinite(n) || n <= 0) return Infinity;
+			return Math.floor(n);
+		})();
+		const maxAuth = (() => {
+			const n = Number(process.env.REACT_APP_UPLOAD_MAX_FILES_AUTH ?? 20);
+			if (!Number.isFinite(n) || n <= 0) return Infinity;
+			return Math.floor(n);
+		})();
+		const limit = user ? maxAuth : maxGuest;
+
         const newFiles = acceptedFiles.map(f => Object.assign(f, { id: `${slugifyFileName(f.name)}-${generateId()}-${Date.now()}` }));
-        setFiles(prev => [...prev, ...newFiles]);
-    }, []);
+        setFiles(prev => {
+			if (!Number.isFinite(limit)) return [...prev, ...newFiles];
+			const remaining = limit - prev.length;
+			if (remaining <= 0) {
+				if (!didToastFileLimitRef.current) {
+					toast({
+						title: 'File limit reached',
+						description: user
+							? `You can upload up to ${limit} file(s) at once.`
+							: `Guests can upload up to ${limit} file(s) at once. Sign in to upload more.`,
+						variant: 'destructive',
+					});
+					didToastFileLimitRef.current = true;
+				}
+				return prev;
+			}
+			const accepted = newFiles.slice(0, remaining);
+			if (accepted.length < newFiles.length && !didToastFileLimitRef.current) {
+				toast({
+					title: 'Some files were not added',
+					description: user
+						? `Only ${remaining} more file(s) can be added (limit ${limit}).`
+						: `Only ${remaining} more file(s) can be added (guest limit ${limit}). Sign in to upload more.`,
+					variant: 'destructive',
+				});
+				didToastFileLimitRef.current = true;
+			}
+			return [...prev, ...accepted];
+		});
+    }, [toast, user]);
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop });
 
@@ -329,14 +438,18 @@ export const UploadPage = () => {
 		} finally {
 			setMergeingFileIds([]);
 			setMergeFileNames('');
-			// clearMerge();
-			navigate(`/recent-file`);
+			if (workspaceIdFromQuery) {
+				navigate(`/workspace/${workspaceIdFromQuery}`);
+			} else {
+				navigate('/recent-file');
+			}
 		}
 	},[
 		dispatch,
 		mergeingFileIds,
 		mergeFileNames,
 		navigate,
+		workspaceIdFromQuery,
 		files,
 		isLocked,
 		unlockTime,
@@ -401,22 +514,61 @@ export const UploadPage = () => {
             });
             return;
         }
-		setIsFullLoading(true);
-        try {
+		try {
 			try {
-				createUploadAttempt({
-					userId: user?._id,
-					guestEmail,
-					expiresAt: getExpiresTime(expiration),
-					recipientEmails: sendingEmails,
-					files,
-					totalBytes: files.reduce((s, f) => s + (f.size || 0), 0),
-					note: note.trim(),
-					zipMerged: (mergeingFileIds?.length || 0) > 1,
-				});
+				const attemptResp = await createUploadAttempt(
+					{
+						userId: user?._id,
+						guestEmail,
+						expiresAt: getExpiresTime(expiration),
+						recipientEmails: sendingEmails,
+						files,
+						totalBytes: files.reduce((s, f) => s + (f.size || 0), 0),
+						note: note.trim(),
+						zipMerged: (mergeingFileIds?.length || 0) > 1,
+						deleteAfterDownload,
+						// premium settings for server-side token estimation
+						isLocked,
+						autoExtend,
+						requiredAccess,
+						maxAccesses,
+						inactivityDays,
+					},
+					{ enforce: true }
+				);
+				logger.info('Upload attempt response', attemptResp);
+				if (attemptResp && attemptResp.canUpload === false) {
+					if (isBrowser) {
+						window.dispatchEvent(new CustomEvent('pricing:open-modal', {
+							detail: {
+								reason: attemptResp?.code || 'INSUFFICIENT_TOKENS',
+								message: attemptResp?.message,
+								requiredTokens: attemptResp?.meta?.requiredTokens,
+								tokenBalance: attemptResp?.meta?.tokenBalance,
+							},
+						}));
+					}
+					toast({
+						title: 'Not enough tokens',
+						description: attemptResp?.message || 'Insufficient tokens to upload. Recharge tokens or subscribe to continue.',
+						variant: 'destructive',
+					});
+					return;
+				}
 			} catch (error) {
 				logger.error('Failed to create upload attempt', error);
+				if (!user && (error?.code === 'GUEST_UPLOAD_SESSION_LIMIT' || error?.code === 'MAX_FILES_LIMIT' || error?.status === 429) && isBrowser) {
+					window.dispatchEvent(new CustomEvent('auth:open-login'));
+				}
+				toast({
+					title: 'Unable to start upload',
+					description: error?.message || 'Could not start upload. Please try again.',
+					variant: 'destructive',
+				});
+				return;
 			}
+
+			setIsFullLoading(true);
             if (files.length === 1) {
                 const tempId = files[0].id;
                 const id = files[0].id;
@@ -425,6 +577,7 @@ export const UploadPage = () => {
                     id,
                     uploadedBy: user ? user.email : guestEmail,
                     file: files[0],
+					workspaceId: workspaceIdFromQuery || undefined,
                     sendingEmail: sendingEmails.length ? sendingEmails : [],
                     note: note.trim(),
                     type: files[0].type,
@@ -450,7 +603,11 @@ export const UploadPage = () => {
 					setShareIds(prev => ({ ...prev, [tempId]: id }));
 					setIsFullLoading(false);
 					markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
-					navigate(`/share/${fileId || id}`);
+					if (workspaceIdFromQuery) {
+						navigate(`/workspace/${workspaceIdFromQuery}`);
+					} else {
+						navigate(`/share/${fileId || id}`);
+					}
 				}
 				return;
             }
@@ -463,6 +620,7 @@ export const UploadPage = () => {
 				const shareDetails = {
 					id,
 					file: f,
+					workspaceId: workspaceIdFromQuery || undefined,
 					uploadedBy: user ? user.email : guestEmail,
 					sendingEmail: sendingEmails.length ? sendingEmails : [],
 					note: note.trim(),
@@ -532,7 +690,11 @@ export const UploadPage = () => {
 			}else{
 				setIsFullLoading(false);
 				markUploadSuccess({ shareIds: Object.values(shareIds || {}) });
-				navigate(`/recent-file`);
+				if (workspaceIdFromQuery) {
+					navigate(`/workspace/${workspaceIdFromQuery}`);
+				} else {
+					navigate('/recent-file');
+				}
 			}
 			
         } catch (err) {
@@ -542,6 +704,7 @@ export const UploadPage = () => {
 				variant: 'destructive',
 			});
 			markUploadFail({ errorMessage: err?.message || 'Upload failed' });
+			setIsFullLoading(false);
         }
     }, [
         files,
@@ -677,7 +840,13 @@ export const UploadPage = () => {
 											disabledFiles,
 											onCrossRemove: handleCrossRemove,
 											mergeTozipFileIds: mergeingFileIds,
-											setMergeToZip: setMergeingFileIds
+											setMergeToZip: setMergeingFileIds,
+											tokensPerFile: tokensPerFileEstimate,
+											tokenCostDetails: {
+												baseUploadCost: estimatedBaseUploadTokenCost,
+												premiumFeatureCount: premiumFeatureCountEstimate,
+												premiumFeatureTokenCost: estimatedPremiumFeatureTokenCost,
+											},
 										}} />
 									</Suspense>
 								)}
@@ -714,6 +883,16 @@ export const UploadPage = () => {
 
 									<TagInputForm onChange={setSendingEmails} />
 									<NotesSection setNote={setNote} />
+									<UploadLimitsNotice
+										scope="file"
+										totalFiles={files.length}
+										deleteAfterDownload={deleteAfterDownload}
+										isLocked={isLocked}
+										autoExtend={autoExtend}
+										requiredAccess={requiredAccess}
+										maxAccesses={maxAccesses}
+										inactivityDays={inactivityDays}
+									/>
 									<AdvanceSettings
 										unlockTime={unlockTime}
 										setUnlockTime={setUnlockTime}

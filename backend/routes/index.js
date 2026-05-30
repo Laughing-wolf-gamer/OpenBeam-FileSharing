@@ -19,6 +19,7 @@ import emailVerifyRoute from './emailVerify.route.js';
 import paymentRoute from './webhook.payment.route.js';
 import pricingRoute from './pricing.route.js'
 import updatesRoute from './updates.route.js';
+import workspaceRoute from './workspace.route.js';
 
 
 export function registerRoutes(app) {
@@ -39,6 +40,7 @@ export function registerRoutes(app) {
 		['/api/webhooks', paymentRoute],
 		['/api/pricing', pricingRoute],
 		['/api/updates', updatesRoute],
+		['/api/workspaces', workspaceRoute],
 		['/api/downloads', downloadRoute],
 		['/api/verify-email', emailVerifyRoute],
 		['/api/admin', adminRegisterRoute],

@@ -14,6 +14,7 @@ import {
 	logInUsingGoogle,
 	refreshSession,
 	logout,
+	getUserTokens,
 } from '../controllers/auth.controller.js';
 
 import { verifyLoginToken, requireAuth } from '../middleware/authentication.Middleware.js';
@@ -56,6 +57,7 @@ router.get('/github/me',createLimiter({
 	message: 'We are processing too many requests. Please try after some time.',
 }),verifyLoginToken, safe(getUser));
 router.get('/get-user',verifyLoginToken, requireAuth, safe(getUser));
+router.get('/tokens', verifyLoginToken, requireAuth, safe(getUserTokens));
 
 router.put('/update-user', verifyLoginToken, requireAuth, safe(updateUser));
 router.put('/update-password', verifyLoginToken, requireAuth, safe(updatePassword));

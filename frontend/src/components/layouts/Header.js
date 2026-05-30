@@ -14,6 +14,7 @@ import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
 import { useSelector } from 'react-redux';
 import { getVisitedPages, markPageVisited } from '../../utils/visitedPages';
+import axiosInstance from '../../utils/axiosInstance';
 
 const DEFAULT_TITLE = "OpenBeam - Share Up to 100 GB";
 const DEFAULT_LOGO = '/logo2.webp';
@@ -34,6 +35,7 @@ const Header = () => {
 			recentUploadsCount: user.recentUploadsCount || 0,
 		}
 	},[user])
+	const [activeDropdown, setActiveDropdown] = useState(null);
 	const hasRecentUploads = recentUploadsCount > 0;
 	const hasFiles =(uploadedFileCount > 0 || uploadedFolderCount > 0 || dropZoneFileCount > 0);
 	const {toast} = useToast();
@@ -56,9 +58,81 @@ const Header = () => {
 		() => (group) => Array.isArray(group?.items) && group.items.some((it) => isUnvisited(it.path)),
 		[isUnvisited]
 	);
+	
+	const NewBadge = () => (
+		<span
+			className="
+				inline-flex
+				items-center
+				justify-center
+				px-1.5
+				py-0.5
+				rounded-full
+				bg-red-500
+				text-white
+				text-[9px]
+				font-bold
+				leading-none
+				animate-pulse
+				flex-shrink-0
+			"
+		>
+			NEW
+		</span>
+	);
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
 	const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 	const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+	const [tokenSummary, setTokenSummary] = useState(null);
+
+	const displayedTokenBalance = useMemo(() => {
+		const fromRoute = Number(tokenSummary?.tokenBalance);
+		if (Number.isFinite(fromRoute)) return Math.max(0, fromRoute);
+		const fromUser = Number(user?.tokenBalance);
+		if (Number.isFinite(fromUser)) return Math.max(0, fromUser);
+		return 0;
+	}, [tokenSummary?.tokenBalance, user?.tokenBalance]);
+
+	useEffect(() => {
+		if (!user?._id) {
+			setTokenSummary(null);
+			return;
+		}
+
+		let isMounted = true;
+
+		const fetchTokenSummary = async () => {
+			try {
+				const response = await axiosInstance.get('/auth/tokens');
+				if (!isMounted) return;
+				const nextData = response?.data?.data;
+				if (nextData && typeof nextData === 'object') {
+					setTokenSummary(nextData);
+				}
+			} catch (error) {
+				logger.warn('Failed to fetch token summary for header', error);
+			}
+		};
+
+		fetchTokenSummary();
+		const intervalId = setInterval(fetchTokenSummary, 30000);
+
+		const onFocus = () => {
+			fetchTokenSummary();
+		};
+
+		if (isBrowser) {
+			window.addEventListener('focus', onFocus);
+		}
+
+		return () => {
+			isMounted = false;
+			clearInterval(intervalId);
+			if (isBrowser) {
+				window.removeEventListener('focus', onFocus);
+			}
+		};
+	}, [user?._id]);
 
 	const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 	const closeMenu = () => setIsMenuOpen(false);
@@ -79,7 +153,7 @@ const Header = () => {
 		}
 		navigate(`?${param.toString()}`, { replace: true });
 	}
-	const [activeDropdown, setActiveDropdown] = useState(null);
+	
 	const navLinks = [
 		{ path: '/upload', label: 'Upload Files' },
 		{ path: '/folder-upload', label: 'Upload Folders' },
@@ -91,16 +165,18 @@ const Header = () => {
 		{ path: '/drop-zone', label: 'Drop Zone' },
 	];
 	const navGroups = [
+		{ path: "/pricing", label: "Pricing" },
 		{
 			label: "Upload",
 			items: [
+				{ path: "/workspace", label: "Openbeam Workspace" },
 				{ path: "/upload", label: "Upload Files" },
 				{ path: "/folder-upload", label: "Upload Folders" },
 				{ path: "/drop-zone", label: "Drop Zone" }
 			]
 		},
 		{
-			label: "Real-Time",
+			label: "Live",
 			path: "/live-share"
 		},
 		{
@@ -112,7 +188,7 @@ const Header = () => {
 			]
 		},
 		{
-			label: "Learn More",
+			label: "Company",
 			items: [
 				{ path: "/privacy-policy", label: "Privacy Policy" },
 				{ path: "/terms-of-service", label: "Terms of Service" },
@@ -165,9 +241,7 @@ const Header = () => {
 										>
 											<span className="inline-flex items-center gap-2">
 												{group.label}
-												{isUnvisited(group.path) ? (
-													<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
-												) : null}
+												{isUnvisited(group.path) ? <NewBadge /> : null}
 											</span>
 										</Link>
 									);
@@ -195,9 +269,7 @@ const Header = () => {
 												{group.label}
 											<span className="text-xs">▼</span>
 											<span className="inline-flex items-center gap-2">
-													{groupHasUnvisited(group) ? (
-														<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
-													) : null}
+													{groupHasUnvisited(group) ? <NewBadge /> : null}
 												{
 													group.items.some(item => item.path === '/files') && hasFiles ? (
 														<span
@@ -275,7 +347,7 @@ const Header = () => {
 														<span className="inline-flex items-center gap-2">
 															{item.label}
 															{isUnvisited(item.path) ? (
-																<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+																<NewBadge />
 															) : null}
 															{item.path === '/files' && hasFiles ? (
 																<span
@@ -294,7 +366,7 @@ const Header = () => {
 															<span className="sr-only">
 																{item.path === '/files' && hasFiles ? ' (has files)' : ''}
 																{item.path === '/upload' && hasRecentUploads ? ' (has recent uploads)' : ''}
-																{isUnvisited(item.path) ? ' (new)' : ''}
+																{isUnvisited(item.path) ? <NewBadge /> : null}
 															</span>
 														</span>
 												</Link>
@@ -394,6 +466,113 @@ const Header = () => {
 						>
 							<QrCodeIcon />
 						</button>
+
+						{user ? (
+							<div className="hidden md:flex items-center gap-2">
+								<button
+									onClick={() => navigate('/pricing#token-packs')}
+									className="
+										group
+										flex
+										items-center
+										gap-3
+										pl-3
+										pr-2
+										py-1.5
+										rounded-full
+
+										bg-gradient-to-r
+										from-amber-100
+										to-green-50
+
+										dark:from-green-900/30
+										dark:to-amber-900/20
+
+										border
+										border-green-200
+										dark:border-green-700/40
+
+										hover:scale-[1.02]
+										hover:shadow-md
+
+										transition-all
+									"
+								>
+									<div
+										className="
+											h-7
+											w-7
+											rounded-full
+											bg-green-400
+											text-green-900
+
+											flex
+											items-center
+											justify-center
+
+											text-xs
+											font-bold
+											shadow-sm
+										"
+									>
+										◎
+									</div>
+
+									<div className="flex flex-col items-start leading-none">
+										<span
+											className="
+												text-[10px]
+												font-medium
+												uppercase
+												tracking-wide
+												text-green-700
+												dark:text-green-300
+											"
+										>
+											Tokens
+										</span>
+
+										<span
+											className="
+												text-sm
+												font-bold
+												text-gray-900
+												dark:text-white
+												max-w-[90px]
+												truncate
+											"
+										>
+											{Intl.NumberFormat().format(displayedTokenBalance)}
+										</span>
+									</div>
+
+									<div
+										className="
+											ml-1
+											px-2
+											py-1
+											rounded-full
+
+											bg-white/70
+											dark:bg-black/20
+
+											text-[11px]
+											font-semibold
+
+											text-green-800
+											dark:text-green-200
+
+											group-hover:bg-white
+											dark:group-hover:bg-black/30
+
+											transition
+										"
+									>
+										Recharge
+									</div>
+								</button>
+							</div>
+						) : null}
 
 						{user || isLoading ? (
 							<div className="relative">
@@ -555,7 +734,8 @@ const Header = () => {
 												<span className="inline-flex items-center gap-2">
 													{link.label}
 													{isUnvisited(link.path) ? (
-														<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
+														<NewBadge/>
+
 													) : null}
 												</span>
 											</Link>
@@ -607,6 +787,72 @@ const Header = () => {
 
 										{user ? (
 											<>
+												<div className="w-full space-y-2">
+													<div
+														className="
+															w-full
+															rounded-2xl
+															p-4
+
+															bg-gradient-to-br
+															from-green-100
+															to-green-50
+
+															dark:from-green-900/20
+															dark:to-green-900/10
+
+															border
+															border-green-200
+															dark:border-green-700/30
+														"
+													>
+														<div className="flex items-center justify-between">
+															<div>
+																<p className="text-xs uppercase tracking-wide text-green-700 dark:text-green-300 font-medium">
+																	Token Balance
+																</p>
+
+																<h3 className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
+																	{Intl.NumberFormat().format(displayedTokenBalance)}
+																</h3>
+															</div>
+
+															<div
+																className="
+																	h-12
+																	w-12
+																	rounded-2xl
+																	bg-green-400
+
+																	flex
+																	items-center
+																	justify-center
+
+																	text-xl
+																	font-bold
+																	text-green-900
+
+																	shadow-md
+																"
+															>
+																◎
+															</div>
+														</div>
+
+														<Button
+															variant="outline"
+															size="sm"
+															fullWidth
+															className="mt-4"
+															onClick={() => {
+																navigate('/pricing#token-packs');
+																closeMenu();
+															}}
+														>
+															Recharge Tokens
+														</Button>
+													</div>
+												</div>
 												<Button
 													variant="outline"
 													size="sm"

@@ -84,7 +84,13 @@ export function applyMiddlewares(app,UPLOAD_DIR) {
     app.use(passport.initialize());
     app.use(passport.session());
 
-    app.use(express.json({ limit: '50mb' }));
+    app.use(express.json({
+        limit: '50mb',
+        verify: (req, _res, buf) => {
+            // Used by Stripe webhooks (signature validation needs raw bytes)
+            req.rawBody = buf;
+        },
+    }));
     app.use(express.urlencoded({ limit: '50mb', extended: true }));
     app.use(helmet({ contentSecurityPolicy: false }));
     app.use(cors({
@@ -93,7 +99,7 @@ export function applyMiddlewares(app,UPLOAD_DIR) {
         allowedHeaders: [
             'Content-Type', 'Authorization', 'Cache-Control', 'Expires', 'Pragma',
             'x-forwarded-for', 'total-chunks', 'chunk-number', 'file-id', 'folder-id',
-            'file-path', 'x-cancel', 'x-anon-id', 'x-chunk-size'
+            'file-path', 'x-cancel', 'x-anon-id', 'x-chunk-size',"x-filename"
         ],
         exposedHeaders: [
             'Content-Range', 'X-Total-Chunks', 'X-Chunk-Index', 'X-Chunk-Size', 'X-Encrypted', 'X-Original-Size'

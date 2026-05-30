@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Sun, Moon, SunMoon, Upload, FolderUp, Users, Files, FolderSearch, FileBox, FolderUpIcon } from 'lucide-react';
+import { Sun, Moon, SunMoon, Upload, FolderUp, Users, Files, FolderSearch, FileBox, FolderUpIcon, Coins } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -7,6 +7,41 @@ import { Button } from '../ui/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getVisitedPages, markPageVisited } from '../../utils/visitedPages';
 
+const NewBadge = () => (
+	<span
+		className="
+			absolute
+			-top-6
+			-right-6
+
+			min-w-[16px]
+			h-4
+
+			px-1
+
+			flex
+			items-center
+			justify-center
+
+			rounded-full
+
+			bg-red-500
+			text-white
+
+			text-[8px]
+			font-bold
+			leading-none
+
+			shadow-sm
+			animate-pulse
+
+			select-none
+			pointer-events-none
+		"
+	>
+		NEW
+	</span>
+);
 const BottomNav = () => {
 	const listRef = useRef(null);
 	const [showScrollHint, setShowScrollHint] = useState(false);
@@ -26,6 +61,7 @@ const BottomNav = () => {
 	const { mode, toggleTheme } = useTheme();
 
     const items = [
+		{ path: '/pricing', label: 'Pricing', icon: Coins },
 		{ path: '/upload', label: 'Files', icon: Upload },
 		{ path: '/folder-upload', label: 'Folders', icon: FolderUpIcon },
 		{ path: '/live-share', label: 'Real-Time', icon: Users },
@@ -99,21 +135,49 @@ const BottomNav = () => {
 						>
 							<Link 
 								to={item.path}
-								className={`flex flex-col items-center transition active:scale-95 justify-center py-2 text-xs  ${
-									active
-										? 'text-primary-600 dark:text-primary-400'
-										: 'text-gray-700 dark:text-gray-300'
-								}`}
+								className={`
+										flex
+										flex-col
+										items-center
+										justify-center
+
+										min-h-[64px]
+
+										transition
+										active:scale-95
+
+										px-1
+										py-2
+
+										relative
+
+										${
+											active
+												? 'text-primary-600 dark:text-primary-400'
+												: 'text-gray-700 dark:text-gray-300'
+										}
+									`}
 								aria-label={item.label}
 								title={item.label}
 							>
 								<Icon size={20} />
-								<span className="mt-0.5 text-center leading-tight inline-flex items-center gap-1">
-									{item.label}
-									{isUnvisited(item.path) ? (
-										<span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
-									) : null}
-								</span>
+								<div className="relative mt-1 flex items-center justify-center">
+									<span
+										className="
+											text-center
+											leading-tight
+											text-[10px]
+											font-medium
+
+											max-w-[64px]
+											truncate
+										"
+									>
+										{item.label}
+									</span>
+
+									{isUnvisited(item.path) ? <NewBadge /> : null}
+								</div>
 							</Link>
 						</li>
 					);

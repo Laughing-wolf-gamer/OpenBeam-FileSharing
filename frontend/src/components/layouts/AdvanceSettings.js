@@ -51,6 +51,87 @@ const AdvanceSettings = ({
 	const [emailError, setEmailError] = useState('');
 	const [isHuman, setIsHuman] = useState(false);
 	const { user } = useAuth();
+	const tokenBalance = user?.tokenBalance ?? 0;
+	const hasActiveSubscription = !!user?.hasActiveSubscription;
+	const canUsePremiumAdvanced = hasActiveSubscription || tokenBalance > 0;
+	const isPremiumUser = useMemo(() => {
+		if (!user) return false;
+		if (user.role === 'admin' || user.role === 'superadmin') return true;
+		return Boolean(user.hasActiveSubscription);
+	}, [user]);
+
+	const estimatedBaseUploadTokenCost = useMemo(() => {
+		const raw = process.env.REACT_APP_UPLOAD_BASE_TOKEN_COST;
+		const n = raw == null ? 0 : Number(raw);
+		if (!Number.isFinite(n) || n <= 0) return 0;
+		return Math.floor(n);
+	}, []);
+
+	const estimatedPremiumFeatureTokenCost = useMemo(() => {
+		const raw = process.env.REACT_APP_UPLOAD_PREMIUM_TOKEN_COST;
+		const n = raw == null ? 1 : Number(raw);
+		if (!Number.isFinite(n) || n < 0) return 1;
+		return Math.floor(n);
+	}, []);
+
+	const folderTokenMultiplierEstimate = useMemo(() => {
+		const raw = process.env.REACT_APP_UPLOAD_FOLDER_TOKEN_MULTIPLIER;
+		const n = raw == null ? 1 : Number(raw);
+		if (!Number.isFinite(n) || n <= 0) return 1;
+		return Math.floor(n);
+	}, []);
+
+	const premiumFeatureCountEstimate = useMemo(() => {
+		if (!user) return 0;
+		let count = 0;
+		if (deleteAfterDownload) count += 1;
+		if (isLocked) count += 1;
+		if (autoExtend) count += 1;
+		if (requiredAccess) count += 1;
+		if (Number.isFinite(Number(maxAccesses)) && Number(maxAccesses) > 0) count += 1;
+		if (Number.isFinite(Number(inactivityDays)) && Number(inactivityDays) > 0) count += 1;
+		return count;
+	}, [
+		autoExtend,
+		deleteAfterDownload,
+		inactivityDays,
+		isLocked,
+		maxAccesses,
+		requiredAccess,
+		user,
+	]);
+
+	const estimatedTotalFiles = useMemo(() => {
+		if (uploadType === 'folder') {
+			const n = Number(uploadingFolder?.length || 0);
+			return Number.isFinite(n) && n > 0 ? n : 1;
+		}
+		const n = Number(files?.length || 0);
+		return Number.isFinite(n) && n > 0 ? n : 1;
+	}, [files?.length, uploadType, uploadingFolder?.length]);
+
+	const estimatedTokensPerFile = useMemo(() => {
+		if (!user || isPremiumUser) return 0;
+		const premiumPerFileCost = premiumFeatureCountEstimate * estimatedPremiumFeatureTokenCost;
+		const basePlusPremium = Math.max(0, estimatedBaseUploadTokenCost + premiumPerFileCost);
+		if (uploadType === 'folder') {
+			return Math.max(0, basePlusPremium * folderTokenMultiplierEstimate);
+		}
+		return basePlusPremium;
+	}, [
+		estimatedBaseUploadTokenCost,
+		estimatedPremiumFeatureTokenCost,
+		folderTokenMultiplierEstimate,
+		isPremiumUser,
+		premiumFeatureCountEstimate,
+		uploadType,
+		user,
+	]);
+
+	const estimatedRequiredTokens = useMemo(() => {
+		if (!user || isPremiumUser) return 0;
+		return Math.max(0, estimatedTokensPerFile * estimatedTotalFiles);
+	}, [estimatedTokensPerFile, estimatedTotalFiles, isPremiumUser, user]);
 
 	const advancedDotKey = useMemo(() => {
 		if (!user) return null;
@@ -208,6 +289,9 @@ const AdvanceSettings = ({
 					showNewDot={!hasUsedAdvanced}
 					showFeatureDot={showAdvancedFeatureDot}
 					onFeatureUsed={markAdvancedFeatureUsed}
+					canUsePremiumAdvanced={canUsePremiumAdvanced}
+					tokenBalance={tokenBalance}
+					hasActiveSubscription={hasActiveSubscription}
 					unlockTime={unlockTime}
 					setUnlockTime={setUnlockTime}
 					isLocked={isLocked}

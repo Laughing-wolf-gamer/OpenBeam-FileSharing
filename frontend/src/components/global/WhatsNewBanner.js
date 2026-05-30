@@ -20,8 +20,6 @@ export default function WhatsNewBanner() {
 	const first = useMemo(()=>{
 		return isBrowser && latest;
 	},[latest])
-	logger.info('Latest update fetched:', latest);
-
 	const hasHighlights = useMemo(() => latest && Array.isArray(latest?.highlights) && latest.highlights.length > 0, [latest]);
 	const badgeLabel = useMemo(()=> latest && latest?.badge ? latest.badge : 'Update',[latest]);
 	if (!latest) return null;

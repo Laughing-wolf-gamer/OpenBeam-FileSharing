@@ -34,7 +34,7 @@ const userSchema = new mongoose.Schema({
 	role: {
 		type: String,
 		default: "user",
-		enum: ["user", "admin"],
+		enum: ["user", "admin","superadmin"],
 	},
 	refreshTokenHash: { type: String, default: null, index: true, select: false },
     refreshTokenExpiresAt: { type: Date, default: null, select: false },
@@ -56,6 +56,12 @@ const userSchema = new mongoose.Schema({
 	priceId: { type: String, unique: true, sparse: true },
 	stripeCustomerId: { type: String, unique: true, sparse: true },
 	hasActiveSubscription: { type: Boolean, default: false },
+	subscriptionBillingPeriod: { type: String, enum: ['monthly', 'yearly', null], default: null },
+
+	// Token (credits) system for pay-per-use premium features
+	tokenBalance: { type: Number, default: 500 },
+	tokensPurchased: { type: Number, default: 0 },
+	tokensSpent: { type: Number, default: 0 },
 }, { timestamps: true });
 
 const User = mongoose.model('User', userSchema);

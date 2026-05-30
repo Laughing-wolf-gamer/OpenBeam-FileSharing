@@ -1,5 +1,11 @@
 import mongoose from "mongoose";
 
+const ENTITLEMENT_KEYS = [
+	'workspace.create',
+	'file.replace.keep-link',
+	'file.lifecycle.advanced',
+];
+
 const limitationsSchema = new mongoose.Schema(
 	{
 		storage: { type: String, default: '10 GB' },
@@ -20,33 +26,28 @@ const paymentSchema = new mongoose.Schema(
 		originalPrice: { type: Number, required: true },
 
 		popular: { type: Boolean, default: false },
-		buttonText: { type: String, default: 'Get Started' },
-		buttonLink: { type: String, default: '/signup?plan=basic' },
-
-		// Newly added fields
-		features: {
-			type: [String],
-			default: () => ['1', '2', '3', '4'],
-		},
-		limitations: {
-			type: limitationsSchema,
-			default: () => ({
-				storage: '10 GB',
-				fileSize: '1 GB',
-				transfers: '50/month',
-				users: '1 user',
-				support: 'Email support',
-			}),
-		},
-
 		priceType: { type: String, enum: ['one-time', 'recurring'], default: 'recurring' },
-		priceId: { type: String, required: true },
-		priceLink: { type: String, default: '', required: true },
+		tokenAmount: { type: Number, default: null },
+		trialDays: { type: Number, default: 0, min: 0 },
+		tokenGrantCadence: {
+			type: String,
+			enum: ['once', 'billing-cycle'],
+			default: function () {
+				return this.priceType === 'one-time' ? 'once' : 'billing-cycle';
+			},
+		},
+		priceId: { type: String },
+		prodPriceId:{type: String},
+		priceLink: { type: String, default: '' },
 
 		visible: { type: Boolean, default: true },
 
+		// Admin-configured display feature strings shown on plan cards
+		features: [{ type: String }],
+
 		// For sorting in UI
 		order: { type: Number, default: 1 },
+		entitlements: [{ type: String, enum: ENTITLEMENT_KEYS }],
 	},
 	{ timestamps: true }
 );

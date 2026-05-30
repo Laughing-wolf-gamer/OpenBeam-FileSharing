@@ -68,9 +68,9 @@ const HeroUploadSection = ({
 					⚡ Fast • Secure • No Signup
 				</div>
 
-				<h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white leading-tight">
+				<h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white leading-tight">
 					{HeroContent?.title || "Send Files & Folders Instantly"}
-					<span className="block text-blue-600 mt-1">
+					<span className="block text-blue-600 font-bold mt-1">
 						{HeroContent?.subtitle || "Up to 100GB - Free & Secure"}
 					</span>
 				</h1>
@@ -107,7 +107,7 @@ const HeroUploadSection = ({
 					<button
 						onClick={() =>
 							document
-								.querySelector('[aria-label="Upload type"]')
+								.querySelector('#how-it-works')
 								?.scrollIntoView({ behavior: "smooth" })
 						}
 						className="px-6 py-3 text-sm font-medium rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition"

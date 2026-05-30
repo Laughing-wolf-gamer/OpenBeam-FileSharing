@@ -1,11 +1,12 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
-import { useDispatch } from "react-redux";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { motion } from "framer-motion";
 import { Button } from "../components/ui/Button";
 import {
 	Trash,
 	Download,
 	Share2,
+	RefreshCcw,
 	File as FileIcon,
 	FileArchive,
 	FileImage,
@@ -18,6 +19,7 @@ import {
 	deleteUploadUnique,
 	deleteUploadUniqueBulk,
 	removeFileById,
+	replaceUploadedFile,
 	setShareFile,
 } from "../store-slice/upload-slice";
 import { useAuth } from "../contexts/AuthContext";
@@ -60,6 +62,13 @@ export const RecentUploadsPage = () => {
 
 	const [selectedFiles, setSelectedFiles] = useState([]);
 	const [timer, setTimer] = useState(5);
+	const [replaceTargetId, setReplaceTargetId] = useState(null);
+	const replaceInputRef = useRef(null);
+	const isPremiumUser = useMemo(() => {
+		if (!user) return false;
+		if (user.role === 'admin' || user.role === 'superadmin') return true;
+		return Boolean(user.hasActiveSubscription);
+	}, [user]);
 
 	useEffect(() => {
 		fetchRecentFiles();
@@ -130,6 +139,44 @@ export const RecentUploadsPage = () => {
 		window.open(`${CLIENT_URL}/download/${file.fileId}`, "_blank");
 	}, []);
 
+	const handleOpenReplacePicker = useCallback((fileId, e) => {
+		e?.stopPropagation?.();
+		if (!isPremiumUser) {
+			toast({
+				title: "Premium Feature",
+				description: "Replace File Without Changing Link requires premium subscription.",
+				variant: "warning",
+			});
+			return;
+		}
+		setReplaceTargetId(fileId);
+		replaceInputRef.current?.click();
+	}, [isPremiumUser, toast]);
+
+	const handleReplaceFileChange = useCallback(async (e) => {
+		const picked = e.target.files?.[0];
+		if (!picked || !replaceTargetId) return;
+
+		try {
+			await dispatch(replaceUploadedFile({ id: replaceTargetId, file: picked })).unwrap();
+			toast({
+				title: "Success",
+				description: "File updated without changing the link.",
+				variant: "success",
+			});
+			fetchRecentFiles?.();
+		} catch (error) {
+			toast({
+				title: "Replace Failed",
+				description: error?.message || "Unable to replace file",
+				variant: "destructive",
+			});
+		} finally {
+			setReplaceTargetId(null);
+			e.target.value = '';
+		}
+	}, [dispatch, fetchRecentFiles, replaceTargetId, toast]);
+
 	const hasFiles = useMemo(() => RecentUploads?.length > 0, [RecentUploads]);
 
 	return (
@@ -171,6 +218,12 @@ export const RecentUploadsPage = () => {
 
 				{hasFiles ? (
 					<div className="space-y-3">
+						<input
+							ref={replaceInputRef}
+							type="file"
+							className="hidden"
+							onChange={handleReplaceFileChange}
+						/>
 						{RecentUploads.map((file) => (
 							<FileCard
 								key={file.fileId}
@@ -179,6 +232,8 @@ export const RecentUploadsPage = () => {
 								onSelect={handleSelectFile}
 								handleShare={handleShare}
 								handleDownload={handleDownload}
+								handleReplace={handleOpenReplacePicker}
+								canReplace={isPremiumUser}
 							/>
 						))}
 					</div>
@@ -201,8 +256,13 @@ const FileCard = ({
 	isSelected,
 	handleShare,
 	handleDownload,
+	handleReplace,
+	canReplace,
 }) => {
 	const dispatch = useDispatch();
+	const replacingState = useSelector((state) => state.uploads?.replaceProgressByFileId?.[file?.fileId]);
+	const replacingProgress = replacingState?.progress ?? 0;
+	const replacing = replacingProgress > 0 && replacingProgress < 100;
 	const expirationText = useExpirationCountdown(file?.expiresAt);
 
 	const isExpired = expirationText === "Expired";
@@ -242,6 +302,19 @@ const FileCard = ({
 					size="sm"
 					variant="outline"
 					className="w-full sm:w-auto"
+					disabled={isExpired || !canReplace || replacing}
+					onClick={(e) => {
+						e.stopPropagation();
+						handleReplace(file.fileId, e);
+					}}
+				>
+					<RefreshCcw className="h-4 w-4 mr-1" />
+					{replacing ? `Replacing ${replacingProgress}%` : 'Replace'}
+				</Button>
+				<Button
+					size="sm"
+					variant="outline"
+					className="w-full sm:w-auto"
 					disabled={isExpired}
 					onClick={(e) => {
 						e.stopPropagation();
@@ -265,6 +338,16 @@ const FileCard = ({
 					<Download className="h-4 w-4 mr-1" />
 					Download
 				</Button>
+				{replacing && (
+					<div className="w-full sm:basis-full">
+						<div className="h-2 w-full rounded bg-gray-300 dark:bg-gray-700 overflow-hidden">
+							<div
+								className="h-full bg-orange-500 transition-all duration-200"
+								style={{ width: `${replacingProgress}%` }}
+							/>
+						</div>
+					</div>
+				)}
 			</div>
 		</div>
 	);

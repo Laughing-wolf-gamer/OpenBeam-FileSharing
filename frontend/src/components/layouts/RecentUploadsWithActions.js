@@ -1,20 +1,25 @@
 import { useCallback, memo, useMemo } from 'react'
 import { motion } from 'framer-motion';
-import { Download, FileUp, Share2 } from 'lucide-react';
+import { Download, FileUp, RefreshCcw, Share2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { useExpirationCountdown } from '../../hooks/useExpirationCountdown';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { deleteUploads, deleteUploadUnique, removeFileById } from '../../store-slice/upload-slice';
 import { getTimeAgo } from '../../config';
 import { isBrowser } from '../../utils/browser';
 import logger from '../../utils/logger.utils';
 import { useAuth } from '../../contexts/AuthContext';
+import { useRef } from 'react';
 
-const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy }) => {
+const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy, onReplace, canReplace }) => {
     const dispatch = useDispatch();
 	const{
 		user
 	} = useAuth();
+    const fileInputRef = useRef(null);
+    const replacingState = useSelector((state) => state.uploads?.replaceProgressByFileId?.[file?.fileId]);
+    const replacingProgress = replacingState?.progress ?? 0;
+    const replacing = replacingProgress > 0 && replacingProgress < 100;
     const expirationText = useExpirationCountdown(file?.expiresAt);
     const isExpired = useMemo(() => expirationText === 'Expired', [expirationText]);
     const visitDownloadPage = () => {
@@ -46,6 +51,20 @@ const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy }) => {
         visitDownloadPage();
     }, [visitDownloadPage,isExpired, file.fileId, user, dispatch]);    
 
+    const triggerReplace = useCallback((e) => {
+        e.stopPropagation();
+        if (!canReplace) return;
+        fileInputRef.current?.click();
+    }, [canReplace]);
+
+    const handleReplacePick = useCallback((e) => {
+        e.stopPropagation();
+        const picked = e.target.files?.[0];
+        if (!picked || !onReplace) return;
+        onReplace(file.fileId, picked);
+        e.target.value = '';
+    }, [file.fileId, onReplace]);
+
     return (
         <div
             className={`flex flex-col md:flex-row items-start gap-4 md:items-center transition-all duration-200 hover:translate-x-1
@@ -69,6 +88,22 @@ const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy }) => {
                 </div>
             </div>
             <div className='gap-3 flex flex-col w-full md:w-min'>
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    className="hidden"
+                    onChange={handleReplacePick}
+                />
+                <Button
+                    onClick={triggerReplace}
+                    variant="outline"
+                    size="sm"
+                    disabled={!canReplace || isExpired || replacing}
+                    leftIcon={<RefreshCcw className="h-4 w-full flex" />}
+                    className={`bg-orange-500 dark:bg-white text-white dark:text-gray-700 hover:text-gray-600 text-center`}
+                >
+                    {replacing ? `Replacing ${replacingProgress}%` : 'Replace'}
+                </Button>
                 <Button
                     onClick={handleDownload}
                     variant="outline" 
@@ -87,6 +122,16 @@ const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy }) => {
                 >
                     Share
                 </Button>
+                {replacing && (
+                    <div className="w-full">
+                        <div className="h-2 w-full rounded bg-gray-300 dark:bg-gray-600 overflow-hidden">
+                            <div
+                                className="h-full bg-orange-500 transition-all duration-200"
+                                style={{ width: `${replacingProgress}%` }}
+                            />
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     )

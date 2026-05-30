@@ -1,11 +1,12 @@
-import { lazy, memo } from "react";
+import { lazy, memo, useRef } from "react";
 import { useUnlockCountdown } from "../../hooks/useUnlockCountdown";
 import { useExpirationCountdown } from "../../hooks/useExpirationCountdown";
 import {motion} from 'framer-motion';
 import { Card, CardContent } from "../ui/Card";
 import { formatBytes, getTimeAgo } from "../../config";
 import { Button } from "../ui/Button";
-import { Download, Lock, Share2 } from "lucide-react";
+import { Check, Download, Lock, RefreshCcw, Share2 } from "lucide-react";
+import { useSelector } from "react-redux";
 const FilePreview = lazy(()=> import("./FilePreview"));
 const RowFileCard = memo(
 ({
@@ -14,7 +15,14 @@ const RowFileCard = memo(
 	getFileIcon,
 	selectedFiles,
 	toggleFileSelection,
+	onOpenSettings,
+	onReplace,
+	canReplace,
 }) => {
+	const inputRef = useRef(null);
+	const replacingState = useSelector((state) => state.uploads?.replaceProgressByFileId?.[file?.fileId]);
+	const replacingProgress = replacingState?.progress ?? 0;
+	const replacing = replacingProgress > 0 && replacingProgress < 100;
 	const { isUnlocked, unlockCountdown } =
 		useUnlockCountdown(file?.unlockTime);
 
@@ -24,6 +32,15 @@ const RowFileCard = memo(
 	const isSelected =
 		selectedFiles.includes(file.fileId);
 
+	const handleReplacePick = (e) => {
+		e.stopPropagation();
+		const picked = e.target.files?.[0];
+		if (picked && onReplace) {
+			onReplace(file.fileId, picked);
+		}
+		e.target.value = '';
+	};
+
 	return (
 		<motion.div
 			initial={{ opacity: 0, x: -20 }}
@@ -32,9 +49,7 @@ const RowFileCard = memo(
 				duration: 0.2,
 				delay: index * 0.03,
 			}}
-			onClick={() =>
-				toggleFileSelection(file.fileId)
-			}
+			onClick={() => onOpenSettings?.(file)}
 			className={`
 			p-3
 			flex
@@ -105,10 +120,43 @@ const RowFileCard = memo(
 			{/* Actions */}
 
 			<div className="flex gap-2 flex-wrap">
+				<Button
+					variant={isSelected ? 'primary' : 'ghost'}
+					size="sm"
+					onClick={(e) => {
+						e.stopPropagation();
+						toggleFileSelection(file.fileId);
+					}}
+					leftIcon={<Check className="h-4 w-4" />}
+				>
+					{isSelected ? 'Selected' : 'Select'}
+				</Button>
+				<input
+					ref={inputRef}
+					type="file"
+					className="hidden"
+					onChange={handleReplacePick}
+				/>
+
+				<Button
+					variant="ghost"
+					size="sm"
+					disabled={!canReplace || replacing}
+					onClick={(e) => {
+						e.stopPropagation();
+						inputRef.current?.click();
+					}}
+					leftIcon={
+						<RefreshCcw className="h-4 w-4" />
+					}
+				>
+					{replacing ? `Replacing ${replacingProgress}%` : 'Replace'}
+				</Button>
 
 				<motion.a
 					href={file.shareUrl}
 					target="_blank"
+					onClick={(e) => e.stopPropagation()}
 				>
 					<Button
 						variant="ghost"
@@ -124,6 +172,7 @@ const RowFileCard = memo(
 				<motion.a
 					href={`/share/${file.fileId}`}
 					target="_blank"
+					onClick={(e) => e.stopPropagation()}
 				>
 					<Button
 						variant="ghost"
@@ -135,6 +184,16 @@ const RowFileCard = memo(
 						Share
 					</Button>
 				</motion.a>
+				{replacing && (
+					<div className="w-full">
+						<div className="h-2 w-full rounded bg-gray-300 dark:bg-gray-700 overflow-hidden">
+							<div
+								className="h-full bg-orange-500 transition-all duration-200"
+								style={{ width: `${replacingProgress}%` }}
+							/>
+						</div>
+					</div>
+				)}
 
 			</div>
 		</motion.div>

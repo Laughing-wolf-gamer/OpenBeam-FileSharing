@@ -16,6 +16,7 @@ import { useToast } from '../../hooks/use-toast';
 import { FaClock } from 'react-icons/fa';
 import logger from '../../utils/logger.utils';
 import NotesSection from './NotesSection';
+import UploadLimitsNotice from './UploadLimitsNotice';
 
 const MERGE_NS = 'ob:merge:v1';
 const readMerge = () => {
@@ -92,6 +93,58 @@ const SimpleFileUploader = () => {
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
     const [requiredAccess, setRequiredAccess] = useState(false);
     const dispatch = useDispatch();
+
+    const estimatedBaseUploadTokenCost = useMemo(() => {
+        const raw = process.env.REACT_APP_UPLOAD_BASE_TOKEN_COST;
+        const n = raw == null ? 0 : Number(raw);
+        if (!Number.isFinite(n) || n <= 0) return 0;
+        return Math.floor(n);
+    }, []);
+
+    const estimatedPremiumFeatureTokenCost = useMemo(() => {
+        const raw = process.env.REACT_APP_UPLOAD_PREMIUM_TOKEN_COST;
+        const n = raw == null ? 1 : Number(raw);
+        if (!Number.isFinite(n) || n < 0) return 1;
+        return Math.floor(n);
+    }, []);
+
+    const premiumFeatureCountEstimate = useMemo(() => {
+        if (!user) return 0;
+        let count = 0;
+        if (deleteAfterDownload) count += 1;
+        if (isLocked) count += 1;
+        if (autoExtend) count += 1;
+        if (requiredAccess) count += 1;
+        if (Number.isFinite(Number(maxAccesses)) && Number(maxAccesses) > 0) count += 1;
+        if (Number.isFinite(Number(inactivityDays)) && Number(inactivityDays) > 0) count += 1;
+        return count;
+    }, [
+        autoExtend,
+        deleteAfterDownload,
+        inactivityDays,
+        isLocked,
+        maxAccesses,
+        requiredAccess,
+        user,
+    ]);
+
+    const isPremiumUser = useMemo(() => {
+        if (!user) return false;
+        if (user.role === 'admin' || user.role === 'superadmin') return true;
+        return Boolean(user.hasActiveSubscription);
+    }, [user]);
+
+    const tokensPerFileEstimate = useMemo(() => {
+        if (!user || isPremiumUser) return 0;
+        const premiumPerFileCost = premiumFeatureCountEstimate * estimatedPremiumFeatureTokenCost;
+        return Math.max(0, estimatedBaseUploadTokenCost + premiumPerFileCost);
+    }, [
+        estimatedBaseUploadTokenCost,
+        estimatedPremiumFeatureTokenCost,
+        isPremiumUser,
+        premiumFeatureCountEstimate,
+        user,
+    ]);
 	
     useEffect(() => {
         const pending = hasResumePending();
@@ -345,18 +398,59 @@ const SimpleFileUploader = () => {
             });
             return;
         }
-		setIsFullLoading(true);
         try {
-			createUploadAttempt({
-				userId: user?._id,
-				guestEmail,
-				expiresAt: getExpiresTime(expiration),
-				recipientEmails: sendingEmails,
-				files,
-				totalBytes: files.reduce((s, f) => s + (f.size || 0), 0),
-				note: note.trim(),
-				zipMerged: (mergingFileIds?.length || 0) > 1,
-			});
+            const attemptResp = await createUploadAttempt(
+                {
+                    userId: user?._id,
+                    guestEmail,
+                    expiresAt: getExpiresTime(expiration),
+                    recipientEmails: sendingEmails,
+                    files,
+                    totalBytes: files.reduce((s, f) => s + (f.size || 0), 0),
+                    note: note.trim(),
+                    zipMerged: (mergingFileIds?.length || 0) > 1,
+                    deleteAfterDownload,
+                    isLocked,
+                    autoExtend,
+                    requiredAccess,
+                    maxAccesses,
+                    inactivityDays,
+                },
+                { enforce: true }
+            );
+            if (attemptResp && attemptResp.canUpload === false) {
+                if (isBrowser) {
+                    window.dispatchEvent(new CustomEvent('pricing:open-modal', {
+                        detail: {
+                            reason: attemptResp?.code || 'INSUFFICIENT_TOKENS',
+                            message: attemptResp?.message,
+                            requiredTokens: attemptResp?.meta?.requiredTokens,
+                            tokenBalance: attemptResp?.meta?.tokenBalance,
+                        },
+                    }));
+                }
+                toast({
+                    title: 'Not enough tokens',
+                    description: attemptResp?.message || 'Insufficient tokens to upload. Recharge tokens or subscribe to continue.',
+                    variant: 'destructive',
+                });
+                return;
+            }
+        } catch (error) {
+            logger.error('Failed to create upload attempt', error);
+            if (!user && (error?.code === 'GUEST_UPLOAD_SESSION_LIMIT' || error?.code === 'MAX_FILES_LIMIT' || error?.status === 429) && isBrowser) {
+                window.dispatchEvent(new CustomEvent('auth:open-login'));
+            }
+            toast({
+                title: 'Unable to start upload',
+                description: error?.message || 'Could not start upload. Please try again.',
+                variant: 'destructive',
+            });
+            return;
+        }
+
+        setIsFullLoading(true);
+        try {
             if (files.length === 1) {
                 const tempId = files[0].id;
                 const id = files[0].id;
@@ -500,6 +594,7 @@ const SimpleFileUploader = () => {
         autoExtend,
         autoExtendThreshold,
         autoExtendBy,
+		deleteAfterDownload,
 		requiredAccess,
         navigate,
 		mergingFileIds,
@@ -626,6 +721,12 @@ const SimpleFileUploader = () => {
 											shareIds={shareIds}
 											mergeTozipFileIds={mergingFileIds}
 											setMergeToZip={setMergingFileIds}
+                                            tokensPerFile={tokensPerFileEstimate}
+                                            tokenCostDetails={{
+                                                baseUploadCost: estimatedBaseUploadTokenCost,
+                                                premiumFeatureCount: premiumFeatureCountEstimate,
+                                                premiumFeatureTokenCost: estimatedPremiumFeatureTokenCost,
+                                            }}
 										/>
 									</Suspense>
 								)
@@ -640,7 +741,7 @@ const SimpleFileUploader = () => {
 										value={mergeFileNames}
 										onChange={(e) => setMergeFileNames(e.target.value)}
 										placeholder="e.g., project-assets.zip"
-										className="w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
+										className="w-full p-2 border-dotted border rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-800 dark:text-white"
 									/>
 									<p className="mt-1 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
 										Leave blank to use a default name. Avoid special characters.

@@ -33,6 +33,7 @@ export const AuthOverlayProvider = ({ children }) => {
 		const pathname = location.pathname.toLowerCase();
 		if (pathname.startsWith('/upload')) return !uploading;
 
+		if (pathname.startsWith('/download')) return !uploading;
 		if (pathname === '/' || pathname === '/home') return !uploading;
 
 		return true;
@@ -57,6 +58,15 @@ export const AuthOverlayProvider = ({ children }) => {
 		if (openState.open) window.addEventListener('keydown', onEsc);
 		return () => window.removeEventListener('keydown', onEsc);
 	}, [openState.open, close]);
+
+	useEffect(() => {
+		if (!isBrowser) return;
+		const onOpenLogin = () => {
+			if (!user) open('login');
+		};
+		window.addEventListener('auth:open-login', onOpenLogin);
+		return () => window.removeEventListener('auth:open-login', onOpenLogin);
+	}, [open, user]);
 
 	return (
 		<AuthOverlayContext.Provider value={{ open, close }}>

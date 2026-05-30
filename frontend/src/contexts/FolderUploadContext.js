@@ -7,7 +7,7 @@ import React, {
 	useRef,
 	useMemo
 } from "react";
-import { BASE_URL, getOrCreateVisitorId, inProduction } from "../config";
+import { BASE_URL, getExpiresTime, getOrCreateVisitorId, inProduction } from "../config";
 import { useAuth } from "./AuthContext";
 import logger from "../utils/logger.utils";
 import { useDispatch, useSelector } from "react-redux";
@@ -32,17 +32,26 @@ const CHUNK_SIZE = 1 * 1024 * 1024;
 const MAX_PARALLEL_CHUNKS = 4;
 
 const requestJSON = async (url, method = "GET", body, token) => {
+	const finalToken =
+		token ||
+		(localStorage.getItem('token') || sessionStorage.getItem('token'));
 	const res = await fetch(url, {
 		method,
 		headers: {
 			"Content-Type": "application/json",
-			...(token ? { Authorization: `Bearer ${token}` } : {})
+			...(finalToken ? { Authorization: `Bearer ${finalToken}` } : {})
 		},
 		...(body ? { body: JSON.stringify(body) } : {})
 	});
 
 	const data = await res.json();
-	if (!res.ok) throw new Error(data?.message || "Request failed");
+	if (!res.ok) {
+		const err = new Error(data?.message || "Request failed");
+		err.status = res.status;
+		err.code = data?.code;
+		err.details = data;
+		throw err;
+	}
 
 	return data;
 };
@@ -174,21 +183,41 @@ export const FolderUploadProvider = ({ children }) => {
 		return attempt;
 	};
 
-	const createUploadAttempt = useCallback(async (payload) => {
+	const createUploadAttempt = useCallback(async (payload, options = {}) => {
 		if (isMaintenance) return showMaintenanceToast();
-		if (!inProduction) return null;
+		const enforce = options?.enforce === true;
+		// if (!inProduction && !enforce) return null;
 
-		const { attempt } = await requestJSON(
+		const safeFiles = Array.isArray(payload?.files)
+			? payload.files.map((f) => ({
+				id: f?.id || f?.clientId,
+				clientId: f?.clientId,
+				name: f?.name,
+				size: typeof f?.size === 'number' ? f.size : Number(f?.size) || 0,
+				type: f?.type,
+				relativePath: f?.relativePath || f?.webkitRelativePath || f?.fullPath,
+			}))
+			: payload?.files;
+		const uniqueId = payload?.uniqueId || getOrCreateVisitorId();
+		const finalPayload = {
+			...payload,
+			uniqueId,
+			...(Array.isArray(safeFiles) ? { files: safeFiles } : {}),
+		};
+
+		const data = await requestJSON(
 			`${BASE_URL}/upload-attempts`,
 			"POST",
-			payload
+			finalPayload
 		);
 
-		setAttemptId(attempt?._id);
-		attemptIdRef.current = attempt?._id;
-
-		emitUploadAttempt({ attempt });
-		return attempt;
+		const attempt = data?.attempt;
+		if (attempt?._id) {
+			setAttemptId(attempt._id);
+			attemptIdRef.current = attempt._id;
+			emitUploadAttempt({ attempt });
+		}
+		return data;
 	}, [isMaintenance, showMaintenanceToast]);
 
 	const markUploadSuccess = useCallback(
@@ -308,6 +337,76 @@ export const FolderUploadProvider = ({ children }) => {
 
 		try {
 			const totalBytes = files.reduce((a, f) => a + f.size, 0);
+			// Create one upload attempt per folder session (enforces guest session limits + token affordability)
+			try {
+				if(!options.expiresAt){
+					throw new Error("Expiration time is required for folder uploads.");
+				}
+				const folderName =
+					options?.folderName ||
+					(files?.[0]?.relativePath || files?.[0]?.webkitRelativePath || files?.[0]?.fullPath || '')
+						.split('/')
+						.filter(Boolean)?.[0] ||
+					'folder';
+				const attemptResp = await createUploadAttempt(
+					{
+						scope: 'folder',
+						folderId,
+						folderName,
+						guestEmail: user ? '' : options?.uploadedBy || '',
+						expiresAt: getExpiresTime(options?.expiresAt),
+						recipientEmails: Array.isArray(options?.sendingEmail) ? options.sendingEmail : [],
+						files,
+						totalBytes,
+						note: options?.note || '',
+						zipMerged: false,
+						// premium flags for token estimation
+						deleteAfterDownload: !!options?.deleteAfterDownload,
+						isLocked: !!options?.isLocked,
+						autoExtend: !!options?.autoExtend,
+						requiredAccess: !!options?.requiredAccess,
+						maxAccesses: options?.maxAccesses,
+						inactivityDays: options?.inactivityDays,
+					},
+					{ enforce: true }
+				);
+				if (attemptResp && attemptResp.canUpload === false) {
+					if (isBrowser) {
+						window.dispatchEvent(new CustomEvent('pricing:open-modal', {
+							detail: {
+								reason: attemptResp?.code || 'INSUFFICIENT_TOKENS',
+								message: attemptResp?.message,
+								requiredTokens: attemptResp?.meta?.requiredTokens,
+								tokenBalance: attemptResp?.meta?.tokenBalance,
+							},
+						}));
+					}
+					toast({
+						title: 'Not enough tokens',
+						description: attemptResp?.message || 'Insufficient tokens to upload this folder. Recharge tokens or subscribe to continue.',
+						variant: 'destructive',
+					});
+					setUploading(false);
+					stopUploadTimer();
+					folderIdRef.current = null;
+					return;
+				}
+				attemptIdLocal = attemptResp?.attempt?._id || null;
+			} catch (err) {
+				if (!user && (err?.code === 'GUEST_UPLOAD_SESSION_LIMIT' || err?.code === 'MAX_FILES_LIMIT' || err?.status === 429) && isBrowser) {
+					window.dispatchEvent(new CustomEvent('auth:open-login'));
+				}
+				toast({
+					title: 'Unable to start upload',
+					description: err?.message || 'Could not start folder upload. Please try again.',
+					variant: 'destructive',
+				});
+				setUploading(false);
+				stopUploadTimer();
+				folderIdRef.current = null;
+				return;
+			}
+
 			const uploadItems = [];
 			const tasks = [];
 

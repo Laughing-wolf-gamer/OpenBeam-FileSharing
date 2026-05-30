@@ -15,6 +15,7 @@ import contactManagementRoute from "./admin.contact-mangment.route.js";
 import adminAnalyticsRoute from "./admin-analytics.route.js";
 import { protectAdminRoute } from "../../middleware/authentication.Middleware.js";
 import adminFilesBackupRoute from "./admin.files_backup.route.js";
+import adminRealtimeDashboardRoute from "./admin.realtime-dashboard.route.js";
 const router = express.Router();
 
 router.use('/contact-management',contactManagementRoute);
@@ -32,5 +33,6 @@ router.use("/uploads-attempts", adminUploadAttemptRoutes)
 router.use("/newsletter", newsletterRoutes)
 router.use('/analytics', adminAnalyticsRoute)
 router.use('/files-backup', adminFilesBackupRoute)
+router.use('/realtime-dashboard', adminRealtimeDashboardRoute)
 
 export default router;

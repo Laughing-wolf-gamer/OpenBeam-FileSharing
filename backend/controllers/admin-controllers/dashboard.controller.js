@@ -6,6 +6,7 @@ import { sendEmail } from "../../lib/email.controller.js";
 import redis from "../../lib/connectRed.js";
 import { cacheWithRedis } from "../../lib/connectRed.js";
 import { DownloadingLocation } from "../../models/downloading-location.model.js";
+import logger from "../../lib/winston.utils.js";
 const parseIntQ = (v, d) => {
     const n = parseInt(v, 10);
     return Number.isFinite(n) ? n : d;
@@ -322,7 +323,6 @@ const svcBlockedFilesStats = async (days) => {
     return { total, blocked, blockedRatePercent };
 };
 
-// Exports (optimized and with small fixes)
 export const getUserById = async (req, res) => {
     const { id } = req.params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -350,49 +350,167 @@ export const getAllFilesDownloadedLocation = async (req, res) => {
 	}
 };
 
+export const updateUserTokens = async (req, res) => {
+	// need to send multiple UserIds and tokens to update in one request, so that admin can update tokens for multiple users at once from dashboard
+	const{
+		userIds,
+		token,
+	} = req.body;
+	if (!Array.isArray(userIds) || userIds.some(id => !mongoose.Types.ObjectId.isValid(id))) {
+		return res.status(400).json({ message: "Invalid user IDs" });
+	}
+	try{
+		for (const id of userIds) {
+			logger.info(`Clearing cache for user ${id} due to token update`);
+			await redis.del(`user:${id}`).catch(() => {});
+		}
+	}catch(e){
+		logger.error("Failed to clear user cache for token update", e);
+	}
+	const updateUsers = await User.updateMany(
+		{ _id: { $in: userIds } },
+		{ $set: { tokenBalance: token } }
+	);
+	res.status(200).json({ message: "User tokens updated successfully", success: true });
+};
 export const getAllUser = async (req, res) => {
-    const { page = 1, limit = 10, sortBy } = req.query;
+    const {
+        page = 1,
+        limit = 10,
+        sortBy,
+        sortOrder = 'desc',
+        keyword,
+        hasSubscription,
+        minTokens,
+        isBanned,
+    } = req.query;
+
     const pageInt = parseIntQ(page, 1);
     const limitInt = parseIntQ(limit, 10);
 
-    const filter = { role: 'user' };
-    const sort = { createdAt: -1 };
-    if (sortBy) {
-        switch (sortBy) {
-            case "new": sort.createdAt = -1; break;
-            case "old": sort.createdAt = 1; break;
-            case "a-z": sort.name = 1; break;
-            case "z-a": sort.name = -1; break;
-            default: sort.createdAt = -1;
-        }
-    }
+    const filter = {
+        role: 'user'
+    };
+    if (keyword?.trim()) {
 
-    if (req.query.keyword?.trim()) {
-        const keyword = req.query.keyword.trim();
+        const value = keyword.trim();
+
         const orFilters = [
-            { name: { $regex: keyword, $options: 'i' } },
-            { email: { $regex: keyword, $options: 'i' } },
+            { name: { $regex: value, $options: 'i' } },
+            { email: { $regex: value, $options: 'i' } },
         ];
-        if (mongoose.Types.ObjectId.isValid(keyword)) {
-            orFilters.push({ _id: new mongoose.Types.ObjectId(keyword) });
+
+        if (mongoose.Types.ObjectId.isValid(value)) {
+            orFilters.push({
+                _id: new mongoose.Types.ObjectId(value)
+            });
         }
+
         filter.$or = orFilters;
     }
 
-    const skip = (pageInt - 1) * limitInt; // FIX: use limitInt
+    if (hasSubscription === 'true') {
+        filter.subscription = { $ne: null };
+    }
+
+    if (hasSubscription === 'false') {
+        filter.$or = [
+            { subscription: null },
+            { subscription: { $exists: false } }
+        ];
+    }
+
+    if (minTokens) {
+        filter.tokenBalance = {
+            $gte: Number(minTokens)
+        };
+    }
+
+    if (isBanned === 'true') {
+        filter.isBanned = true;
+    }
+
+    if (isBanned === 'false') {
+        filter.isBanned = false;
+    }
+    let sort = {
+        createdAt: -1
+    };
+
+    switch (sortBy) {
+
+        case 'new':
+            sort = { createdAt: -1 };
+            break;
+
+        case 'old':
+            sort = { createdAt: 1 };
+            break;
+
+        case 'a-z':
+            sort = { name: 1 };
+            break;
+
+        case 'z-a':
+            sort = { name: -1 };
+            break;
+
+        case 'recent-login':
+            sort = {
+                lastLogIn: sortOrder === 'asc' ? 1 : -1
+            };
+            break;
+
+        case 'highest-tokens':
+            sort = {
+                tokenBalance: sortOrder === 'asc' ? 1 : -1
+            };
+            break;
+
+        case 'uploads':
+            sort = {
+                totalUploads: sortOrder === 'asc' ? 1 : -1
+            };
+            break;
+
+        default:
+            sort = { createdAt: -1 };
+    }
+    const skip = (pageInt - 1) * limitInt;
+
     const [total, users] = await Promise.all([
+
         User.countDocuments(filter),
+
         User.find(filter)
             .sort(sort)
             .skip(skip)
             .limit(limitInt)
-            .select('name email role isBanned createdAt') // projection
+            .select(`
+                name
+                email
+                role
+                isBanned
+                totalUploads
+                totalFileShares
+                subscription
+                tokenBalance
+                tokensPurchased
+                lastLogIn
+                tokensSpent
+                createdAt
+            `)
             .lean()
     ]);
 
-    res.status(200).json({
+    return res.status(200).json({
         users,
-        pagination: { total, page: pageInt, limit: limitInt, totalPages: Math.ceil(total / limitInt) },
+        pagination: {
+            total,
+            page: pageInt,
+            limit: limitInt,
+            totalPages: Math.ceil(total / limitInt)
+        }
     });
 };
 
@@ -465,7 +583,59 @@ export const banUserById = async (req, res) => {
         isBanned: updatedUser.isBanned
     });
 };
+export const updateUserData = async (req, res) => {
+	const { id } = req.params;
+	const{
+		priceId,
+		subscription,
+		hasActiveSubscription
+	} = req.body;
+	logger.info(`Updating user data for user ID ${id}: priceId=${priceId}, subscription=${subscription}, hasActiveSubscription=${hasActiveSubscription}`);
+	const user = await User.findById(id);
+	if (!user) return res.status(404).json({ message: 'User not found' });
+	user.priceId = "";
+	// user.subscription = null;
+	user.hasActiveSubscription = false;
+	const updatedUser = await user.save();
+	logger.info(`User data updated successfully for user ID ${id}`);
+	res.status(200).json({ message: 'User data updated successfully', userId: updatedUser._id });
+};
+export const updateToken =async (req, res) => {
+	const { id } = req.params;
+	const{
+		newBalance
+	} = req.body;
+	const user = await User.findById(id);
+	if (!user) return res.status(404).json({ message: 'User not found' });
+	logger.info(`Updating token balance for user ${user.email} (ID: ${user._id}) to ${newBalance}`);
+	user.tokenBalance = newBalance;
+	const updatedUser = await user.save();
+    await redis.del(`user:${user._id}`).catch(() => {});
+	console.log("user: ",user);
+	res.status(200).json({ message: 'User token reset successfully', userId: user._id });
+}
 
+export const getUserTokensById = async (req, res) => {
+    const { id } = req.params;
+    const user = await User.findById(id)
+        .select('email tokenBalance tokensPurchased tokensSpent hasActiveSubscription role')
+        .lean();
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    return res.status(200).json({
+        success: true,
+        message: 'User token summary fetched successfully',
+        data: {
+            userId: id,
+            email: user.email,
+            role: user.role,
+            hasActiveSubscription: Boolean(user.hasActiveSubscription),
+            tokenBalance: Number(user.tokenBalance || 0),
+            tokensPurchased: Number(user.tokensPurchased || 0),
+            tokensSpent: Number(user.tokensSpent || 0),
+        },
+    });
+}
 export const trySendingEmail = async (req, res) => {
     const { to, type, subject, body } = req.body;
     let html = '';

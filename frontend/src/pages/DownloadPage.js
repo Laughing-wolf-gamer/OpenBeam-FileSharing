@@ -335,11 +335,6 @@ export default function DownloadPage() {
 			});
 			return;
 		}
-
-		
-
-		
-
 		const fileId = downloadingFile.fileId;
 		const fileName = share.filename;
 

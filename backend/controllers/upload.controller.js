@@ -17,6 +17,11 @@ import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileR
 import { tryCatch } from 'bullmq';
 import { deleteManyFilesAndCleanup, deleteOneFileAndCleanup } from '../lib/fileDeletion.service.js';
 import mime from 'mime-types';
+import {
+	SUBSCRIPTION_FEATURES,
+	getEntitlementSnapshotForUser,
+	hasEntitlement,
+} from '../lib/subscriptionEntitlements.js';
 
 const { ensureDir, readdir, createWriteStream, remove, pathExists } = fsExtra;
 const ACTIVE_UPLOAD_MARKER = path.join(UPLOAD_DIR, '.uploads-active');
@@ -437,6 +442,11 @@ const clearActiveMarkerIfNoLocks = async () => {
 		requiredAccess: userId ? requiredAccess || false : false,
 		dropZoneProxyUserId: dropZoneProxyUserId || null,
 		dropzoneFile: dropzoneFile || false,
+			workspaceId: req.body.workspaceId || null,
+			workspaceSectionId: req.body.workspaceSectionId || null,
+			workspacePinned: Boolean(req.body.workspacePinned),
+			workspaceReviewStatus: req.body.workspaceReviewStatus || 'needs-review',
+			workspaceOrderIndex: Number.isFinite(Number(req.body.workspaceOrderIndex)) ? Number(req.body.workspaceOrderIndex) : 0,
 	};
 	const fileRecord = await File.create(fileRecordPayload);
 	if(dropzoneFile){
@@ -582,6 +592,172 @@ export const uploadChunk = async (req, res) => {
 	}
 };
 
+export const uploadReplaceChunk = async (req, res) => {
+	try {
+		const replaceSessionId = req.headers['file-id'];
+		const chunkNumber = req.headers['chunk-number'];
+		const totalChunks = req.headers['total-chunks'];
+		const canceled = req.headers['x-cancel'] === 'true';
+		const headerChunkSize = req.headers['x-chunk-size'] ? Number(req.headers['x-chunk-size']) : null;
+
+		if (!replaceSessionId || chunkNumber == null) {
+			return res.status(400).json({ message: 'Missing replacement session id or chunk number' });
+		}
+
+		const chunkDir = path.join(UPLOAD_DIR, replaceSessionId);
+
+		if (canceled) {
+			await cleanupChunks(replaceSessionId);
+			return res.sendStatus(200);
+		}
+
+		await ensureDir(chunkDir);
+		await touchLockFile(replaceSessionId);
+		await touchActiveMarker();
+
+		const outPath = path.join(chunkDir, String(chunkNumber));
+		const incoming = req.files?.chunk;
+		if (!incoming || !incoming.path) {
+			return res.status(400).json({ message: 'No replacement chunk data received' });
+		}
+
+		await fsExtra.move(incoming.path, outPath, { overwrite: true });
+
+		if (headerChunkSize !== null) {
+			const st = await fsExtra.stat(outPath);
+			if (st.size !== headerChunkSize) {
+				await fsExtra.remove(outPath).catch(() => {});
+				return res.status(400).json({
+					message: `Chunk size mismatch at ${chunkNumber}: got=${st.size}, expected=${headerChunkSize}`,
+				});
+			}
+		}
+
+		await trackChunkUpload({
+			fileId: replaceSessionId,
+			chunkNumber,
+			totalChunks,
+			filename: req.headers['x-filename'],
+			userId: req.user?.id,
+		});
+
+		return res.sendStatus(200);
+	} catch (e) {
+		logger.error('Failed to save replacement chunk: ', e);
+		return res.status(500).json({ message: 'Failed to save replacement chunk', error: e.message });
+	}
+};
+
+export const mergeReplaceChunks = async (req, res) => {
+	const { targetFileId, replaceSessionId, filename } = req.body || {};
+	const userId = req.user?.id;
+
+	if (!userId) {
+		return res.status(401).json({ success: false, message: 'Unauthorized' });
+	}
+	if (!targetFileId || !replaceSessionId || !filename) {
+		return res.status(400).json({ success: false, message: 'targetFileId, replaceSessionId and filename are required' });
+	}
+
+	let lockKey;
+	let finalFilePath = null;
+	try {
+		const user = await User.findById(userId).select('role hasActiveSubscription priceId').lean();
+		if (!user) {
+			return res.status(404).json({ success: false, message: 'User not found' });
+		}
+		const entitlementSnapshot = await getEntitlementSnapshotForUser(user);
+		if (!hasEntitlement(entitlementSnapshot, SUBSCRIPTION_FEATURES.FILE_REPLACE_KEEP_LINK)) {
+			return res.status(403).json({
+				success: false,
+				code: 'PREMIUM_FEATURE_REQUIRED',
+				feature: SUBSCRIPTION_FEATURES.FILE_REPLACE_KEEP_LINK,
+				message: 'Replace file without changing link requires premium subscription.',
+			});
+		}
+
+		const existing = await File.findOne({
+			fileId: targetFileId,
+			userId,
+			fileType: { $ne: 'folder' },
+			dropzoneFile: { $ne: true },
+		});
+		if (!existing) {
+			return res.status(404).json({ success: false, message: 'File not found' });
+		}
+		if (existing.encrypted) {
+			return res.status(400).json({ success: false, message: 'Encrypted files are not supported for chunk-replace' });
+		}
+
+		const chunkDir = path.join(UPLOAD_DIR, replaceSessionId);
+		const lockPath = path.join(chunkDir, '.upload.lock');
+		lockKey = await acquireMergeLock(replaceSessionId);
+
+		const ext = path.extname(filename);
+		const base = path.basename(filename, ext);
+		const sanitizedName = sanitizeFilename(base);
+		const finalFilename = `${sanitizedName}-${Date.now()}${ext}`;
+		finalFilePath = path.join(UPLOAD_DIR, finalFilename);
+
+		const chunkFiles = (await readdir(chunkDir))
+			.filter((name) => /^\d+$/.test(String(name)))
+			.sort((a, b) => Number(a) - Number(b));
+
+		if (chunkFiles.length === 0) {
+			return res.status(400).json({ success: false, message: 'No chunks found to merge' });
+		}
+
+		await calculateExpectedSize(chunkDir, chunkFiles);
+		const contentHash = await mergeChunksStream({ chunkDir, chunkFiles, finalFilePath });
+		const mergedStat = await fsExtra.stat(finalFilePath);
+
+		await cleanupChunksSafe(chunkDir, lockPath);
+		await Promise.allSettled([
+			redis.del(`upload:${replaceSessionId}:chunks`),
+			redis.del(`upload:${replaceSessionId}:meta`),
+			redis.del(`upload:${replaceSessionId}:count`),
+			redis.del(`upload:${replaceSessionId}:merge_started`),
+			clearActiveMarkerIfNoLocks(),
+		]);
+
+		const oldFilePath = existing.filePath;
+		existing.filename = finalFilename;
+		existing.filePath = finalFilePath;
+		existing.fileUrl = `${process.env.API_URL}/api/files/${path.basename(finalFilePath)}`;
+		existing.size = mergedStat.size;
+		existing.contentHash = contentHash;
+		existing.lastAccessAt = new Date();
+
+		await existing.save();
+
+		if (oldFilePath && oldFilePath !== finalFilePath && await fsExtra.pathExists(oldFilePath)) {
+			await fsExtra.remove(oldFilePath);
+		}
+
+		await Promise.allSettled([
+			redis.del(`recent_uploads:${userId}`),
+			redis.del(`user_share_files:${userId}`),
+		]);
+
+		return res.status(200).json({
+			success: true,
+			message: 'File replaced successfully without changing link',
+			fileId: existing.fileId,
+			fileUrl: existing.fileUrl,
+			downloadUrl: existing.shareUrl,
+			file: existing,
+		});
+	} catch (err) {
+		logger.error('mergeReplaceChunks error:', err);
+		if (finalFilePath && await fsExtra.pathExists(finalFilePath)) {
+			await fsExtra.remove(finalFilePath).catch(() => {});
+		}
+		return res.status(500).json({ success: false, message: 'Replacement merge failed' });
+	} finally {
+		if (lockKey) await redis.del(lockKey);
+	}
+};
+
 
 export const mergeChunks = async (
 	req,
@@ -709,11 +885,11 @@ export const mergeChunks = async (
 			"Merge error:",
 			err
 		)
-
-		return res.status(500).json({
-			message:
-				"Merge failed",
-		})
+		const status = err?.statusCode || err?.status || 500;
+		if (status >= 500) {
+			return res.status(500).json({ success: false, message: "Merge failed" });
+		}
+		return res.status(status).json({ success: false, message: err?.message || 'Request failed' });
 	} finally {
 		if (lockKey)
 			await redis.del(lockKey)
@@ -808,10 +984,12 @@ export const mergeFolderChunks = async (req, res) => {
 	const {
 		folderId,
 		files,
-		userId,
+		userId: bodyUserId,
 		uniqueId,
 		
 	} = req.body;
+	const authedUserId = req.user?.id;
+	const userId = authedUserId || bodyUserId || null;
 	if (!folderId || !Array.isArray(files) || files.length === 0) {
 		return res.status(400).json({ error: 'Invalid folder upload data' });
 	}
@@ -884,37 +1062,39 @@ export const mergeFolderChunks = async (req, res) => {
 			logger.error('Failed to stat merged folder file: ' + e.message);
 		}
 
-		const hashedPassword = password ? bcrypt.hashSync(password, bcrypt.genSaltSync(10)) : '';
-		const expireTime = getExpiresTime(expiresAt || '30m');
-		const savedFile = await File.create({
+		const payload = {
 			fileId: folderId,
-			filename: finalFilename,
-			filePath: finalFilePath,
-			uploadedBy: uploadedBy,
-			folderPath: safeRelativePath,
+			uploadedBy,
+			uniqueId,
 			size: actualSize,
-			shareUrl: `${process.env.CLIENT_URL}/download/${folderId}`,
-			fileUrl: `${process.env.API_URL}/api/files/${finalFilename}`,
-			downloadCount: 0,
-			encrypted: !!encrypted,
-			password: hashedPassword,
-			userId: userId || null,
-			uniqueId: userId ? null : uniqueId,
 			note: note || '',
 			sendingEmail: sendingEmail?.length > 0 ? sendingEmail : [],
-			uploadedAt: createdAt ? new Date(createdAt) : new Date(),
-			expiresAt: expireTime ? new Date(expireTime) : null,
+			createdAt,
+			expiresAt: expiresAt || '30m',
+			encrypted: !!encrypted,
+			password: password || '',
 			isLocked: !!isLocked,
 			unlockTime: unlockTime || null,
-			fileType: 'folder',
 			deleteAfterDownload,
 			inactivityDays: inactivityDays ?? null,
 			autoExtend,
 			autoExtendThreshold,
 			autoExtendBy,
-			lastAccessAt: new Date(),
 			maxAccesses: maxAccesses ?? null,
-			requiredAccess: requiredAccess || false
+			requiredAccess: requiredAccess || false,
+			fileType: 'folder',
+			folderPath: safeRelativePath,
+			scope: 'folder',
+		};
+
+		const savedFile = await createFileRecord({
+			payload,
+			finalFilePath,
+			finalFilename,
+			contentHash: null,
+			actualSize,
+			payloaduserId: userId,
+			userId,
 		});
 
 		uploadedFiles.push(savedFile);
@@ -927,12 +1107,6 @@ export const mergeFolderChunks = async (req, res) => {
 		} catch (err) {
 			logger.warn(`Failed to invalidate folder cache: ${err.message}`);
 		}
-	}
-	if (fileSettings?.sendingEmail?.length > 0) {
-		sendNotifications({
-			emails: fileSettings.sendingEmail,
-			fileRecord:fileRecords[0],
-		})
 	}
 
 	res.status(200).json({
@@ -1035,7 +1209,8 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 			logger.error('Failed to stat zip file: ' + e.message);
 		}
 
-		const expireTime = getExpiresTime(expiration || '30m');
+		const workspaceScoped = Boolean(req.body.workspaceId);
+		const expireTime = workspaceScoped ? null : getExpiresTime(expiration || '30m');
 		if(unlockTime){
 			if(expireTime && new Date(unlockTime) > new Date(expireTime)){
 				return res.status(400).json({ message: 'Unlock time cannot be after expiration time' });
@@ -1067,13 +1242,18 @@ export const mergeFilesIntoZipUniqueId = async (req, res) => {
 			unlockTime: unlockTime || null,
 			fileType: 'file',
 			contentHash,
-			deleteAfterDownload,
-			inactivityDays: inactivityDays ?? null,
+			deleteAfterDownload: workspaceScoped ? false : deleteAfterDownload,
+			inactivityDays: workspaceScoped ? null : (inactivityDays ?? null),
 			autoExtend,
 			autoExtendThreshold,
 			autoExtendBy,
 			lastAccessAt: new Date(),
-			maxAccesses: maxAccesses ?? null,
+			maxAccesses: workspaceScoped ? null : (maxAccesses ?? null),
+			workspaceId: req.body.workspaceId || null,
+			workspaceSectionId: req.body.workspaceSectionId || null,
+			workspacePinned: Boolean(req.body.workspacePinned),
+			workspaceReviewStatus: req.body.workspaceReviewStatus || 'needs-review',
+			workspaceOrderIndex: Number.isFinite(Number(req.body.workspaceOrderIndex)) ? Number(req.body.workspaceOrderIndex) : 0,
 		});
 		if(newFile){
 			await updateRecentUploadsCache(uniqueId, newFile,"recent_uploads");
@@ -1190,7 +1370,8 @@ export const mergeFilesIntoZip = async (req, res) => {
 			logger.error('Failed to stat zip file: ' + e.message);
 		}
 
-		const expireTime = getExpiresTime(expiration || '30m');
+		const workspaceScoped = Boolean(req.body.workspaceId);
+		const expireTime = workspaceScoped ? null : getExpiresTime(expiration || '30m');
 		if(unlockTime){
 			if(expireTime && new Date(unlockTime) > new Date(expireTime)){
 				return res.status(400).json({ error: 'Unlock time cannot be after expiration time' });
@@ -1224,13 +1405,19 @@ export const mergeFilesIntoZip = async (req, res) => {
 			unlockTime: unlockTime || null,
 			fileType: 'file',
 			contentHash,
-			deleteAfterDownload,
-			inactivityDays: inactivityDays ?? null,
+			deleteAfterDownload: workspaceScoped ? false : deleteAfterDownload,
+			inactivityDays: workspaceScoped ? null : (inactivityDays ?? null),
 			autoExtend,
 			autoExtendThreshold,
 			autoExtendBy,
 			lastAccessAt: new Date(),
-			maxAccesses: maxAccesses ?? null
+			maxAccesses: workspaceScoped ? null : (maxAccesses ?? null)
+			,
+			workspaceId: req.body.workspaceId || null,
+			workspaceSectionId: req.body.workspaceSectionId || null,
+			workspacePinned: Boolean(req.body.workspacePinned),
+			workspaceReviewStatus: req.body.workspaceReviewStatus || 'needs-review',
+			workspaceOrderIndex: Number.isFinite(Number(req.body.workspaceOrderIndex)) ? Number(req.body.workspaceOrderIndex) : 0
 		});
 		if(newFile){
 			await updateRecentUploadsCache(userId || req.user.id, newFile,"recent_uploads");
