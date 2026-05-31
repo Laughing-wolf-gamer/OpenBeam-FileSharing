@@ -14,9 +14,16 @@ import { mergeFileToZip, mergeFileToZipUniqueId } from '../../store-slice/upload
 import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
 import { FaClock } from 'react-icons/fa';
-import logger from '../../utils/logger.utils';
 import NotesSection from './NotesSection';
-import UploadLimitsNotice from './UploadLimitsNotice';
+import SelectedFilesList from './SelectedFilesList';
+import AdvanceSettings from './AdvanceSettings';
+import TagInputForm from './TagInputForm';
+import UploadTotalsBar from './UploadTotalsBar';
+import ResumeUploadBanner from './ResumeUploadBanner';
+import NotesForm from './NotesForm';
+import UploadLoadingOverlay from './UploadLoadingOverlay';
+import FileDropZone from './FileDropZone';
+import logger from '../../utils/logger.utils';
 
 const MERGE_NS = 'ob:merge:v1';
 const readMerge = () => {
@@ -39,14 +46,6 @@ const hasResumePending = () => {
 };
 
 
-const SelectedFilesList = lazy(() => import('./SelectedFilesList'));
-const FileDropZone = lazy(()=> import('./FileDropZone'));
-const AdvanceSettings = lazy(() => import('./AdvanceSettings'));
-const TagInputForm = lazy(() => import('./TagInputForm'));
-const UploadTotalsBar = lazy(() => import('./UploadTotalsBar'));
-const ResumeUploadBanner = lazy(() => import('./ResumeUploadBanner'));
-const NotesForm = lazy(() => import('./NotesForm'));
-const UploadLoadingOverlay = lazy(() => import('./UploadLoadingOverlay'));
 
 const SimpleFileUploader = () => {
     const {
