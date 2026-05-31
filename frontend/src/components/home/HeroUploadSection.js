@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FEATURE_TRAIN_ITEMS } from "../../config";
 import SimpleFileUploader from "../layouts/SimpleFileUploader";
 import SimpleFolderUploader from "../layouts/SimpleFolderUploader";
+import logger from "../../utils/logger.utils";
 
 const HeroUploadSection = ({
 	HeroContent,
@@ -25,11 +25,11 @@ const HeroUploadSection = ({
 	useEffect(() => {
 		try {
 			if (typeof window === 'undefined') return;
-			const fileClicked = window.localStorage.getItem(tabKey.file) === '1';
-			const folderClicked = window.localStorage.getItem(tabKey.folder) === '1';
+			const fileClicked = localStorage.getItem(tabKey.file) === '1';
+			const folderClicked = localStorage.getItem(tabKey.folder) === '1';
 			setClicked({ file: fileClicked, folder: folderClicked });
 		} catch {
-			// If storage is blocked, avoid showing dots forever
+			logger.warn('Could not access localStorage to get clicked state');
 			setClicked({ file: true, folder: true });
 		}
 	}, [tabKey]);
@@ -39,9 +39,9 @@ const HeroUploadSection = ({
 			if (typeof window === 'undefined') return;
 			const key = tabKey[which];
 			if (!key) return;
-			window.localStorage.setItem(key, '1');
+			localStorage.setItem(key, '1');
 		} catch {
-			// ignore
+			logger.warn('Could not access localStorage to set clicked state');
 		}
 		setClicked((prev) => ({ ...prev, [which]: true }));
 	};
@@ -52,8 +52,8 @@ const HeroUploadSection = ({
 	};
 
 	const onTabClick = (which) => {
-		markClicked(which);
-		updateActiveTabs(which);
+		markClicked?.(which);
+		updateActiveTabs?.(which);
 	};
 	return(
 		<section
