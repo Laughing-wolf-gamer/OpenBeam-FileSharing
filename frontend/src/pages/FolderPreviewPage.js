@@ -44,7 +44,7 @@ import { PasswordDecryptModal } from '../components/overlays/PasswordDecryptModa
 import axiosInstance from '../utils/axiosInstance';
 import ShareQRCode from '../components/layouts/ShareQRCode';
 import LoadingSpinner from '../components/overlays/LoadingSpinner';
-import ProgressBar from '../components/ui/ProgressBar';
+import { ProgressBar } from '../components/ui/ProgressBar';
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();
