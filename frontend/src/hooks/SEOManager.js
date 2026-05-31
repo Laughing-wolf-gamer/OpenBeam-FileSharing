@@ -151,8 +151,8 @@ export default function SEOManager({
 	}
 
 	const finalImage =
-		image ||
-		seo.metaImage;
+		image ??
+		seo.metaImage ?? `${baseUrl}/og-image.png`;
 
 	const ogType =
 		seo.ogType ||
