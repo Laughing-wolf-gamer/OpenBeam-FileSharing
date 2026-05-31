@@ -253,7 +253,7 @@ const SimpleFileUploader = () => {
     }, [mergingFileIds, mergeFileNames]);
 
     const onDrop = useCallback((acceptedFiles) => {
-        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: slugifyFileName(f.name) + '-' + generateId() }));
+        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: `${slugifyFileName(f.name)}-${generateId()}-${Date.now()}` }));
         setFiles(prev => [...prev, ...newFiles]);
     }, []);
 
