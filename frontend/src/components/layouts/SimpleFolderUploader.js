@@ -9,15 +9,15 @@ import { useFolderUploadForm } from '../../hooks/useFolderUploadForm';
 import UploadLimitsNotice from './UploadLimitsNotice';
 import logger from '../../utils/logger.utils';
 
-const FolderSkeleton = lazy(()=> import('../folder-upload/FolderSkeleton'));
-const TextAreaSkeleton = lazy(()=> import('../folder-upload/TextAreaSkeleton'));
-const AdvanceSkeleton = lazy(()=> import('../folder-upload/AdvanceSkeleton'));
-const FolderDropZone = lazy(()=> import('../folder-upload/FolderDropZone'));
-const UploadLoadingOverlay = lazy(()=> import('./UploadLoadingOverlay'));
-const FolderPanel = lazy(() => import('../folder-upload/FolderPanel'));
-const NotesForm = lazy(() => import('./NotesForm'));
-const TagInputForm = lazy(() => import('./TagInputForm'));
-const AdvanceSettings = lazy(() => import('./AdvanceSettings'));
+import FolderSkeleton from '../folder-upload/FolderSkeleton';
+import TextAreaSkeleton from '../folder-upload/TextAreaSkeleton';
+import AdvanceSkeleton from '../folder-upload/AdvanceSkeleton';
+import FolderDropZone from '../folder-upload/FolderDropZone';
+import UploadLoadingOverlay from './UploadLoadingOverlay';
+import FolderPanel from '../folder-upload/FolderPanel';
+import NotesForm from './NotesForm';
+import TagInputForm from './TagInputForm';
+import AdvanceSettings from './AdvanceSettings';
 const SimpleFolderUploader = () => {
 	const{
 		maxSubFolder,

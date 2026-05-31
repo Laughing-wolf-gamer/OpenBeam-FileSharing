@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import TotalProgressView from './TotalProgressView';
 
-const TotalProgressView = lazy(() => import('./TotalProgressView'));
 const FUN_FACTS = [
 	"Did you know? The first 1GB hard drive weighed over 500 pounds.",
 	"Fun fact: The word 'byte' was coined in 1956.",
