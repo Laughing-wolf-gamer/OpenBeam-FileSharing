@@ -11,17 +11,17 @@ import { useFolderUploadForm } from '../hooks/useFolderUploadForm';
 import SEOManager from '../hooks/SEOManager';
 import NotesSection from '../components/layouts/NotesSection';
 import UploadLimitsNotice from '../components/layouts/UploadLimitsNotice';
-const FolderSkeleton = lazy(()=> import('../components/folder-upload/FolderSkeleton'));
-const TextAreaSkeleton = lazy(()=> import('../components/folder-upload/TextAreaSkeleton'));
-const AdvanceSkeleton = lazy(()=> import('../components/folder-upload/AdvanceSkeleton'));
-const QuickNavButton = lazy(() => import('../components/common/QuickNavButton'));
-const UploadLoadingOverlay = lazy(() => import('../components/layouts/UploadLoadingOverlay'));
-const FolderPanel = lazy(() => import('../components/folder-upload/FolderPanel'));
-const FolderDropZone = lazy(() => import('../components/folder-upload/FolderDropZone'));
-const NotesForm = lazy(() => import('../components/layouts/NotesForm'));
-const TagInputForm = lazy(() => import('../components/layouts/TagInputForm'));
-const AdvanceSettings = lazy(() => import('../components/layouts/AdvanceSettings'));
-const RecentFolderCard = lazy(() => import('../components/layouts/RecentFolderCard'));
+import FolderSkeleton from '../components/folder-upload/FolderSkeleton';
+import TextAreaSkeleton from '../components/folder-upload/TextAreaSkeleton';
+import AdvanceSkeleton from '../components/folder-upload/AdvanceSkeleton';
+import QuickNavButton from '../components/common/QuickNavButton';
+import UploadLoadingOverlay from '../components/layouts/UploadLoadingOverlay';
+import FolderPanel from '../components/folder-upload/FolderPanel';
+import FolderDropZone from '../components/folder-upload/FolderDropZone';
+import NotesForm from '../components/layouts/NotesForm';
+import TagInputForm from '../components/layouts/TagInputForm';
+import AdvanceSettings from '../components/layouts/AdvanceSettings';
+import RecentFolderCard from '../components/layouts/RecentFolderCard';
 
 
 
