@@ -539,7 +539,7 @@ export const PricingPage = () => {
 
 				</div>
 				{subscriptionPlans.length > 0 ? (
-					<section className="mt-6">
+					<section className="mt-6" id ="subscriptions">
 
 						<div className="text-center">
 

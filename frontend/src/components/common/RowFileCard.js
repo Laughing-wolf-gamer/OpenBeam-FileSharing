@@ -42,161 +42,269 @@ const RowFileCard = memo(
 	};
 
 	return (
-		<motion.div
-			initial={{ opacity: 0, x: -20 }}
-			animate={{ opacity: 1, x: 0 }}
-			transition={{
-				duration: 0.2,
-				delay: index * 0.03,
-			}}
-			onClick={() => onOpenSettings?.(file)}
-			className={`
-			p-3
-			flex
-			flex-col
-			sm:flex-row
-			sm:items-center
-			gap-3
-			cursor-pointer
-			
-			${
-				isSelected
-					? "bg-primary-50 border-l-4 border-primary-500"
-					: "border-l-4 border-transparent"
-			}
-			`}
-		>
-			{/* Preview */}
+    <div
+        onClick={() => onOpenSettings?.(file)}
+        className={`
+            relative
+            overflow-hidden
+            p-3
+            rounded-xl
+            border
+            bg-white
+            dark:bg-gray-800
+            flex
+            flex-col
+            lg:flex-row
+            lg:items-center
+            gap-3
+            cursor-pointer
+            transition-all
+            duration-300
+            hover:shadow-lg
+            hover:-translate-y-[1px]
+            ${
+                isSelected
+                    ? "border-primary-500 ring-2 ring-primary-500/20"
+                    : "border-gray-200 dark:border-gray-700"
+            }
+        `}
+    >
+        {/* Premium Accent */}
+        <div
+            className="
+                absolute
+                top-0
+                left-0
+                right-0
+                h-[2px]
+                bg-gradient-to-r
+                from-yellow-400
+                via-orange-500
+                to-yellow-400
+            "
+        />
 
-			<div className="h-12 w-12 flex-shrink-0">
-				{
-					file && (
-						<FilePreview
-							file={file}
-							getFileIcon={getFileIcon}
-							className="h-12 w-12 rounded object-cover"
-						/>
-					)
-				}
+        <input
+            ref={inputRef}
+            type="file"
+            className="hidden"
+            onChange={handleReplacePick}
+        />
 
-			</div>
+        {/* Preview */}
+        <div className="relative h-14 w-14 flex-shrink-0">
+            <FilePreview
+                file={file}
+                getFileIcon={getFileIcon}
+                className="h-14 w-14 rounded-xl object-cover"
+            />
 
-			{/* Info */}
+            {canReplace && (
+                <div
+                    className="
+                        absolute
+                        -top-1
+                        -right-1
+                        flex
+                        items-center
+                        justify-center
+                        h-5
+                        w-5
+                        rounded-full
+                        bg-gradient-to-r
+                        from-yellow-400
+                        to-orange-500
+                        text-white
+                        shadow-md
+                    "
+                >
+                    👑
+                </div>
+            )}
+        </div>
 
-			<div className="flex-1 min-w-0">
+        {/* File Info */}
+        <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-sm font-semibold truncate text-gray-900 dark:text-white">
+                    {file.filename}
+                </p>
 
-				<p className="text-sm font-medium truncate">
+                {canReplace && (
+                    <span
+                        className="
+                            px-1.5
+                            py-0.5
+                            rounded-full
+                            text-[9px]
+                            font-bold
+                            bg-gradient-to-r
+                            from-yellow-400
+                            to-orange-500
+                            text-white
+                        "
+                    >
+                        PRO
+                    </span>
+                )}
+            </div>
 
-					{file.filename}
+            <p className="text-xs text-gray-500">
+                {formatBytes(file.size)} • Uploaded {getTimeAgo(file.createdAt)}
+            </p>
 
-				</p>
+            {file?.isLocked && !isUnlocked && (
+                <p className="mt-1 text-xs text-yellow-600 flex items-center gap-1">
+                    <Lock className="h-3 w-3" />
+                    Unlocks in {unlockCountdown}
+                </p>
+            )}
 
-				<p className="text-xs text-gray-500">
+            {expirationText && (
+                <p className="mt-1 text-xs text-gray-500">
+                    ⏳ {expirationText}
+                </p>
+            )}
 
-					{formatBytes(file.size)} • Uploaded{" "}
-					{getTimeAgo(file.createdAt)}
+            {!canReplace && (
+                <div
+                    className="
+                        mt-2
+                        inline-flex
+                        items-center
+                        rounded-lg
+                        border
+                        border-amber-200
+                        dark:border-amber-900
+                        bg-amber-50
+                        dark:bg-amber-950/20
+                        px-2
+                        py-1
+                    "
+                >
+                    <span className="text-[10px] text-amber-700 dark:text-amber-300">
+                        🔒 Keep the same share link when updating files
+                    </span>
+                </div>
+            )}
+        </div>
 
-				</p>
+        {/* Actions */}
+        <div
+            className="
+                flex
+                flex-wrap
+                gap-2
+                lg:justify-end
+            "
+            onClick={(e) => e.stopPropagation()}
+        >
+            <Button
+                variant={isSelected ? "primary" : "outline"}
+                size="sm"
+                onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFileSelection(file.fileId);
+                }}
+                leftIcon={<Check className="h-3.5 w-3.5" />}
+            >
+                {isSelected ? "Selected" : "Select"}
+            </Button>
 
-				{file?.isLocked &&
-					!isUnlocked && (
-						<p className="text-xs text-yellow-600">
+            <Button
+                size="sm"
+                disabled={replacing}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    inputRef.current?.click();
+                }}
+                className={`
+                    border-0
+                    text-white
+                    ${
+                        canReplace
+                            ? `
+                                bg-gradient-to-r
+                                from-amber-400
+                                via-yellow-500
+                                to-orange-500
+                                hover:from-amber-500
+                                hover:via-yellow-600
+                                hover:to-orange-600
+                            `
+                            : `
+                                bg-gradient-to-r
+                                from-slate-900
+                                via-amber-950
+                                to-yellow-900
+                            `
+                    }
+                `}
+                leftIcon={
+                    canReplace ? (
+                        <RefreshCcw className="h-3.5 w-3.5" />
+                    ) : (
+                        <Lock className="h-3.5 w-3.5" />
+                    )
+                }
+            >
+                {replacing
+                    ? `${replacingProgress}%`
+                    : canReplace
+                        ? "Replace"
+                        : "Unlock"}
+            </Button>
 
-							<Lock/> Unlocks in: {unlockCountdown}
+            <motion.a
+                href={file.shareUrl}
+                target="_blank"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <Button
+                    size="sm"
+                    variant="outline"
+                    leftIcon={<Download className="h-3.5 w-3.5" />}
+                >
+                    Download
+                </Button>
+            </motion.a>
 
-						</p>
-					)}
+            <motion.a
+                href={`/share/${file.fileId}`}
+                target="_blank"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <Button
+                    size="sm"
+                    variant="outline"
+                    leftIcon={<Share2 className="h-3.5 w-3.5" />}
+                >
+                    Share
+                </Button>
+            </motion.a>
+        </div>
 
-				{expirationText && (
-					<p className="text-xs text-gray-400">
-
-						⏳ {expirationText}
-
-					</p>
-				)}
-
-			</div>
-
-			{/* Actions */}
-
-			<div className="flex gap-2 flex-wrap">
-				<Button
-					variant={isSelected ? 'primary' : 'ghost'}
-					size="sm"
-					onClick={(e) => {
-						e.stopPropagation();
-						toggleFileSelection(file.fileId);
-					}}
-					leftIcon={<Check className="h-4 w-4" />}
-				>
-					{isSelected ? 'Selected' : 'Select'}
-				</Button>
-				<input
-					ref={inputRef}
-					type="file"
-					className="hidden"
-					onChange={handleReplacePick}
-				/>
-
-				<Button
-					variant="ghost"
-					size="sm"
-					disabled={!canReplace || replacing}
-					onClick={(e) => {
-						e.stopPropagation();
-						inputRef.current?.click();
-					}}
-					leftIcon={
-						<RefreshCcw className="h-4 w-4" />
-					}
-				>
-					{replacing ? `Replacing ${replacingProgress}%` : 'Replace'}
-				</Button>
-
-				<motion.a
-					href={file.shareUrl}
-					target="_blank"
-					onClick={(e) => e.stopPropagation()}
-				>
-					<Button
-						variant="ghost"
-						size="sm"
-						leftIcon={
-							<Download className="h-4 w-4" />
-						}
-					>
-						Download
-					</Button>
-				</motion.a>
-
-				<motion.a
-					href={`/share/${file.fileId}`}
-					target="_blank"
-					onClick={(e) => e.stopPropagation()}
-				>
-					<Button
-						variant="ghost"
-						size="sm"
-						leftIcon={
-							<Share2 className="h-4 w-4" />
-						}
-					>
-						Share
-					</Button>
-				</motion.a>
-				{replacing && (
-					<div className="w-full">
-						<div className="h-2 w-full rounded bg-gray-300 dark:bg-gray-700 overflow-hidden">
-							<div
-								className="h-full bg-orange-500 transition-all duration-200"
-								style={{ width: `${replacingProgress}%` }}
-							/>
-						</div>
-					</div>
-				)}
-
-			</div>
-		</motion.div>
-	);
+        {/* Progress */}
+        {replacing && (
+            <div className="w-full">
+                <div className="h-1.5 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+                    <div
+                        className="
+                            h-full
+                            bg-gradient-to-r
+                            from-yellow-400
+                            to-orange-500
+                            transition-all
+                            duration-300
+                        "
+                        style={{
+                            width: `${replacingProgress}%`,
+                        }}
+                    />
+                </div>
+            </div>
+        )}
+    </div>
+);
 });
 export default RowFileCard;
