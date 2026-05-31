@@ -9,6 +9,7 @@ import {
 	FileSpreadsheet,
 	FileJson,
 	FileLock,
+	FileCheck,
 	Folder,
 	Link,
 	Cloud,

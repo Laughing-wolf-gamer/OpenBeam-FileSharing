@@ -46,6 +46,11 @@ export default memo(function SelectedFilesList({
 
 		return Boolean(user.hasActiveSubscription);
 	}, [user]);
+	const safeFiles = useMemo(() => {
+		return Array.isArray(files)
+			? files.filter(f => f && f.id)
+			: [];
+	}, [files]);
 
 	const totalBytes = useMemo(
 		() =>

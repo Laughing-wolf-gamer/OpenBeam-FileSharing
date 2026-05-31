@@ -276,14 +276,6 @@ export const UploadPage = () => {
 		return () => window.removeEventListener('resume:changed', onResumeChanged);
 	}, [user]);
 
-	/* useEffect(() => {
-		const state = readMerge();
-		if (Array.isArray(state.fileIds) && state.fileIds.length > 0) {
-			setMergeingFileIds(state.fileIds);
-		}
-		if (state.name) setMergeFileNames(state.name);
-	}, []); */
-
 	useEffect(() => {
 		// saveMerge({ fileIds: mergeingFileIds, name: mergeFileNames });
 	}, [mergeingFileIds, mergeFileNames]);
@@ -301,7 +293,7 @@ export const UploadPage = () => {
 		})();
 		const limit = user ? maxAuth : maxGuest;
 
-        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: `${slugifyFileName(f.name)}-${generateId()}-${Date.now()}` }));
+        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: `${slugifyFileName(f.name || "file")}-${generateId()}-${Date.now()}` }));
         setFiles(prev => {
 			if (!Number.isFinite(limit)) return [...prev, ...newFiles];
 			const remaining = limit - prev.length;

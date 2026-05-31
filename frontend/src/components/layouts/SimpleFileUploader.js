@@ -92,7 +92,7 @@ const SimpleFileUploader = () => {
     const [autoExtendBy, setAutoExtendBy] = useState('1d');
     const [requiredAccess, setRequiredAccess] = useState(false);
     const dispatch = useDispatch();
-
+	const didToastFileLimitRef = useRef(false);
     const estimatedBaseUploadTokenCost = useMemo(() => {
         const raw = process.env.REACT_APP_UPLOAD_BASE_TOKEN_COST;
         const n = raw == null ? 0 : Number(raw);
@@ -253,15 +253,55 @@ const SimpleFileUploader = () => {
     }, [mergingFileIds, mergeFileNames]);
 
     const onDrop = useCallback((acceptedFiles) => {
-        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: `${slugifyFileName(f.name)}-${generateId()}-${Date.now()}` }));
-        setFiles(prev => [...prev, ...newFiles]);
-    }, []);
+		const maxGuest = (() => {
+			const n = Number(process.env.REACT_APP_UPLOAD_MAX_FILES_GUEST ?? 3);
+			if (!Number.isFinite(n) || n <= 0) return Infinity;
+			return Math.floor(n);
+		})();
+		const maxAuth = (() => {
+			const n = Number(process.env.REACT_APP_UPLOAD_MAX_FILES_AUTH ?? 20);
+			if (!Number.isFinite(n) || n <= 0) return Infinity;
+			return Math.floor(n);
+		})();
+		const limit = user ? maxAuth : maxGuest;
+        const newFiles = acceptedFiles.map(f => Object.assign(f, { id: `${slugifyFileName(f.name || "file")}-${generateId()}-${Date.now()}` }));
+        // setFiles(prev => [...prev, ...newFiles]);
+		setFiles(prev => {
+			if (!Number.isFinite(limit)) return [...prev, ...newFiles];
+			const remaining = limit - prev.length;
+			if (remaining <= 0) {
+				if (!didToastFileLimitRef.current) {
+					toast({
+						title: 'File limit reached',
+						description: user
+							? `You can upload up to ${limit} file(s) at once.`
+							: `Guests can upload up to ${limit} file(s) at once. Sign in to upload more.`,
+						variant: 'destructive',
+					});
+					didToastFileLimitRef.current = true;
+				}
+				return prev;
+			}
+			const accepted = newFiles.slice(0, remaining);
+			if (accepted.length < newFiles.length && !didToastFileLimitRef.current) {
+				toast({
+					title: 'Some files were not added',
+					description: user
+						? `Only ${remaining} more file(s) can be added (limit ${limit}).`
+						: `Only ${remaining} more file(s) can be added (guest limit ${limit}). Sign in to upload more.`,
+					variant: 'destructive',
+				});
+				didToastFileLimitRef.current = true;
+			}
+			return [...prev, ...accepted];
+		});
+    }, [toast,user]);
 
     const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop });
 
     useEffect(() => {
         setMaxUploadingSize(user ? (Setting?.maximumUploadSizeRegistered ?? 1) : (Setting?.maximumUploadSizeOffline ?? 1));
-		setExpiration(Setting?.defaultExpiration || '60m');
+		setExpiration(Setting?.defaultExpiration || '30m');
     }, [Setting, user]);
 
     const removeFile = useCallback((id) =>{
@@ -696,38 +736,25 @@ const SimpleFileUploader = () => {
 								/>
 								{
 								files.length > 0 && (
-									<Suspense
-										fallback={
-											<div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-												<div className="h-5 w-40 bg-gray-200 dark:bg-gray-800 rounded" />
-												<div className="space-y-2">
-													{[...Array(3)].map((_, i) => (
-														<div key={i} className="h-10 bg-gray-100 dark:bg-gray-800 rounded" />
-													))}
-												</div>
-											</div>
-										}
-									>
-										<SelectedFilesList
-											files={files}
-											isExpanded={isExpanded}
-											toggleExpand={() => setIsExpanded(!isExpanded)}
-											removeFile={removeFile}
-											clearAllFiles={() => {
-												setFiles([]);
-												setMergingFileIds([]);
-											}}
-											shareIds={shareIds}
-											mergeTozipFileIds={mergingFileIds}
-											setMergeToZip={setMergingFileIds}
-                                            tokensPerFile={tokensPerFileEstimate}
-                                            tokenCostDetails={{
-                                                baseUploadCost: estimatedBaseUploadTokenCost,
-                                                premiumFeatureCount: premiumFeatureCountEstimate,
-                                                premiumFeatureTokenCost: estimatedPremiumFeatureTokenCost,
-                                            }}
-										/>
-									</Suspense>
+									<SelectedFilesList
+										files={files}
+										isExpanded={isExpanded}
+										toggleExpand={() => setIsExpanded(!isExpanded)}
+										removeFile={removeFile}
+										clearAllFiles={() => {
+											setFiles([]);
+											setMergingFileIds([]);
+										}}
+										shareIds={shareIds}
+										mergeTozipFileIds={mergingFileIds}
+										setMergeToZip={setMergingFileIds}
+										tokensPerFile={tokensPerFileEstimate}
+										tokenCostDetails={{
+											baseUploadCost: estimatedBaseUploadTokenCost,
+											premiumFeatureCount: premiumFeatureCountEstimate,
+											premiumFeatureTokenCost: estimatedPremiumFeatureTokenCost,
+										}}
+									/>
 								)
 							}
 							{Array.isArray(mergingFileIds) && mergingFileIds.length > 0 && (
