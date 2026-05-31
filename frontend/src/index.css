@@ -19,6 +19,13 @@
 	--color-primary: var(--brand-primary);
 	--color-secondary: var(--brand-secondary);
 }
+.seo-hidden {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
 
 /* If you use a .dark class to toggle dark mode */
 .dark {

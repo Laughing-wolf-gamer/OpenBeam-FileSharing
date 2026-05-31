@@ -15,7 +15,6 @@ import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
 import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
-import UploadTutorialBanner from '../components/layouts/UploadTutorialBanner';
 import NotesSection from '../components/layouts/NotesSection';
 import UploadLimitsNotice from '../components/layouts/UploadLimitsNotice';
 import { FaClock } from 'react-icons/fa';

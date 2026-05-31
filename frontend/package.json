@@ -43,6 +43,7 @@
     "react-redux": "^9.2.0",
     "react-router-dom": "^7.6.1",
     "react-scripts": "^5.0.1",
+    "react-snap": "^1.23.0",
     "react-toastify": "^11.0.5",
     "react-turnstile": "^1.1.5",
     "react-use": "^17.6.0",
@@ -58,7 +59,17 @@
     "start": "set PORT=1021 && react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+	"postbuild": "react-snap"
+  },
+  "reactSnap": {
+    "inlineCss": true,
+    "crawl": true,
+    "puppeteerArgs": [
+      "--no-sandbox",
+      "--disable-setuid-sandbox"
+    ],
+    "puppeteerWaitFor": 2000
   },
   "eslintConfig": {
     "extends": [

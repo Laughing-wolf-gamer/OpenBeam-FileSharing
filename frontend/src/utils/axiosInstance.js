@@ -24,7 +24,6 @@ axiosInstance.interceptors.request.use(
 			logger.error('Error setting x-anon-id header:', e.message);
 		}
 
-		const remember = localStorage.getItem('remember-me') === 'true';
 		const token = localStorage.getItem('token') || sessionStorage.getItem('token');
 		if (token) {
 			config.headers.Authorization = `Bearer ${token}`;

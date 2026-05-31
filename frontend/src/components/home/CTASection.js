@@ -11,7 +11,7 @@ const CTASection = ({ HeroContent }) => {
 			<div className="max-w-7xl mx-auto py-8 px-2 sm:px-4 lg:py-12 lg:px-8 flex flex-col lg:flex-row lg:items-center lg:justify-between">
 				<h2
 					id="cta-heading"
-					className="font-extrabold tracking-tight text-white text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-snug mb-6 lg:mb-0"
+					className="font-extrabold gap-5 tracking-tight text-white text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl leading-snug mb-6 lg:mb-0"
 				>
 					<span className="block">
 						{HeroContent?.headline ||

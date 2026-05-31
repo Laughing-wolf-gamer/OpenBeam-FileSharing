@@ -10,7 +10,7 @@ import 'react-lazy-load-image-component/src/effects/blur.css';
 
 const Footer = () => {
 	const {user} = useAuth();
-	const { Setting,isSubscribing, subscribeToNewsletter } = useSettings();
+	const { Setting,subscribeToNewsletter } = useSettings();
 	const [email, setEmail] = useState('');
 	const handleSubmit = (e) => {
 		e.preventDefault();
