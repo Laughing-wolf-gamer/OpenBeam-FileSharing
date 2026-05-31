@@ -5,10 +5,10 @@ import { useAuthOverlay } from '../overlays/AuthOverlay';
 import { RotateCcw } from 'lucide-react';
 import { Button } from '../ui/Button';
 
-const GuestEmailSection = lazy(()=> import('../common/GuestEmailSection'))
-const AdvancedToggleSection = lazy(()=> import('../common/AdvancedToggleSection'))
-const UploadSection = lazy(()=> import('../common/UploadSection'))
-const TurnstilWidget = lazy(()=> import('../auth/TurnstilWidget'))
+import GuestEmailSection from '../common/GuestEmailSection';
+import AdvancedToggleSection from '../common/AdvancedToggleSection';
+import UploadSection from '../common/UploadSection';
+import TurnstilWidget from '../auth/TurnstilWidget';
 
 const AdvanceSettings = ({
 	uploadType = 'file',
