@@ -32,7 +32,7 @@ function EmptyFolderState({
                 <h3 className="
                     text-lg
                     font-medium
-                    mb-2
+                    mb-2 dark:text-white
                 ">
                     No folders found
                 </h3>

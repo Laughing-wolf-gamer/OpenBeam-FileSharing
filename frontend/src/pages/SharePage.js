@@ -22,10 +22,10 @@ import LoadingSpinner from '../components/overlays/LoadingSpinner';
 import axiosInstance from '../utils/axiosInstance';
 import PresetItem from '../components/PresetItem';
 
-const ShareQRCode = lazy(()=> import ('../components/layouts/ShareQRCode'));
-const UploadFeedbackPopup = lazy(()=> import ('../components/feedback/UploadFeedbackPopup'));
-const InviteEarnPopup = lazy(()=> import ('../components/share/InviteEarnPopup'));
-const BrandingCustomizer = lazy(()=> import ('../components/BrandingCustomizer'));
+import ShareQRCode from '../components/layouts/ShareQRCode';
+import UploadFeedbackPopup from '../components/feedback/UploadFeedbackPopup';
+import InviteEarnPopup from '../components/share/InviteEarnPopup';
+import BrandingCustomizer from '../components/BrandingCustomizer';
 
 export const SharePage = () => {
 	const [showFeedback, setShowFeedback] = useState(true);

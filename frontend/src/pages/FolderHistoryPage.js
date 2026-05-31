@@ -18,7 +18,8 @@ import {
 	Clock,
 	ChevronDown,
 	X,
-	MoreVertical
+	MoreVertical,
+	RefreshCw
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -36,6 +37,7 @@ import EmptyFolderState from '../components/common/EmptyFolderState';
 const MAX_SELECTED_FILES = 5; // Limit for maximum selectable folders for bulk actions
 export const FolderHistoryPage = () => {
 	const{
+		isLoading,
 		folderTree
 	} = useSelector(state=> state.uploads)
 	const{
@@ -224,7 +226,18 @@ export const FolderHistoryPage = () => {
 							View and manage your uploaded folder structures ({folderTree.length} folders)
 						</p>
 					</div>
-					<div className="mt-4 md:mt-0">
+					<div className="mt-4 md:mt-0 flex gap-2 flex-col sm:flex-row">
+						<Button
+							disabled={isLoading}
+							isLoading = {isLoading}
+							variant="outline"
+							leftIcon={<RefreshCw className="h-5 w-5" />}
+							onClick={refreshAllUploads}
+						>
+							{
+								isLoading ? "Refreshing..." : "Refresh"
+							}
+						</Button>
 						<Button
 							leftIcon={<FolderOpen className="h-5 w-5" />}
 							onClick={() => navigate('/folder-upload',{state:location})}
@@ -251,55 +264,58 @@ export const FolderHistoryPage = () => {
 						</div>
 
 						{/* Sort By */}
-						<div className="flex gap-2">
-						<div className="relative">
-							<select
-								value={`${sortBy}-${sortDirection}`}
-								onChange={(e) => {
-									const [newSortBy, newDirection] = e.target.value.split('-');
-									setSortBy(newSortBy);
-									setSortDirection(newDirection);
-								}}
-								className="appearance-none bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md dark:text-white px-4 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+						<div className="flex gap-2 flex-col-reverse lg:flex-row items-center justify-between">
+							<div className="relative">
+								<select
+									value={`${sortBy}-${sortDirection}`}
+									onChange={(e) => {
+										const [newSortBy, newDirection] = e.target.value.split('-');
+										setSortBy(newSortBy);
+										setSortDirection(newDirection);
+									}}
+									className="appearance-none bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md dark:text-white px-4 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+								>
+									{sortOptions.map(option => (
+										<div key={option.value} className="bg-white dark:bg-gray-800">
+											<option value={`${option.value}-desc`}>
+												{option.label} (Newest/Largest First)
+											</option>
+											<option value={`${option.value}-asc`}>
+												{option.label} (Oldest/Smallest First)
+											</option>
+										</div>
+									))}
+								</select>
+								<ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+							</div>
+
+							<Button
+								variant={showFilters ? 'primary' : 'outline'}
+								onClick={() => setShowFilters(!showFilters)}
+								leftIcon={<Filter className="h-5 w-5" />}
+								className={"w-full"}
 							>
-								{sortOptions.map(option => (
-									<React.Fragment key={option.value}>
-										<option value={`${option.value}-desc`}>
-											{option.label} (Newest/Largest First)
-										</option>
-										<option value={`${option.value}-asc`}>
-											{option.label} (Oldest/Smallest First)
-										</option>
-									</React.Fragment>
-								))}
-							</select>
-							<ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-						</div>
+								Filters
+								{hasActiveFilters() && (
+									<span className="ml-1 bg-primary-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+										!
+									</span>
+								)}
+							</Button>
 
-						<Button
-							variant={showFilters ? 'primary' : 'outline'}
-							onClick={() => setShowFilters(!showFilters)}
-							leftIcon={<Filter className="h-5 w-5" />}
-						>
-							Filters
-							{hasActiveFilters() && (
-								<span className="ml-1 bg-primary-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-									!
-								</span>
-							)}
-						</Button>
-
-						<div className="border-l border-gray-200 dark:border-gray-700" />
+							<div className="border-l border-gray-200 dark:border-gray-700" />
 						
 							<Button
 								variant={viewMode === 'grid' ? 'primary' : 'outline'}
 								onClick={() => setViewMode('grid')}
+								className={"w-full"}
 							>
 								<Grid className="h-5 w-5" />
 							</Button>
 							<Button
 								variant={viewMode === 'list' ? 'primary' : 'outline'}
 								onClick={() => setViewMode('list')}
+								className={"w-full"}
 							>
 								<List className="h-5 w-5" />
 							</Button>
