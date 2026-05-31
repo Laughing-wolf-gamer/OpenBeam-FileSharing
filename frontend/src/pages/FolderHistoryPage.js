@@ -31,8 +31,8 @@ import { CLIENT_URL } from '../config';
 import { isBrowser } from '../utils/browser';
 import logger from '../utils/logger.utils';
 import { useToast } from '../hooks/use-toast';
-const FolderCard = lazy(()=> import('../components/common/FolderCard'));
-const EmptyFolderState = lazy(()=> import('../components/common/EmptyFolderState'));
+import FolderCard from '../components/common/FolderCard';
+import EmptyFolderState from '../components/common/EmptyFolderState';
 const MAX_SELECTED_FILES = 5; // Limit for maximum selectable folders for bulk actions
 export const FolderHistoryPage = () => {
 	const{

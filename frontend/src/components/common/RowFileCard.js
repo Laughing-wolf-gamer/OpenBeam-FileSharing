@@ -7,7 +7,7 @@ import { formatBytes, getTimeAgo } from "../../config";
 import { Button } from "../ui/Button";
 import { Check, Download, Lock, RefreshCcw, Share2 } from "lucide-react";
 import { useSelector } from "react-redux";
-const FilePreview = lazy(()=> import("./FilePreview"));
+import FilePreview from "./FilePreview";
 const RowFileCard = memo(
 ({
 	file,

@@ -37,9 +37,9 @@ import { useToast } from '../hooks/use-toast';
 import { hasSubscriptionFeature, SUBSCRIPTION_FEATURES } from '../utils/subscriptionEntitlements';
 
 
-const ZipFilesModal = lazy(()=> import('../components/ZipFilesModal'));
-const GridFileCard = lazy(()=> import('../components/common/GridFileCard'));
-const RowFileCard = lazy(()=> import('../components/common/RowFileCard'));
+import ZipFilesModal from '../components/ZipFilesModal';
+import GridFileCard from '../components/common/GridFileCard';
+import RowFileCard from '../components/common/RowFileCard';
 const MAX_SELECTED_FILES = 5;
 export const MyFilesPage = () => {
 	const location = useLocation();

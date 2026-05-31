@@ -5,9 +5,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { Clock, Upload } from 'lucide-react';
 import { useSettings } from '../contexts/SettingContext';
 import { generateRandomPassword } from '../utils/fileUtils';
-const AdvanceSettings = lazy(()=> import('./layouts/AdvanceSettings'));
-const TagInputForm = lazy(()=> import('./layouts/TagInputForm'));
-const NotesForm = lazy(()=> import('./layouts/NotesForm'));
+import AdvanceSettings from './layouts/AdvanceSettings';
+import TagInputForm from './layouts/TagInputForm';
+import NotesForm from './layouts/NotesForm';
 
 const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
 	const { Setting } = useSettings();

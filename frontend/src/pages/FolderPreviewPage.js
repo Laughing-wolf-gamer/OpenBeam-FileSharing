@@ -42,9 +42,9 @@ import { useToast } from '../hooks/use-toast';
 import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { PasswordDecryptModal } from '../components/overlays/PasswordDecryptModal';
 import axiosInstance from '../utils/axiosInstance';
-const ShareQRCode = lazy(() => import('../components/layouts/ShareQRCode'));
-const LoadingSpinner = lazy(()=> import('../components/overlays/LoadingSpinner'));
-const ProgressBar = lazy (() => import('../components/ui/ProgressBar').then(m => ({ default: m.ProgressBar })));
+import ShareQRCode from '../components/layouts/ShareQRCode';
+import LoadingSpinner from '../components/overlays/LoadingSpinner';
+import ProgressBar from '../components/ui/ProgressBar';
 
 export const FolderPreviewPage = () => {
 	const { folderId } = useParams();

@@ -6,7 +6,7 @@ import { formatBytes } from "../../config";
 import { Button } from "../ui/Button";
 import { Check, Crown, Download, Lock, RefreshCcw, Share2, Sparkles } from "lucide-react";
 import { useSelector } from "react-redux";
-const FilePreview = lazy(()=> import("./FilePreview"));
+import FilePreview from "./FilePreview";
 
 const GridFileCard = memo(
 ({
