@@ -14,11 +14,32 @@ export const getFileById= async(req,res)=>{
 	res.status(200).json({ file });
 }
 export const getAllFiles = async(req,res)=>{
-	const {page = 1,limit = 10,keyWord,sortBy = "new"} = req.query
+	const {page = 1,limit = 10,keyWord,sortBy = "new",filter: filterQuery} = req.query
 	const pageInt = parseInt(page);
 	const limitInt = parseInt(limit);
 	const filter = {fileType:{$ne:"folder"}}
 	const sort = {}
+	if(filterQuery){
+		switch(filterQuery){
+			case "expired":
+				filter.expiresAt = { $lte: new Date() }
+				break;
+			case "expiring":
+				filter.$or = [
+					{ expiresAt: { $gt: new Date() } },
+					{ expiresAt: null }
+				]
+				break;
+			case "recent":
+				const sevenDaysAgo = new Date();
+				sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+				filter.createdAt = { $gte: sevenDaysAgo }
+				break;
+			default:
+				logger.warn(`[REQUEST] Invalid filter value: ${filterQuery}. Defaulting to no filter.`);
+				break;
+		}
+	}
 	if(sortBy){
 		switch(sortBy){
 			case "new":
