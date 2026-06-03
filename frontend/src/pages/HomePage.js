@@ -162,7 +162,6 @@ export const HomePage = () => {
 					"privacy focused file sharing"
 				]}
 			/>
-
 			<HeroUploadSection
 				HeroContent={HomePageContent?.HeroContent}
 				blob1Y={blob1Y}

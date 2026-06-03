@@ -77,8 +77,8 @@ const legalDocumentsSchema = new mongoose.Schema({
 		{
 			title: {type: String, default: ''},
 			content: {type: String, default: ''},
+			backgroundImage:{type:String, default: ''},
 			visible:{type:Boolean,default:true},
-			
 		}
 	],
 	teamMembers:[{

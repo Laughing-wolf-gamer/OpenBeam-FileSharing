@@ -1,16 +1,17 @@
 import { RefreshCcw, Trash } from "lucide-react";
-import { memo, useCallback, useState, useDeferredValue, lazy, Suspense } from "react";
+import { memo, useCallback, useState, useDeferredValue, lazy, Suspense, useMemo } from "react";
 import { useDispatch } from "react-redux";
 import { CLIENT_URL } from "../../config";
 import { useAuth } from "../../contexts/AuthContext";
-import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, setShareFile } from "../../store-slice/upload-slice";
+import { deleteBulk, deleteUploads, deleteUploadUnique, deleteUploadUniqueBulk, replaceUploadedFile, setShareFile } from "../../store-slice/upload-slice";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 import { Button } from "../ui/Button";
 import logger from "../../utils/logger.utils";
 import { isBrowser } from "../../utils/browser";
 import { useToast } from "../../hooks/use-toast";
 import { useUploading } from "../../contexts/UploadingContext";
-const RecentUploadsWithActions = lazy (() => import("./RecentUploadsWithActions"));
+import RecentUploadsWithActions from "./RecentUploadsWithActions";
+import { hasSubscriptionFeature, SUBSCRIPTION_FEATURES } from "../../utils/subscriptionEntitlements";
 
 const MAX_SELECTED_FILES = 5;
 
@@ -24,7 +25,9 @@ export function RecentFilesUploadsCardView() {
 		fetchRecentFiles
 	} = useUploading();
 	const [selectedFiles, setSelectedFiles] = useState([]);
-
+	const canReplaceFiles = useMemo(() => (
+		hasSubscriptionFeature(user, SUBSCRIPTION_FEATURES.FILE_REPLACE_KEEP_LINK)
+	), [user]);
 
 	const deferredUploads = useDeferredValue(RecentUploads);
 	const reloadFiles = ()=>{
@@ -77,6 +80,32 @@ export function RecentFilesUploadsCardView() {
 		}
 		setSelectedFiles((prev) => [...prev, id]);
 	}
+	const handleReplaceFile = useCallback(async (fileId, replacementFile) => {
+		if (!canReplaceFiles) {
+			toast({
+				title: 'Premium Feature',
+				description: 'Replace File Without Changing Link requires premium subscription.',
+				variant: 'warning',
+			});
+			return;
+		}
+
+		try {
+			await dispatch(replaceUploadedFile({ id: fileId, file: replacementFile })).unwrap();
+			toast({
+				title: 'Success',
+				description: 'File replaced without changing link.',
+				variant: 'success',
+			});
+			reloadFiles?.();
+		} catch (error) {
+			toast({
+				title: 'Replace Failed',
+				description: error?.message || 'Unable to replace file',
+				variant: 'destructive',
+			});
+		}
+	}, [dispatch, canReplaceFiles, reloadFiles, toast]);
 	const handleCopy = (fileId) => {
 		if(!fileId) return;
 		if(isBrowser){
@@ -145,6 +174,8 @@ export function RecentFilesUploadsCardView() {
 									isSelected={selectedFiles.includes(file.fileId)}
 									onCopy={handleCopy}
 									onSelect={handleSelectFile}
+									onReplace={handleReplaceFile}
+									canReplace={canReplaceFiles}
 								/>
 							))}
 						</div>

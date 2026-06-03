@@ -70,6 +70,7 @@ export const fetchAllMedia = async(req,res)=>{
 	const pageInt = parseInt(page);
 	const limitInt = parseInt(limit);
 	const filter = {};
+	const sort = { createdAt: -1 }; // Default sorting by newest
 	if (req.query.category && req.query.category !== 'all') {
 		filter.category = req.query.category;
 	}
@@ -81,7 +82,7 @@ export const fetchAllMedia = async(req,res)=>{
 	}
 	const[total, media] = await Promise.all([
 		Media.countDocuments(filter),
-		Media.find(filter).skip((pageInt - 1) * limitInt).limit(limitInt),
+		Media.find(filter).sort(sort).skip((pageInt - 1) * limitInt).limit(limitInt),
 	]);
 	res.status(200).json({
 		success:true,

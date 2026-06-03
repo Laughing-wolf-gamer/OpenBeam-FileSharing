@@ -172,11 +172,11 @@ export const AboutPage = () => {
                                         </p>
                                     </div>
                                     <div className={`${isReversed ? 'md:order-1' : ''}`}>
-                                        {section.image ? (
+                                        {section.backgroundImage ? (
                                             <picture>
-                                                <source srcSet={`${section.image}?format=webp`} type="image/webp" />
+                                                <source srcSet={`${section.backgroundImage}?format=webp`} type="image/webp" />
                                                 <LazyLoadImage
-                                                    src={section.image}
+                                                    src={section.backgroundImage}
                                                     alt={section.title}
                                                     className="w-full h-64 md:h-72 rounded-2xl object-cover border shadow-sm"
                                                     effect="blur"

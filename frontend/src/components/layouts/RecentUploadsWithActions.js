@@ -12,6 +12,7 @@ import { useAuthOverlay } from '../overlays/AuthOverlay';
 import { useRef } from 'react';
 import { SUBSCRIPTION_FEATURES, hasSubscriptionFeature } from '../../utils/subscriptionEntitlements';
 import { useNavigate } from 'react-router-dom';
+import { useToast } from '../../hooks/use-toast';
 
 const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy, onReplace, canReplace }) => {
     const dispatch = useDispatch();
@@ -27,6 +28,7 @@ const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy, onReplace,
     const replacingProgress = replacingState?.progress ?? 0;
     const replacing = replacingProgress > 0 && replacingProgress < 100;
     const expirationText = useExpirationCountdown(file?.expiresAt);
+	const {toast} = useToast();
     const isExpired = useMemo(() => expirationText === 'Expired', [expirationText]);
     const visitDownloadPage = () => {
 		if(isBrowser){
@@ -70,7 +72,14 @@ const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy, onReplace,
 			return;
 		}
 
-		if (!canReplace) return;
+		if (!canReplace){
+			toast({
+				title:"Canno Replace",
+				description:"Please log in to create a branded link",
+				variant:"destructive"
+			})
+			return;
+		};
 
 		fileInputRef.current?.click();
 	}, [user, open, hasPremiumReplace, navigate, canReplace]);

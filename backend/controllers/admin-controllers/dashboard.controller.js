@@ -593,9 +593,15 @@ export const updateUserData = async (req, res) => {
 	logger.info(`Updating user data for user ID ${id}: priceId=${priceId}, subscription=${subscription}, hasActiveSubscription=${hasActiveSubscription}`);
 	const user = await User.findById(id);
 	if (!user) return res.status(404).json({ message: 'User not found' });
-	user.priceId = "";
-	// user.subscription = null;
-	user.hasActiveSubscription = false;
+	user.priceId = priceId;
+	if(subscription){
+		user.subscription = null;
+	}else{
+		if(mongoose.isValidObjectId(subscription)){
+			user.subscription = subscription;
+		}
+	}
+	user.hasActiveSubscription = hasActiveSubscription;
 	const updatedUser = await user.save();
 	logger.info(`User data updated successfully for user ID ${id}`);
 	res.status(200).json({ message: 'User data updated successfully', userId: updatedUser._id });

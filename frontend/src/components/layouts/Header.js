@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Moon, Sun, Menu, X, SunMoon, QrCodeIcon } from 'lucide-react';
+import { Moon, Sun, Menu, X, SunMoon, QrCodeIcon, ChevronDown, ChevronRight } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -58,6 +58,14 @@ const Header = () => {
 		() => (group) => Array.isArray(group?.items) && group.items.some((it) => isUnvisited(it.path)),
 		[isUnvisited]
 	);
+	const [openSections, setOpenSections] = useState({});
+
+	const toggleSection = (label) => {
+		setOpenSections((prev) => ({
+			...prev,
+			[label]: !prev[label],
+		}));
+	};
 	
 	const NewBadge = () => (
 		<span
@@ -155,6 +163,7 @@ const Header = () => {
 	}
 	
 	const navLinks = [
+		{ path: '/pricing', label: 'Pricing' },
 		{ path: '/upload', label: 'Upload Files' },
 		{ path: '/folder-upload', label: 'Upload Folders' },
 		{ path: '/live-share', label: 'Real-Time' },
@@ -190,6 +199,7 @@ const Header = () => {
 		{
 			label: "Company",
 			items: [
+				{ path: "/about", label: "About Us" },
 				{ path: "/privacy-policy", label: "Privacy Policy" },
 				{ path: "/terms-of-service", label: "Terms of Service" },
 				{ path: "/contact", label: "Contact" }
@@ -714,31 +724,77 @@ const Header = () => {
 										},
 									}}
 								>
-									{navLinks.map((link) => (
+									{navGroups.map((group, index) => (
 										<motion.div
-											key={link.path}
+											key={group.label || group.path || index}
 											variants={{
 												hidden: { opacity: 0, y: 10 },
 												visible: { opacity: 1, y: 0 },
 											}}
 										>
-											<Link
-												to={link.path}
-												onClick={closeMenu}
-												className={`block px-3 py-2 rounded-md text-base font-medium ${
-													isActive(link.path)
-														? 'bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300'
-														: 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-												}`}
-											>
-												<span className="inline-flex items-center gap-2">
-													{link.label}
-													{isUnvisited(link.path) ? (
-														<NewBadge/>
+											{/* Direct Link */}
+											{group.path && !group.items ? (
+												<Link
+													to={group.path}
+													onClick={closeMenu}
+													className={`block px-3 py-2 rounded-md text-base font-medium ${
+														isActive(group.path)
+															? "bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300"
+															: "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+													}`}
+												>
+													<span className="inline-flex items-center gap-2">
+														{group.label}
+														{isUnvisited(group.path) && <NewBadge />}
+													</span>
+												</Link>
+											) : (
+												<div className="rounded-lg border border-gray-200 dark:border-gray-700">
+													<button
+														type="button"
+														onClick={() => toggleSection(group.label)}
+														className="w-full flex items-center justify-between px-3 py-3 text-left font-medium text-gray-800 dark:text-gray-200"
+													>
+														<span>{group.label}</span>
 
-													) : null}
-												</span>
-											</Link>
+														{openSections[group.label] ? (
+															<ChevronDown size={18} />
+														) : (
+															<ChevronRight size={18} />
+														)}
+													</button>
+
+													<motion.div
+														initial={false}
+														animate={{
+															height: openSections[group.label] ? "auto" : 0,
+															opacity: openSections[group.label] ? 1 : 0,
+														}}
+														transition={{ duration: 0.2 }}
+														className="overflow-hidden"
+													>
+														<div className="pb-2">
+															{group.items?.map((item) => (
+																<Link
+																	key={item.path}
+																	to={item.path}
+																	onClick={closeMenu}
+																	className={`block mx-2 px-3 py-2 rounded-md text-sm ${
+																		isActive(item.path)
+																			? "bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300"
+																			: "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+																	}`}
+																>
+																	<span className="inline-flex items-center gap-2">
+																		{item.label}
+																		{isUnvisited(item.path) && <NewBadge />}
+																	</span>
+																</Link>
+															))}
+														</div>
+													</motion.div>
+												</div>
+											)}
 										</motion.div>
 									))}
 								</motion.nav>

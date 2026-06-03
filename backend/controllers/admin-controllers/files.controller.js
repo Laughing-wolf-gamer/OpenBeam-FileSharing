@@ -145,7 +145,7 @@ export const getAllFoldersByTree = async(req,res)=>{
 	const skip = (pageInt - 1) * limitInt;
 
 	const [allUserFiles,total] = await Promise.all([
-		File.find(filter).sort(sort).skip(skip).limit(limitInt).populate('userId','name email').select('filename size createdAt uploadedAt userId expiresAt uploadedBy shareUrl uniqueId filePath folderPath').lean(), // <-- Only these fields
+		File.find(filter).sort(sort).skip(skip).limit(limitInt).populate('userId','name email').select('filename folderId fileId size createdAt uploadedAt userId expiresAt uploadedBy shareUrl uniqueId filePath folderPath').lean(), // <-- Only these fields
 	  	File.countDocuments(filter)
 	])
 
