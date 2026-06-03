@@ -10,9 +10,9 @@ import logger from '../../utils/logger.utils';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
 import { useRef } from 'react';
-import { SUBSCRIPTION_FEATURES, hasSubscriptionFeature } from '../../utils/subscriptionEntitlements';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../hooks/use-toast';
+import { SUBSCRIPTION_FEATURES, hasSubscriptionFeature } from '../../utils/subscriptionEntitlements';
 
 const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy, onReplace, canReplace }) => {
     const dispatch = useDispatch();
@@ -324,4 +324,4 @@ const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy, onReplace,
     )
 }
 
-export default memo(RecentUploadsWithActions);
+export default RecentUploadsWithActions;

@@ -11,7 +11,8 @@ import { isBrowser } from "../../utils/browser";
 import { useToast } from "../../hooks/use-toast";
 import { useUploading } from "../../contexts/UploadingContext";
 import { hasSubscriptionFeature, SUBSCRIPTION_FEATURES } from "../../utils/subscriptionEntitlements";
-const RecentUploadsWithActions = lazy (() => import("./RecentUploadsWithActions"));
+import RecentUploadsWithActions from "./RecentUploadsWithActions";
+// const RecentUploadsWithActions = lazy (() => import("./RecentUploadsWithActions"));
 
 const MAX_SELECTED_FILES = 5;
 
@@ -159,27 +160,19 @@ export function RecentFilesUploadsCardView() {
 
 			<CardContent className="overflow-y-auto max-h-[450px] space-y-3">
 				{deferredUploads?.length > 0 ? (
-					<Suspense
-						fallback={
-							<div className="p-4 text-center">
-								Loading uploads...
-							</div>
-						}
-					>
-						<div className="space-y-4">
-							{deferredUploads.map((file, index) => (
-								<RecentUploadsWithActions
-									key={file._id || index}
-									file={file}
-									isSelected={selectedFiles.includes(file.fileId)}
-									onCopy={handleCopy}
-									onSelect={handleSelectFile}
-									onReplace={handleReplaceFile}
-									canReplace={canReplaceFiles}
-								/>
-							))}
-						</div>
-					</Suspense>
+					<div className="space-y-4">
+						{deferredUploads.map((file, index) => (
+							<RecentUploadsWithActions
+								key={file._id || index}
+								file={file}
+								isSelected={selectedFiles.includes(file.fileId)}
+								onCopy={handleCopy}
+								onSelect={handleSelectFile}
+								onReplace={handleReplaceFile}
+								canReplace={canReplaceFiles}
+							/>
+						))}
+					</div>
 				) : (
 					<div className="py-10 text-center text-gray-500 dark:text-gray-400">
 						No recent uploads found.
