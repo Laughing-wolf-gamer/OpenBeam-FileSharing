@@ -10,8 +10,8 @@ import logger from "../../utils/logger.utils";
 import { isBrowser } from "../../utils/browser";
 import { useToast } from "../../hooks/use-toast";
 import { useUploading } from "../../contexts/UploadingContext";
-import RecentUploadsWithActions from "./RecentUploadsWithActions";
 import { hasSubscriptionFeature, SUBSCRIPTION_FEATURES } from "../../utils/subscriptionEntitlements";
+const RecentUploadsWithActions = lazy (() => import("./RecentUploadsWithActions"));
 
 const MAX_SELECTED_FILES = 5;
 
