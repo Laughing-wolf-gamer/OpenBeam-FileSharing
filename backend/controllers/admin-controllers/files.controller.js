@@ -100,138 +100,235 @@ export const getAllFiles = async(req,res)=>{
 		},
 	});
 }
+export const getAllFoldersByTree = async (req, res) => {
+	try {
+		const {
+			page = 1,
+			limit = 10,
+			keyWord,
+			sortBy = "new",
+		} = req.query;
 
-export const getAllFoldersByTree = async(req,res)=>{
-	const {page = 1,limit = 10,keyWord,sortBy = "new"} = req.query
-	const pageInt = parseInt(page);
-	const limitInt = parseInt(limit);
-	const filter = {fileType:{$ne:"file"}}
-	const sort = {}
-	if(sortBy){
-		switch(sortBy){
-			case "new":
-				sort.createdAt = -1
-				break;
+		const pageInt = parseInt(page);
+		const limitInt = parseInt(limit);
+		const skip = (pageInt - 1) * limitInt;
+
+		const matchStage = {
+			fileType: { $ne: "file" },
+		};
+
+		if (keyWord?.trim()) {
+			const keyword = keyWord.trim();
+
+			matchStage.$or = [
+				{ filename: { $regex: keyword, $options: "i" } },
+				{
+					$expr: {
+						$regexMatch: {
+							input: { $toString: "$size" },
+							regex: keyword,
+							options: "i",
+						},
+					},
+				},
+			];
+		}
+
+		let sortStage = {};
+
+		switch (sortBy) {
 			case "old":
-				sort.createdAt = 1
+				sortStage = { createdAt: 1 };
 				break;
 			case "a-z":
-				sort.filename = 1
+				sortStage = { folderName: 1 };
 				break;
 			case "z-a":
-				sort.filename = -1
+				sortStage = { folderName: -1 };
 				break;
+			case "new":
 			default:
-				sort.createdAt = -1
+				sortStage = { createdAt: -1 };
+				break;
 		}
-	}
-	if (keyWord?.trim()) {
-		const keyword = keyWord.trim();
 
-		filter.$or = [
-			{ filename: { $regex: keyword, $options: 'i' } },
-			{ 'userId.email': { $regex: keyword, $options: 'i' } },
-			{
-				$expr: {
-					$regexMatch: {
-						input: { $toString: "$size" },
-						regex: keyword,
-						options: "i"
-					}
-				}
-			}
-		];
-	}
-	const skip = (pageInt - 1) * limitInt;
+		const [folderResults, totalFoldersResult] = await Promise.all([
+			File.aggregate([
+				{ $match: matchStage },
 
-	const [allUserFiles,total] = await Promise.all([
-		File.find(filter).sort(sort).skip(skip).limit(limitInt).populate('userId','name email').select('filename folderId fileId size createdAt uploadedAt userId expiresAt uploadedBy shareUrl uniqueId filePath folderPath').lean(), // <-- Only these fields
-	  	File.countDocuments(filter)
-	])
+				{
+					$group: {
+						_id: "$fileId",
+						folderName: {
+							$first: {
+								$arrayElemAt: [
+									{ $split: ["$folderPath", "/"] },
+									0,
+								],
+							},
+						},
+						createdAt: { $first: "$createdAt" },
+					},
+				},
 
-	const folderGroups = new Map();
+				{ $sort: sortStage },
 
-	for (const file of allUserFiles) {
-		if (!folderGroups.has(file.fileId)) {
-			folderGroups.set(file.fileId, []);
-		}
-		folderGroups.get(file.fileId).push(file);
-	}
+				{ $skip: skip },
 
-	const response = [];
+				{ $limit: limitInt },
+			]),
 
-	function buildTree(files) {
-		const root = [];
-		const pathMap = new Map();
-		let totalSize = 0;
+			File.aggregate([
+				{ $match: matchStage },
+				{
+					$group: {
+						_id: "$fileId",
+					},
+				},
+				{
+					$count: "total",
+				},
+			]),
+		]);
 
-		const sortedFiles = files.sort((a, b) =>
-			(a.folderPath || '').localeCompare(b.folderPath || '')
-		);
+		const folderIds = folderResults.map((folder) => folder._id);
 
-		for (const file of sortedFiles) {
-			const pathParts = file.folderPath.split('/');
-			let currentPath = '';
-			let currentParent = root;
-
-			pathParts.forEach((part, index) => {
-				const isLast = index === pathParts.length - 1;
-				currentPath = currentPath ? `${currentPath}/${part}` : part;
-
-				if (!pathMap.has(currentPath)) {
-					const node = {
-						type: isLast ? 'file' : 'folder',
-						name: part,
-						...(isLast ? { size: file.size } : { children: [] })
-					};
-					pathMap.set(currentPath, node);
-					currentParent.push(node);
-
-					if (isLast && file.size) {
-						totalSize += file.size;
-					}
-				}
-
-				if (!isLast) {
-					currentParent = pathMap.get(currentPath).children;
-				}
+		if (folderIds.length === 0) {
+			return res.status(200).json({
+				success: true,
+				folders: [],
+				pagination: {
+					total: 0,
+					page: pageInt,
+					limit: limitInt,
+					totalPages: 0,
+				},
 			});
 		}
 
-		return { tree: root, totalSize };
-	}
+		const allUserFiles = await File.find({
+			fileId: { $in: folderIds },
+		})
+			.populate("userId", "name email")
+			.select(
+				"filename folderId fileId size createdAt uploadedAt userId expiresAt uploadedBy shareUrl uniqueId filePath folderPath sendingEmail"
+			)
+			.lean();
 
-	for (const [folderId, files] of folderGroups.entries()) {
-		const sample = files[0];
+		const folderGroups = new Map();
 
-		const { tree, totalSize } = buildTree(files);
+		for (const file of allUserFiles) {
+			if (!folderGroups.has(file.fileId)) {
+				folderGroups.set(file.fileId, []);
+			}
 
-		response.push({
-			folderId,
-			name: sample.folderPath?.split('/')?.[0] || 'Unnamed Folder',
-			size: totalSize,
-			filesCount: files.length,
-			shareWith: sample.sendingEmail || [],
-			shareUrl: sample.shareUrl || `${process.env.CLIENT_URL}/download/${folderId}`,
-			createdAt: sample.uploadedAt || sample.createdAt,
-			uploadedBy: sample.uploadedBy || (sample.userId ? sample.userId.email : 'Unknown'),
-			expiresAt: sample.expiresAt || null,
-			tree,
-			totalFolderSize: totalSize,
+			folderGroups.get(file.fileId).push(file);
+		}
+
+		function buildTree(files) {
+			const root = [];
+			const pathMap = new Map();
+			let totalSize = 0;
+
+			const sortedFiles = [...files].sort((a, b) =>
+				(a.folderPath || "").localeCompare(b.folderPath || "")
+			);
+
+			for (const file of sortedFiles) {
+				if (!file.folderPath) continue;
+
+				const pathParts = file.folderPath.split("/");
+				let currentPath = "";
+				let currentParent = root;
+
+				pathParts.forEach((part, index) => {
+					const isLast = index === pathParts.length - 1;
+
+					currentPath = currentPath
+						? `${currentPath}/${part}`
+						: part;
+
+					if (!pathMap.has(currentPath)) {
+						const node = {
+							type: isLast ? "file" : "folder",
+							name: part,
+							...(isLast
+								? { size: file.size || 0 }
+								: { children: [] }),
+						};
+
+						pathMap.set(currentPath, node);
+						currentParent.push(node);
+
+						if (isLast) {
+							totalSize += file.size || 0;
+						}
+					}
+
+					if (!isLast) {
+						currentParent = pathMap.get(currentPath).children;
+					}
+				});
+			}
+
+			return { tree: root, totalSize };
+		}
+
+		const response = [];
+
+		for (const folderMeta of folderResults) {
+			const files = folderGroups.get(folderMeta._id) || [];
+
+			if (!files.length) continue;
+
+			const sample = files[0];
+
+			const { tree, totalSize } = buildTree(files);
+
+			response.push({
+				folderId: folderMeta._id,
+				name:
+					sample.folderPath?.split("/")?.[0] ||
+					"Unnamed Folder",
+				size: totalSize,
+				filesCount: files.length,
+				shareWith: sample.sendingEmail || [],
+				shareUrl:
+					sample.shareUrl ||
+					`${process.env.CLIENT_URL}/download/${folderMeta._id}`,
+				createdAt:
+					sample.uploadedAt || sample.createdAt,
+				uploadedBy:
+					sample.uploadedBy ||
+					sample.userId?.email ||
+					"Unknown",
+				expiresAt: sample.expiresAt || null,
+				tree,
+				totalFolderSize: totalSize,
+			});
+		}
+
+		const total = totalFoldersResult[0]?.total || 0;
+
+		return res.status(200).json({
+			success: true,
+			folders: response,
+			pagination: {
+				total,
+				page: pageInt,
+				limit: limitInt,
+				totalPages: Math.ceil(total / limitInt),
+			},
+		});
+	} catch (error) {
+		logger.error(error);
+
+		return res.status(500).json({
+			success: false,
+			message: error.message,
 		});
 	}
-
-	res.status(200).json({
-		success: true,
-		folders: response,
-		pagination: {
-			total,
-			page:pageInt,
-			limit:limitInt,
-			totalPages: Math.ceil(total / limitInt),
-		},
-	});
-}
+};
 
 export const removeFolderById = async(req,res)=>{
 	const { folderId } = req.params;
