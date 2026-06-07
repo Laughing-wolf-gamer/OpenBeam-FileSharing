@@ -11,7 +11,6 @@ import store from './store';
 import { UploadingProvider } from './contexts/UploadingContext';
 import {Toaster as Sonner} from './components/ui/sonnar';
 import { Toaster } from './components/ui/toaster';
-import { SettingsProvider } from './contexts/SettingContext';
 import { FolderUploadProvider } from './contexts/FolderUploadContext';
 import { DataContextProvider } from './contexts/DataContext';
 import { TooltipProvider } from './components/ui/tooltip';
@@ -26,21 +25,9 @@ root.render(
 				<Sonner />
 				<HelmetProvider>
 					<ThemeProvider>
-						<TooltipProvider>
-							<DataContextProvider>
-									<SettingsProvider>
-										<AuthProvider>
-											<UploadingProvider>
-												<FolderUploadProvider>
-													<CookieConsentProvider>
-														<App />
-													</CookieConsentProvider>
-												</FolderUploadProvider>
-											</UploadingProvider>
-										</AuthProvider>
-									</SettingsProvider>
-							</DataContextProvider>
-						</TooltipProvider>
+						<DataContextProvider>
+							<App />
+						</DataContextProvider>
 					</ThemeProvider>
 				</HelmetProvider>
 			</BrowserRouter>

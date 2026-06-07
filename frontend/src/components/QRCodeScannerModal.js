@@ -17,7 +17,7 @@ const isValidDomainUrl = (text) => {
         text.startsWith(prefix)
     );
 };
-export const QRCodeScanner = ({ onScan, onError, active }) => {
+const QRCodeScanner = ({ onScan, onError, active }) => {
     const containerRef = useRef(null);
     const qrCodeRef = useRef(null);
     const scannedRef = useRef(false);
@@ -100,7 +100,7 @@ export const QRCodeScanner = ({ onScan, onError, active }) => {
     );
 };
 
-export const QRCodeScannerModal = ({ open, onClose, onScan }) => {
+const QRCodeScannerModal = ({ open, onClose, onScan }) => {
 	const{toast} = useToast();
     const [scanedData, setScanedData] = useState({ show: false, data: null });
     const [previewHover, setPreviewHover] = useState(false);
@@ -223,3 +223,6 @@ export const QRCodeScannerModal = ({ open, onClose, onScan }) => {
         </div>
     );
 };
+
+
+export default QRCodeScannerModal;

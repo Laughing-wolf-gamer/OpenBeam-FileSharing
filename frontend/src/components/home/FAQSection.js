@@ -97,12 +97,8 @@ const FAQSection = () => {
 
 										<AnimatePresence initial={false}>
 											{isOpen && (
-												<motion.div
+												<div
 													id={`home-faq-panel-${item.id}`}
-													initial={{ height: 0, opacity: 0 }}
-													animate={{ height: 'auto', opacity: 1 }}
-													exit={{ height: 0, opacity: 0 }}
-													transition={{ duration: 0.2 }}
 													className="overflow-hidden"
 												>
 													<div className="px-6 pb-6">
@@ -110,7 +106,7 @@ const FAQSection = () => {
 															{item.a}
 														</p>
 													</div>
-												</motion.div>
+												</div>
 											)}
 										</AnimatePresence>
 									</div>

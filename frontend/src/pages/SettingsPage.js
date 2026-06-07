@@ -25,11 +25,11 @@ import { useTheme } from '../contexts/ThemeContext';
 import { CLIENT_URL } from '../config';
 import SEOManager from '../hooks/SEOManager';
 import logger from '../utils/logger.utils';
-import { useSettings } from '../contexts/SettingContext';
 import { useToast } from '../hooks/use-toast';
+import { useData } from '../contexts/DataContext';
 
 export const SettingsPage = () => {
-	const { Setting } = useSettings();
+	const { Setting } = useData();
 	const { user, isLoading, UpdateUser, UpdatePassword, GenerateDropZoneId, error, message,UpdateUserSetting } = useAuth();
 	const { isDarkMode, mode, setThemeMode, toggleTheme, modes } = useTheme();
 	const {toast} = useToast();

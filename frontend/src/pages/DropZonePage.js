@@ -11,8 +11,8 @@ import { useToast } from '../hooks/use-toast';
 import logger from '../utils/logger.utils';
 import { CLIENT_URL, fileExpires, generateId } from '../config';
 import { useUploading } from '../contexts/UploadingContext';
-import { useSettings } from '../contexts/SettingContext';
 import {shareFilesSequentially} from '../utils/share.utils';
+import { useData } from '../contexts/DataContext';
 
 const FileDropZone =lazy(()=> import('../components/layouts/FileDropZone'));
 const SelectedFilesList =lazy(()=> import('../components/layouts/SelectedFilesList'));
@@ -28,7 +28,7 @@ const MAX_TOTAL_SIZE = 100 * 1024 * 1024;
 export const DropZonePage = () => {
 	const { ownerId: ownerIdParam } = useParams();
 	const navigate = useNavigate();
-	const { Setting } = useSettings();
+	const { Setting } = useData();
 	const { toast } = useToast();
 	const { user,isLoading:authLoading,UpdateUser, UpdatePassword } = useAuth();
 	

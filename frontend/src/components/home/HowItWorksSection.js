@@ -1,4 +1,3 @@
-import {motion} from 'framer-motion';
 
 const HowItWorksSection = ({ howItWorks }) => {
 	if (!howItWorks.length) return null;
@@ -15,13 +14,8 @@ const HowItWorksSection = ({ howItWorks }) => {
 				</div>
 				<div className="flex pt-4 flex-wrap items-center justify-center gap-6">
 					{howItWorks.map((step, index) => (
-						<motion.div
+						<div
 							key={index}
-							initial={{ opacity: 0, y: 20 }}
-							whileInView={{ opacity: 1, y: 0 }}
-							whileHover={{ scale: 1.04, boxShadow: '0 8px 32px rgba(99,102,241,0.12)' }}
-							transition={{ duration: 0.5, delay: index * 0.1 }}
-							viewport={{ once: true }}
 							className="flex w-max flex-col rounded-lg shadow-lg overflow-hidden bg-white dark:bg-gray-800 cursor-pointer"
 						>
 							<div className="flex-1 p-6 flex flex-col justify-between">
@@ -35,7 +29,7 @@ const HowItWorksSection = ({ howItWorks }) => {
 									<p className="mt-4 text-sm sm:text-base text-gray-600 dark:text-gray-300">{step.description}</p>
 								</div>
 							</div>
-						</motion.div>
+						</div>
 					))}
 				</div>
 			</div>

@@ -27,7 +27,6 @@ import { formatBytes, getOrCreateThumbnail } from '../utils/fileUtils';
 import { useSocket } from '../contexts/SocketContext';
 import { CLIENT_URL, generateRandomRoomId } from '../config';
 import logger from '../utils/logger.utils';
-import { useSettings } from '../contexts/SettingContext';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
 import SEOManager from '../hooks/SEOManager';
@@ -39,6 +38,7 @@ const EFFECTIVE_CHUNK_SIZE = 64 * 1024;
 
 export default function LiveRoomPage() {
 	const{
+		Setting,
 		seoSettings
 	} = useData();
     const { roomId } = useParams();
@@ -46,7 +46,6 @@ export default function LiveRoomPage() {
     const location = useLocation();
     const navigate = useNavigate();
     const {isLoading, user } = useAuth();
-	const { Setting } = useSettings();
     const { toast } = useToast();
 
 	const [showMobileSidebar, setShowMobileSidebar] = useState(false);

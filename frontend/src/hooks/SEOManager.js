@@ -1,8 +1,8 @@
 import React from "react";
 import { Helmet } from "react-helmet-async";
-import { useSettings } from "../contexts/SettingContext";
 import { inProduction } from "../config";
 import logger from "../utils/logger.utils";
+import { useData } from "../contexts/DataContext";
 
 function generateStructuredData({
 	pageType,
@@ -102,7 +102,7 @@ export default function SEOManager({
 	image,
 	canonical,
 }) {
-	const { Setting } = useSettings();
+	const { Setting } = useData();
 
 	if (!inProduction) {
 		return null;

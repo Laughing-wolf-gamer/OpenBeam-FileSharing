@@ -23,10 +23,10 @@ import {
 	emitUploadProgress,
 	emitUploadSuccess
 } from "../utils/uploadEvents";
-import { useSettings } from "./SettingContext";
 import { useToast } from "../hooks/use-toast";
 import { generateSeoFolderId } from "../utils/share.utils";
 import { isBrowser } from "../utils/browser";
+import { useData } from "./DataContext";
 
 const CHUNK_SIZE = 1 * 1024 * 1024;
 const MAX_PARALLEL_CHUNKS = 4;
@@ -94,7 +94,7 @@ export const useFolderUpload = () => useContext(FolderUploadContext);
 
 export const FolderUploadProvider = ({ children }) => {
 	const dispatch = useDispatch();
-	const { Setting } = useSettings();
+	const { Setting } = useData();
 	const { toast } = useToast();
 	const { user,isLoading: authLoading } = useAuth();
 

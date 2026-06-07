@@ -1,6 +1,5 @@
 import { lazy, useCallback, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-import { useSettings } from "../../contexts/SettingContext";
 import { useAuthOverlay } from "../overlays/AuthOverlay";
 import { BASE_URL } from "../../config";
 import { useToast } from "../../hooks/use-toast";
@@ -9,6 +8,7 @@ import useAuthRedirect from "../../hooks/useAuthRedirect";
 import CardWrapper from "../ui/CardWrapper";
 import { isBrowser } from "../../utils/browser";
 import logger from "../../utils/logger.utils";
+import { useData } from "../../contexts/DataContext";
 
 const SocialAuthButtons = lazy(()=> import("../common/SocialAuthButtons"));
 const AuthDivider = lazy(()=> import("../auth/AuthDivider"));
@@ -19,7 +19,7 @@ const EmailAuthForm = lazy(()=> import("../auth/EmailAuthForm"));
 export const LoginAuth = () => {
 	const { open } = useAuthOverlay();
 	const { login, loginWithGoogleToken,authUsingGithub, user, isLoading } = useAuth();
-	const { authFlags } = useSettings();
+	const { authFlags } = useData();
 	const { toast } = useToast();
 
 	const [email, setEmail] = useState("");

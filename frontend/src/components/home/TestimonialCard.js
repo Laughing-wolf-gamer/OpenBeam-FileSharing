@@ -1,14 +1,9 @@
-import { motion } from 'framer-motion';
 import { Star, Quote } from 'lucide-react';
 import { memo } from 'react';
 import { getInitials } from '../../config';
 
 const TestimonialCard = memo(({ testimonial, index }) => (
-	<motion.div
-		whileHover={{ y: -6, scale: 1.02 }}
-		initial={{ opacity: 0, y: 20 }}
-		animate={{ opacity: 1, y: 0 }}
-		transition={{ duration: 0.5, delay: index * 0.1 }}
+	<div
 		className="relative group bg-white dark:bg-gray-900 rounded-2xl shadow-sm hover:shadow-lg border border-gray-200 dark:border-gray-800 p-6 transition-all duration-300"
 	>
 		{/* Quotation Mark Icon */}
@@ -52,7 +47,7 @@ const TestimonialCard = memo(({ testimonial, index }) => (
 				/>
 			))}
 		</div>
-	</motion.div>
+	</div>
 ));
 
 export default TestimonialCard;

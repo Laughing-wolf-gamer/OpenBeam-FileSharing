@@ -1,6 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, lazy } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { useSettings } from '../../contexts/SettingContext';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
 import { RotateCcw } from 'lucide-react';
 import { Button } from '../ui/Button';
@@ -9,6 +8,7 @@ import GuestEmailSection from '../common/GuestEmailSection';
 import AdvancedToggleSection from '../common/AdvancedToggleSection';
 import UploadSection from '../common/UploadSection';
 import TurnstilWidget from '../auth/TurnstilWidget';
+import { useData } from '../../contexts/DataContext';
 
 const AdvanceSettings = ({
 	uploadType = 'file',
@@ -46,7 +46,7 @@ const AdvanceSettings = ({
 }) => {
 	const { open } = useAuthOverlay();
 	const [showAdvanced, setShowAdvanced] = useState(false);
-	const { Setting } = useSettings();
+	const { Setting } = useData();
 	const [guestEmail, setGuestEmail] = useState('');
 	const [emailError, setEmailError] = useState('');
 	const [isHuman, setIsHuman] = useState(false);

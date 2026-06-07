@@ -1,11 +1,9 @@
 import { lazy } from "react";
-import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ArrowRight, Bookmark } from "lucide-react";
 import { Button } from "../ui/Button";
-const AutoScrollContainer = lazy(() => import("../ui/AutoScrollContainer"));
 
-const BlogSection = ({ featuredBlogs, toggleBookmark, navigate }) => {
+const BlogSection = ({ featuredBlogs, navigate }) => {
 	if (!featuredBlogs?.length || featuredBlogs?.length <= 0) return null;
 	return (
 		<section className="py-12 sm:py-16 bg-gray-50 dark:bg-gray-900">
@@ -19,16 +17,25 @@ const BlogSection = ({ featuredBlogs, toggleBookmark, navigate }) => {
 					</p>
 				</div>
 				{featuredBlogs.length > 0 ? (
-					<AutoScrollContainer>
+					<div
+						className="
+							flex
+							gap-4
+							overflow-x-auto
+							pb-4
+							snap-x
+							snap-mandatory
+							scrollbar-thin
+							scrollbar-thumb-gray-300
+							dark:scrollbar-thumb-gray-700
+							scroll-smooth
+							[-webkit-overflow-scrolling:touch]
+						"
+					>
 						{featuredBlogs.map((blog, idx) => (
-							<motion.div
+							<div
 								key={idx}
 								className="min-w-[320px] ml-2 max-w-xs flex-shrink-0"
-								variants={{
-									hidden: { opacity: 0, y: 40, scale: 0.95 },
-									show: { opacity: 1, y: 0, scale: 1 }
-								}}
-								transition={{ duration: 0.5 }}
 							>
 								<div className="p-6 flex-1 flex flex-col">
 									<div className="relative aspect-video">
@@ -46,14 +53,6 @@ const BlogSection = ({ featuredBlogs, toggleBookmark, navigate }) => {
 											<span className="bg-primary-600 text-white px-2 py-1 rounded-full text-xs font-medium">
 												Featured
 											</span>
-										</div>
-										<div className="absolute top-3 right-3">
-											<button
-												onClick={e => { e.stopPropagation(); toggleBookmark(blog._id); }}
-												className="p-2 bg-white/80 backdrop-blur rounded-full hover:bg-white transition"
-											>
-												<Bookmark className={`h-4 w-4 ${blog.bookmarked ? 'fill-current text-primary-600' : 'text-gray-600'}`} />
-											</button>
 										</div>
 									</div>
 									<button onClick={() => navigate(`/blog/${blog.slug}`)}>
@@ -78,16 +77,20 @@ const BlogSection = ({ featuredBlogs, toggleBookmark, navigate }) => {
 										</span>
 									</div>
 								</div>
-							</motion.div>	
+							</div>	
 						))}
-					</AutoScrollContainer>
+					</div>
 				) : (
 					<div className="col-span-full text-center text-gray-500 dark:text-gray-400 py-12">
 						No blog posts available yet.
 					</div>
 				)}
 				<div className="mt-8 flex justify-center">
-					<Link to="/blog">
+					<Link 
+						title="View all blog posts"
+						aria-label="View all blog posts"
+						to="/blog"
+					>
 						<Button variant="primary" size="lg" className="text-base sm:text-lg md:text-xl" leftIcon={<ArrowRight className="h-5 w-5" />}>
 							View All Blogs
 						</Button>

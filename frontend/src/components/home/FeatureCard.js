@@ -1,60 +1,50 @@
 import React, { memo } from 'react';
-import * as IconComponent from 'lucide-react';
 
 const FeatureCard = ({ feature }) => {
-	const Icon = IconComponent[feature.icon];
 	const hasImage = !!feature.videoUrlTemplate;
 	const hasVideo = !!feature.videoUrl;
 
 	return (
 		<div className="rounded-lg bg-gray-50 dark:bg-gray-900">
-		<div className="px-5 py-6">
+			<div className="px-5 py-6">
 
-			{(hasImage || hasVideo) && (
-			<div className="w-full h-52 mb-4 overflow-hidden rounded-md bg-gray-200 dark:bg-gray-800">
+				{(hasImage || hasVideo) && (
+					<div className="w-full h-52 mb-4 overflow-hidden rounded-md bg-gray-200 dark:bg-gray-800">
 
-				{hasImage && (
-				<img
-					src={feature.videoUrlTemplate}
-					alt={feature.title}
-					loading="lazy"
-					decoding="async"
-					className="w-full h-full object-cover"
-				/>
+						{hasImage && (
+							<img
+								src={feature.videoUrlTemplate}
+								alt={feature.title}
+								loading="lazy"
+								decoding="async"
+								className="w-full h-full object-cover"
+							/>
+						)}
+
+						{hasVideo && (
+							<video
+								src={feature.videoUrl}
+								muted
+								playsInline
+								preload="none"
+								className="w-full h-full object-cover hidden hover:block"
+							/>
+						)}
+
+					</div>
 				)}
+				{/* TEXT */}
+				<h3 className="text-lg font-medium text-gray-900 dark:text-white">
+					{feature.title}
+				</h3>
 
-				{hasVideo && (
-				<video
-					src={feature.videoUrl}
-					muted
-					playsInline
-					preload="none"
-					className="w-full h-full object-cover hidden hover:block"
-				/>
-				)}
+				<p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+					{feature.description}
+				</p>
 
 			</div>
-			)}
-
-			{/* ICON fallback */}
-			{!hasImage && !hasVideo && Icon && (
-				<span className="inline-flex items-center justify-center p-3 bg-primary-500 rounded-md mb-3">
-					{React.createElement(Icon, { className: "h-6 w-6 text-white" })}
-				</span>
-			)}
-
-			{/* TEXT */}
-			<h3 className="text-lg font-medium text-gray-900 dark:text-white">
-			{feature.title}
-			</h3>
-
-			<p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-			{feature.description}
-			</p>
-
-		</div>
 		</div>
 	);
-	};
+};
 
-	export default memo(FeatureCard);
+export default memo(FeatureCard);

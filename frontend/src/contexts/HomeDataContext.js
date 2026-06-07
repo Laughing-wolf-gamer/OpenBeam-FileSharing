@@ -9,9 +9,11 @@ export const HomeDataContextProvider = ({ children }) => {
 		HomePageContent
 	} = useSelector((state)=> state.homePage);
 	const dispatch = useDispatch();
-	useEffect(()=>{
-		dispatch(fetchHomePageContent());
-	},[dispatch])
+	useEffect(() => {
+		if (!HomePageContent) {
+			dispatch(fetchHomePageContent());
+		}
+	}, [dispatch, HomePageContent]);
 	const value = useMemo(()=>{
 		return {
 			HomePageContent

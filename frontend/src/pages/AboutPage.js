@@ -75,12 +75,25 @@ TeamMemberCard.displayName = 'TeamMemberCard';
 export const AboutPage = () => {
     const {
         isLoading,
-        aboutMeta,
-        aboutSections,
-        teamMembers,
+		legalSetting,
+        // aboutMeta,
+        // aboutSections,
+        // teamMembers,
         seoSettings
     } = useData();
-
+	const {
+		aboutMeta,
+		aboutSections,
+		teamMembers,
+	} = useMemo(() => {
+		if(legalSetting){
+			return {
+				aboutMeta:legalSetting.aboutMeta || {},
+				aboutSections:legalSetting.aboutSections || [],
+				teamMembers:legalSetting.teamMembers || []
+			}
+		}
+	},[legalSetting])
     const visibleSections = useMemo(
         () => (aboutSections || []).filter((s) => s?.visible !== false),
         [aboutSections]

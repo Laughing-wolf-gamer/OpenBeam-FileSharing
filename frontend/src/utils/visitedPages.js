@@ -1,43 +1,69 @@
 import logger from "./logger.utils";
 
-const STORAGE_KEY = 'openbeam:visited-pages:v1';
+const STORAGE_KEY = "openbeam:visited-pages:v1";
 
-const safeRead = () => {
+// In-memory cache (prevents repeated localStorage reads)
+let cache = null;
+
+const normalizePath = (path) => {
+	if (!path || typeof path !== "string") return null;
+	return path.split("?")[0].split("#")[0] || null;
+};
+
+const loadFromStorage = () => {
 	try {
-		if (typeof window === 'undefined') return [];
+		if (typeof window === "undefined") return [];
+
 		const raw = window.localStorage.getItem(STORAGE_KEY);
 		if (!raw) return [];
+
 		const parsed = JSON.parse(raw);
-		return Array.isArray(parsed) ? parsed.filter((p) => typeof p === 'string') : [];
-	} catch {
-		logger.error('Error reading visited pages from localStorage');
+
+		return Array.isArray(parsed)
+			? parsed.filter((p) => typeof p === "string")
+			: [];
+	} catch (err) {
+		logger.error("Error reading visited pages from localStorage", err);
 		return [];
 	}
 };
 
-const safeWrite = (paths) => {
+const saveToStorage = (data) => {
 	try {
-		if (typeof window === 'undefined') return;
-		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(paths));
-	} catch {
-		logger.error('Error writing visited pages to localStorage');
+		if (typeof window === "undefined") return;
+		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+	} catch (err) {
+		logger.error("Error writing visited pages to localStorage", err);
 	}
 };
 
-export const getVisitedPages = () => new Set(safeRead());
+const getCache = () => {
+	if (!cache) {
+		cache = new Set(loadFromStorage());
+	}
+	return cache;
+};
+
+export const getVisitedPages = () => {
+	return new Set(getCache());
+};
 
 export const markPageVisited = (path) => {
-	if (!path || typeof path !== 'string') return;
-	const clean = path.split('?')[0].split('#')[0];
+	const clean = normalizePath(path);
 	if (!clean) return;
-	const visited = safeRead();
-	if (visited.includes(clean)) return;
-	visited.push(clean);
-	safeWrite(visited);
+
+	const visited = getCache();
+
+	// O(1) check instead of includes()
+	if (visited.has(clean)) return;
+
+	visited.add(clean);
+	saveToStorage([...visited]);
 };
 
 export const hasVisitedPage = (path) => {
-	if (!path || typeof path !== 'string') return true;
-	const clean = path.split('?')[0].split('#')[0];
-	return getVisitedPages().has(clean);
+	const clean = normalizePath(path);
+	if (!clean) return true;
+
+	return getCache().has(clean);
 };

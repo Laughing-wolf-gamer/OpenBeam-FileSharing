@@ -1,7 +1,7 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axios from "axios"
 import { BASE_URL } from "../../config";
 import logger from "../../utils/logger.utils";
+import axiosInstance from "../../utils/axiosInstance";
 
 const initialState = {
 	isLoading:true,
@@ -44,7 +44,7 @@ export const fetchContactUsFormData = createAsyncThunk(
 	'/contact-management/form', // Action type
 	async (_, { rejectWithValue }) => {
 		try {
-			const response = await axios.get(`${BASE_URL}/contact-management/contact-form`);
+			const response = await axiosInstance.get(`${BASE_URL}/contact-management/contact-form`);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			logger.error('Error fetching contact form data:', error);
@@ -56,10 +56,10 @@ export const createNewSubmission = createAsyncThunk(
 	'/contact-management/submission', // Action type
 	async (data, { rejectWithValue }) => {
 		try {
-			const response = await axios.post(`${BASE_URL}/contact-management/submit-new-form`,data);
+			const response = await axiosInstance.post(`${BASE_URL}/contact-management/submit-new-form`,data);
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
-			// If an error occurs, reject the action with error response data
+			logger.error('Error submitting contact form:', error);
 			return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 		}
 	}

@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUploading } from '../../contexts/UploadingContext';
-import { useSettings } from '../../contexts/SettingContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Clock, ChevronLeft } from 'lucide-react';
@@ -24,6 +23,7 @@ import NotesForm from './NotesForm';
 import UploadLoadingOverlay from './UploadLoadingOverlay';
 import FileDropZone from './FileDropZone';
 import logger from '../../utils/logger.utils';
+import { useData } from '../../contexts/DataContext';
 
 const MERGE_NS = 'ob:merge:v1';
 const readMerge = () => {
@@ -63,7 +63,7 @@ const SimpleFileUploader = () => {
     
     
  
-    const { Setting } = useSettings();
+    const { Setting } = useData();
     const { user } = useAuth();
     const { toast } = useToast();
     const navigate = useNavigate();

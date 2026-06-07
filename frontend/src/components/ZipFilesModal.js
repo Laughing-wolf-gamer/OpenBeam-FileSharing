@@ -3,14 +3,14 @@ import Modal from './ui/Modal';
 import { Button } from './ui/Button';
 import { useAuth } from '../contexts/AuthContext';
 import { Clock, Upload } from 'lucide-react';
-import { useSettings } from '../contexts/SettingContext';
 import { generateRandomPassword } from '../utils/fileUtils';
 import AdvanceSettings from './layouts/AdvanceSettings';
 import TagInputForm from './layouts/TagInputForm';
 import NotesForm from './layouts/NotesForm';
+import { useData } from '../contexts/DataContext';
 
 const ZipFilesModal = ({ open, onClose, onSubmit ,isLoading}) => {
-	const { Setting } = useSettings();
+	const { Setting } = useData();
 	const { user } = useAuth();
     const [note, setNote] = useState('');
 	const [zipFileName, setZipFileName] = useState('');

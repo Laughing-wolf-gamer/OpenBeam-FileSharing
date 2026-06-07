@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useSettings } from "../../contexts/SettingContext";
+import { useData } from "../../contexts/DataContext";
 
 export default function MaintenanceCountdownBanner() {
-    const { Setting } = useSettings();
+    const { Setting } = useData();
     const [timeLeft, setTimeLeft] = useState(null);
     const [maintainceTimeData, setMaintenance] = useState({
         isInMaintainance: false,

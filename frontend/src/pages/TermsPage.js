@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { FileText, Shield, Database, Settings, Share2, ShieldCheck, Clock, CheckCircle, AlertTriangle, Scale, Handshake, UserCheck, FolderOpen, Ban, ShieldX,ChevronRight,Mail,Download } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
@@ -6,7 +6,6 @@ import { Button } from '../components/ui/Button';
 import { useData } from '../contexts/DataContext';
 import { useNavigate } from 'react-router-dom'
 import SEOManager from '../hooks/SEOManager';
-import html2pdf from "html2pdf.js";
 import { CLIENT_URL } from '../config';
 
 const getIcon = (iconName) => {
@@ -32,9 +31,19 @@ const getIcon = (iconName) => {
 
 export const TermsPage = () => {
 	const{
+		legalSetting,
+	} = useData();
+	const{
 		termsMeta,
 		termsSections,
-	} = useData();
+	} = useMemo(()=>{
+		if(legalSetting){
+			return {
+				termsMeta: legalSetting.termsMeta || {},
+				termsSections: legalSetting.termsSections || []
+			}
+		}
+	},[legalSetting])
 	const navigate = useNavigate();
 	
 	const [termsOfServiceMeta, setTermsOfServiceMeta] = useState(null);
@@ -55,7 +64,7 @@ export const TermsPage = () => {
 			setTermsOfService(termsSections);
 		}
 	},[termsMeta,termsSections])
-	const handleDownloadPdf = () => {
+	/* const handleDownloadPdf = () => {
 		const element = document.getElementById("terms-content");
 
 		const options = {
@@ -73,7 +82,7 @@ export const TermsPage = () => {
 		};
 
 		html2pdf().set(options).from(element).save();
-	};
+	}; */
 	return (
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<SEOManager
@@ -217,14 +226,14 @@ export const TermsPage = () => {
 										>
 											Contact Legal Team
 										</Button>
-										<Button
+										{/* <Button
 											variant="outline"
 											fullWidth
 											leftIcon={<Download className="h-5 w-5" />}
 											onClick={handleDownloadPdf}
 										>
 											Download PDF
-										</Button>
+										</Button> */}
 									</div>
 								</CardContent>
 							</Card>

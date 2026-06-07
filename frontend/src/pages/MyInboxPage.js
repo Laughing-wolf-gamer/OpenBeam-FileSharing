@@ -12,17 +12,17 @@ import { useUploading } from '../contexts/UploadingContext';
 import RecentUploadsData from '../components/layouts/RecentUploadsData';
 import NotesForm from '../components/layouts/NotesForm';
 import TagInputForm from '../components/layouts/TagInputForm';
-import { useSettings } from '../contexts/SettingContext';
 import FileDropZone from '../components/layouts/FileDropZone';
 import SelectedFilesList from '../components/layouts/SelectedFilesList';
 import UploadButtonWithProgress from '../components/layouts/UploadButtonWithProgress';
 import logger from '../utils/logger.utils';
 import { getOrigin, isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
+import { useData } from '../contexts/DataContext';
 
 export const MyInboxPage = () => {
 	const { user } = useAuth();
-    const { Setting } = useSettings();
+    const { Setting } = useData();
 	const [isExpanded, setIsExpanded] = useState(true);
 	const [files, setFiles] = useState([]);
 	const [note, setNote] = useState('');

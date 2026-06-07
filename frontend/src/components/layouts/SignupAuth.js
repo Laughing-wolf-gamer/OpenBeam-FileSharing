@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-import { useSettings } from "../../contexts/SettingContext";
 import { useAuthOverlay } from "../overlays/AuthOverlay";
 import useRememberMe from "../../hooks/useRememberMe";
 import useAuthRedirect from "../../hooks/useAuthRedirect";
@@ -13,11 +12,12 @@ import EmailAuthForm from "../auth/EmailAuthForm";
 import { redirect } from "react-router-dom";
 import { BASE_URL } from "../../config";
 import { useToast } from "../../hooks/use-toast";
+import { useData } from "../../contexts/DataContext";
 
 export const SignupAuth = () => {
 	const { open } = useAuthOverlay();
 	const { register, loginWithGoogleToken, user, isLoading } = useAuth();
-	const { authFlags } = useSettings();
+	const { authFlags } = useData();
 	const { toast } = useToast();
 
 	const [email, setEmail] = useState("");

@@ -1,15 +1,15 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useScroll, useTransform } from 'framer-motion';
+import { useScroll } from 'framer-motion';
 import {
 	lazy,
 	useCallback,
 	useMemo,
 	useRef,
-	Suspense
+	Suspense,
+	useState
 } from 'react';
 
 import { useData } from '../contexts/DataContext';
-import { useSettings } from '../contexts/SettingContext';
 import { useDispatch } from 'react-redux';
 import { updateBookMark } from '../store-slice/blog-slice';
 import SEOManager from '../hooks/SEOManager';
@@ -30,9 +30,9 @@ const BlogSection = lazy(() =>
 	import('../components/home/BlogSection')
 );
 
-const DemoVideosSectionWrapper = lazy(() =>
+/* const DemoVideosSectionWrapper = lazy(() =>
 	import('../components/home/DemoVideosSectionWrapper')
-);
+); */
 
 const StatisticsSection = lazy(() =>
 	import('../components/home/StatisticsSection')
@@ -54,46 +54,23 @@ const CTASection = lazy(() =>
 	import('../components/home/CTASection')
 );
 
-export const HomePage = () => {
+const HomePage = () => {
 	const dispatch = useDispatch();
 	const navigate = useNavigate();
+	const[activeTabs,setActiveTabs] = useState("file");
 	const [searchParams] = useSearchParams();
 	const { HomePageContent } = useHomeData();
-	const { featuredBlogs } = useData();
-	const { subscribeToNewsletter } = useSettings();
+	const { featuredBlogs,subscribeToNewsletter } = useData();
 
 	const scrollRef = useRef(null);
 
 	useDragScroll(scrollRef);
-
-	const { scrollY } = useScroll();
-
-	// Transform animations (safe defaults)
-	const blob1Y = useTransform(scrollY, [0, 600], [0, 120]);
-	const blob2Y = useTransform(scrollY, [0, 600], [0, 180]);
-	const blob3Y = useTransform(scrollY, [0, 600], [0, 240]);
-	const icon1Y = useTransform(scrollY, [0, 600], [0, 80]);
-	const icon2Y = useTransform(scrollY, [0, 600], [0, 100]);
-	const icon3Y = useTransform(scrollY, [0, 600], [0, 120]);
-
-	const toggleBookmark = useCallback(
-		(id) => dispatch(updateBookMark(id)),
-		[dispatch]
-	);
-
 	const updateActiveTabs = useCallback(
 		(type) => {
-			const params = new URLSearchParams(searchParams);
-			params.set('tab', type);
-			navigate(`?${params.toString()}`, { replace: true });
+			setActiveTabs(type);
 		},
-		[navigate, searchParams]
+		[activeTabs]
 	);
-
-	const activeTabs = useMemo(() => {
-		return searchParams.get('tab') || 'file';
-	}, [searchParams]);
-
 	const testimonials = useMemo(() => {
 		return (
 			HomePageContent?.Testimonials?.filter((t) => t.enable) || []
@@ -128,7 +105,8 @@ export const HomePage = () => {
 		(e) => {
 			const order = ['file', 'folder'];
 			const idx = order.indexOf(
-				searchParams.get('tab') || 'file'
+				// searchParams.get('tab') || 'file'
+				activeTabs
 			);
 
 			if (e.key === 'ArrowRight') {
@@ -141,7 +119,7 @@ export const HomePage = () => {
 				);
 			}
 		},
-		[searchParams, updateActiveTabs]
+		[activeTabs, updateActiveTabs]
 	);
 	return (
 		<main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
@@ -164,12 +142,6 @@ export const HomePage = () => {
 			/>
 			<HeroUploadSection
 				HeroContent={HomePageContent?.HeroContent}
-				blob1Y={blob1Y}
-				blob2Y={blob2Y}
-				blob3Y={blob3Y}
-				icon1Y={icon1Y}
-				icon2Y={icon2Y}
-				icon3Y={icon3Y}
 				scrollRef={scrollRef}
 				activeTabs={activeTabs}
 				updateActiveTabs={updateActiveTabs}
@@ -224,14 +196,13 @@ export const HomePage = () => {
 
 					<BlogSection
 						featuredBlogs={featuredBlogs}
-						toggleBookmark={toggleBookmark}
 						navigate={navigate}
 					/>
 
-					<DemoVideosSectionWrapper
+					{/* <DemoVideosSectionWrapper
 						howDemoVideos={howDemoVideos}
 						scrollRef={scrollRef}
-					/>
+					/> */}
 
 					<StatisticsSection statistics={statistics} />
 
@@ -252,3 +223,6 @@ export const HomePage = () => {
 		</main>
 	);
 };
+
+
+export default HomePage;

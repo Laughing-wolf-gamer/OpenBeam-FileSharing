@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Newspaper } from 'lucide-react';
-import { useSettings } from '../../contexts/SettingContext';
+import { useData } from '../../contexts/DataContext';
 
 export default function NewsletterSignup({
 	onSubscribe,
@@ -16,7 +16,7 @@ export default function NewsletterSignup({
 	centered = true,
 	className = '',
 }) {
-	const { subscribeToNewsletter } = useSettings?.() || {};
+	const { subscribeToNewsletter } = useData?.() || {};
 	const subscribeFn = onSubscribe || subscribeToNewsletter;
 
 	const [email, setEmail] = useState('');

@@ -6,7 +6,6 @@ function useEngagementTracker() {
 
 	useEffect(() => {
 		if(!isBrowser) return;
-		// send custom event to GA4
 		const sendEngagement = () => {
 		const engagementTime = Math.round((Date.now() - startTime.current) / 1000);
 
@@ -25,9 +24,9 @@ function useEngagementTracker() {
 		const interval = setInterval(sendEngagement, 30000);
 
 		return () => {
-		sendEngagement();
-		clearInterval(interval);
-		window.removeEventListener("beforeunload", sendEngagement);
+			sendEngagement();
+			clearInterval(interval);
+			window.removeEventListener("beforeunload", sendEngagement);
 		};
 	}, []);
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { 
 	Cookie, 
@@ -67,14 +67,35 @@ const getIcon = (iconName) => {
 export const CookieSettingsPage = () => {
 	const{
 		isLoading,
-		cookiePolicy:cookieData,
-		seoSettings,
+		legalSetting,
+		
+		
+		saveCookieSettings,
+	} = useData();
 
+	const{
+		seoSettings,
+		cookiePolicy:cookieData,
 		saving,
 		consent,
 		preferences,
-		saveCookieSettings,
-	} = useData();
+	} = useMemo(() => {
+		if(legalSetting){
+			return {
+				seoSettings: legalSetting.seoSettings || {},
+				saving: false,
+				consent: legalSetting.consent || false,
+				preferences: legalSetting.preferences || {},
+				cookiePolicy:legalSetting.cookiePolicy || null,
+			};
+		}
+		return {
+			seoSettings: {},
+			saving: false,
+			consent: false,
+			preferences: {}
+		};
+	}, [legalSetting]);
 
 
 	const [cookiePolicy, setCookiePolicy] = useState(null);

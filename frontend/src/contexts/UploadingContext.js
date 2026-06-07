@@ -28,9 +28,9 @@ import {
 	emitUploadSuccess,
 } from "../utils/uploadEvents";
 import logger from "../utils/logger.utils";
-import { useSettings } from "./SettingContext";
 import { useToast } from "../hooks/use-toast";
 import { isBrowser } from "../utils/browser";
+import { useData } from "./DataContext";
 
 const UploadingContext = createContext();
 const formatElapsed = (seconds) => {
@@ -159,7 +159,7 @@ export const UploadingProvider = ({ children }) => {
 	const [currentTime, setCurrentTime] = useState(new Date());
 	const timerRef = useRef(null);
 	const uploadStartTimeRef = useRef(null);
-	const { Setting } = useSettings();
+	const { Setting } = useData();
 	const { user } = useAuth();
 	const dispatch = useDispatch();
 	const { toast } = useToast();

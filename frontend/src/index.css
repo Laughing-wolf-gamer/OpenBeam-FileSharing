@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 /* Hide scrollbars utility */
 .hide-scrollbar {
   scrollbar-width: none; /* Firefox */
@@ -6,10 +10,6 @@
 .hide-scrollbar::-webkit-scrollbar {
   display: none; /* Chrome, Safari, Opera */
 }
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 /* Brand color CSS variable fallbacks (will be overridden dynamically by useSEO hook) */
 :root {
 	--brand-primary: #4f46e5; /* fallback */

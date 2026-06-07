@@ -9,8 +9,6 @@ export const useVisitorEngagement = () => {
 
     useEffect(() => {
         if (!inProduction) return;
-        logger.log("Tracking visitor engagement!");
-
         try {
             const visitorId = getOrCreateVisitorId();
 

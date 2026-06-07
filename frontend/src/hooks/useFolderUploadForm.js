@@ -4,14 +4,14 @@ import { formatBytes, generateFolderId, generateRandomPassword } from '../utils/
 import { useFolderUpload } from '../contexts/FolderUploadContext';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useSettings } from '../contexts/SettingContext';
 import { getExpiresTime } from '../config';
 import logger from '../utils/logger.utils';
 import { useToast } from '../hooks/use-toast';
+import { useData } from '../contexts/DataContext';
 
 export function useFolderUploadForm() {
 	const navigate = useNavigate();
-	const { Setting } = useSettings();
+	const { Setting } = useData();
 	const { user } = useAuth();
 	const { toast } = useToast();
 	const {

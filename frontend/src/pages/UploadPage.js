@@ -5,7 +5,6 @@ import { useDropzone } from 'react-dropzone';
 import { useDispatch } from 'react-redux';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { useAuth } from '../contexts/AuthContext';
-import { useSettings } from '../contexts/SettingContext';
 import { useUploading } from '../contexts/UploadingContext';
 import { generateRandomPassword } from '../utils/fileUtils';
 import { CLIENT_URL, formatBytes, generateId, getExpiresTime, slugifyFileName } from '../config';
@@ -70,7 +69,8 @@ export const UploadPage = () => {
 	const [verifyError, setVerifyError] = useState('');
 	const didToastFileLimitRef = useRef(false);
 	const{
-		seoSettings,
+		Setting,
+		seoSettings
 	} = useData();
 	const location = useLocation();
     const {
@@ -86,7 +86,6 @@ export const UploadPage = () => {
 		runAsUploading,
 	} = useUploading();
 
-    const { Setting } = useSettings();
     const { user } = useAuth();
     const { toast } = useToast();
 	

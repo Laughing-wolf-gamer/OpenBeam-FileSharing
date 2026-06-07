@@ -1,4 +1,4 @@
-import { useState} from 'react';
+import { useMemo, useState} from 'react';
 import { motion } from 'framer-motion';
 import { useDispatch, useSelector } from 'react-redux';
 import { 
@@ -44,9 +44,19 @@ const getIcon = (iconName) => {
 };
 export const PrivacyPolicyPage = () => {
 	const{
+		legalSetting,
+	} = useData();
+	const{
 		privacyPolicyMeta,
 		privacyPolicySections,
-	} = useData();
+	} = useMemo(()=>{
+		if(legalSetting){
+			return {
+				privacyPolicyMeta: legalSetting.privacyPolicyMeta || {},
+				privacyPolicySections: legalSetting.privacyPolicySections || []
+			}
+		}
+	},[legalSetting])
 
 
 	const [activeSection, setActiveSection] = useState('');
@@ -71,17 +81,12 @@ export const PrivacyPolicyPage = () => {
 			<div className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 				{/* Header */}
 				<div className="text-center mb-12">
-					<motion.h1
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
+					<h2
 						className="text-4xl font-bold text-gray-900 dark:text-white sm:text-5xl"
 					>
 						Privacy Policy
-					</motion.h1>
-					<motion.div
-						initial={{ opacity: 0, y: 20 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ delay: 0.1 }}
+					</h2>
+					<div
 						className="mt-4 space-y-2"
 					>
 						<p className="text-xl text-gray-600 dark:text-gray-300">
@@ -90,7 +95,7 @@ export const PrivacyPolicyPage = () => {
 						<div className="flex items-center justify-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
 							<span>Last Updated: {new Date(privacyPolicyMeta?.lastUpdated).toLocaleDateString()}</span>
 						</div>
-					</motion.div>
+					</div>
 				</div>
 
 				<div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
@@ -133,11 +138,7 @@ export const PrivacyPolicyPage = () => {
 							{privacyPolicySections && privacyPolicySections.length > 0 && privacyPolicySections.map((section, index) => {
 								const Icon = getIcon(section.icon);
 								return (
-									<motion.div
-										key={section._id}
-										initial={{ opacity: 0, y: 20 }}
-										animate={{ opacity: 1, y: 0 }}
-										transition={{ delay: index * 0.1 }}
+									<div
 										id={section._id}
 										className="scroll-mt-8"
 									>
@@ -178,41 +179,11 @@ export const PrivacyPolicyPage = () => {
 												</div>
 											</CardContent>
 										</Card>
-									</motion.div>
+									</div>
 								);
 							})}
 						</div>
 
-						{/* Contact Section */}
-						<div className="mt-12">
-							<Card>
-								<CardHeader>
-									<CardTitle>Questions About Privacy?</CardTitle>
-								</CardHeader>
-								<CardContent>
-									<p className="text-gray-600 dark:text-gray-300 mb-6">
-										If you have any questions about this Privacy Policy or our privacy practices, 
-										we're here to help.
-									</p>
-									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-										<Button
-											variant="outline"
-											fullWidth
-											leftIcon={<Mail className="h-5 w-5" />}
-										>
-											Email Privacy Team
-										</Button>
-										<Button
-											variant="outline"
-											fullWidth
-											leftIcon={<FileText className="h-5 w-5" />}
-										>
-											Download PDF
-										</Button>
-									</div>
-								</CardContent>
-							</Card>
-						</div>
 					</div>
 				</div>
 			</div>

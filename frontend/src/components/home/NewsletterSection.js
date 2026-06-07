@@ -1,5 +1,4 @@
-import { lazy } from "react";
-const NewsletterSignup = lazy(() => import("../common/NewsletterSignup"));
+import NewsletterSignup from "../common/NewsletterSignup";
 
 
 const NewsletterSection = ({ subscribeToNewsletter }) => (

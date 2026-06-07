@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 
 import * as LucidIcon from 'lucide-react';
@@ -16,11 +16,13 @@ export const ContactUsPage = () => {
 	const{user} = useAuth();
 	const{
 		isLoading,
-		contactFormMeta,
-		ContactForm,
+		contactUs,
+		legalSetting,
+		// contactFormMeta,
+		// ContactForm,
 		handleSubmitContactQuery,
 	} = useData();
-	logger.info("Rendering ContactUsPage with contactFormMeta:", contactFormMeta);
+	logger.info("Rendering ContactUsPage with contactFormMeta:", legalSetting);
 	const { toast } = useToast();
 
 	const [formData, setFormData] = useState({});
@@ -29,9 +31,18 @@ export const ContactUsPage = () => {
 	const [submitStatus, setSubmitStatus] = useState('idle');
 
 	const getIcon = (iconName) => {
-		
 		return LucidIcon[iconName] || LucidIcon.MessageCircle;
 	};
+	const ContactForm = useMemo(() => {
+		if(contactUs?.ContactForm){
+			return contactUs.ContactForm;
+		}
+	},[contactUs?.ContactForm]);
+	const contactFormMeta = useMemo(() => {
+		if(legalSetting?.contactFormMeta){
+			return legalSetting.contactFormMeta;	
+		}
+	},[legalSetting?.contactFormMeta])
 
 	const validateField = (field, value) => {
 		if (field.required && (!value || (typeof value === 'string' && !value.trim()))) {

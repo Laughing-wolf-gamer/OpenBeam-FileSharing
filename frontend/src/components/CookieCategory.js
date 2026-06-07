@@ -1,5 +1,5 @@
 import React from 'react';
-import * as Icons from 'lucide-react';
+// import * as Icons from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/Card';
 
 const CookieCategory = React.memo(function CookieCategory({
@@ -14,9 +14,9 @@ const CookieCategory = React.memo(function CookieCategory({
 				<CardHeader>
 					<div className="flex items-center justify-between">
 						<CardTitle className="flex items-center text-xl">
-						{
-							category.icon ? React.createElement(Icons[category.icon], { className: "h-6 w-6 mr-3 text-primary-600" }) : <Icons.Shield className="h-6 w-6 mr-3 text-primary-600" />
-						}
+						{/* 	{
+								category.icon ? React.createElement(Icons[category.icon], { className: "h-6 w-6 mr-3 text-primary-600" }) : <Icons.Shield className="h-6 w-6 mr-3 text-primary-600" />
+							} */}
 							{category.name}
 							{category.required && (
 								<span className="ml-2 px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs rounded-full">

@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import NewsletterSignup from '../common/NewsletterSignup';
 
-import { useSettings } from '../../contexts/SettingContext';
 import { openSocial } from '../../config';
 import { useAuth } from '../../contexts/AuthContext';
 import {motion} from 'framer-motion';
 import { LazyLoadImage } from 'react-lazy-load-image-component';
 import 'react-lazy-load-image-component/src/effects/blur.css';
+import { useData } from '../../contexts/DataContext';
 
 const Footer = () => {
 	const {user} = useAuth();
-	const { Setting,subscribeToNewsletter } = useSettings();
+	const { Setting,subscribeToNewsletter } = useData();
 	const [email, setEmail] = useState('');
 	const handleSubmit = (e) => {
 		e.preventDefault();

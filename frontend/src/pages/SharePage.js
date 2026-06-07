@@ -10,7 +10,6 @@ import { fetchShareFile, setShareFile, updateLifecycle } from '../store-slice/up
 import { useAuth } from '../contexts/AuthContext';
 import SEOManager from '../hooks/SEOManager';
 import { BASE_URL, CLIENT_URL } from '../config';
-import { useSettings } from '../contexts/SettingContext';
 import { useData } from '../contexts/DataContext';
 import { useExpirationCountdown } from '../hooks/useExpirationCountdown';
 import { useAuthOverlay } from '../components/overlays/AuthOverlay';
@@ -32,6 +31,7 @@ export const SharePage = () => {
 	const [attemptForFeedback, setAttemptForFeedback] = useState(null);
 	const [showInviteEarn, setShowInviteEarn] = useState(false);
 	const{
+		Setting,
 		seoSettings
 	} = useData();
 	const{
@@ -42,7 +42,6 @@ export const SharePage = () => {
 	const {user} = useAuth();
 	const navigate = useNavigate();
     const [copied, setCopied] = useState(false);
-	const{Setting} = useSettings();
     const [lifecycleEdit, setLifecycleEdit] = useState({
         deleteAfterDownload: false,
         maxAccesses: '',

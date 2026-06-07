@@ -1,18 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import SimpleFileUploader from "../layouts/SimpleFileUploader";
-import SimpleFolderUploader from "../layouts/SimpleFolderUploader";
 import logger from "../../utils/logger.utils";
+const SimpleFileUploader = lazy(()=> import("../layouts/SimpleFileUploader"));
+const SimpleFolderUploader = lazy(()=> import("../layouts/SimpleFolderUploader"));
 
 const HeroUploadSection = ({
-	HeroContent,
+	HeroContent: heroContent,
 	scrollRef,
 	activeTabs,
 	updateActiveTabs,
 	onTabKeyDown,
 }) => {
 	const navigate = useNavigate();
-
+	const defaultHero = {
+		title: "Send Files & Folders Instantly",
+		subtitle: "SignUp And Up to 100GB - Free & Secure",
+		description: "OpenBeam lets you upload files or entire folders..."
+	};
+	const HeroContent = heroContent || defaultHero;
 	const tabKey = useMemo(() => {
 		return {
 			file: 'openbeam:hero-upload-tab-clicked:file',
@@ -68,29 +73,35 @@ const HeroUploadSection = ({
 					⚡ Fast • Secure • No Signup
 				</div>
 
-				<h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white leading-tight">
-					{HeroContent?.title || "Send Files & Folders Instantly"}
-					<span className="block text-blue-600 font-bold mt-1">
-						{HeroContent?.subtitle || "Up to 100GB - Free & Secure"}
-					</span>
-				</h1>
+				<div>
+					<h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white leading-tight">
+						{HeroContent.title}
+					</h1>
+
+					<p className="block text-blue-600 font-bold mt-1 text-3xl sm:text-4xl lg:text-5xl">
+						{HeroContent.subtitle}
+					</p>
+				</div>
 
 				{/* Subtext */}
 				<p className="text-gray-600 dark:text-gray-300 text-base">
-					{HeroContent?.description || "OpenBeam lets you upload files or entire folders and generate secure shareable links in seconds. No signup, no setup, just simple and fast file sharing."}
+					{HeroContent.description}
 				</p>
 
-				<div className="flex flex-wrap justify-center md:justify-start gap-3 text-xs sm:text-sm text-gray-500">
-					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full">
+				<div className="flex flex-wrap justify-center md:justify-start gap-3 text-sm text-gray-700 dark:text-gray-200">
+					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full font-medium">
 						📁 Folder Uploads
 					</span>
-					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full">
+
+					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full font-medium">
 						🔗 Instant Links
 					</span>
-					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full">
+
+					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full font-medium">
 						🔒 Secure Transfer
 					</span>
-					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full">
+
+					<span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full font-medium">
 						🎨 Design Your Download Page
 					</span>
 				</div>
@@ -165,18 +176,24 @@ const HeroUploadSection = ({
 								</span>
 							</button>
 						</div>
-
-						{activeTabs === "file" && (
-							<div className="px-2 pb-6 md:pt-2">
-								<SimpleFileUploader />
-							</div>
-						)}
-
-						{activeTabs === "folder" && (
-							<div className="px-2 pb-6 pt-2">
-								<SimpleFolderUploader />
-							</div>
-						)}
+						<Suspense
+							fallback ={null}
+						>
+							{activeTabs === "file" && (
+								<div className="px-2 pb-6 md:pt-2">
+									<SimpleFileUploader />
+								</div>
+							)}
+						</Suspense>
+						<Suspense
+							fallback ={null}
+						>
+							{activeTabs === "folder" && (
+								<div className="px-2 pb-6 pt-2">
+									<SimpleFolderUploader />
+								</div>
+							)}
+						</Suspense>
 					</div>
 				</div>
 			</div>
