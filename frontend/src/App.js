@@ -106,7 +106,7 @@ function App() {
 
     useUploadEvents({
         [UploadEvents.Attempt]: ({ attempt }) => {
-			logger.info('Upload attempt started:', { id: attempt.id, fileName: attempt.file.name, fileSize: attempt.file.size });
+			logger.info('Upload attempt started:', { id: attempt?.id, fileName: attempt?.file?.name, fileSize: attempt?.file?.size });
         },
         [UploadEvents.Success]: ({ attempt }) => {
             toast({
