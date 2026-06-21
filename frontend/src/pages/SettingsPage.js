@@ -59,7 +59,6 @@ export const SettingsPage = () => {
 
 	// Set initialFileSettings when user loads
 	useEffect(() => {
-		logger.info("User file settings:", user?.fileSettings);
 		if (user?.fileSettings) {
 			setFileSettings(user.fileSettings);
 			initialFileSettings.current = user.fileSettings;

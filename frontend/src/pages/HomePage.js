@@ -6,17 +6,20 @@ import {
 	useMemo,
 	useRef,
 	Suspense,
-	useState
+	useState,
+	useEffect
 } from 'react';
 
 import { useData } from '../contexts/DataContext';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { updateBookMark } from '../store-slice/blog-slice';
 import SEOManager from '../hooks/SEOManager';
 import useDragScroll from '../hooks/useDragScroll';
 import logger from '../utils/logger.utils';
 import { useHomeData } from '../contexts/HomeDataContext';
 import HeroUploadSection from '../components/home/HeroUploadSection';
+import PremiumUpgradeModal from '../common/PremiumUpgradeModal';
+import { fetchPricingPlans } from '../store-slice/pricing-slice';
 
 const WhyChooseUsSection = lazy(() =>
 	import('../components/home/WhyChooseUsSection')
@@ -30,9 +33,6 @@ const BlogSection = lazy(() =>
 	import('../components/home/BlogSection')
 );
 
-/* const DemoVideosSectionWrapper = lazy(() =>
-	import('../components/home/DemoVideosSectionWrapper')
-); */
 
 const StatisticsSection = lazy(() =>
 	import('../components/home/StatisticsSection')
@@ -61,7 +61,7 @@ const HomePage = () => {
 	const [searchParams] = useSearchParams();
 	const { HomePageContent } = useHomeData();
 	const { featuredBlogs,subscribeToNewsletter } = useData();
-
+	const { plans, loading, error } = useSelector((s) => s.pricing);
 	const scrollRef = useRef(null);
 
 	useDragScroll(scrollRef);
@@ -121,6 +121,9 @@ const HomePage = () => {
 		},
 		[activeTabs, updateActiveTabs]
 	);
+	/* useEffect(() => {
+		dispatch(fetchPricingPlans());
+	}, [dispatch]); */
 	return (
 		<main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
 			<SEOManager
@@ -219,6 +222,11 @@ const HomePage = () => {
 					/>
 				</Suspense>
 			</div>
+			{/* <PremiumUpgradeModal
+				open={true}
+				plans={plans}
+				isSubscription = {false}
+			/> */}
 			
 		</main>
 	);

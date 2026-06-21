@@ -35,8 +35,13 @@ export const getAllFiles = async(req,res)=>{
 				sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 				filter.createdAt = { $gte: sevenDaysAgo }
 				break;
+			case "all":
+				const thirtyDaysAgo = new Date();
+				thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+				filter.createdAt = { $gte: thirtyDaysAgo }
+				break;
 			default:
-				logger.warn(`[REQUEST] Invalid filter value: ${filterQuery}. Defaulting to no filter.`);
+				logger.warn(`[REQUEST] Invalid filter value: "${filterQuery}". Defaulting to no filter.`);
 				break;
 		}
 	}
@@ -151,7 +156,10 @@ export const getAllFoldersByTree = async (req, res) => {
 				sortStage = { createdAt: -1 };
 				break;
 		}
-
+		const allFolders = await File.find({
+			fileType: { $ne: "file" },
+		}).lean();
+		logger.info(`[REQUEST] Fetch all folders request received. Total folders found: ${allFolders.length}`);
 		const [folderResults, totalFoldersResult] = await Promise.all([
 			File.aggregate([
 				{ $match: matchStage },

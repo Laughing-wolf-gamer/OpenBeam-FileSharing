@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Sun, Moon, SunMoon, Upload, FolderUp, Users, Files, FolderSearch, FileBox, FolderUpIcon, Coins } from 'lucide-react';
+import { Sun, Moon, SunMoon, Upload, FolderUp, Users, Files, FolderSearch, FileBox, FolderUpIcon, Coins, Wrench } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -62,8 +62,7 @@ const BottomNav = () => {
 
     const items = [
 		{ path: '/pricing', label: 'Pricing', icon: Coins },
-		{ path: '/upload', label: 'Files', icon: Upload },
-		{ path: '/folder-upload', label: 'Folders', icon: FolderUpIcon },
+		// { path: '/tools', label: 'Tools', icon: Wrench },
 		{ path: '/live-share', label: 'Real-Time', icon: Users },
 		{ path: '/blog', label: 'Blogs', icon: Files },
 		{ path: '/files', label: 'My Files', icon: Files },

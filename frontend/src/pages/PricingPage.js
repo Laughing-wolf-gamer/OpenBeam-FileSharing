@@ -104,9 +104,7 @@ export const PricingPage = () => {
 
 	useEffect(() => {
 		let cancelled = false;
-		axiosInstance
-			.get('/pricing/user-currency')
-			.then((res) => {
+		axiosInstance.get('/pricing/user-currency').then((res) => {
 				if (cancelled) return;
 				const { currency, rate } = res.data || {};
 				if (currency) setUserCurrency(currency);

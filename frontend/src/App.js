@@ -49,6 +49,7 @@ const ContactUsPage = lazy(()=> import('./pages/ContactUsPage').then(m=>({ defau
 const CookieSettingsPage = lazy(()=> import('./pages/CookieSettingsPage').then(m=>({ default: m.CookieSettingsPage })));
 const RecentUploadsPage = lazy(()=> import('./pages/RecentUploadsPage').then(m=>({ default: m.RecentUploadsPage })));
 const PricingPage = lazy(() => import('./pages/PricingPage').then(m => ({ default: m.PricingPage })));
+// const ToolsPage = lazy(() => import('./pages/ToolsPage').then(m => ({ default: m.ToolsPage })));
 
 const ProtectedRoute = ({ children }) => {
     const { user, isLoading } = useAuth();
@@ -249,7 +250,8 @@ function App() {
 									<Route path="/drop-zone/:ownerId" element={<DropZonePage />} />
 									<Route path="/about" element={<AboutPage />} />
 									<Route path="/faq" element={<FAQPage />} />
-									<Route path="/pricing" element={<PricingPage />} />
+									<Route path="/pricing" element={<PricingPage />} />                                    
+									{/* <Route path="/tools" element={<ToolsPage />} /> */}
 									<Route path="/contact" element={<ContactUsPage />} />
 									<Route path="/terms-of-service" element={<TermsPage />} />
 									<Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
@@ -259,6 +261,7 @@ function App() {
 							</Layout>
 						</PricingModalOverlayProvider>
 					</AuthOverlayProvider>
+					
 				</CookieConsentProvider>
 			</FolderUploadProvider>
 		</UploadingProvider>

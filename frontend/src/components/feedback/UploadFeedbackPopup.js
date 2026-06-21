@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useState } from 'react';
+import React, { useEffect, useCallback, useState, useMemo } from 'react';
 import { X, Loader2, CheckCircle, AlertCircle, MessageCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
@@ -6,6 +6,7 @@ import { useData } from '../../contexts/DataContext';
 import { Input } from '../ui/Input';
 import { getPathname } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
+import logger from '../../utils/logger.utils';
 
 const getIcon = (iconName) => {
 	const icons = { MessageCircle };
@@ -14,12 +15,27 @@ const getIcon = (iconName) => {
 
 export default function UploadFeedbackPopup({ open, onClose, attempt }) {
 	const { user } = useAuth();
-	const { contactFormMeta, ContactForm, handleSubmitContactQuery } = useData();
+	const{
+		isLoading,
+		contactUs,
+		legalSetting,
+		handleSubmitContactQuery,
+	} = useData();
 	const { toast } = useToast();
 
+	const ContactForm = useMemo(() => {
+		if(contactUs?.ContactForm){
+			return contactUs.ContactForm;
+		}
+	},[contactUs?.ContactForm]);
+	const contactFormMeta = useMemo(() => {
+		if(legalSetting?.contactFormMeta){
+			return legalSetting.contactFormMeta;	
+		}
+	},[legalSetting?.contactFormMeta])
 	const [formData, setFormData] = useState({});
 	const [errors, setErrors] = useState({});
-	const [status, setStatus] = useState('idle'); // idle | sending | success | error
+	const [status, setStatus] = useState('idle');
 
 	useEffect(() => {
 		if (!open) return;
@@ -150,8 +166,8 @@ export default function UploadFeedbackPopup({ open, onClose, attempt }) {
 				{/* Header */}
 				<div className="flex justify-between items-center px-6 py-4 border-b dark:border-gray-700">
 				<div>
-					<h3 className="text-lg font-semibold text-gray-900 dark:text-white">{contactFormMeta?.formTitle || 'Share your feedback'}</h3>
-					<p className="text-sm text-gray-500 dark:text-gray-400">{contactFormMeta?.subtitle || 'Help us improve your upload experience.'}</p>
+					<h3 className="text-lg font-semibold text-gray-900 dark:text-white">{contactFormMeta?.title || 'Share your feedback'}</h3>
+					<p className="text-sm text-gray-500 dark:text-gray-400">{contactFormMeta?.description || 'Help us improve your upload experience.'}</p>
 				</div>
 				<button onClick={() => onClose?.('dismiss')} className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800">
 					<X className="h-5 w-5 text-gray-700 dark:text-gray-300" />

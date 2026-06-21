@@ -22,7 +22,6 @@ export const ContactUsPage = () => {
 		// ContactForm,
 		handleSubmitContactQuery,
 	} = useData();
-	logger.info("Rendering ContactUsPage with contactFormMeta:", legalSetting);
 	const { toast } = useToast();
 
 	const [formData, setFormData] = useState({});

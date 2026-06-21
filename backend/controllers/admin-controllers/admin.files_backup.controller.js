@@ -4,16 +4,33 @@ import logger from "../../lib/winston.utils.js";
 
 
 export const getFilesBackup = async (req, res) => {
-	const { page = 1, limit = 20 } = req.query;
+	const { page = 1, limit = 20, keyWord = "" } = req.query;
 	const skip = (page - 1) * limit;
-	const backups = await FileUploadBackup.find()
+
+	const filter = keyWord.trim()
+			? {
+				$or: [
+					{ filename: { $regex: keyWord, $options: "i" } },
+					{
+						$expr: {
+							$regexMatch: {
+								input: { $toString: "$size" },
+								regex: keyWord,
+								options: "i",
+							},
+						},
+					},
+				],
+			}
+		: {};
+	const backups = await FileUploadBackup.find(filter)
 		.sort({ createdAt: -1 })
 		.skip(skip)
 		.limit(Number(limit))
 		.populate("userId", "email name")
 		.select("-_id fileId filename fileType size note uploadedBy userId createdAt")
 		.lean();
-	const total = await FileUploadBackup.countDocuments();
+	const total = await FileUploadBackup.countDocuments(filter);
 	return res.status(200).json({ success: true, data: backups, total });
 };
 

@@ -49,8 +49,7 @@ export const DataContextProvider = ({ children }) => {
 		pathname.startsWith("/terms-of-service") ||
 		pathname.startsWith("/about");
 
-	const shouldLoadContactData = pathname.startsWith("/contact");
-
+	const shouldLoadContactData = pathname.startsWith("/contact") || pathname.startsWith('/share') || pathname.startsWith("/download");
 	const {
 		legalSetting,
 		blogs,
@@ -85,11 +84,11 @@ export const DataContextProvider = ({ children }) => {
 			.filter((b) => b.isFeatured)
 			.slice(0, 6);
 	}, [blogs]);
-
 	const authFlags = useMemo(
 		() => Setting?.authSettings || {},
 		[Setting]
 	);
+	logger.debug("auth Flgas: ",authFlags);
 
 	/* ---------------- Cookie ---------------- */
 
@@ -144,20 +143,16 @@ export const DataContextProvider = ({ children }) => {
 	/* ---------------- Settings ---------------- */
 
 	useEffect(() => {
-		if (!hasLoaded) {
-			dispatch(fetchFullSettings());
-		}
-	}, [dispatch, hasLoaded]);
+		dispatch(fetchFullSettings());
+	}, [dispatch]);
 
 	
 
 	/* ---------------- Legal ---------------- */
 
 	useEffect(() => {
-		if (!legalSetting?.privacyPolicyMeta) {
-			dispatch(fetchLegalSettings());
-		}
-	}, [dispatch,legalSetting?.privacyPolicyMeta]);
+		dispatch(fetchLegalSettings());
+	}, [dispatch]);
 
 	/* ---------------- Blogs ---------------- */
 
@@ -189,7 +184,6 @@ export const DataContextProvider = ({ children }) => {
 		dispatch,
 		shouldLoadContactData,
 		contactUs?.ContactForm,
-
 	]);
 
 	useEffect(() => {

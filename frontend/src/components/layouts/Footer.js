@@ -128,7 +128,14 @@ const Footer = () => {
 										</a>
 									</li>
 									<li>
-										<a href="/upload" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+									</li>
+							{/* <li>
+								<a href="/tools" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+									Tools
+								</a>
+							</li> */}
+							<li>
+								<a href="/upload" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
 											Upload Files
 										</a>
 									</li>
