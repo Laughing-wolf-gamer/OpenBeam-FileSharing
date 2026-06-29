@@ -646,7 +646,6 @@ export const UploadPage = () => {
 				}
 			}
 			if(mergeingFileIds.length > 0){
-				// const state = readMerge();
 				const uploadedSet = new Set(uploadedIds);
 				const allReady = mergeingFileIds.every(fid => uploadedSet.has(fid));
 				if (!allReady) {
@@ -882,6 +881,7 @@ export const UploadPage = () => {
 										requiredAccess={requiredAccess}
 										maxAccesses={maxAccesses}
 										inactivityDays={inactivityDays}
+										onPurchaseTokens={()=> navigate('/pricing')}
 									/>
 									<AdvanceSettings
 										unlockTime={unlockTime}

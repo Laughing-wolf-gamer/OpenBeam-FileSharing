@@ -78,71 +78,222 @@ export const PricingModalOverlayProvider = ({ children }) => {
         <PricingModalOverlayContext.Provider value={{ open, close }}>
             {children}
             {isBrowser && state.open && createPortal(
-                <div className="fixed inset-0 z-[1100]">
-                    <div className="absolute inset-0 bg-black/45 backdrop-blur-sm" onClick={close} />
-                    <div className="absolute inset-0 flex items-center justify-center p-4">
-                        <div
-                            onClick={(e) => e.stopPropagation()}
-                            className="relative w-full max-w-md rounded-2xl border border-gray-200/70 dark:border-gray-700/70 bg-white/95 dark:bg-gray-900/95 shadow-2xl p-6"
-                        >
-                            <button
-                                aria-label="Close"
-                                onClick={close}
-                                className="absolute top-3 right-3 p-2 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700"
-                            >
-                                <X className="h-4 w-4" />
-                            </button>
+				<div className="fixed inset-0 z-[1100]">
+					<div
+						className="absolute inset-0 bg-black/50 dark:bg-black/80 backdrop-blur-sm"
+						onClick={close}
+					/>
 
-                            <div className="flex items-center gap-2 mb-4">
-                                <div className="h-9 w-9 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                                    <Coins className="h-5 w-5 text-blue-600 dark:text-blue-300" />
-                                </div>
-                                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Continue Upload</h3>
-                            </div>
+					<div className="absolute inset-0 flex items-center justify-center p-4">
+						<div
+							onClick={(e) => e.stopPropagation()}
+							className="
+								relative
+								w-full
+								max-w-md
+								overflow-hidden
+								rounded-3xl
+								border
+								border-primary-200/70
+								dark:border-white/10
+								bg-white
+								dark:bg-neutral-950
+								shadow-2xl
+							"
+						>
+							{/* Top Glow */}
+							<div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-br from-primary-500/15 via-violet-500/10 to-transparent pointer-events-none" />
 
-                            <p className="text-sm text-gray-700 dark:text-gray-300">
-                                {state.message || 'Sign in and purchase tokens to continue uploading with premium limits and settings.'}
-                            </p>
+							{/* Close */}
+							<button
+								aria-label="Close"
+								onClick={close}
+								className="
+									absolute
+									right-3
+									top-3
+									z-10
+									flex
+									h-9
+									w-9
+									items-center
+									justify-center
+									rounded-full
+									bg-white/80
+									text-neutral-600
+									shadow-sm
+									hover:bg-neutral-100
+									dark:bg-white/10
+									dark:text-white
+									dark:hover:bg-white/15
+								"
+							>
+								<X className="h-4 w-4" />
+							</button>
 
-                            {(Number.isFinite(state.requiredTokens) || Number.isFinite(state.tokenBalance)) && (
-                                <div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60 p-3 text-sm text-gray-700 dark:text-gray-200">
-                                    {Number.isFinite(state.requiredTokens) && (
-                                        <p>Required: <span className="font-semibold">{state.requiredTokens}</span> tokens</p>
-                                    )}
-                                    {Number.isFinite(state.tokenBalance) && (
-                                        <p>Balance: <span className="font-semibold">{state.tokenBalance}</span> tokens</p>
-                                    )}
-                                    {Number.isFinite(missingTokens) && missingTokens > 0 && (
-                                        <p>Missing: <span className="font-semibold text-red-600 dark:text-red-400">{missingTokens}</span> tokens</p>
-                                    )}
-                                </div>
-                            )}
+							<div className="relative p-5 sm:p-6">
+								{/* Header */}
+								<div className="flex items-start gap-4 pr-8">
+									<div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500 to-violet-600 shadow-lg shadow-primary-500/20">
+										<Coins className="h-6 w-6 text-white" />
+									</div>
 
-                            <div className="mt-5 flex flex-col sm:flex-row gap-2">
-                                {!user && (
-                                    <button
-                                        type="button"
-                                        onClick={onLogin}
-                                        className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 bg-gray-900 text-white hover:bg-black dark:bg-gray-100 dark:text-gray-900 dark:hover:bg-white"
-                                    >
-                                        <LogIn className="h-4 w-4" />
-                                        Login
-                                    </button>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={onBuyTokens}
-                                    className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 bg-blue-600 text-white hover:bg-blue-700"
-                                >
-                                    <ShoppingCart className="h-4 w-4" />
-                                    Purchase Tokens
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>,
-                document.body
-            )}
+									<div>
+										<p className="text-xs font-bold uppercase tracking-wide text-primary-600 dark:text-primary-300">
+											Tokens Required
+										</p>
+
+										<h3 className="mt-1 text-xl font-black text-neutral-900 dark:text-white">
+											Continue your upload
+										</h3>
+
+										<p className="mt-1 text-sm text-neutral-600 dark:text-white/60">
+											You’re almost there. Add tokens to unlock this upload and keep your premium settings active.
+										</p>
+									</div>
+								</div>
+
+								{/* Message */}
+								{state.message && (
+									<div className="mt-4 rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-white/10 dark:bg-white/5">
+										<p className="text-sm text-neutral-700 dark:text-white/70">
+											{state.message}
+										</p>
+									</div>
+								)}
+
+								{/* Token Summary */}
+								{(Number.isFinite(state.requiredTokens) || Number.isFinite(state.tokenBalance)) && (
+									<div className="mt-5 grid grid-cols-2 gap-3">
+										{Number.isFinite(state.requiredTokens) && (
+											<div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/5">
+												<p className="text-xs text-neutral-500 dark:text-white/50">
+													Required
+												</p>
+
+												<p className="mt-1 text-2xl font-black text-neutral-900 dark:text-white">
+													{state.requiredTokens}
+												</p>
+
+												<p className="text-xs text-neutral-500 dark:text-white/50">
+													tokens
+												</p>
+											</div>
+										)}
+
+										{Number.isFinite(state.tokenBalance) && (
+											<div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/5">
+												<p className="text-xs text-neutral-500 dark:text-white/50">
+													Balance
+												</p>
+
+												<p className="mt-1 text-2xl font-black text-neutral-900 dark:text-white">
+													{state.tokenBalance}
+												</p>
+
+												<p className="text-xs text-neutral-500 dark:text-white/50">
+													tokens
+												</p>
+											</div>
+										)}
+									</div>
+								)}
+
+								{/* Missing Tokens */}
+								{Number.isFinite(missingTokens) && missingTokens > 0 && (
+									<div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-500/20 dark:bg-amber-500/10">
+										<p className="text-sm font-bold text-amber-800 dark:text-amber-300">
+											You need {missingTokens} more tokens.
+										</p>
+
+										<p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+											Purchase a token pack once and use it whenever you need extra upload power.
+										</p>
+									</div>
+								)}
+
+								{/* Benefits */}
+								<div className="mt-4 grid gap-2 text-sm text-neutral-600 dark:text-white/60">
+									<div className="flex items-center gap-2">
+										<span className="h-1.5 w-1.5 rounded-full bg-primary-500" />
+										<span>Use premium upload settings</span>
+									</div>
+
+									<div className="flex items-center gap-2">
+										<span className="h-1.5 w-1.5 rounded-full bg-primary-500" />
+										<span>Keep your files moving without reducing limits</span>
+									</div>
+
+									<div className="flex items-center gap-2">
+										<span className="h-1.5 w-1.5 rounded-full bg-primary-500" />
+										<span>Tokens stay in your account for future uploads</span>
+									</div>
+								</div>
+
+								{/* CTA */}
+								<div className="mt-6 flex flex-col gap-2">
+									<button
+										type="button"
+										onClick={onBuyTokens}
+										className="
+											inline-flex
+											h-11
+											items-center
+											justify-center
+											gap-2
+											rounded-xl
+											bg-gradient-to-r
+											from-primary-500
+											to-violet-600
+											px-4
+											text-sm
+											font-bold
+											text-white
+											shadow-lg
+											shadow-primary-500/20
+											hover:opacity-95
+										"
+									>
+										<ShoppingCart className="h-4 w-4" />
+										Get More Tokens
+									</button>
+
+									{!user && (
+										<button
+											type="button"
+											onClick={onLogin}
+											className="
+												inline-flex
+												h-10
+												items-center
+												justify-center
+												gap-2
+												rounded-xl
+												border
+												border-neutral-200
+												bg-white
+												px-4
+												text-sm
+												font-semibold
+												text-neutral-800
+												hover:bg-neutral-50
+												dark:border-white/10
+												dark:bg-white/5
+												dark:text-white
+												dark:hover:bg-white/10
+											"
+										>
+											<LogIn className="h-4 w-4" />
+											Login first
+										</button>
+									)}
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>,
+				document.body
+			)}
         </PricingModalOverlayContext.Provider>
     );
 };

@@ -18,8 +18,7 @@ import useDragScroll from '../hooks/useDragScroll';
 import logger from '../utils/logger.utils';
 import { useHomeData } from '../contexts/HomeDataContext';
 import HeroUploadSection from '../components/home/HeroUploadSection';
-import PremiumUpgradeModal from '../common/PremiumUpgradeModal';
-import { fetchPricingPlans } from '../store-slice/pricing-slice';
+// import PremiumUpgradeModal from '../common/PremiumUpgradeModal';
 
 const WhyChooseUsSection = lazy(() =>
 	import('../components/home/WhyChooseUsSection')
@@ -61,7 +60,7 @@ const HomePage = () => {
 	const [searchParams] = useSearchParams();
 	const { HomePageContent } = useHomeData();
 	const { featuredBlogs,subscribeToNewsletter } = useData();
-	const { plans, loading, error } = useSelector((s) => s.pricing);
+	
 	const scrollRef = useRef(null);
 
 	useDragScroll(scrollRef);
@@ -121,9 +120,6 @@ const HomePage = () => {
 		},
 		[activeTabs, updateActiveTabs]
 	);
-	/* useEffect(() => {
-		dispatch(fetchPricingPlans());
-	}, [dispatch]); */
 	return (
 		<main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
 			<SEOManager
@@ -221,13 +217,7 @@ const HomePage = () => {
 						HeroContent={HomePageContent?.HeroContent}
 					/>
 				</Suspense>
-			</div>
-			{/* <PremiumUpgradeModal
-				open={true}
-				plans={plans}
-				isSubscription = {false}
-			/> */}
-			
+			</div>			
 		</main>
 	);
 };

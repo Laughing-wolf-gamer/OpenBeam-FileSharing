@@ -276,7 +276,7 @@ export const FolderUploadPage = () => {
 								</div>
 							</div>
 						) : null}
-						{/* <UploadLimitsNotice
+						<UploadLimitsNotice
 							scope="folder"
 							totalFiles={uploadingFolder.length}
 							deleteAfterDownload={deleteAfterDownload}
@@ -285,7 +285,8 @@ export const FolderUploadPage = () => {
 							requiredAccess={requiredAccess}
 							maxAccesses={maxAccesses}
 							inactivityDays={inactivityDays}
-						/> */}
+							onPurchaseTokens={()=> navigate('/pricing')}
+						/>
 						<section
 							className='mb-6'
 						>

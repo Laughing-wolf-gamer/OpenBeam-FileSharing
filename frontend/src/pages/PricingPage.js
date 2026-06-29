@@ -1109,8 +1109,7 @@ export const PricingPage = () => {
 
 												</span>
 
-												{plan.originalPrice &&
-												plan.originalPrice > plan.price ? (
+												{plan.originalPrice && plan.originalPrice > plan.price ? (
 
 													<span className="mb-1 text-xl text-gray-400 line-through">
 

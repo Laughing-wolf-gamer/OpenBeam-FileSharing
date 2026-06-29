@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
 import { useEffect, useRef, lazy, useState, Suspense } from 'react';
@@ -29,8 +29,10 @@ import { TooltipProvider } from './components/ui/tooltip';
 import { UploadingProvider } from './contexts/UploadingContext';
 import { FolderUploadProvider } from './contexts/FolderUploadContext';
 import { CookieConsentProvider } from './contexts/CookieConsentContext';
-const HomePage = lazy(() => import('./pages/HomePage').then(m => ({ default: m.default })));
+import PremiumUpgradeModal from './common/PremiumUpgradeModal';
+import { ToolsPage } from './pages/ToolsPage';
 
+const HomePage = lazy(() => import('./pages/HomePage').then(m => ({ default: m.default })));
 const WorkspacePage = lazy(()=> import('./pages/WorkspacePage').then(m=>({ default: m.WorkspacePage })));
 const DropZonePage = lazy(()=> import('./pages/DropZonePage').then(m=>({ default: m.DropZonePage })));
 const DashboardPage = lazy(()=> import('./pages/DashboardPage').then(m=>({ default: m.DashboardPage })));
@@ -71,26 +73,41 @@ const ProtectedRoute = ({ children }) => {
     return <>{children}</>;
 };
 
-function RouteChangeTracker(){
+function RouteChangeTracker() {
 	const location = useLocation();
-	const prevRef = useRef({ path: null, ts: Date.now() });
-	useEffect(()=>{
-		const prev = prevRef.current.path;
-		const meta = { prevPath: prev, ts: Date.now() };
-		trackPageView(meta);
-		prevRef.current.path = location.pathname + location.search + location.hash;
-	}, [location,prevRef]);
-	useEffect(()=>{ 
-		if(!prevRef.current.path){ 
-			prevRef.current.path = location.pathname + location.search + location.hash; 
-			trackPageView({ initial:true }); 
-		} 
-	}, [location,prevRef]);
+	const prevPathRef = useRef(null);
+
+	useEffect(() => {
+		const currentPath =
+			location.pathname + location.search + location.hash;
+
+		trackPageView({
+			initial: prevPathRef.current === null,
+			prevPath: prevPathRef.current,
+			path: currentPath,
+			ts: Date.now(),
+		});
+
+		prevPathRef.current = currentPath;
+	}, [location.pathname, location.search, location.hash]);
+
 	return null;
 }
+const premiumPopupAllowedRoutes = [
+	"/",
+	"/upload",
+	"/folder-upload",
+	"/download",
+	"/share",
+	"/recent-file",
+];
 
 function App() {
     const { toast } = useToast();
+	const [showPremiumModal, setShowPremiumModal] = useState(false);
+	const location = useLocation();
+	const premiumTimerRef = useRef(null);
+	const navigate = useNavigate();
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');
@@ -120,6 +137,50 @@ function App() {
 			logger.error('Upload failed:', attempt?.errorMessage || 'Unknown error');
         },
     });
+	
+
+	
+
+	
+
+	const isPremiumPopupAllowed = premiumPopupAllowedRoutes.some((route) =>
+		location.pathname === route || location.pathname.startsWith(route + "/")
+	);
+
+	const clearPremiumTimer = () => {
+		if (premiumTimerRef.current) {
+			clearTimeout(premiumTimerRef.current);
+			premiumTimerRef.current = null;
+		}
+	};
+
+	const schedulePremiumPopup = (min = 10000, max = 15000) => {
+		clearPremiumTimer();
+
+		if (!isPremiumPopupAllowed) return;
+
+		const delay = Math.floor(Math.random() * (max - min + 1)) + min;
+
+		premiumTimerRef.current = setTimeout(() => {
+			if (isPremiumPopupAllowed) {
+				setShowPremiumModal(true);
+			}
+		}, delay);
+	};
+
+	useEffect(() => {
+		setShowPremiumModal(false);
+		schedulePremiumPopup();
+
+		return clearPremiumTimer;
+	}, [location.pathname, isPremiumPopupAllowed]);
+
+	const handleClosePremiumModal = () => {
+		setShowPremiumModal(false);
+
+		// Show again after 3 minutes
+		schedulePremiumPopup(180000, 180000);
+	};
 	useEffect(() => {
 		const handleError = (message, source, lineno, colno, error) => {
 			logger.error("JS ERROR:", { message, source, lineno, colno, error });
@@ -251,13 +312,21 @@ function App() {
 									<Route path="/about" element={<AboutPage />} />
 									<Route path="/faq" element={<FAQPage />} />
 									<Route path="/pricing" element={<PricingPage />} />                                    
-									{/* <Route path="/tools" element={<ToolsPage />} /> */}
+									<Route path="/tools" element={<ToolsPage />} />
 									<Route path="/contact" element={<ContactUsPage />} />
 									<Route path="/terms-of-service" element={<TermsPage />} />
 									<Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 									<Route path="*" element={<NotFoundPage />} />
 								</Routes>
 								<CookieConsentModal />
+								{isPremiumPopupAllowed && (
+									<PremiumUpgradeModal
+										open={showPremiumModal}
+										onClose={handleClosePremiumModal}
+										onCheckout={()=> navigate('/pricing')}
+										isSubscription={process.env.REACT_APP_SUBSCRIPTION_MODAL === "true"}
+									/>
+								)}
 							</Layout>
 						</PricingModalOverlayProvider>
 					</AuthOverlayProvider>
