@@ -31,7 +31,7 @@ const SOCIAL_PLATFORMS = [
 ];
 const NAV_GROUPS = [
 	{ path: "/pricing", label: "Pricing" },
-	// { path: "/tools", label: "Tools" },
+	{ path: "/tools", label: "Tools" },
 	{
 		label: "Upload",
 		items: [
