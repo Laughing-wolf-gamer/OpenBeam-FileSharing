@@ -255,7 +255,7 @@ export const updateDownloadLocation = async(req,res)=>{
 	if(!id) return res.status(400).json({ message:'Missing id' });
 	const file = await File.findOne({
 		fileId: req.params.id,
-	}).select('filename');
+	});
 	logger.info(`Updating download location for fileId=${req.params.id} from IP=${req.ip}`);
 	const latitude = req.query?.latitude || req.body?.latitude || req.params?.latitude;
 	const longitude = req.query?.longitude || req.body?.longitude || req.params?.longitude;
@@ -264,7 +264,7 @@ export const updateDownloadLocation = async(req,res)=>{
 		try {
 			DownloadingLocation.create({
 				fileId: id,
-				fileName: file.filename,
+				fileName: file?.filename ?? "Unknown",
 				location: {
 					latitude: Number(latitude),
 					longitude: Number(longitude),
