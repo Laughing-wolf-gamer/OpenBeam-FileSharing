@@ -108,12 +108,8 @@ export default function SEOManager({
 		return null;
 	}
 
-	if (!Setting?.branding && !Setting?.seo) {
-		return null;
-	}
-
-	const branding = Setting.branding || {};
-	const seo = Setting.seo || {};
+	const branding = Setting?.branding || {};
+	const seo = Setting?.seo || {};
 
 	const baseUrl =
 		branding?.canonicalUrl ||

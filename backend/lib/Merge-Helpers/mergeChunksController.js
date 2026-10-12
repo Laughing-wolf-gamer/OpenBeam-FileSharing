@@ -8,7 +8,9 @@ import { createHash } from "crypto"
 import logger from "../winston.utils.js"
 import File from "../../models/File.model.js"
 import User from "../../models/user.model.js"
+import ToolCreditUsage from "../../models/toolCreditUsage.model.js"
 import { fillTemplate, getExpiresTime, getSettingsFull } from "../other.utils.js"
+import { DEFAULT_FREE_TOKEN_GRANT } from "../tokenCredits.js"
 import bcrypt from "bcryptjs"
 import { sendEmail } from "../email.controller.js"
 
@@ -141,8 +143,7 @@ export async function createFileRecord({
 				const baseCost = baseUploadCost + premiumTokens;
 				const multiplier = isFolderUploadPayload(payload) ? getFolderUploadTokenMultiplier() : 1;
 				const cost = baseCost * multiplier; // per-file cost
-				const current = Number(user.tokenBalance || 0);
-				if (!Number.isFinite(current) || current < cost) {
+				const insufficientTokensError = (current) => {
 					const costMsg = baseUploadCost > 0 && premiumFeaturesUsed.length > 0
 						? `${baseUploadCost} upload token(s) + ${premiumTokens} premium token(s)`
 						: baseUploadCost > 0
@@ -159,14 +160,82 @@ export async function createFileRecord({
 					);
 					err.statusCode = 402;
 					err.code = 'INSUFFICIENT_TOKENS';
+					return err;
+				};
+				let currentUser = user;
+				let freeTokensUsed = 0;
+				let charged = cost === 0;
+				for (let attempt = 0; attempt < 5 && !charged; attempt += 1) {
+					const current = Number(currentUser.tokenBalance ?? DEFAULT_FREE_TOKEN_GRANT);
+					if (!Number.isFinite(current) || current < cost) {
+						throw insufficientTokensError(Math.max(0, Number.isFinite(current) ? current : 0));
+					}
+					const tokensSpentBefore = Number(currentUser.tokensSpent || 0);
+					freeTokensUsed = Math.min(cost, Math.max(0, DEFAULT_FREE_TOKEN_GRANT - tokensSpentBefore));
+					const update = await User.updateOne(
+						{
+							_id: userId,
+							$expr: {
+								$gte: [
+									{ $ifNull: ['$tokenBalance', DEFAULT_FREE_TOKEN_GRANT] },
+									cost,
+								],
+							},
+							$or: [
+								{ tokensSpent: tokensSpentBefore },
+								{ tokensSpent: null },
+							],
+						},
+						[{
+							$set: {
+								tokenBalance: {
+									$subtract: [
+										{ $ifNull: ['$tokenBalance', DEFAULT_FREE_TOKEN_GRANT] },
+										cost,
+									],
+								},
+								tokensSpent: {
+									$add: [{ $ifNull: ['$tokensSpent', 0] }, cost],
+								},
+							},
+						}]
+					);
+					if (update.modifiedCount === 1) {
+						charged = true;
+						break;
+					}
+					currentUser = await User.findById(userId)
+						.select('tokenBalance tokensSpent')
+						.lean(false);
+					if (!currentUser) {
+						const err = new Error('User not found');
+						err.statusCode = 404;
+						throw err;
+					}
+				}
+				if (!charged) {
+					const err = new Error('Unable to charge tokens due to concurrent account updates. Please retry.');
+					err.statusCode = 409;
 					throw err;
 				}
-
-				await User.updateOne(
-					{ _id: userId },
-					{ $inc: { tokenBalance: -cost, tokensSpent: cost } }
-				);
 				chargedTokens = cost;
+				if (freeTokensUsed > 0) {
+					const tools = [
+						...(baseUploadCost > 0 ? ['file-upload'] : []),
+						...premiumFeaturesUsed,
+					];
+					try {
+						await ToolCreditUsage.create({
+							userId,
+							tokenCost: cost,
+							freeTokensUsed,
+							tools,
+							uploadType: isFolderUploadPayload(payload) ? 'folder' : 'file',
+						});
+					} catch (error) {
+						logger.error('Failed to record free-credit tool usage:', error);
+					}
+				}
 				redis.del(`user:${userId}`).catch(() => {});
 			}
 		}

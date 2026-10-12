@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useScroll } from 'framer-motion';
 import {
 	lazy,
@@ -12,10 +12,10 @@ import {
 
 import { useData } from '../contexts/DataContext';
 import { useDispatch, useSelector } from 'react-redux';
-import { updateBookMark } from '../store-slice/blog-slice';
+// import { updateBookMark } from '../store-slice/blog-slice';
 import SEOManager from '../hooks/SEOManager';
 import useDragScroll from '../hooks/useDragScroll';
-import logger from '../utils/logger.utils';
+// import logger from '../utils/logger.utils';
 import { useHomeData } from '../contexts/HomeDataContext';
 import HeroUploadSection from '../components/home/HeroUploadSection';
 // import PremiumUpgradeModal from '../common/PremiumUpgradeModal';
@@ -124,19 +124,17 @@ const HomePage = () => {
 		<main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
 			<SEOManager
 				pageType="website"
-				title="OpenBeam - Secure 100GB File Sharing Platform"
-				description="OpenBeam lets users securely upload and share files up to 100GB with expiring links, password protection, media previews, folder uploads, and fast browser-based transfers."
+				title="Share Large Files Online up to 100GB | OpenBeam"
+				description="Share files up to 100GB online with OpenBeam. Send files without an account, protect links with passwords, set link expiry, and upload folders securely."
 				keywords={[
-					"secure file sharing",
-					"100GB file upload",
-					"temporary file sharing",
-					"large file transfer",
-					"password protected links",
-					"browser based file transfer",
-					"folder upload",
-					"media sharing",
-					"project asset hosting",
-					"privacy focused file sharing"
+					"share large files online up to 100GB",
+					"send large files without creating an account",
+					"secure file sharing with password protected links",
+					"temporary file transfer with expiring download links",
+					"upload and share folders online",
+					"browser based large file transfer",
+					"free large file sharing for videos and documents",
+					"send project files securely to clients"
 				]}
 			/>
 			<HeroUploadSection
@@ -146,6 +144,65 @@ const HomePage = () => {
 				updateActiveTabs={updateActiveTabs}
 				onTabKeyDown={onTabKeyDown}
 			/>
+			<nav
+				aria-label="Explore OpenBeam"
+				className="mx-auto grid max-w-7xl gap-4 px-6 pb-10 sm:grid-cols-2 lg:grid-cols-3"
+			>
+				<Link
+					to="/upload"
+					className="rounded-lg border border-gray-200 bg-white p-4 text-gray-900 hover:border-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+				>
+					<span className="block font-semibold">Upload and share files</span>
+					<span className="mt-1 block text-sm text-gray-600 dark:text-gray-300">
+						Send large files with secure, shareable links.
+					</span>
+				</Link>
+				<Link
+					to="/folder-upload"
+					className="rounded-lg border border-gray-200 bg-white p-4 text-gray-900 hover:border-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+				>
+					<span className="block font-semibold">Share folders</span>
+					<span className="mt-1 block text-sm text-gray-600 dark:text-gray-300">
+						Upload a folder and share its contents in one go.
+					</span>
+				</Link>
+				<Link
+					to="/pricing"
+					className="rounded-lg border border-gray-200 bg-white p-4 text-gray-900 hover:border-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+				>
+					<span className="block font-semibold">View plans and pricing</span>
+					<span className="mt-1 block text-sm text-gray-600 dark:text-gray-300">
+						Compare OpenBeam plans and available features.
+					</span>
+				</Link>
+				<Link
+					to="/faq"
+					className="rounded-lg border border-gray-200 bg-white p-4 text-gray-900 hover:border-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+				>
+					<span className="block font-semibold">File sharing FAQs</span>
+					<span className="mt-1 block text-sm text-gray-600 dark:text-gray-300">
+						Get answers about uploads, access, and sharing.
+					</span>
+				</Link>
+				<Link
+					to="/blog"
+					className="rounded-lg border border-gray-200 bg-white p-4 text-gray-900 hover:border-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+				>
+					<span className="block font-semibold">OpenBeam blog</span>
+					<span className="mt-1 block text-sm text-gray-600 dark:text-gray-300">
+						Read product news, tips, and file-sharing guides.
+					</span>
+				</Link>
+				<Link
+					to="/about"
+					className="rounded-lg border border-gray-200 bg-white p-4 text-gray-900 hover:border-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+				>
+					<span className="block font-semibold">About OpenBeam</span>
+					<span className="mt-1 block text-sm text-gray-600 dark:text-gray-300">
+						Learn more about the file-sharing platform.
+					</span>
+				</Link>
+			</nav>
 			<section className="max-w-7xl sr-only mx-auto px-6 py-20">
 				<h2 className="text-4xl font-bold mb-6">
 					Secure Large File Sharing Platform

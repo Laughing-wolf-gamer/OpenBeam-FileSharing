@@ -29,6 +29,8 @@ import { getUser } from '../store-slice/auth-slice';
 
 import { useToast } from '../hooks/use-toast';
 import logger from '../utils/logger.utils';
+import SEOManager from '../hooks/SEOManager';
+import { CLIENT_URL } from '../config';
 
 const BASE_CURRENCY = process.env.REACT_APP_CURRENCY || 'INR';
 
@@ -353,6 +355,11 @@ export const PricingPage = () => {
 
 	return (
 		<div className="relative overflow-hidden bg-white dark:bg-neutral-950">
+			<SEOManager
+				title="Pricing and Plans | OpenBeam"
+				description="Compare OpenBeam plans for secure file sharing, large uploads, and folder transfers."
+				canonical={`${CLIENT_URL}/pricing`}
+			/>
 			<div className="absolute inset-0 overflow-hidden pointer-events-none">
 				<div className="absolute top-0 left-1/2 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-primary-500/10 blur-3xl" />
 				<div className="absolute bottom-0 right-0 h-[260px] w-[260px] rounded-full bg-blue-500/10 blur-3xl" />

@@ -2,6 +2,8 @@ import { useRef, useState, useCallback, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { Button } from "../components/ui/Button";
 import { useToast } from "../hooks/use-toast";
+import SEOManager from "../hooks/SEOManager";
+import { CLIENT_URL } from "../config";
 import GIF from "gif.js";
 import {
 	ImageIcon,
@@ -1054,6 +1056,11 @@ export const ToolsPage = () => {
 
 	return (
 		<div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6">
+			<SEOManager
+				title="Free File Tools | OpenBeam"
+				description="Use OpenBeam's browser-based tools to work with images, videos, and files without uploading them to a server."
+				canonical={`${CLIENT_URL}/tools`}
+			/>
 			<div className="overflow-hidden rounded-3xl border border-primary-200/70 bg-gradient-to-br from-primary-50 via-white to-violet-50 shadow-sm dark:border-white/10 dark:from-primary-950/30 dark:via-neutral-950 dark:to-violet-950/20">
 				<div className="p-6 text-center sm:p-8">
 					<div className="mx-auto inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-primary-700 shadow-sm dark:bg-white/10 dark:text-primary-300">

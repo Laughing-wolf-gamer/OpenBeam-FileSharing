@@ -87,8 +87,8 @@ export const TermsPage = () => {
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<SEOManager
 				pageType='webpage'
-				title={termsOfServiceMeta?.title}
-				description={termsOfServiceMeta?.description}
+				title={termsOfServiceMeta?.title || 'Terms of Service | OpenBeam'}
+				description={termsOfServiceMeta?.description || 'Review the terms and conditions for using OpenBeam.'}
 				keywords={termsOfServiceMeta?.keywords}
 				canonical={`${CLIENT_URL}/terms-of-service`}
 			/>

@@ -2,11 +2,8 @@ import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
 import { useEffect, useRef, lazy, useState, Suspense } from 'react';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { trackPageView, trackClick } from './utils/analytics';
 import ScrollToTop from './components/ScrollToTop';
-import { BlogPage } from './pages/BlogPage';
-import { BlogDetailsPage } from './pages/BlogDetailsPage';
 import LoadingSpinner from './components/overlays/LoadingSpinner';
 import { useUploadEvents } from './hooks/useUploadEvents';
 import { UploadEvents } from './utils/uploadEvents';
@@ -16,13 +13,7 @@ import { useToast } from './hooks/use-toast';
 
 import { AuthOverlayProvider } from './components/overlays/AuthOverlay';
 import { PricingModalOverlayProvider } from './components/overlays/PricingModalOverlay';
-import { UploadPage } from './pages/UploadPage';
-import { FolderUploadPage } from './pages/FolderUploadPage';
-import { SharePage } from './pages/SharePage';
-import { LiveSharePage } from './pages/LiveSharePage';
-import LiveRoomPage from './pages/LiveRoomPage';
 import CookieConsentModal from './components/cookie/CookieConsentModal';
-import DownloadPage from './pages/DownloadPage';
 import { HomeDataContextProvider } from './contexts/HomeDataContext';
 import LoginPromptCard from './components/auth/LoginPromptCard';
 import { TooltipProvider } from './components/ui/tooltip';
@@ -30,9 +21,25 @@ import { UploadingProvider } from './contexts/UploadingContext';
 import { FolderUploadProvider } from './contexts/FolderUploadContext';
 import { CookieConsentProvider } from './contexts/CookieConsentContext';
 import PremiumUpgradeModal from './common/PremiumUpgradeModal';
-import { ToolsPage } from './pages/ToolsPage';
+import { Helmet } from 'react-helmet-async';
 
 const HomePage = lazy(() => import('./pages/HomePage').then(m => ({ default: m.default })));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
+const BlogPage = lazy(() => import('./pages/BlogPage').then(m => ({ default: m.BlogPage })));
+const BlogDetailsPage = lazy(() => import('./pages/BlogDetailsPage').then(m => ({ default: m.BlogDetailsPage })));
+const UploadPage = lazy(() => import('./pages/UploadPage').then(m => ({ default: m.UploadPage })));
+const FolderUploadPage = lazy(() => import('./pages/FolderUploadPage').then(m => ({ default: m.FolderUploadPage })));
+const SharePage = lazy(() => import('./pages/SharePage').then(m => ({ default: m.SharePage })));
+const DownloadPage = lazy(() => import('./pages/DownloadPage').then(m => ({ default: m.default })));
+const LiveSharePage = lazy(() => import('./pages/LiveSharePage').then(m => ({ default: m.LiveSharePage })));
+const LiveRoomPage = lazy(() => import('./pages/LiveRoomPage').then(m => ({ default: m.default })));
+const CookieSettingsPage = lazy(() => import('./pages/CookieSettingsPage').then(m => ({ default: m.CookieSettingsPage })));
+const RecentUploadsPage = lazy(() => import('./pages/RecentUploadsPage').then(m => ({ default: m.RecentUploadsPage })));
+const ContactUsPage = lazy(() => import('./pages/ContactUsPage').then(m => ({ default: m.ContactUsPage })));
+const TermsPage = lazy(() => import('./pages/TermsPage').then(m => ({ default: m.TermsPage })));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
+const PricingPage = lazy(() => import('./pages/PricingPage').then(m => ({ default: m.PricingPage })));
+const ToolsPage = lazy(() => import('./pages/ToolsPage').then(m => ({ default: m.ToolsPage })));
 const WorkspacePage = lazy(()=> import('./pages/WorkspacePage').then(m=>({ default: m.WorkspacePage })));
 const DropZonePage = lazy(()=> import('./pages/DropZonePage').then(m=>({ default: m.DropZonePage })));
 const DashboardPage = lazy(()=> import('./pages/DashboardPage').then(m=>({ default: m.DashboardPage })));
@@ -45,13 +52,6 @@ const GitHubCallbackPage = lazy(()=> import('./pages/GitHubCallbackPage').then(m
 const FolderHistoryPage = lazy(()=> import('./pages/FolderHistoryPage').then(m=>({ default: m.FolderHistoryPage })));
 const FolderPreviewPage = lazy(()=> import('./pages/FolderPreviewPage').then(m=>({ default: m.FolderPreviewPage })));
 const FAQPage = lazy(()=> import('./pages/FAQPages').then(m=>({ default: m.FAQPage })));
-const PrivacyPolicyPage = lazy(()=> import('./pages/PrivacyPolicyPage').then(m=>({ default: m.PrivacyPolicyPage })));
-const TermsPage = lazy(()=> import('./pages/TermsPage').then(m=>({ default: m.TermsPage })));
-const ContactUsPage = lazy(()=> import('./pages/ContactUsPage').then(m=>({ default: m.ContactUsPage })));
-const CookieSettingsPage = lazy(()=> import('./pages/CookieSettingsPage').then(m=>({ default: m.CookieSettingsPage })));
-const RecentUploadsPage = lazy(()=> import('./pages/RecentUploadsPage').then(m=>({ default: m.RecentUploadsPage })));
-const PricingPage = lazy(() => import('./pages/PricingPage').then(m => ({ default: m.PricingPage })));
-// const ToolsPage = lazy(() => import('./pages/ToolsPage').then(m => ({ default: m.ToolsPage })));
 
 const ProtectedRoute = ({ children }) => {
     const { user, isLoading } = useAuth();
@@ -93,6 +93,37 @@ function RouteChangeTracker() {
 
 	return null;
 }
+
+function RouteIndexing() {
+	const { pathname } = useLocation();
+	const noIndexPrefixes = [
+		'/profile',
+		'/files',
+		'/folder-history',
+		'/settings',
+		'/workspace',
+		'/drop-zone',
+		'/live-share',
+		'/live-room',
+		'/folder-preview',
+		'/github/callback',
+		'/forgot-password',
+		'/share',
+		'/download',
+		'/cookies',
+		'/recent-file',
+	];
+	const shouldNoIndex = noIndexPrefixes.some(
+		(prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+	);
+
+	return shouldNoIndex ? (
+		<Helmet>
+			<meta name="robots" content="noindex, nofollow" />
+		</Helmet>
+	) : null;
+}
+
 const premiumPopupAllowedRoutes = [
 	"/",
 	"/upload",
@@ -209,6 +240,8 @@ function App() {
 							<Layout>
 								<ScrollToTop/>
 								<RouteChangeTracker />
+							<RouteIndexing />
+								<Suspense fallback={<LoadingSpinner />}>
 								<Routes>
 									<Route path="/" element={
 										<HomeDataContextProvider>
@@ -318,6 +351,7 @@ function App() {
 									<Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 									<Route path="*" element={<NotFoundPage />} />
 								</Routes>
+								</Suspense>
 								<CookieConsentModal />
 								{isPremiumPopupAllowed && (
 									<PremiumUpgradeModal

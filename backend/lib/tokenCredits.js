@@ -1,0 +1,1 @@
+export const DEFAULT_FREE_TOKEN_GRANT = 500;

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DEFAULT_FREE_TOKEN_GRANT } from "../lib/tokenCredits.js";
 
 const notificationSchema = new mongoose.Schema({
 	message: { type: String, required: true },
@@ -59,7 +60,7 @@ const userSchema = new mongoose.Schema({
 	subscriptionBillingPeriod: { type: String, enum: ['monthly', 'yearly', null], default: null },
 
 	// Token (credits) system for pay-per-use premium features
-	tokenBalance: { type: Number, default: 500 },
+	tokenBalance: { type: Number, default: DEFAULT_FREE_TOKEN_GRANT },
 	tokensPurchased: { type: Number, default: 0 },
 	tokensSpent: { type: Number, default: 0 },
 }, { timestamps: true });

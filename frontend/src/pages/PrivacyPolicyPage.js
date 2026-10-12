@@ -73,8 +73,8 @@ export const PrivacyPolicyPage = () => {
 		<div className='bg-gray-50 dark:bg-gray-900'>
 			<SEOManager
 				pageType='webpage'
-				title={privacyPolicyMeta?.title}
-				description={privacyPolicyMeta?.description}
+				title={privacyPolicyMeta?.title || 'Privacy Policy | OpenBeam'}
+				description={privacyPolicyMeta?.description || 'Read how OpenBeam collects, uses, and protects your information.'}
 				keywords={privacyPolicyMeta?.keywords}
 				canonical={`${CLIENT_URL}/privacy-policy`}
 			/>

@@ -20,7 +20,6 @@ import { registerProcessHandlers, registerRoutes } from './routes/index.js';
 
 import './lib/connectRed.js';
 import { Blog } from './models/blog.model.js';
-import File  from './models/File.model.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -111,11 +110,16 @@ app.get('/sitemap.xml', async (req, res) => {
         res.header('Content-Type', 'application/xml');
         const baseUrl = process.env.CLIENT_URL;
         const blogs = await Blog.find({ status: "published" }).select('slug updatedAt createdAt');
-		const files = await File.find({ encrypted: false, password: { $exists: false } }).select('fileId updatedAt createdAt');
         const staticUrls = [
-            {
-                loc: '/blog',
-                changefreq: 'daily',
+			{
+				loc: '/',
+				changefreq: 'weekly',
+				priority: '1.0',
+				lastmod: new Date()
+			},
+		    {
+		        loc: '/blog',
+		        changefreq: 'daily',
                 priority: '0.9',
 				lastmod: blogs.length > 0 ? blogs.reduce((latest, blog) => {
 					const blogDate = blog.updatedAt || blog.createdAt;
@@ -125,13 +129,16 @@ app.get('/sitemap.xml', async (req, res) => {
 			{
 				loc: '/upload',
 				changefreq: 'weekly',
-				priority: '0.8',
-				lastmod: files.length > 0 ? files.reduce((latest, file) => {
-					const fileDate = file.updatedAt || file.createdAt;
-					return fileDate > latest ? fileDate : latest;
-				}, new Date(0)) : new Date()
-
-			}
+				priority: '0.8'
+			},
+			{ loc: '/folder-upload', changefreq: 'weekly', priority: '0.8' },
+			{ loc: '/pricing', changefreq: 'monthly', priority: '0.7' },
+			{ loc: '/faq', changefreq: 'monthly', priority: '0.7' },
+			{ loc: '/about', changefreq: 'monthly', priority: '0.6' },
+			{ loc: '/contact', changefreq: 'monthly', priority: '0.5' },
+			{ loc: '/tools', changefreq: 'monthly', priority: '0.6' },
+			{ loc: '/privacy-policy', changefreq: 'yearly', priority: '0.3' },
+			{ loc: '/terms-of-service', changefreq: 'yearly', priority: '0.3' }
         ];
 
 
@@ -141,14 +148,7 @@ app.get('/sitemap.xml', async (req, res) => {
             changefreq: 'weekly',
             priority: '0.8'
         }));
-		const fileUrls = files.map(file => ({
-			loc: `/share/${file.fileId}`,
-			lastmod: file.updatedAt || file.createdAt,
-			changefreq: 'weekly',
-			priority: '0.7'
-		}));
-
-        const allUrls = [...staticUrls, ...blogUrls, ...fileUrls];
+        const allUrls = [...staticUrls, ...blogUrls];
 
         const xml = `<?xml version="1.0" encoding="UTF-8"?>
 			<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

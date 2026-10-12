@@ -2,6 +2,8 @@ import crypto from 'crypto';
 import CookieConsent from '../models/cookieConsent.model.js';
 import LegalSettings from '../models/legal.modal.js';
 import CookieAnalyticsEvent from '../models/cookieAnalytics.model.js';
+import ToolCreditUsage from '../models/toolCreditUsage.model.js';
+import User from '../models/user.model.js';
 
 function hashIp(ip){
   if(!ip) return undefined;
@@ -83,4 +85,66 @@ export const deleteEventsBulk = async (req,res) => {
 	if(!ids || !Array.isArray(ids) || ids.length === 0) return res.status(400).json({ success:false, message:'ids required' });
 	const result = await CookieAnalyticsEvent.deleteMany({ _id: { $in: ids } });
 	res.json({ success:true, deletedCount: result.deletedCount });
+};
+
+export const freeCreditToolUsage = async (req, res) => {
+	const { from, to } = req.query;
+	const match = { freeTokensUsed: { $gt: 0 } };
+	if (from || to) {
+		match.createdAt = {};
+		if (from) {
+			match.createdAt.$gte = new Date(from);
+			if (Number.isNaN(match.createdAt.$gte.getTime())) {
+				return res.status(400).json({ success: false, message: 'Invalid from date' });
+			}
+		}
+		if (to) {
+			match.createdAt.$lte = new Date(to);
+			if (Number.isNaN(match.createdAt.$lte.getTime())) {
+				return res.status(400).json({ success: false, message: 'Invalid to date' });
+			}
+		}
+	}
+
+	const usageByUser = await ToolCreditUsage.aggregate([
+		{ $match: match },
+		{
+			$group: {
+				_id: '$userId',
+				totalUses: { $sum: 1 },
+				freeTokensUsed: { $sum: '$freeTokensUsed' },
+				tools: { $push: '$tools' },
+				lastUsedAt: { $max: '$createdAt' },
+			},
+		},
+		{ $sort: { freeTokensUsed: -1, lastUsedAt: -1 } },
+	]);
+
+	const userIds = usageByUser.map(({ _id }) => _id);
+	const usersById = new Map(
+		(await User.find({ _id: { $in: userIds } }).select('name email').lean())
+			.map((user) => [String(user._id), user])
+	);
+	const users = usageByUser.map((usage) => {
+		const user = usersById.get(String(usage._id));
+		return {
+			userId: usage._id,
+			name: user?.name || null,
+			email: user?.email || null,
+			totalUses: usage.totalUses,
+			freeTokensUsed: usage.freeTokensUsed,
+			tools: [...new Set(usage.tools.flat())],
+			lastUsedAt: usage.lastUsedAt,
+		};
+	});
+
+	res.json({
+		success: true,
+		summary: {
+			uniqueUsers: users.length,
+			totalUses: users.reduce((total, user) => total + user.totalUses, 0),
+			freeTokensUsed: users.reduce((total, user) => total + user.freeTokensUsed, 0),
+		},
+		users,
+	});
 };

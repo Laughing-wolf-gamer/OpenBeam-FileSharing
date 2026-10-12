@@ -151,8 +151,10 @@ export const DataContextProvider = ({ children }) => {
 	/* ---------------- Legal ---------------- */
 
 	useEffect(() => {
-		dispatch(fetchLegalSettings());
-	}, [dispatch]);
+		if (shouldLoadLegalData) {
+			dispatch(fetchLegalSettings());
+		}
+	}, [dispatch, shouldLoadLegalData]);
 
 	/* ---------------- Blogs ---------------- */
 
