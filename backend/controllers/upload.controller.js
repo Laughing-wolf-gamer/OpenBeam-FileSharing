@@ -13,7 +13,7 @@ import { buildTree, fillTemplate, generateId, getExpiresTime, getSettingsFull, s
 import redis from '../lib/connectRed.js';
 import { mergeQueue } from '../lib/mergeQueue.js';
 import { UPLOAD_DIR } from '../middleware/uploader.middleware.js';
-import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileRecord, mergeChunksStream, sendNotifications, trackChunkUpload, updateMultipleFiles, updateRecentUploadsCache } from '../lib/Merge-Helpers/mergeChunksController.js';
+import { acquireMergeLock, calculateExpectedSize, cleanupChunksSafe, createFileRecord, mergeChunksStream, rewardReferralForFirstUpload, sendNotifications, trackChunkUpload, updateMultipleFiles, updateRecentUploadsCache } from '../lib/Merge-Helpers/mergeChunksController.js';
 import { tryCatch } from 'bullmq';
 import { deleteManyFilesAndCleanup, deleteOneFileAndCleanup } from '../lib/fileDeletion.service.js';
 import mime from 'mime-types';
@@ -863,6 +863,11 @@ export const mergeChunks = async (
 			payloaduserId: req.body.userId,
 			userId: userId
 		})
+		try {
+			await rewardReferralForFirstUpload(req.user?.id, fileRecord);
+		} catch (rewardError) {
+			logger.error(`Failed to process referral reward for user ${req.user?.id}: ${rewardError.message}`);
+		}
 		const willMergeZip = req.body?.willMergeZip || false;
 		if(!willMergeZip){
 			await updateRecentUploadsCache(

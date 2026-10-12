@@ -106,6 +106,14 @@ export default function DownloadPage() {
     const { toast } = useToast();
     const { isDarkMode } = useTheme();
 	const { user } = useAuth();
+	const referrerId = downloadingFile?.userId?._id || downloadingFile?.userId || null;
+	const sendFileFree = useCallback(() => {
+		if (isBrowser) {
+			sessionStorage.removeItem('ob:referral');
+			if (referrerId) sessionStorage.setItem('ob:referral', String(referrerId));
+		}
+		navigate('/upload');
+	}, [navigate, referrerId]);
 
     const [share, setShare] = useState(null);
     const [password, setPassword] = useState('');
@@ -801,6 +809,23 @@ export default function DownloadPage() {
 								openFeedback={openFeedback}
 							/>
 						</motion.div>
+					</div>
+					<div className="mt-5 mb-20 flex flex-col items-center gap-2 border-t border-gray-200/70 py-4 text-center dark:border-gray-700/70">
+						<p className="text-xs text-gray-500 dark:text-gray-400">
+							Shared with <span className="font-semibold text-gray-700 dark:text-gray-200">OpenBeam</span>
+						</p>
+						<button
+							type="button"
+							onClick={sendFileFree}
+							className="text-sm font-semibold text-primary-700 underline-offset-4 hover:underline dark:text-primary-300"
+						>
+							Send a file free
+						</button>
+						{referrerId && (
+							<p className="max-w-xl text-xs text-gray-500 dark:text-gray-400">
+								The sender earns 5 tokens when a new account signs up and completes its first upload; that file must be at least 1 MiB. No self-referrals or guest uploads; one reward per new account.
+							</p>
+						)}
 					</div>
 				</div>
 			)}

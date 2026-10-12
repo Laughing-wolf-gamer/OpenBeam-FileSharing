@@ -11,6 +11,11 @@ import redis from "../lib/connectRed.js"
 import File from "../models/File.model.js"
 import { getEntitlementSnapshotForUser } from '../lib/subscriptionEntitlements.js';
 
+const getReferralOwnerId = async (referrerId) => {
+	if (typeof referrerId !== 'string' || !/^[a-f\d]{24}$/i.test(referrerId)) return null;
+	return await User.exists({ _id: referrerId }) ? referrerId : null;
+};
+
 // Helper to set HttpOnly cookie
 function setRefreshCookie(res, token, days = 14) {
     const maxAgeMs = days * 24 * 60 * 60 * 1000;
@@ -32,7 +37,7 @@ async function rotateRefresh(user, days = 14) {
 }
 
 export const registerUser = async(req,res)=>{
-	const {name,email,password} = req.body
+	const {name,email,password,referrerId} = req.body
 	// Enforce auth settings
 	const settings = await getSettingsFull()
 	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
@@ -48,6 +53,7 @@ export const registerUser = async(req,res)=>{
 	const salt = bcrypt.genSaltSync(10);
 	const hash = bcrypt.hashSync(password, salt);
 	const picture = getAvatarUrl(name,"");
+	const referredBy = await getReferralOwnerId(referrerId);
 	user = await User.create({
 		name,
 		email,
@@ -58,6 +64,7 @@ export const registerUser = async(req,res)=>{
 		lastLogIn:Date.now(),
 		currentUploadedSize:0,
 		maxUploadSize:53687091200, //50 GB
+		referredBy,
 	})
 	const access = signAccessToken({ userId: user._id, role: user.role });
     const refresh = await rotateRefresh(user, 14);
@@ -89,7 +96,7 @@ export const registerUser = async(req,res)=>{
 	})
 }
 export const logInUsingGoogle = async(req,res)=>{
-	const {token} = req.query;
+	const {token,referrerId} = req.query;
 	const settings = await getSettingsFull()
 	// Enforce auth settings
 	if(settings && settings.authSettings && settings.authSettings.allowedGoogleLogin === false){
@@ -124,6 +131,7 @@ export const logInUsingGoogle = async(req,res)=>{
 			authType:"google",
 			description: "",
 			lastLogIn: Date.now(),
+			referredBy: await getReferralOwnerId(referrerId),
 		});
 	}
 	const updatedUser = await user.save();
@@ -181,6 +189,7 @@ export const authenticateGithub = async (req, res) => {
 			authType:req.user.provider || "github",
             description: req.user._json.bio || "",
             lastLogIn: Date.now(),
+			referredBy: await getReferralOwnerId(req.cookies?.ob_referral),
         });
     } else {
         user.lastLogIn = Date.now();
@@ -190,6 +199,7 @@ export const authenticateGithub = async (req, res) => {
 	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
+	res.clearCookie('ob_referral');
 	sendauthEmail(user,req);
     return res.redirect(`${process.env.CLIENT_URL}/github/callback?token=${access}`);
 };

@@ -63,6 +63,9 @@ const userSchema = new mongoose.Schema({
 	tokenBalance: { type: Number, default: DEFAULT_FREE_TOKEN_GRANT },
 	tokensPurchased: { type: Number, default: 0 },
 	tokensSpent: { type: Number, default: 0 },
+	referredBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
+	referralRewardedAt: { type: Date, default: null },
+	referralRewardedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
 }, { timestamps: true });
 
 const User = mongoose.model('User', userSchema);

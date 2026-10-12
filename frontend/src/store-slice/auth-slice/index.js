@@ -188,10 +188,10 @@ export const logInWithTokenGithub = createAsyncThunk('/authentication/github/me'
 		return rejectWithValue(error.response ? error.response.data : 'An error occurred');
 	}
 })
-export const logInWithGoogle = createAsyncThunk('/authentication/google/login', async (token,{rejectWithValue}) => {
+export const logInWithGoogle = createAsyncThunk('/authentication/google/login', async ({ token, referrerId },{rejectWithValue}) => {
 	try {
 		localStorage.setItem('google-token', token);
-		const response = await axiosInstance.post(`/auth/google?token=${token}`);
+		const response = await axiosInstance.post(`/auth/google?token=${encodeURIComponent(token)}&referrerId=${encodeURIComponent(referrerId || '')}`);
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response ? error.response.data : 'An error occurred');

@@ -40,6 +40,18 @@ router.post('/reset-password', oauthLimiter, safe(finalizePasswordReset));
 
 router.get(
 	'/github',
+	(req, res, next) => {
+		const { referrerId } = req.query;
+		if (typeof referrerId === 'string' && /^[a-f\d]{24}$/i.test(referrerId)) {
+			res.cookie('ob_referral', referrerId, {
+				httpOnly: true,
+				secure: process.env.NODE_ENV === 'production',
+				sameSite: 'lax',
+				maxAge: 10 * 60 * 1000,
+			});
+		}
+		next();
+	},
 	oauthLimiter,
 	passport.authenticate('github', { scope: ['user:email'], session: false })
 );

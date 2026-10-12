@@ -333,6 +333,28 @@ export async function createFileRecord({
 	}
 	return fileRecord;
 }
+
+export async function rewardReferralForFirstUpload(userId, fileRecord) {
+	if (!userId || !fileRecord || fileRecord.fileType !== 'file' || Number(fileRecord.size) < 1024 * 1024) return;
+	if (String(fileRecord.userId) !== String(userId)) return;
+	if (await File.countDocuments({ userId, fileType: 'file' }) !== 1) return;
+
+	const referredUser = await User.findById(userId).select('referredBy').lean();
+	const referrerId = referredUser?.referredBy;
+	if (!referrerId || String(referrerId) === String(userId)) return;
+
+	const result = await User.updateOne(
+		{ _id: referrerId, referralRewardedUsers: { $ne: userId } },
+		{ $addToSet: { referralRewardedUsers: userId }, $inc: { tokenBalance: 5 } }
+	);
+	if (result.modifiedCount === 1) {
+		await User.updateOne(
+			{ _id: userId, referredBy: referrerId },
+			{ $set: { referralRewardedAt: new Date() } }
+		);
+	}
+}
+
 export async function trackChunkUpload({ fileId, chunkNumber, totalChunks, filename, userId }) {
 	// Add chunk number to Redis set
 	await redis.sadd(`upload:${fileId}:chunks`, chunkNumber);

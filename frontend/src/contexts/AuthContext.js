@@ -61,8 +61,12 @@ export const AuthProvider = ({ children }) => {
 		setIsAuthenticatingGithub(true);
 	}, [isBrowser]);
 
-	const loginWithGoogleToken = useCallback((token) => {
-		dispatch(logInWithGoogle(token));
+	const loginWithGoogleToken = useCallback((token, referrerId) => {
+		const request = dispatch(logInWithGoogle({ token, referrerId }));
+		if (referrerId) {
+			request.unwrap().then(() => sessionStorage.removeItem('ob:referral')).catch(() => {});
+		}
+		return request;
 	}, [dispatch]);
 
 	const loginWithToken = useCallback(async (token) => {

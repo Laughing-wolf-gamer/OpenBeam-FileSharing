@@ -30,7 +30,7 @@ export const SignupAuth = () => {
 	useAuthRedirect(user);
 
 	const handleSubmit = useCallback(
-		(e) => {
+		async (e) => {
 			e.preventDefault();
 
 			if (!email || !password || !displayName) {
@@ -51,7 +51,15 @@ export const SignupAuth = () => {
 				return;
 			}
 
-			register({ email, password, name: displayName });
+			try {
+				await register({
+					email,
+					password,
+					name: displayName,
+					referrerId: sessionStorage.getItem('ob:referral'),
+				}).unwrap();
+				sessionStorage.removeItem('ob:referral');
+			} catch {}
 		},
 		[email, password, displayName, captchaVerified, register, toast]
 	);
@@ -61,8 +69,8 @@ export const SignupAuth = () => {
 			<SocialAuthButtons
 				allowGit={authFlags.allowGitLogin}
 				allowGoogle={authFlags.allowedGoogleLogin}
-				onGithub={() => redirect(`${BASE_URL}/auth/github`)}
-				onGoogle={loginWithGoogleToken}
+				onGithub={() => redirect(`${BASE_URL}/auth/github?referrerId=${encodeURIComponent(sessionStorage.getItem('ob:referral') || '')}`)}
+				onGoogle={(token) => loginWithGoogleToken(token, sessionStorage.getItem('ob:referral'))}
 				isLoading={isLoading}
 			/>
 
