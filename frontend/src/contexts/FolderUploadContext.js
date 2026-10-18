@@ -1,3 +1,4 @@
+import { trackConversion } from '../utils/analytics';
 import React, {
 	createContext,
 	useContext,
@@ -466,6 +467,7 @@ export const FolderUploadProvider = ({ children }) => {
 				uniqueId: getOrCreateVisitorId()
 			});
 
+			trackConversion('share_link_created', folderId);
 			await markUploadSuccess({ attemptId: attemptIdLocal });
 			setUploads(response);
 		} catch (err) {

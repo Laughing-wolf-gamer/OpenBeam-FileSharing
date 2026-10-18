@@ -1,3 +1,4 @@
+import { trackConversion } from './analytics';
 import { isBrowser } from "./browser";
 
 export const UploadEvents = {
@@ -14,7 +15,13 @@ const emit = (type, detail) => {
 	} catch {}
 };
 
-export const emitUploadAttempt = (payload) => emit(UploadEvents.Attempt, payload);
+export const emitUploadAttempt = (payload) => {
+    trackConversion('upload_started', payload?.attempt?._id);
+    emit(UploadEvents.Attempt, payload);
+};
 export const emitUploadProgress = (payload) => emit(UploadEvents.Progress, payload);
-export const emitUploadSuccess = (payload) => emit(UploadEvents.Success, payload);
+export const emitUploadSuccess = (payload) => {
+    trackConversion('upload_completed', payload?.attempt?._id);
+    emit(UploadEvents.Success, payload);
+};
 export const emitUploadFail = (payload) => emit(UploadEvents.Fail, payload);

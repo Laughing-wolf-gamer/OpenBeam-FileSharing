@@ -1,3 +1,4 @@
+import { trackConversion } from '../../utils/analytics';
 import { createAsyncThunk, createSlice, isFulfilled, isRejected } from "@reduxjs/toolkit";
 import axiosInstance from "../../utils/axiosInstance";
 import logger from "../../utils/logger.utils";
@@ -163,6 +164,7 @@ export const registerUser = createAsyncThunk(
 	async (data, { rejectWithValue }) => {
 		try {
 			const response = await axiosInstance.post(`/auth/register`, data);
+            if (response.data?.success === true) trackConversion('signup_completed');
 			return response.data; // On success, return the response data (user details, token, etc.)
 		} catch (error) {
 			// If an error occurs, reject the action with error response data
@@ -192,6 +194,7 @@ export const logInWithGoogle = createAsyncThunk('/authentication/google/login', 
 	try {
 		localStorage.setItem('google-token', token);
 		const response = await axiosInstance.post(`/auth/google?token=${encodeURIComponent(token)}&referrerId=${encodeURIComponent(referrerId || '')}`);
+        if (response.data?.success === true && response.data?.signupCompleted === true) trackConversion('signup_completed');
 		return response.data
 	} catch (error) {
 		return rejectWithValue(error.response ? error.response.data : 'An error occurred');

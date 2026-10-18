@@ -317,7 +317,12 @@ export default function SEOManager({
 				window.dataLayer = window.dataLayer || [];
 				function gtag(){dataLayer.push(arguments);} 
 				gtag('js', new Date());
-				gtag('config', '${seo.googleAnalyticsId}');
+				gtag('config', '${seo.googleAnalyticsId}', {
+                        send_page_view: false,
+                        page_location: window.location.origin + '/',
+                        page_referrer: '',
+                        page_title: 'OpenBeam'
+                    });
 				`}
 			</script>
 			</>

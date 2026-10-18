@@ -115,6 +115,7 @@ export const logInUsingGoogle = async(req,res)=>{
 	}
 	const {email,picture,name} = userInfo.data;
 	let user = await User.findOne({ email: email,authType:'google',provider:'google' });
+	const signupCompleted = !user;
 	if(user){
 		if(user.profileImage === undefined || user.profileImage === ''){
 			user.profileImage = picture || getAvatarUrl(name,"");
@@ -144,6 +145,7 @@ export const logInUsingGoogle = async(req,res)=>{
 		success:true, 
 		token: access,
 		message:'Google login successful',
+        signupCompleted,
 		user:{
 			_id:updatedUser._id,
 			name:updatedUser.name,
@@ -177,6 +179,7 @@ export const authenticateGithub = async (req, res) => {
     }
 
     let user = await User.findOne({ email: req.user._json.email});
+    const signupCompleted = !user;
 
     if (!user) {
         user = await User.create({
@@ -201,7 +204,7 @@ export const authenticateGithub = async (req, res) => {
     setRefreshCookie(res, refresh, 14);
 	res.clearCookie('ob_referral');
 	sendauthEmail(user,req);
-    return res.redirect(`${process.env.CLIENT_URL}/github/callback?token=${access}`);
+    return res.redirect(`${process.env.CLIENT_URL}/github/callback?token=${access}${signupCompleted ? '&signup_completed=1' : ''}`);
 };
 
 

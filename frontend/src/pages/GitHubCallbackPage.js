@@ -1,3 +1,4 @@
+import { trackConversion } from '../utils/analytics';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -39,6 +40,9 @@ export const GitHubCallbackPage = () => {
 	}, [token, errorParam]); // Only depend on token and errorParam, not the full searchParams object
 	useEffect(()=>{
 		if(user){
+            if (token && searchParams.get('signup_completed') === '1') {
+                trackConversion('signup_completed', token);
+            }
 			setUserInfo(user);
 			setState('success');
 

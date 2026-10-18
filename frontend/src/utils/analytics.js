@@ -1,5 +1,5 @@
 import axiosInstance from './axiosInstance';
-import { getHash, getPathname, getSearch, isBrowser } from './browser';
+import { getPathname, isBrowser } from './browser';
 import logger from './logger.utils';
 
 let consentPreferences = {};
@@ -38,7 +38,7 @@ function isAllowed(){
 	// Accept if explicit analytics true OR any key containing 'analytic' or 'stat' true.
 	logger.log("[analytics] consent check", consentPreferences);
 	if(consentPreferences.analytics === true) return true;
-	const dynamic = Object.entries(consentPreferences).some(([k,v])=> v && (/analytic|stat/i.test(k)) );
+	const dynamic = Object.entries(consentPreferences).some(([k,v])=> v === true && (/analytic|stat/i.test(k)) );
 	if(dynamic) return true;
 	// If there are no preference keys yet (object empty) we skip (waiting for user action)
 	if(Object.keys(consentPreferences).length === 0) return false;
@@ -73,14 +73,19 @@ export function track(event, data={}){
 	}
 	
 	logger.log("[analytics] event queued", event);
-	queue.push({ event, path: getPathname(), meta: data });
+	queue.push({ event, path: analyticsPath(), meta: {} });
 	if(queue.length === 1) setTimeout(()=>flush(), 800);
 	else if(queue.length >= 5) flush();
 }
 
 export function trackPageView(meta={}){
-	const fullPath = getPathname() + getSearch() + getHash();
-	track('pageview', { fullPath, title: document.title, ...meta });
+    // Explicit safe page views replace GA's automatic raw-URL page views.
+    try {
+        if (isBrowser && isAllowed() && process.env.REACT_APP_NODE_ENV === 'production' && typeof window.gtag === 'function') {
+            window.gtag('event', 'page_view', { page_location: window.location.origin + analyticsPath(), page_referrer: '', page_title: 'OpenBeam' });
+        }
+    } catch { /* Analytics must not affect navigation. */ }
+	track('pageview');
 }
 
 export function trackClick(name, extra){
@@ -120,3 +125,33 @@ if(isBrowser) {
 	window.addEventListener('beforeunload', ()=>{ flushNow(); });
 }
 
+
+// Conversion payloads are intentionally fixed: never spread caller data here.
+// IDs are used only in memory to suppress duplicate UI callbacks, never sent.
+const conversionNames = new Set(['upload_started', 'upload_completed', 'share_link_created', 'signup_completed']);
+const recordedConversions = new Set();
+export function trackConversion(name, dedupeKey) {
+    try {
+        if (!conversionNames.has(name) || !isBrowser || !isAllowed()) return false;
+        if (process.env.REACT_APP_NODE_ENV !== 'production' || typeof window.gtag !== 'function') return false;
+        const key = dedupeKey ? `${name}:${dedupeKey}` : null;
+        if (key && recordedConversions.has(key)) return false;
+        window.gtag('event', name, {
+            page_location: window.location.origin + '/',
+            page_referrer: '',
+            page_title: 'OpenBeam',
+        });
+        if (key) {
+            if (recordedConversions.size >= 500) recordedConversions.delete(recordedConversions.values().next().value);
+            recordedConversions.add(key);
+        }
+        return true;
+    } catch { return false; } // Analytics must never interrupt uploads or signup.
+}
+
+// Never record dynamic route segments, searches, hashes, titles or DOM text.
+function analyticsPath() {
+    const publicPaths = new Set(['/', '/upload', '/folder-upload', '/tools', '/blog', '/about', '/faq', '/contact', '/pricing', '/terms-of-service', '/privacy-policy']);
+    const path = getPathname();
+    return publicPaths.has(path) ? path : '/private';
+}

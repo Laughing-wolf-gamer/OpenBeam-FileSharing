@@ -1,3 +1,4 @@
+import { trackConversion } from '../utils/analytics';
 import {
 	createContext,
 	useCallback,
@@ -280,6 +281,7 @@ export const UploadingProvider = ({ children }) => {
 				...shareDetails,
 			});
 
+			if (res?.fileUrl) trackConversion('share_link_created', realFileId);
 			ResumeManager.clear(realFileId);
 			return res;
 		} catch (err) {
