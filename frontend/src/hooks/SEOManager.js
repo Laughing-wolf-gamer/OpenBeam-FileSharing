@@ -1,3 +1,4 @@
+import { ServerSEO, getServerSEO } from './ServerSEO';
 import React from "react";
 import { Helmet } from "react-helmet-async";
 import { inProduction } from "../config";
@@ -42,11 +43,7 @@ function generateStructuredData({
 		name: seo.siteTitle,
 		url: siteUrl,
 		description: seo.siteDescription,
-		potentialAction: {
-			"@type": "SearchAction",
-			target: `${siteUrl}/search?q={search_term_string}`,
-			"query-input": "required name=search_term_string",
-		},
+
 	});
 
 	if (pageType === "download") {
@@ -56,7 +53,6 @@ function generateStructuredData({
 		description,
 		contentUrl: url,
 		encodingFormat: "application/octet-stream",
-		datePublished: new Date().toISOString(),
 		});
 	}
 
@@ -66,7 +62,6 @@ function generateStructuredData({
 		headline: title,
 		description,
 		image,
-		datePublished: new Date().toISOString(),
 		author: {
 			"@type": "Organization",
 			name: seo.siteTitle,
@@ -102,7 +97,9 @@ export default function SEOManager({
 	image,
 	canonical,
 }) {
-	const { Setting } = useData();
+	const { Setting, legalSetting } = useData();
+	const serverSEO = getServerSEO();
+	if (serverSEO) return <ServerSEO value={serverSEO} />;
 
 	if (!inProduction) {
 		return null;
@@ -120,11 +117,28 @@ export default function SEOManager({
 		? window.location.pathname
 		: "";
 
+    const pageKeys = { '/upload': 'UploadPageSeo', '/folder-upload': 'FolderUploadPageSeo', '/blog': 'BlogPageSeo', '/about': 'AboutPageSeo' };
+    const metaKeys = { '/about': 'aboutMeta', '/faq': 'faqsMeta', '/contact': 'contactFormMeta', '/terms-of-service': 'termsMeta', '/privacy-policy': 'privacyPolicyMeta' };
+    const local = legalSetting?.seoSettings?.[pageKeys[pathname]] || legalSetting?.[metaKeys[pathname]] || {};
+    if (pathname === '/') {
+        title = seo.metaTitle || seo.siteTitle || title;
+        description = seo.metaDescription || seo.siteDescription || description;
+    }
+    title = local.title || title;
+    description = local.description || description;
+    canonical = local.canonical || local.cannonical || canonical;
+    image = local.image || image;
 	let finalCanonical = canonical
 		? canonical
 		: `${baseUrl}${pathname}`;
 
-	finalCanonical = finalCanonical.replace(/\/+$/, "");
+	try {
+        const url = new URL(finalCanonical, baseUrl);
+        if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Invalid canonical');
+        url.search = ''; url.hash = '';
+        url.pathname = url.pathname.replace(/\/+$/, '') || '/';
+        finalCanonical = url.href;
+    } catch { finalCanonical = new URL(pathname, 'https://openbeam.cloud').href; }
 
 	const finalTitle =
 		title ||
@@ -166,6 +180,7 @@ export default function SEOManager({
 
 	return (
 		<Helmet>
+        {local.robots && <meta name="robots" content={local.robots} />}
 		{/* Title */}
 		{finalTitle && (
 			<title>{finalTitle}</title>

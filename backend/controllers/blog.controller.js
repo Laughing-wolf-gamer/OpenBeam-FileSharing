@@ -72,6 +72,7 @@ export const updateBlog = async (req,res)=>{
 	const blog = await Blog.findById(id);
 	if(!blog) return res.status(404).json({ message:'Not found' });
 
+	const previousSlug = blog.slug;
 	const updatable = ['title','tags','category','coverImage','isFeatured','status','seo'];
 	updatable.forEach(f=>{
 		if (req.body[f] !== undefined) blog[f] = req.body[f];
@@ -118,11 +119,12 @@ export const updateBlog = async (req,res)=>{
 	}
 
 	await blog.save();
+	await clearBlogCache(previousSlug);
+	await clearBlogCache(blog.slug);
 
 	// Fire-and-forget ping to Google when a blog is (still) published after update
 	if (blog.status === 'published') {
 		pingGoogleSitemap().catch(() => {});
-		await clearBlogCache(blog.slug);
 	}
 	res.status(200).json({ 
 		success:true,
@@ -149,6 +151,8 @@ export const listBlogsAllBlogs = async(req,res)=>{
 
 	// Projection to keep list payloads light (no heavy content HTML)
 	const projection = {
+		seo: 1,
+		updatedAt: 1,
 		title: 1,
 		slug: 1,
 		excerpt: 1,
@@ -191,16 +195,8 @@ export const listBlogsAllBlogs = async(req,res)=>{
 };
 export const listBlogs = async (req, res) => {
 	try {
-		const { page = 1, limit = 12, keyword, status, tag, cat, featured } = req.query;
+		const { page = 1, limit = 12, keyword, tag, cat, featured } = req.query;
 
-		const cacheKey = `blogList:${JSON.stringify(req.query)}`;
-
-		// 1️⃣ Check cache first
-		const cached = await redis.get(cacheKey);
-
-		if (cached) {
-			return res.status(200).json(JSON.parse(cached));
-		}
 
 		const pageNum = parseInt(page, 10) || 1;
 		const limitNum = parseInt(limit, 10) || 12;
@@ -208,7 +204,7 @@ export const listBlogs = async (req, res) => {
 
 		const filter = { status: 'published' };
 
-		if (status) filter.status = status;
+		// Never allow public queries to select drafts.
 		if (tag) filter.tags = tag;
 		if (cat) filter.category = cat;
 		if (featured !== undefined)
@@ -219,6 +215,8 @@ export const listBlogs = async (req, res) => {
 		}
 
 		const projection = {
+			seo: 1,
+			updatedAt: 1,
 			title: 1,
 			slug: 1,
 			excerpt: 1,
@@ -265,18 +263,8 @@ export const listBlogs = async (req, res) => {
 			}
 		};
 
-		// 2️⃣ Store in Redis
-		await redis.set(
-			cacheKey,
-			JSON.stringify(response),
-			"EX",
-			120 // Cache for 2 minutes
-		);
 
-		res.set(
-			'Cache-Control',
-			'public, max-age=120, stale-while-revalidate=300'
-		);
+		res.set('Cache-Control', 'no-store');
 
 		res.status(200).json(response);
 
@@ -299,14 +287,6 @@ export const fetchBlogById = async (req,res)=>{
 export const getBlogBySlug = async (req, res) => {
 	try {
 		const { slug } = req.params;
-
-		const cacheKey = `blog:${slug}`;
-
-		const cached = await redis.get(cacheKey);
-
-		if (cached) {
-			return res.status(200).json(JSON.parse(cached));
-		}
 
 		const blog = await Blog.findOne({
 			slug,
@@ -333,17 +313,10 @@ export const getBlogBySlug = async (req, res) => {
 			relatedBlogs
 		};
 
-		// 2️⃣ Cache
-		await redis.set(
-			cacheKey,
-			JSON.stringify(response),
-			"EX",
-			60 // Cache for 1 minute
-		);
 
 		res.set(
 			'Cache-Control',
-			'public, max-age=300, stale-while-revalidate=600'
+			'no-store'
 		);
 
 		res.status(200).json(response);
@@ -383,7 +356,7 @@ export const toggleBookMark = async (req,res)=>{
 export const deleteBlog = async (req,res)=>{
 	const { id } = req.params;
 	const blog = await Blog.findByIdAndDelete(id);
-	if(blog && blog.status === 'published') {
+	if(blog) {
 		await clearBlogCache(blog.slug);
 	}
 	res.status(200).json({ success:true,message:"Blog deleted successfully" });

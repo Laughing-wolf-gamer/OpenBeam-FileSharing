@@ -67,6 +67,10 @@ export const updateEmailTemplates = async(req,res)=>{
 }
 
 export const getFullSettings = async(req,res)=>{
+    if (req.query.renderer === '1') {
+        const settings = await Settings.findOne({}).select('seo branding -_id').lean();
+        return res.set('Cache-Control', 'no-store').json({ success: true, settings });
+    }
     const cached = await redis.get('site_settings_full');
 	if(cached) return res.status(200).json({success:true,settings: JSON.parse(cached)});	
 	const settings = await Settings.findOne({}).select("-__v -_id").lean();

@@ -1,3 +1,4 @@
+import DOMPurify from 'isomorphic-dompurify';
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[char]));
@@ -39,7 +40,7 @@ export function renderBlogHtml(template, { baseUrl, post, posts = [], seo = {}, 
         .replace(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, '')
         .replace(/<\/head>/i, `${head}</head>`));
     const content = post
-        ? `<article><h1>${escapeHtml(post.title)}</h1><p>${escapeHtml(post.excerpt)}</p></article>`
+        ? `<article><h1>${escapeHtml(post.title)}</h1><p>${escapeHtml(post.excerpt)}</p>${DOMPurify.sanitize(post.content || '', { FORBID_TAGS: ['style', 'form', 'iframe'], FORBID_ATTR: ['style'] })}</article>`
         : `<main><h1>${escapeHtml(title)}</h1>${posts.map(item => `<article><h2><a href="${base}/blog/${encodeURIComponent(item.slug)}">${escapeHtml(item.title)}</a></h2><p>${escapeHtml(item.excerpt)}</p></article>`).join('')}</main>`;
     return html.replace(/<div id="root"><\/div>/, `<div id="root">${content}</div>`);
 }

@@ -198,7 +198,7 @@ export const handleCheckHelpFullFaq = async(req,res)=>{
 }
 
 export const getLegalSettings = async(req,res)=>{
-	const cached = await redis.get('legalSettings');
+	const cached = req.query.renderer === '1' ? null : await redis.get('legalSettings');
 	if(cached){
 		return res.status(200).json({success: true, legalSettings: JSON.parse(cached)});
 	}

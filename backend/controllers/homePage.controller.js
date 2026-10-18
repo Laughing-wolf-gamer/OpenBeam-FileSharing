@@ -57,7 +57,7 @@ export const updateHomePageContent = async (req, res) => {
     res.status(200).json({success:true,message: "Home Page Content Updated Successfully",homePageData:updateHome});
 }
 export const getHomePageContent = async (req, res) => {
-    const cached = await redis.get('homePageContent');
+    const cached = req.query.renderer === '1' ? null : await redis.get('homePageContent');
 	if(cached){
 		return res.status(200).json({success: true, homePageData: JSON.parse(cached)});
 	}

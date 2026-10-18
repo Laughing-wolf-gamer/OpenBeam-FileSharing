@@ -1,3 +1,5 @@
+import { escape } from './lib/publicHtml.js';
+import { seoRevision, trackSeoChanges } from './lib/seoRevision.js';
 import express from 'express';
 import http from 'http';
 import "dotenv/config";
@@ -110,13 +112,13 @@ app.get('/sitemap.xml', async (req, res) => {
     try {
         res.header('Content-Type', 'application/xml');
         const baseUrl = process.env.CLIENT_URL;
-        const blogs = await Blog.find({ status: "published" }).select('slug updatedAt createdAt');
+        const blogs = await Blog.find({ status: "published" }).select('slug updatedAt createdAt seo').where('seo.robots').not(/noindex/i);
         const staticUrls = [
 			{
 				loc: '/',
 				changefreq: 'weekly',
 				priority: '1.0',
-				lastmod: new Date()
+
 			},
 		    {
 		        loc: '/blog',
@@ -125,7 +127,7 @@ app.get('/sitemap.xml', async (req, res) => {
 				lastmod: blogs.length > 0 ? blogs.reduce((latest, blog) => {
 					const blogDate = blog.updatedAt || blog.createdAt;
 					return blogDate > latest ? blogDate : latest;
-				}, new Date(0)) : new Date()
+				}, new Date(0)) : undefined
             },
 			{
 				loc: '/upload',
@@ -155,8 +157,8 @@ app.get('/sitemap.xml', async (req, res) => {
 			<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 			${allUrls.map(url => `
 				<url>
-					<loc>${baseUrl}${url.loc}</loc>
-					<lastmod>${new Date(url.lastmod || Date.now()).toISOString()}</lastmod>
+					<loc>${escape(new URL(url.loc, baseUrl).href)}</loc>
+					${url.lastmod ? `<lastmod>${new Date(url.lastmod).toISOString()}</lastmod>` : ''}
 					<changefreq>${url.changefreq}</changefreq>
 					<priority>${url.priority}</priority>
 				</url>
@@ -171,6 +173,7 @@ app.get('/sitemap.xml', async (req, res) => {
     }
 });
 applyMiddlewares(app,UPLOAD_DIR);
+app.use('/api', trackSeoChanges);
 registerRoutes(app, UPLOAD_DIR);
 app.use('/blog', blogPageRoutes);
 // Assets referenced by the blog HTML when the frontend build is deployed here.
@@ -178,7 +181,7 @@ app.use(express.static(frontendBuildDir, { index: false }));
 registerProcessHandlers();
 
 app.get('/api/health-check', (req, res) => {
-    res.status(200).json({ message: "Server is running" });
+    res.set('Cache-Control', 'no-store').status(200).json({ message: "Server is running", seoRevision: seoRevision() });
 });
 
 app.post('/api/v1/log-client-error', (req, res) => {

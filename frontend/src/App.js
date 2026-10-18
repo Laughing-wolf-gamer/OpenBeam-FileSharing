@@ -97,6 +97,7 @@ function RouteChangeTracker() {
 function RouteIndexing() {
 	const { pathname } = useLocation();
 	const noIndexPrefixes = [
+        '/admin', '/dashboard', '/login', '/register',
 		'/profile',
 		'/files',
 		'/folder-history',

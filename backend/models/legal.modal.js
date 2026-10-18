@@ -179,6 +179,10 @@ const legalDocumentsSchema = new mongoose.Schema({
 	},
 },{timestamps:true});
 
+for (const key of ['UploadPageSeo', 'SharePageSeo', 'FolderUploadPageSeo', 'RealTimeSharePageSeo', 'BlogPageSeo', 'CookieSeo', 'AboutPageSeo']) {
+    legalDocumentsSchema.add({ [`seo.${key}.robots`]: { type: String, default: 'index, follow' }, [`seo.${key}.image`]: String });
+}
+
 const LegalSettings = mongoose.model('LegalSettings', legalDocumentsSchema);
 
 export default LegalSettings;

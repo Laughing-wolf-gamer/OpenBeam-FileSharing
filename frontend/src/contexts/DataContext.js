@@ -45,7 +45,8 @@ export const DataContextProvider = ({ children }) => {
 		pathname.startsWith("/blog");
 
 	const shouldLoadLegalData =
-		pathname.startsWith("/privacy-policy") ||
+		['/upload', '/folder-upload', '/blog', '/faq', '/contact'].includes(pathname) ||
+        pathname.startsWith("/privacy-policy") ||
 		pathname.startsWith("/terms-of-service") ||
 		pathname.startsWith("/about");
 

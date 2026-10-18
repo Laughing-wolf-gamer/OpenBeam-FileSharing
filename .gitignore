@@ -133,3 +133,5 @@ dist
 uploads/
 *last_cleanup_run.txt
 cloud/temp/chunks/
+# Track the renderer deployment template without committing local secrets.
+!seo-renderer/.env.example

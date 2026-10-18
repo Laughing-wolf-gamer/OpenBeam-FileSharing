@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import slugify from 'slugify';
 
 const seoSchema = new mongoose.Schema({
+    canonical: { type: String, trim: true },
+    robots: { type: String, default: 'index, follow' },
     metaTitle: { type: String, trim: true },
     metaDescription: { type: String, trim: true },
     keywords: [{ type: String, trim: true }]

@@ -1,7 +1,10 @@
+import { ServerSEO, getServerSEO } from './ServerSEO';
 import { Helmet } from "react-helmet-async";
 import { CLIENT_URL } from "../config";
 
 export const BlogSEO = ({ post }) => {
+  const serverSEO = getServerSEO();
+  if (serverSEO) return <ServerSEO value={serverSEO} />;
   if (!post) return null;
 
   const { seo } = post;
@@ -21,7 +24,9 @@ export const BlogSEO = ({ post }) => {
 
   // IMPORTANT: Always normalize canonical
   const baseUrl = new URL(CLIENT_URL).origin;
-  const url = `${baseUrl}/blog/${encodeURIComponent(post.slug)}`;
+  const fallback = `${baseUrl}/blog/${encodeURIComponent(post.slug)}`;
+  let url = fallback;
+  try { const target = new URL(seo?.canonical || fallback, baseUrl); if (['http:', 'https:'].includes(target.protocol)) url = target.href; } catch { /* use route canonical */ }
 
   const image = new URL(post.coverImage || '/og-image.png', baseUrl).href;
 
@@ -67,6 +72,7 @@ export const BlogSEO = ({ post }) => {
       {/* Title */}
       <title>{title}</title>
 
+      <meta name="robots" content={seo?.robots || "index, follow"} />
       {/* Basic SEO */}
       <meta
         name="description"
