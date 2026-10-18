@@ -2,8 +2,8 @@ import { sendEmail } from "../../lib/email.controller.js";
 import { getSettingsFull } from "../../lib/other.utils.js";
 import logger from "../../lib/winston.utils.js";
 import EmailModel from "../../models/email.model.js";
-import Settings from "../../models/site.settings.model.js";
 import User from "../../models/user.model.js";
+import { emailTemplateOptions, renderAdminEmail } from '../../templates/adminEmailTemplates.js';
 const styleLinksAsButtons = (html) => {
 	if (!html) return html;
 
@@ -270,6 +270,17 @@ Reply to this email or contact support.
 </html>
 `;
 };
+export const listEmailTemplates = (req, res) => {
+	res.json({ success: true, templates: emailTemplateOptions });
+};
+
+export const previewEmailTemplate = async (req, res) => {
+	const settings = await getSettingsFull();
+	if (!settings) return res.status(500).json({ success: false, message: 'Failed to retrieve settings' });
+	const rendered = renderAdminEmail(req.body, settings, buildEmailTemplate);
+	res.json({ success: true, ...rendered });
+};
+
 export const adminSendEmail = async (req, res) => {
 	const {
 		to,
@@ -281,6 +292,9 @@ export const adminSendEmail = async (req, res) => {
 		content,
 		priority
 	} = req.body;
+	if (typeof subject !== 'string' || !subject.trim() || typeof content !== 'string' || !content.trim()) {
+		return res.status(400).json({ success: false, message: 'Subject and content are required' });
+	}
 
 	const settings = await getSettingsFull();
 
@@ -295,15 +309,7 @@ export const adminSendEmail = async (req, res) => {
 	const fromEmail =
 		emailSettings.fromEmail || process.env.ADMIN_EMAIL;
 
-	const brandName =
-		settings?.siteName || "Openbeam.cloud";
-
-	const html = buildEmailTemplate({
-		type,
-		subject,
-		content,
-		brandName
-	});
+	const { html, text, templateId } = renderAdminEmail(req.body, settings, buildEmailTemplate);
 	let emails = [];
 	if (sendToAll) {
 		const users = await User.find({
@@ -314,9 +320,9 @@ export const adminSendEmail = async (req, res) => {
 		}).select("email").lean();
 		emails = users.map(u => u.email);
 	}else{
-		if (to) emails.push(to);
+		emails = (Array.isArray(to) ? to : String(to || '').split(',')).map(email => email.trim()).filter(Boolean);
 	}
-	if(emails.length === 0 && !to){
+	if(emails.length === 0){
 		return res.status(400).json({
 			success:false,
 			message:"No recipients found"
@@ -327,7 +333,7 @@ export const adminSendEmail = async (req, res) => {
 			sendEmail(
 				email,
 				subject,
-				"",
+				text,
 				html,
 				{
 					cc,
@@ -339,18 +345,19 @@ export const adminSendEmail = async (req, res) => {
 	);
 
 	if(!sendToAll){
-		const newEmailSent = await EmailModel.create({
-			to: to,
-			type,
-			cc,
-			bcc,
+		await EmailModel.create({
+			to: emails,
+			type: ['promotional', 'transactional', 'notification'].includes(type) ? type : 'promotional',
+			templateId,
+			cc: Array.isArray(cc) ? cc.join(', ') : cc,
+			bcc: Array.isArray(bcc) ? bcc.join(', ') : bcc,
 			subject,
 			content,
 			priority,
 			from: fromEmail
 		});
 	}
-
+	logger.info("Sending Email to: ",{to,sendToAll});
 	res.status(200).json({
 		success: true,
 		message: "Email sent successfully",
