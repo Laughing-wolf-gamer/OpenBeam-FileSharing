@@ -93,3 +93,13 @@ test('homepage has over 400 visible words without script or navigation text and 
     assert.doesNotMatch(main, /Disabled feature|sr-only|display:\s*none/);
     assert.doesNotMatch(render(shell, '/upload', {}, base), /sharing-guide-title/);
 });
+
+test('homepage has exactly one H1 and canonical across legacy template attribute formats', () => {
+    const template = shell.replace('</head>', `<link href="https://old.test/one" REL = "canonical"><link rel=canonical href="https://old.test/two"><link href="https://old.test/three" rel='alternate canonical'><link rel="stylesheet" href="/keep.css"></head>`);
+    const html = render(template, '/', { home: { HeroContent: { title: 'Admin homepage title' } } }, base);
+    assert.equal((html.match(/<h1\b/gi) || []).length, 1);
+    assert.equal((html.match(/<link[^>]+rel="canonical"/gi) || []).length, 1);
+    assert.doesNotMatch(html, /https:\/\/old.test/);
+    assert.match(html, /href="https:\/\/openbeam.cloud\/"/);
+    assert.match(html, /href="\/keep.css"/);
+});

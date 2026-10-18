@@ -22,17 +22,17 @@ const Footer = () => {
 			<div className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:py-16 lg:px-8">
 				<div className="xl:grid xl:grid-cols-3 xl:gap-8">
 					<div className="space-y-8 xl:col-span-1">
-						<h1 className="flex items-center">
+						<div className="flex items-center">
 							<img
 								src={Setting?.branding?.logo || '/logo2.webp'}
 								alt="OpenBeam Logo"
 								width="40"
 								height="40"
 								loading="eager"
-								fetchpriority="high"
+								fetchPriority="high"
 							/>
 							<span className="ml-2 text-xl font-bold text-gray-900 dark:text-white">{Setting?.seo?.siteTitle}</span>
-						</h1>
+						</div>
 						<p className="text-gray-600 dark:text-gray-300 text-base">
 							{Setting?.seo?.siteDescription || 'Your go-to solution for secure and temporary file sharing.'}
 						</p>

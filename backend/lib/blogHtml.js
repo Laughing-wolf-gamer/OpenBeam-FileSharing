@@ -1,3 +1,4 @@
+import { stripCanonicalLinks } from './publicHtml.js';
 import DOMPurify from 'isomorphic-dompurify';
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -33,7 +34,7 @@ export function renderBlogHtml(template, { baseUrl, post, posts = [], seo = {}, 
     ].join('\n');
     // Replace the homepage tags rather than creating conflicting metadata. Helmet
     // owns the injected tags so client navigation can replace them cleanly.
-    const html = template.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, original => original
+    const html = template.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, original => stripCanonicalLinks(original)
         .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, '')
         .replace(/<meta\b[^>]*(?:name|property)\s*=\s*["'](?:description|keywords|robots|og:[^"']+|twitter:[^"']+)["'][^>]*>/gi, '')
         .replace(/<link\b[^>]*rel\s*=\s*["']canonical["'][^>]*>/gi, '')

@@ -105,7 +105,6 @@ Disallow: /uploads/
 Disallow: /private/
 
 Sitemap: ${process.env.CLIENT_URL}/sitemap.xml
-LLM: ${process.env.CLIENT_URL}/llms.txt
     `);
 });
 app.get('/sitemap.xml', async (req, res) => {

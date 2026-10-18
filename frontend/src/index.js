@@ -1,3 +1,4 @@
+import { prepareCanonicalLinks } from './utils/canonicalHead';
 import React, { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
@@ -16,6 +17,7 @@ import { DataContextProvider } from './contexts/DataContext';
 import { TooltipProvider } from './components/ui/tooltip';
 import { HelmetProvider } from "react-helmet-async";
 import { CookieConsentProvider } from './contexts/CookieConsentContext';
+prepareCanonicalLinks();
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <StrictMode>
