@@ -1,5 +1,40 @@
 # OpenBeam File Sharing
 
+## Blog SEO hosting
+
+Blog metadata is served in the initial HTML by the Express `/blog` and
+`/blog/:slug` routes for all visitors, including crawlers. The frontend still
+mounts normally. Only published posts are exposed; missing posts return HTTP 404.
+
+Build the frontend with `npm ci` and `npm run build` inside `frontend`, and deploy
+`frontend/build` alongside the backend. Set backend `CLIENT_URL` to the public
+frontend origin. If the build lives elsewhere, set `FRONTEND_BUILD_DIR` to its
+absolute path. The backend must be able to read the built `index.html`; the source
+HTML is not a substitute because it has no compiled app assets.
+
+If a proxy/CDN currently serves the frontend as a static SPA, route `/blog` and
+`/blog/…` to Express **before** the SPA fallback. For example, in the frontend's
+Nginx server block (replace the upstream port with your backend port):
+
+```nginx
+location = /blog {
+    proxy_pass http://127.0.0.1:1020;
+    proxy_set_header Host $host;
+}
+location ^~ /blog/ {
+    proxy_pass http://127.0.0.1:1020;
+    proxy_set_header Host $host;
+}
+```
+
+Continue serving the frontend's static assets from the same build (Express also
+serves these assets if requests reach it). Purge cached blog HTML after deploying.
+Verify with `curl https://YOUR_DOMAIN/blog/PUBLISHED_SLUG`: the response source
+must contain that article's title, description, canonical URL and `BlogPosting`
+JSON-LD, rather than the homepage tags. Check an unknown slug returns HTTP 404.
+Run the regression checks with `node --test lib/blogHtml.test.js routes/blog.page.route.test.js` from
+`backend`.
+
 ## Pricing, Subscriptions, and Token Packs (Stripe)
 
 This repo supports:

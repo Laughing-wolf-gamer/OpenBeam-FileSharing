@@ -18,6 +18,7 @@ import NotesSection from '../components/layouts/NotesSection';
 import UploadLimitsNotice from '../components/layouts/UploadLimitsNotice';
 import { FaClock } from 'react-icons/fa';
 import { RecentFilesUploadsCardView } from '../components/layouts/RecentFilesUploadsCardView';
+import UploadGuides from '../components/blog/UploadGuides';
 
 const UploadTotalsBar = lazy(() => import('../components/layouts/UploadTotalsBar'));
 const ResumeUploadBanner = lazy(() => import('../components/layouts/ResumeUploadBanner'));
@@ -923,6 +924,7 @@ export const UploadPage = () => {
 						<QuickNavButton/>
 					</aside>
 				</div>
+				<UploadGuides />
 				<UploadLoadingOverlay
 					Elapsed={Elapsed}
 					Speed={Speed}

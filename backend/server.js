@@ -20,6 +20,7 @@ import { registerProcessHandlers, registerRoutes } from './routes/index.js';
 
 import './lib/connectRed.js';
 import { Blog } from './models/blog.model.js';
+import blogPageRoutes, { frontendBuildDir } from './routes/blog.page.route.js';
 
 const app = express();
 const server = http.createServer(app);
@@ -171,6 +172,9 @@ app.get('/sitemap.xml', async (req, res) => {
 });
 applyMiddlewares(app,UPLOAD_DIR);
 registerRoutes(app, UPLOAD_DIR);
+app.use('/blog', blogPageRoutes);
+// Assets referenced by the blog HTML when the frontend build is deployed here.
+app.use(express.static(frontendBuildDir, { index: false }));
 registerProcessHandlers();
 
 app.get('/api/health-check', (req, res) => {

@@ -22,6 +22,7 @@ import NotesForm from '../components/layouts/NotesForm';
 import TagInputForm from '../components/layouts/TagInputForm';
 import AdvanceSettings from '../components/layouts/AdvanceSettings';
 import RecentFolderCard from '../components/layouts/RecentFolderCard';
+import UploadGuides from '../components/blog/UploadGuides';
 
 
 
@@ -392,6 +393,7 @@ export const FolderUploadPage = () => {
 						/>
 					</aside>
 				</div>
+				<UploadGuides folders />
 			</div>
 		</div>
 	);

@@ -8,14 +8,14 @@ import redis from '../lib/connectRed.js';
 import logger from '../lib/winston.utils.js';
 export const createBlog = async (req,res,next)=>{
     const {
-		title, content,excerpt, tags = [], category,
+		title,slug, content,excerpt, tags = [], category,
 		coverImage, gallery = [], isFeatured = false,
 		status = 'draft', seo = {}, author
     } = req.body;
 
-    if(!title || !content) return res.status(400).json({
+    if(!title || !slug || !content) return res.status(400).json({
 		success:false,
-		message:'Title & content required'
+		message:'Title & slug & content required'
 	});
     if(!author || !author.name) return res.status(400).json({
 		success:false,
@@ -37,6 +37,7 @@ export const createBlog = async (req,res,next)=>{
 
     const blog = await Blog.create({
 		title,
+		slug,
 		content: clean,
 		tags,
 		excerpt:'',
@@ -109,8 +110,11 @@ export const updateBlog = async (req,res)=>{
 	}
 
 	// If title changed, regenerate slug to keep URLs in sync
-	if (req.body.title) {
+	/* if (req.body.title) {
 		blog.slug = slugify(req.body.title, { lower:true, strict:true });
+	} */
+	if(req.body.slug){
+		blog.slug = slugify(req.body.slug,{lower:true,strict:true});
 	}
 
 	await blog.save();

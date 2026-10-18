@@ -20,9 +20,10 @@ export const BlogSEO = ({ post }) => {
       : undefined;
 
   // IMPORTANT: Always normalize canonical
-  const url = `${CLIENT_URL}/blog/${post.slug}`;
+  const baseUrl = new URL(CLIENT_URL).origin;
+  const url = `${baseUrl}/blog/${encodeURIComponent(post.slug)}`;
 
-  const image = post.coverImage;
+  const image = new URL(post.coverImage || '/og-image.png', baseUrl).href;
 
   const author =
     post.author?.name || "";
@@ -50,6 +51,7 @@ export const BlogSEO = ({ post }) => {
       : undefined,
 
     datePublished: datePublished,
+    dateModified: post.updatedAt,
 
     mainEntityOfPage: {
       "@type": "WebPage",
@@ -117,6 +119,7 @@ export const BlogSEO = ({ post }) => {
         name="twitter:card"
         content="summary_large_image"
       />
+      <meta name="twitter:url" content={url} />
 
       <meta
         name="twitter:title"

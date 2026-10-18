@@ -304,7 +304,7 @@ export const BlogPage = () => {
 						seoSettings?.BlogPageSeo?.keywords ||
 						"cybersecurity guides, performance optimization, file sharing security, end-to-end encryption, ephemeral file delivery, Openbeam blog"
 					}
-					pageType='article'
+					pageType='website'
 					canonical={
 						seoSettings?.BlogPageSeo?.canonical ||
 						`${CLIENT_URL}/blog`
