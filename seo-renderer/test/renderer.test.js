@@ -78,3 +78,18 @@ test('HTTP routes: revision invalidation, publication, sitemap, failures, auth a
         assert.equal((await get('/health')).status, 200);
     } finally { await new Promise(resolve => server.close(resolve)); }
 });
+
+test('homepage has over 400 visible words without script or navigation text and retains admin content', () => {
+    const html = render(shell, '/', { home: {
+        HeroContent: { title: 'Admin homepage heading', description: 'Admin homepage description' },
+        whyChooseUs: [{ title: 'Admin feature', description: 'Admin feature details', enable: true }, { title: 'Disabled feature', enable: false }],
+    } }, base);
+    const main = html.match(/<main>([\s\S]*?)<\/main>/)[1];
+    const words = main.replace(/<[^>]*>/g, ' ').trim().split(/\s+/);
+    assert.ok(words.length > 400, `Only ${words.length} visible words`);
+    assert.match(main, /Admin homepage heading/);
+    assert.match(main, /Admin homepage description/);
+    assert.match(main, /Admin feature details/);
+    assert.doesNotMatch(main, /Disabled feature|sr-only|display:\s*none/);
+    assert.doesNotMatch(render(shell, '/upload', {}, base), /sharing-guide-title/);
+});

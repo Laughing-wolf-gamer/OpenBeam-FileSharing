@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+const sharingGuide = createRequire(import.meta.url)('../../frontend/src/content/homeSharingGuide.json');
 import { escape, sanitizePublicHtml as rich } from '../../backend/lib/publicHtml.js';
 export { escape };
 import { pages } from './content.js';
@@ -27,6 +29,7 @@ export function render(template, path, data, base, notFound = false) {
     const schema = post && !notFound ? { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: post.title, description: meta.description, url: meta.canonical, mainEntityOfPage: meta.canonical, image: meta.image, ...(post.author?.name ? { author: { '@type': 'Person', name: post.author.name } } : {}), ...(post.publishedAt ? { datePublished: post.publishedAt } : {}), ...(post.updatedAt ? { dateModified: post.updatedAt } : {}) } : { '@context': 'https://schema.org', '@type': path === '/blog' ? 'CollectionPage' : 'WebPage', name: meta.title, description: meta.description, url: meta.canonical };
     let content = `<h1>${escape(page.heading || meta.title)}</h1><p>${escape(page.text || meta.description)}</p>`;
     if (path === '/') content = `<h1>${escape(home.HeroContent?.title || meta.title)}</h1><p>${escape(home.HeroContent?.subtitle)}</p><p>${escape(home.HeroContent?.description || meta.description)}</p>` + ['whyChooseUs', 'howItWorks'].map(key => (home[key] || []).filter(x => x.enable !== false).map(x => `<section><h2>${escape(x.title)}</h2><p>${escape(x.description)}</p></section>`).join('')).join('');
+    if (path === '/') content += `<section aria-labelledby="sharing-guide-title"><h2 id="sharing-guide-title">${escape(sharingGuide.title)}</h2>${sharingGuide.sections.map(section => `<section><h3>${escape(section.title)}</h3><p>${escape(section.description)}</p></section>`).join('')}</section>`;
     if (path === '/blog') content += posts.map(p => `<article><h2><a href="/blog/${encodeURIComponent(p.slug)}">${escape(p.title)}</a></h2><p>${escape(p.excerpt)}</p></article>`).join('');
     if (post) content = `<article><h1>${escape(post.title)}</h1>${post.author?.name ? `<p>By ${escape(post.author.name)}</p>` : ''}${post.publishedAt ? `<p><time datetime="${escape(post.publishedAt)}">${escape(post.publishedAt)}</time></p>` : ''}${rich(post.content)}</article>`;
     if (page.sections) content += (legal[page.sections] || []).filter(x => x.visible !== false).map(x => `<section><h2>${escape(x.title)}</h2>${rich(x.content)}${(x.subsections || []).filter(s => s.visible !== false).map(s => `<h3>${escape(s.title)}</h3>${rich(s.content)}`).join('')}</section>`).join('');

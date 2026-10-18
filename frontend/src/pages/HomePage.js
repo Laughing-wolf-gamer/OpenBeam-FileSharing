@@ -1,24 +1,19 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useScroll } from 'framer-motion';
+import SharingGuide from '../components/home/SharingGuide';
+import { Link, useNavigate } from 'react-router-dom';
 import {
 	lazy,
 	useCallback,
 	useMemo,
 	useRef,
 	Suspense,
-	useState,
-	useEffect
+	useState
 } from 'react';
 
-import { useData } from '../contexts/DataContext';
-import { useDispatch, useSelector } from 'react-redux';
-// import { updateBookMark } from '../store-slice/blog-slice';
+import * as DataContext from '../contexts/DataContext';
 import SEOManager from '../hooks/SEOManager';
 import useDragScroll from '../hooks/useDragScroll';
-// import logger from '../utils/logger.utils';
 import { useHomeData } from '../contexts/HomeDataContext';
 import HeroUploadSection from '../components/home/HeroUploadSection';
-// import PremiumUpgradeModal from '../common/PremiumUpgradeModal';
 
 const WhyChooseUsSection = lazy(() =>
 	import('../components/home/WhyChooseUsSection')
@@ -54,12 +49,10 @@ const CTASection = lazy(() =>
 );
 
 const HomePage = () => {
-	const dispatch = useDispatch();
 	const navigate = useNavigate();
 	const[activeTabs,setActiveTabs] = useState("file");
-	const [searchParams] = useSearchParams();
 	const { HomePageContent } = useHomeData();
-	const { featuredBlogs,subscribeToNewsletter } = useData();
+	const { featuredBlogs,subscribeToNewsletter } = DataContext.useData();
 	
 	const scrollRef = useRef(null);
 
@@ -94,12 +87,6 @@ const HomePage = () => {
 		);
 	}, [HomePageContent]);
 
-	const howDemoVideos = useMemo(() => {
-		return HomePageContent?.DemoVideos?.enable
-			? HomePageContent?.DemoVideos
-			: null;
-	}, [HomePageContent]);
-
 	const onTabKeyDown = useCallback(
 		(e) => {
 			const order = ['file', 'folder'];
@@ -124,7 +111,7 @@ const HomePage = () => {
 		<main className="relative isolate bg-gray-50 dark:bg-gray-900 w-full min-h-screen">
 			<SEOManager
 				pageType="website"
-				title="Share Large Files Online up to 100GB | OpenBeam"
+				title="Share Large Files Online 100GB | OpenBeam"
 				description="Share files up to 100GB online with OpenBeam. Send files without an account, protect links with passwords, set link expiry, and upload folders securely."
 				keywords={[
 					"share large files online up to 100GB",
@@ -203,44 +190,6 @@ const HomePage = () => {
 					</span>
 				</Link>
 			</nav>
-			<section className="max-w-7xl sr-only mx-auto px-6 py-20">
-				<h2 className="text-4xl font-bold mb-6">
-					Secure Large File Sharing Platform
-				</h2>
-
-				<p className="mb-4">
-					OpenBeam is a browser-based file sharing platform that
-					allows users to upload and transfer large files up to
-					100GB securely using temporary expiring links.
-				</p>
-
-				<p className="mb-4">
-					The platform supports password protected sharing,
-					folder uploads, media previews, and fast delivery
-					without requiring complex desktop software.
-				</p>
-
-				<p className="mb-4">
-					OpenBeam is designed for developers, creators,
-					students, teams, and businesses that need a reliable
-					and privacy-focused way to share project assets,
-					videos, documents, and large media files online.
-				</p>
-
-				<h3 className="text-2xl font-semibold mt-10 mb-4">
-					Key Features
-				</h3>
-
-				<ul className="list-disc pl-6 space-y-2">
-					<li>Upload files up to 100GB</li>
-					<li>Temporary expiring download links</li>
-					<li>Password protected sharing</li>
-					<li>Folder upload support</li>
-					<li>Fast browser-based transfers</li>
-					<li>Preview support for media files</li>
-					<li>No software installation required</li>
-				</ul>
-			</section>
 			{/* BELOW THE FOLD */}
 			<div className="relative z-10">
 				<Suspense fallback={<div className="py-10 text-center text-gray-500">
@@ -250,15 +199,13 @@ const HomePage = () => {
 
 					<WhyChooseUsSection whyChooseUs={whyChooseUs} />
 
+                    <SharingGuide />
+
 					<BlogSection
 						featuredBlogs={featuredBlogs}
 						navigate={navigate}
 					/>
 
-					{/* <DemoVideosSectionWrapper
-						howDemoVideos={howDemoVideos}
-						scrollRef={scrollRef}
-					/> */}
 
 					<StatisticsSection statistics={statistics} />
 
