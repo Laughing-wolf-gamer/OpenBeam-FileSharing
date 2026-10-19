@@ -1,0 +1,8 @@
+Important information from OpenBeam
+
+Hello,
+Describe the issue and who it affects here.
+Add any required action, timeframe, and support details before sending.
+
+
+Contact support: https://openbeam.cloud/contact
