@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { DEFAULT_FREE_TOKEN_GRANT } from "../lib/tokenCredits.js";
+
 
 const notificationSchema = new mongoose.Schema({
 	message: { type: String, required: true },
@@ -22,6 +22,11 @@ const fileSettingsSchema = new mongoose.Schema({
 const userSchema = new mongoose.Schema({
 	name: { type: String, required: true,sparse: true },
 	email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+	freeTokenGrantPending: { type: Boolean, default: false },
+	emailVerifiedAt: { type: Date, default: null },
+	freeTokensActivatedAt: { type: Date, default: null },
+	emailVerificationHash: { type: String, select: false },
+	emailVerificationExpires: { type: Date, select: false },
 	githubId: { type: String, unique: true, sparse: true },
 	password: { type: String },
     location: { type: String },
@@ -60,7 +65,7 @@ const userSchema = new mongoose.Schema({
 	subscriptionBillingPeriod: { type: String, enum: ['monthly', 'yearly', null], default: null },
 
 	// Token (credits) system for pay-per-use premium features
-	tokenBalance: { type: Number, default: DEFAULT_FREE_TOKEN_GRANT },
+	tokenBalance: { type: Number, default: 0 },
 	tokensPurchased: { type: Number, default: 0 },
 	tokensSpent: { type: Number, default: 0 },
 	referredBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },

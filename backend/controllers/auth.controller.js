@@ -1,3 +1,5 @@
+import { normalizeEmail, isDisposableEmail, digest, logSignup, consumeSignupAttempt, signupRateLimit } from '../lib/signupProtection.js';
+import { signupVerificationUpdate } from '../lib/signupGrant.js';
 import { signAccessToken, generateRefreshToken, hashRefreshToken } from "../lib/generateJwt.js"
 import { fillTemplate, getAvatarUrl, getSettingsFull, sendauthEmail } from "../lib/other.utils.js"
 import User from "../models/user.model.js"
@@ -37,13 +39,16 @@ async function rotateRefresh(user, days = 14) {
 }
 
 export const registerUser = async(req,res)=>{
-	const {name,email,password,referrerId} = req.body
+	const {name,password,referrerId} = req.body;
+	const email = normalizeEmail(req.body.email);
+	if (typeof name !== 'string' || !name.trim() || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || typeof password !== 'string' || password.length < 8 || password.length > 72) return res.status(400).json({ success:false, message:"Enter a valid name, email and password (8-72 characters)." });
+	if (isDisposableEmail(email)) { logSignup(req, 'disposable_email', email); return res.status(400).json({ success:false, message:"Please use a permanent email address." }); }
 	// Enforce auth settings
 	const settings = await getSettingsFull()
 	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
 		return res.status(403).json({ success:false, message:'Email/password registration disabled' });
 	}
-	let user = await User.findOne({email,provider:'email',authType:'email'});
+	let user = await User.findOne({email});
 	if(user){
 		return res.status(402).json({
 			success:false,
@@ -55,6 +60,7 @@ export const registerUser = async(req,res)=>{
 	const picture = getAvatarUrl(name,"");
 	const referredBy = await getReferralOwnerId(referrerId);
 	user = await User.create({
+            freeTokenGrantPending:true,
 		name,
 		email,
 		profileImage:picture,
@@ -66,6 +72,8 @@ export const registerUser = async(req,res)=>{
 		maxUploadSize:53687091200, //50 GB
 		referredBy,
 	})
+	await issueSignupVerification(user);
+	logSignup(req, 'registered', email);
 	const access = signAccessToken({ userId: user._id, role: user.role });
     const refresh = await rotateRefresh(user, 14);
     setRefreshCookie(res, refresh, 14);
@@ -79,6 +87,7 @@ export const registerUser = async(req,res)=>{
 			_id:user._id,
 			name:user.name,
 			email:user.email,
+			emailVerifiedAt:user.emailVerifiedAt,
 			role:user.role,
 			publicKey:user.publicKey,
 			currentUploadedSize:user.currentUploadedSize,
@@ -122,7 +131,9 @@ export const logInUsingGoogle = async(req,res)=>{
 		}
 		user.lastLogIn = Date.now();
 	}else{
+        if (!await consumeSignupAttempt(req, res, email)) return;
 		user = new User({
+            freeTokenGrantPending:true,
 			name: name,
 			email: email,
 			profileImage:picture || getAvatarUrl(name,""),
@@ -136,6 +147,7 @@ export const logInUsingGoogle = async(req,res)=>{
 		});
 	}
 	const updatedUser = await user.save();
+	if (signupCompleted) { await issueSignupVerification(updatedUser); logSignup(req, 'oauth_registered', updatedUser.email); }
 	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
@@ -151,6 +163,7 @@ export const logInUsingGoogle = async(req,res)=>{
 			name:updatedUser.name,
 			profileImage:updatedUser.profileImage,
 			email:updatedUser.email,
+			emailVerifiedAt:updatedUser.emailVerifiedAt,
 			role:updatedUser.role,
 			publicKey:updatedUser.publicKey,
 			currentUploadedSize:updatedUser.currentUploadedSize,
@@ -182,7 +195,9 @@ export const authenticateGithub = async (req, res) => {
     const signupCompleted = !user;
 
     if (!user) {
+        if (!await consumeSignupAttempt(req, res, req.user._json.email)) return;
         user = await User.create({
+            freeTokenGrantPending:true,
             name: req.user.displayName || req.user.username || "GitHub User",
             email: req.user._json.email,
 			profileImage:req?.user?.photos[0]?.value || getAvatarUrl(req.user.displayName || req.user.username || "GitHub User",""),
@@ -199,6 +214,7 @@ export const authenticateGithub = async (req, res) => {
         user = await user.save();
     }
 	const updatedUser = await user.save();
+	if (signupCompleted) { await issueSignupVerification(updatedUser); logSignup(req, 'oauth_registered', updatedUser.email); }
 	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
@@ -213,7 +229,8 @@ export const logInUser = async(req,res)=>{
 	if(settings && settings.authSettings && settings.authSettings.allowEmailPassword === false){
 		return res.status(403).json({ success:false, message:'Email/password login disabled' });
 	}
-    const {email,password} = req.body
+    const {password} = req.body;
+    const email = normalizeEmail(req.body.email)
     const user = await User.findOne({email});
     if(!user) return res.status(400).json({ success:false, message:"User not found" });
     const isMatch = await bcrypt.compare(password,user.password || '');
@@ -238,6 +255,7 @@ export const logInUser = async(req,res)=>{
             name:updatedUser.name,
 			profileImage:updatedUser.profileImage,
             email:updatedUser.email,
+			emailVerifiedAt:updatedUser.emailVerifiedAt,
             role:updatedUser.role,
             lastLogIn:Date.now(),
             publicKey:updatedUser.publicKey,
@@ -268,6 +286,7 @@ export const verifyGithubLogin = async(req,res)=>{
 			_id: user._id,
 			name: user.name,
 			email: user.email,
+                emailVerifiedAt: user.emailVerifiedAt,
 			profileImage: user.profileImage,
 			role: user.role,
 			lastLogIn: user.lastLogIn,
@@ -306,6 +325,7 @@ export const gitHubUser = async(req,res)=>{
 			_id:user._id,
 			name:user.name,
 			email:user.email,
+			emailVerifiedAt:user.emailVerifiedAt,
 			profileImage: user.profileImage,
 			role:user.role,
 			publicKey:user.publicKey,
@@ -367,6 +387,7 @@ export const getUser = async (req, res) => {
 				_id: user._id,
 				name: user.name,
 				email: user.email,
+                emailVerifiedAt: user.emailVerifiedAt,
 				profileImage: user.profileImage,
 				role: user.role,
 				publicKey: user.publicKey,
@@ -516,10 +537,26 @@ export const updateUser = async(req,res)=>{
     const { name, email, description } = req.body;
 
     if (name) user.name = name;
-    if (email) user.email = email;
+    const emailChanged = email && normalizeEmail(email) !== user.email;
+    if (emailChanged) {
+        let allowed = false;
+        await signupRateLimit('change-email', 3, 3600)(req, res, () => { allowed = true; });
+        if (!allowed) return;
+        const normalized = normalizeEmail(email);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) || normalized.length > 254 || isDisposableEmail(normalized)) {
+            return res.status(400).json({ success:false, message:'Please use a valid permanent email address.' });
+        }
+        user.email = normalized;
+        user.emailVerifiedAt = null;
+        user.emailVerificationHash = undefined;
+        user.emailVerificationExpires = undefined;
+        user.markModified('emailVerificationHash');
+        user.markModified('emailVerificationExpires');
+    }
     if (description) user.description = description;
 
     const updatedUser = await user.save();
+    if (emailChanged) await issueSignupVerification(updatedUser);
 	const access = signAccessToken({ userId: updatedUser._id, role: updatedUser.role });
     const refresh = await rotateRefresh(updatedUser, 14);
     setRefreshCookie(res, refresh, 14);
@@ -531,6 +568,7 @@ export const updateUser = async(req,res)=>{
             name: updatedUser.name,
 			profileImage:updatedUser.profileImage,
             email: updatedUser.email,
+            emailVerifiedAt: updatedUser.emailVerifiedAt,
             role: updatedUser.role,
             currentUploadedSize: updatedUser.currentUploadedSize,
             maxUploadSize: updatedUser.maxUploadSize,
@@ -667,3 +705,32 @@ export const logout = async (req, res) => {
 };
 
 
+
+
+async function issueSignupVerification(user) {
+    const code = crypto.randomBytes(24).toString('hex');
+    await User.updateOne({ _id: user._id }, { $set: { emailVerificationHash: digest(code), emailVerificationExpires: new Date(Date.now() + 30 * 60 * 1000) } });
+    await trySendingEmail(user.email, 'Verify your OpenBeam email', `Your verification code is: ${code}\nIt expires in 30 minutes. Paste it into OpenBeam to activate your free tokens.`);
+}
+
+export const resendSignupVerification = async (req, res) => {
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ success:false, message:'User not found' });
+    if (!user.emailVerifiedAt) await issueSignupVerification(user);
+    logSignup(req, 'verification_sent', user.email);
+    return res.json({ success:true, message:'Check your inbox for your verification code.' });
+};
+
+export const verifySignupEmail = async (req, res) => {
+    const code = req.body?.code;
+    if (typeof code !== 'string' || !/^[a-f0-9]{48}$/.test(code)) {
+        logSignup(req, 'verification_malformed');
+        return res.status(400).json({ success:false, message:'Invalid verification code.' });
+    }
+    // Atomic consume and grant prevent duplicate credit under concurrent requests.
+    const user = await User.findOneAndUpdate({ _id:req.user.id, emailVerificationHash:digest(code), emailVerificationExpires:{$gt:new Date()}, emailVerifiedAt:null }, signupVerificationUpdate(), { new:true });
+    if (!user) { logSignup(req, 'verification_rejected'); return res.status(400).json({ success:false, message:'Invalid or expired verification code.' }); }
+    await redis.del(`user:${user._id}`, `user:tokens:${user._id}`);
+    logSignup(req, 'email_verified', user.email);
+    return res.json({ success:true, message:'Email verified. Free tokens activated.' });
+};

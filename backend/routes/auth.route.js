@@ -1,7 +1,10 @@
+import { signupRateLimit, requireTurnstile } from '../lib/signupProtection.js';
 import express from 'express';
 import passport from 'passport';
 import {
 	authenticateGithub,
+	verifySignupEmail,
+	resendSignupVerification,
 	getUser,
 	logInUser,
 	registerUser,
@@ -29,7 +32,7 @@ import { safe } from '../lib/utils/keepAlive.utils.js';
 const router = express.Router();
 
 router.post('/google', loginLimiter, safe(logInUsingGoogle));
-router.post('/register', loginLimiter, safe(registerUser));
+router.post('/register', signupRateLimit('register', 5, 3600), requireTurnstile, safe(registerUser));
 router.post('/login', loginLimiter, safe(logInUser));
 router.post('/refresh', safe(refreshSession));
 
@@ -62,6 +65,8 @@ router.get(
 	authenticateGithub
 );
 router.use(verifyLoginToken);
+router.post('/verify-email', signupRateLimit('verify-email', 10, 900), safe(verifySignupEmail));
+router.post('/resend-verification', signupRateLimit('resend-email', 3, 3600), safe(resendSignupVerification));
 router.post('/logout', safe(logout));
 router.get('/github/me',createLimiter({
 	windowMs: 60_000, // 1 min

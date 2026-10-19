@@ -12,7 +12,7 @@ const SignupAuth = lazy(()=> import('../layouts/SignupAuth').then(m => ({ defaul
 export const AuthOverlayContext = React.createContext({ open: () => {}, close: () => {} });
 
 export const AuthOverlayProvider = ({ children }) => {
-	const { user,error,message } = useAuth();
+	const { user,error } = useAuth();
 	const { uploading } = useUploading();
 	const location = useLocation();
 

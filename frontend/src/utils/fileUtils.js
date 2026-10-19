@@ -12,6 +12,7 @@ export const formatBytes = (bytes, decimals = 2) => {
 
 	return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
 };
+// export const turnstilPublic = process.env.REACT_APP_TURNSTILE_PUBLIC_KEY;
 export const turnstilPublic = process.env.REACT_APP_NODE_ENV === 'production' ? process.env.REACT_APP_TURNSTILE_PUBLIC_KEY : '1x00000000000000000000AA';
 export const formatEta = (secondsLeft) => {
   if (!Number.isFinite(secondsLeft) || secondsLeft <= 0) return null;

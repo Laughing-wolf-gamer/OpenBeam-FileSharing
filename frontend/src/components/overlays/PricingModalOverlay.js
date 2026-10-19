@@ -26,18 +26,22 @@ export const PricingModalOverlayProvider = ({ children }) => {
     const [state, setState] = useState(DEFAULT_STATE);
 
     const open = useCallback((payload = {}) => {
+        const toTokenCount = value => {
+            if (typeof value !== 'number' && typeof value !== 'string') return null;
+            if (typeof value === 'string' && !value.trim()) return null;
+            const count = Number(value);
+            return Number.isFinite(count) && count >= 0 ? count : null;
+        };
+        const requiredTokens = toTokenCount(payload?.requiredTokens);
+        const tokenBalance = toTokenCount(payload?.tokenBalance ?? user?.tokenBalance);
+        // A purchase prompt needs a known cost and a confirmed shortfall.
+        if (requiredTokens === null || tokenBalance === null || tokenBalance >= requiredTokens) return;
         setState({
             open: true,
             reason: payload?.reason || 'upload',
             message: payload?.message || '',
-            requiredTokens:
-                Number.isFinite(Number(payload?.requiredTokens))
-                    ? Number(payload.requiredTokens)
-                    : null,
-            tokenBalance:
-                Number.isFinite(Number(payload?.tokenBalance))
-                    ? Number(payload.tokenBalance)
-                    : (Number.isFinite(Number(user?.tokenBalance)) ? Number(user.tokenBalance) : null),
+            requiredTokens,
+            tokenBalance,
         });
     }, [user?.tokenBalance]);
 

@@ -75,7 +75,7 @@ function TurnstilWidget({ onVerify, onLoad, onError }) {
 							onSuccess={(token) => {
 								setLoading(false);
 								setVerified(!!token);
-								onVerify?.(!!token);
+								onVerify?.(token);
 								setVerifyError("");
 							}}
 							onExpire={() => {

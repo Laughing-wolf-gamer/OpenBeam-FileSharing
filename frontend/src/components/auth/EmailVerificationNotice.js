@@ -1,0 +1,55 @@
+import { useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { MailCheck, ChevronDown, ShieldCheck, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { getUser } from '../../store-slice/auth-slice';
+import axiosInstance from '../../utils/axiosInstance';
+import { Input } from '../ui/Input';
+import { Button } from '../ui/Button';
+
+export default function EmailVerificationNotice() {
+    const { user } = useAuth();
+    const dispatch = useDispatch();
+    const [expanded, setExpanded] = useState(false);
+    const [code, setCode] = useState('');
+    const [feedback, setFeedback] = useState(null);
+    const [busy, setBusy] = useState('');
+    const [complete, setComplete] = useState(false);
+    if (!user || user.emailVerifiedAt) return null;
+    const submit = async (resend) => {
+        if (busy) return;
+        setBusy(resend ? 'resend' : 'verify');
+        setFeedback(null);
+        try {
+            const response = await axiosInstance.post(resend ? '/auth/resend-verification' : '/auth/verify-email', resend ? {} : { code:code.trim() });
+            setFeedback({ text:response.data.message, error:false });
+            if (!resend) { setComplete(true); dispatch(getUser()); }
+        } catch (error) {
+            setFeedback({ text:error.response?.data?.message || 'Unable to connect. Please try again.', error:true });
+        } finally { setBusy(''); }
+    };
+    return <section aria-label="Email verification" className="border-b border-primary-100 bg-primary-50/80 dark:border-primary-900 dark:bg-gray-900">
+        <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-3">
+                    <MailCheck className="h-5 w-5 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
+                    <p className="text-sm text-gray-700 dark:text-gray-200">Verify your email <span className="hidden sm:inline">to unlock your free tokens.</span></p>
+                </div>
+                <Button type="button" variant="link" size="sm" aria-expanded={expanded} aria-controls="email-verification-panel" onClick={() => setExpanded(value => !value)} rightIcon={<ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />}>{expanded ? 'Hide' : 'Finish verification'}</Button>
+            </div>
+            {expanded && <div id="email-verification-panel" className="mx-auto my-4 max-w-lg rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6 dark:border-gray-700 dark:bg-gray-800">
+                <div className="mb-5 flex items-start gap-3">
+                    <div className="rounded-xl bg-primary-50 p-3 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400"><ShieldCheck className="h-6 w-6" aria-hidden="true" /></div>
+                    <div className="min-w-0"><h2 className="font-semibold text-gray-900 dark:text-white">{complete ? 'Email verified' : 'Check your inbox'}</h2><p className="mt-1 break-words text-sm text-gray-500 dark:text-gray-400">{complete ? 'Your free tokens are ready to use.' : <>Paste the verification code sent to <strong className="font-medium text-gray-700 dark:text-gray-200">{user.email}</strong>.</>}</p></div>
+                </div>
+                {!complete && <form onSubmit={e => { e.preventDefault(); submit(false); }}>
+                    <Input id="signup-verification-code" label="Verification code" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} value={code} onChange={e => setCode(e.target.value)} maxLength={48} required fullWidth className="border font-mono text-sm" placeholder="Paste your code here" helperText="The code expires after 30 minutes." disabled={!!busy} />
+                    <Button fullWidth type="submit" isLoading={busy === 'verify'} disabled={!!busy || !code.trim()}>Verify email</Button>
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-1 text-sm text-gray-500 dark:text-gray-400"><span>Didn't receive the email?</span><Button variant="link" size="sm" disabled={!!busy} isLoading={busy === 'resend'} type="button" onClick={() => submit(true)}>Resend code</Button></div>
+                    <p className="mt-2 text-center text-xs text-gray-400 dark:text-gray-500">Check your spam folder, too.</p>
+                </form>}
+                {feedback && <div role={feedback.error ? 'alert' : 'status'} className={`mt-4 flex items-start gap-2 rounded-lg p-3 text-sm ${feedback.error ? 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300'}`}>{feedback.error ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}<span>{feedback.text}</span></div>}
+            </div>}
+        </div>
+    </section>;
+}

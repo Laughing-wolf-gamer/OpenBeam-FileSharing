@@ -31,7 +31,7 @@ export const AuthProvider = ({ children }) => {
 	);
 
 	const register = useCallback((data) => {
-		dispatch(registerUser(data));
+		return dispatch(registerUser(data));
 	}, [dispatch]);
 
 	const login = useCallback((data) => {

@@ -1,123 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Printer, Trash } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { RefreshCw, Printer, Trash, Download } from 'lucide-react';
 import { formatBytes } from '../../utils/fileUtils';
 import { useExpirationCountdown } from '../../hooks/useExpirationCountdown';
 import { useDispatch } from 'react-redux';
 import { deleteUploads } from '../../store-slice/upload-slice';
 import logger from '../../utils/logger.utils';
-import { isBrowser } from '../../utils/browser';
-import { BASE_URL } from '../../config';
 import { Button } from '../ui/Button';
-
-const getExt = (name = '') => (name.split('.').pop() || '').toLowerCase();
-const isImageExt = (ext) => ['png','jpg','jpeg','gif','webp','bmp','svg','tif','tiff','ico','avif'].includes(ext);
-const isPdfExt = (ext) => ext === 'pdf';
-const buildPdfUrl = (url) => {
-    try {
-        const hasHash = url.includes('#');
-        return url + (hasHash ? '&' : '#') + 'toolbar=1&navpanes=0&scrollbar=1';
-    } catch { return url; }
-};
-const buildDocsViewerUrl = (url) => `https://docs.google.com/viewer?embedded=1&url=${encodeURIComponent(url)}`;
-
-const canUsePrint = () => {
-    if (!isBrowser) return false;
-    return typeof window !== 'undefined' && typeof window.print === 'function';
-};
-
-const useHasConnectedPrinter = () => {
-    const [hasPrinter, setHasPrinter] = useState(false);
-
-    useEffect(() => {
-        if (!canUsePrint()) {
-            setHasPrinter(false);
-            return;
-        }
-
-        const printing = typeof navigator !== 'undefined' ? navigator.printing : null;
-        if (printing && typeof printing.getPrinters === 'function') {
-            printing
-                .getPrinters()
-                .then((printers) => setHasPrinter(Array.isArray(printers) && printers.length > 0))
-                .catch(() => setHasPrinter(true));
-            return;
-        }
-        setHasPrinter(true);
-    }, []);
-
-    return hasPrinter;
-};
-
-const openPrintView = (fileUrl, { filename }) => {
-    try {
-        const ext = getExt(filename);
-        const isImg = isImageExt(ext);
-        const isPdf = isPdfExt(ext);
-        const src = isImg ? fileUrl : (isPdf ? buildPdfUrl(fileUrl) : buildDocsViewerUrl(fileUrl));
-		if(!isBrowser) {
-			return;
-		}
-		const w = window.open('', '_blank', 'noopener,noreferrer');
-		if (!w) {
-			window.open(fileUrl, '_blank', 'noopener,noreferrer');
-			return;
-		}
-
-        const content = `
-            <!doctype html>
-            <html>
-                <head>
-                    <meta charset="utf-8" />
-                    <title>${(filename || 'Document').replace(/</g, '&lt;')}</title>
-                    <style>
-                        html, body { height: 100%; margin: 0; background: #fff; }
-                        .fit { position: fixed; inset: 0; border: 0; width: 100%; height: 100%; }
-                        .img { object-fit: contain; background: #fff; }
-                        .print-btn { position: absolute; top: 16px; right: 16px; z-index: 10; padding: 8px 16px; background: #6366f1; color: #fff; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; }
-                        @media print {
-                            .print-btn { display: none; }
-                            .fit { position: static; width: 100%; height: 100vh; }
-                            body { margin: 0; }
-                        }
-                    </style>
-                </head>
-                <body>
-                    <button class="print-btn" onclick="window.print()">Print</button>
-                    ${isImg
-                        ? `<img src="${src}" alt="Preview" class="fit img" />`
-                        : `<iframe src="${src}" class="fit"></iframe>`
-                    }
-                    <script>
-                        // Try to auto-print, but always show the button for manual printing
-                        setTimeout(function(){ try { window.print(); } catch(e){} }, 400);
-                    </script>
-                </body>
-            </html>
-        `;
-
-        w.document.open();
-        w.document.write(content);
-        w.document.close();
-    } catch (err) {
-        window.open(fileUrl, '_blank', 'noopener,noreferrer');
-        logger.error('Error opening print view', err);
-    }
-};
-
-const getAuthHeaders = () => {
-	try {
-		const token = localStorage.getItem('token') || sessionStorage.getItem('token');
-		return token ? { Authorization: `Bearer ${token}` } : {};
-	} catch(e) {
-		logger.error('Error getting auth headers:', e);
-		return {};
-	}
-};
-
-const getBestBinaryUrl = (item) => {
-    if (item?.fileId) return `${BASE_URL}/upload/drop-zone-binary/${encodeURIComponent(item.fileId)}`;
-	return null;
-};
+import { canPrintDropZoneFile, downloadDropZoneFile, printDropZoneFile } from '../../utils/dropZoneFiles';
 
 const DropZoneFilesList = ({
 	files,
@@ -145,6 +34,7 @@ const DropZoneFilesList = ({
 					</Button>
             </div>
 
+            <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">Print PDFs and images on demand, or download any file to print from your device. For PDFs, use the print button in the PDF viewer.</p>
             {filesLoading ? (
                 <div className="text-sm text-gray-600 dark:text-gray-300">Loading files...</div>
             ) : Array.isArray(files) && files.length > 0 ? (
@@ -173,37 +63,23 @@ const DropZonefileSingle = ({ item }) => {
     const when = item.uploadedAt || item.createdAt || item.updatedAt;
     const expiresAt = item.expiresAt || item.expireAt || item.expirationAt || item.expiration;
 
-	const hasConnectedPrinter = useHasConnectedPrinter();
-	const ext = useMemo(() => getExt(name), [name]);
-	const canPrintThisFile = isImageExt(ext) || isPdfExt(ext);
-	const directPrintLink = getBestBinaryUrl(item);
+    const [busy, setBusy] = useState('');
+    const [error, setError] = useState('');
+    const canPrintThisFile = canPrintDropZoneFile(name);
 
-	const onPrint = async (e) => {
-		e.preventDefault();
-		e.stopPropagation();
-		if (!hasConnectedPrinter) return;
-		if (!canPrintThisFile) return;
-		if (!directPrintLink) return;
-
-		try {
-			const res = await fetch(directPrintLink, {
-				method: 'GET',
-				credentials: 'include',
-				headers: {
-					...getAuthHeaders(),
-					Accept: isImageExt(ext) ? 'image/*' : 'application/pdf',
-				},
-			});
-			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const buf = await res.arrayBuffer();
-			const blob = new Blob([buf], { type: isImageExt(ext) ? 'image/*' : 'application/pdf' });
-			const url = URL.createObjectURL(blob);
-			openPrintView(url, { filename: name });
-			setTimeout(() => URL.revokeObjectURL(url), 60_000);
-		} catch (err) {
-			logger.error('Error fetching file for print:', err);
-		}
-	};
+    const runAction = async (action) => {
+        setError('');
+        setBusy(action);
+        try {
+            if (action === 'print') await printDropZoneFile(item.fileId, name);
+            else await downloadDropZoneFile(item.fileId, name);
+        } catch (err) {
+            logger.error('Drop Zone file action failed:', err);
+            setError(err.message || 'Unable to open this file. Please try again.');
+        } finally {
+            setBusy('');
+        }
+    };
     const isExpired = expirationText === "Expired";
     
     useEffect(() => {
@@ -213,11 +89,13 @@ const DropZonefileSingle = ({ item }) => {
     }, [expirationText, dispatch, item.fileId, isExpired]);
 
     return (
-        <li className="py-3 px-2 flex flex-row md:flex-col md:items-center md:justify-between gap-2 md:gap-4 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition">
+        <li className="py-3 px-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition">
             <div className="min-w-0 flex-1">
                 <div className="font-medium text-gray-900 dark:text-white truncate">
                     {name}
                 </div>
+                {!canPrintThisFile && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Download and open in its application to print.</p>}
+                {error && <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">{error}</p>}
                 <div className="text-xs text-gray-600 dark:text-gray-300 mt-0.5 flex flex-wrap gap-x-2 gap-y-1 items-center">
                     {typeof size === 'number' ? formatBytes(size) : '—'}
                     {when && <span>• {new Date(when).toLocaleString()}</span>}
@@ -226,16 +104,24 @@ const DropZonefileSingle = ({ item }) => {
                     </span>
                 </div>
             </div>
-            <div className="flex flex-row justify-between items-center gap-2 shrink-0 text-gray-600 dark:text-gray-300">
-                {hasConnectedPrinter && canPrintThisFile && directPrintLink && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0 text-gray-600 dark:text-gray-300">
+                {canPrintThisFile && item.fileId && (
                     <button
                         type="button"
-                        onClick={onPrint}
+                        onClick={() => runAction('print')}
+                        disabled={Boolean(busy) || isExpired}
                         className="group inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-pink-50 dark:hover:bg-gray-700 transition"
-                        title="Print"
+                        title="Open the file to select a printer and confirm printing"
                     >
                         <Printer className="h-4 w-4 transition-transform duration-200 group-hover:scale-125 group-hover:text-pink-500" />
-                        Print
+                        {busy === 'print' ? 'Opening...' : 'Print'}
+                    </button>
+                )}
+                {item.fileId && (
+                    <button type="button" onClick={() => runAction('download')} disabled={Boolean(busy) || isExpired}
+                        className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50">
+                        <Download className="h-4 w-4" />
+                        {busy === 'download' ? 'Downloading...' : 'Download'}
                     </button>
                 )}
 				{item.fileId && (

@@ -1,7 +1,7 @@
-import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Layout } from './components/layouts/Layout';
-import { useEffect, useRef, lazy, useState, Suspense } from 'react';
+import { useEffect, useRef, lazy, Suspense } from 'react';
 import { trackPageView, trackClick } from './utils/analytics';
 import ScrollToTop from './components/ScrollToTop';
 import LoadingSpinner from './components/overlays/LoadingSpinner';
@@ -20,7 +20,6 @@ import { TooltipProvider } from './components/ui/tooltip';
 import { UploadingProvider } from './contexts/UploadingContext';
 import { FolderUploadProvider } from './contexts/FolderUploadContext';
 import { CookieConsentProvider } from './contexts/CookieConsentContext';
-import PremiumUpgradeModal from './common/PremiumUpgradeModal';
 import { Helmet } from 'react-helmet-async';
 
 const HomePage = lazy(() => import('./pages/HomePage').then(m => ({ default: m.default })));
@@ -125,21 +124,8 @@ function RouteIndexing() {
 	) : null;
 }
 
-const premiumPopupAllowedRoutes = [
-	"/",
-	"/upload",
-	"/folder-upload",
-	"/download",
-	"/share",
-	"/recent-file",
-];
-
 function App() {
     const { toast } = useToast();
-	const [showPremiumModal, setShowPremiumModal] = useState(false);
-	const location = useLocation();
-	const premiumTimerRef = useRef(null);
-	const navigate = useNavigate();
 	useEffect(()=>{
 		const handler = (e)=>{
 			const target = e.target.closest('[data-analytics-click]');
@@ -171,48 +157,6 @@ function App() {
     });
 	
 
-	
-
-	
-
-	const isPremiumPopupAllowed = premiumPopupAllowedRoutes.some((route) =>
-		location.pathname === route || location.pathname.startsWith(route + "/")
-	);
-
-	const clearPremiumTimer = () => {
-		if (premiumTimerRef.current) {
-			clearTimeout(premiumTimerRef.current);
-			premiumTimerRef.current = null;
-		}
-	};
-
-	const schedulePremiumPopup = (min = 10000, max = 15000) => {
-		clearPremiumTimer();
-
-		if (!isPremiumPopupAllowed) return;
-
-		const delay = Math.floor(Math.random() * (max - min + 1)) + min;
-
-		premiumTimerRef.current = setTimeout(() => {
-			if (isPremiumPopupAllowed) {
-				setShowPremiumModal(true);
-			}
-		}, delay);
-	};
-
-	useEffect(() => {
-		setShowPremiumModal(false);
-		schedulePremiumPopup();
-
-		return clearPremiumTimer;
-	}, [location.pathname, isPremiumPopupAllowed]);
-
-	const handleClosePremiumModal = () => {
-		setShowPremiumModal(false);
-
-		// Show again after 3 minutes
-		schedulePremiumPopup(180000, 180000);
-	};
 	useEffect(() => {
 		const handleError = (message, source, lineno, colno, error) => {
 			logger.error("JS ERROR:", { message, source, lineno, colno, error });
@@ -354,14 +298,7 @@ function App() {
 								</Routes>
 								</Suspense>
 								<CookieConsentModal />
-								{isPremiumPopupAllowed && (
-									<PremiumUpgradeModal
-										open={showPremiumModal}
-										onClose={handleClosePremiumModal}
-										onCheckout={()=> navigate('/pricing')}
-										isSubscription={process.env.REACT_APP_SUBSCRIPTION_MODAL === "true"}
-									/>
-								)}
+
 							</Layout>
 						</PricingModalOverlayProvider>
 					</AuthOverlayProvider>

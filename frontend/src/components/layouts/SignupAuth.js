@@ -24,6 +24,7 @@ export const SignupAuth = () => {
 	const [password, setPassword] = useState("");
 	const [displayName, setDisplayName] = useState("");
 	const [captchaVerified, setCaptchaVerified] = useState(false);
+	const [captchaAttempt, setCaptchaAttempt] = useState(0);
 	const [showEmailForm, setShowEmailForm] = useState(false);
 
 	const { rememberMe, handleChange } = useRememberMe();
@@ -56,10 +57,11 @@ export const SignupAuth = () => {
 					email,
 					password,
 					name: displayName,
+					turnstileToken: captchaVerified,
 					referrerId: sessionStorage.getItem('ob:referral'),
 				}).unwrap();
 				sessionStorage.removeItem('ob:referral');
-			} catch {}
+			} catch {} finally { setCaptchaVerified(false); setCaptchaAttempt(v => v + 1); }
 		},
 		[email, password, displayName, captchaVerified, register, toast]
 	);
@@ -84,6 +86,7 @@ export const SignupAuth = () => {
 
 			{showEmailForm && (
 				<EmailAuthForm
+					key={captchaAttempt}
 					type="signup"
 					onSubmit={handleSubmit}
 					email={email}

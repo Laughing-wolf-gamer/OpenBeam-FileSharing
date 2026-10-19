@@ -2,6 +2,9 @@ import redis from "../../lib/connectRed.js";
 import { deleteOneFileAndCleanup } from "../../lib/fileDeletion.service.js";
 import logger from "../../lib/winston.utils.js";
 import File from "../../models/File.model.js";
+import fs from 'node:fs';
+import fsExtra from 'fs-extra';
+import mime from 'mime-types';
 
 export const getDropZoneUserFiles = async(req,res)=>{
 	const userId = req.user.id;
@@ -78,7 +81,10 @@ export const getDropZoneFileBinary = async (req, res) => {
 
 		const contentType = mime.lookup(file.filename) || 'application/octet-stream';
 		res.setHeader('Content-Type', contentType);
-		res.setHeader('Content-Disposition', `inline; filename="${String(file.filename).replace(/"/g, '')}"`);
+		const filename = String(file.filename);
+		const fallbackName = filename.replace(/[^\x20-\x7e]|["\\]/g, '_');
+		const encodedName = encodeURIComponent(filename).replace(/['()*]/g, char => `%${char.charCodeAt(0).toString(16)}`);
+		res.setHeader('Content-Disposition', `inline; filename="${fallbackName}"; filename*=UTF-8''${encodedName}`);
 		res.setHeader('Cache-Control', 'no-store, private, max-age=0');
 		res.setHeader('Pragma', 'no-cache');
 		res.setHeader('Expires', '0');
