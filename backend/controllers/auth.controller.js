@@ -624,7 +624,7 @@ export const requestPasswordReset = async (req,res)=>{
 	user.resetOtpHash = hash;
 	user.resetOtpExpires = new Date(Date.now() + 1000 * 60 * 10); // 10 min
 	await user.save();
-	await sendVerificationEmail(email, otp);
+	await sendVerificationEmail(email, otp, { purpose: 'password-reset', expiresInMinutes: 10 });
 	return res.status(200).json({ success:true, message:'If account exists, OTP sent' });
 };
 
@@ -710,7 +710,7 @@ export const logout = async (req, res) => {
 async function issueSignupVerification(user) {
     const code = crypto.randomBytes(24).toString('hex');
     await User.updateOne({ _id: user._id }, { $set: { emailVerificationHash: digest(code), emailVerificationExpires: new Date(Date.now() + 30 * 60 * 1000) } });
-    await trySendingEmail(user.email, 'Verify your OpenBeam email', `Your verification code is: ${code}\nIt expires in 30 minutes. Paste it into OpenBeam to activate your free tokens.`);
+    await sendVerificationEmail(user.email, code, { purpose: 'verification', expiresInMinutes: 30 });
 }
 
 export const resendSignupVerification = async (req, res) => {
@@ -727,7 +727,7 @@ export const verifySignupEmail = async (req, res) => {
         logSignup(req, 'verification_malformed');
         return res.status(400).json({ success:false, message:'Invalid verification code.' });
     }
-    // Atomic consume and grant prevent duplicate credit under concurrent requests.
+    
     const user = await User.findOneAndUpdate({ _id:req.user.id, emailVerificationHash:digest(code), emailVerificationExpires:{$gt:new Date()}, emailVerifiedAt:null }, signupVerificationUpdate(), { new:true });
     if (!user) { logSignup(req, 'verification_rejected'); return res.status(400).json({ success:false, message:'Invalid or expired verification code.' }); }
     await redis.del(`user:${user._id}`, `user:tokens:${user._id}`);
