@@ -82,7 +82,7 @@ export const registerUser = async(req,res)=>{
 	return res.status(200).json({
 		token: access,
 		success:true,
-		message:"User created successfully",
+		message:"Account created. Check your email and verify it to receive your 500 free tokens.",
 		user:{
 			_id:user._id,
 			name:user.name,

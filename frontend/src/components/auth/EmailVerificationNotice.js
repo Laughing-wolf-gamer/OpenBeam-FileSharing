@@ -28,14 +28,20 @@ export default function EmailVerificationNotice() {
             setFeedback({ text:error.response?.data?.message || 'Unable to connect. Please try again.', error:true });
         } finally { setBusy(''); }
     };
-    return <section aria-label="Email verification" className="border-b border-primary-100 bg-primary-50/80 dark:border-primary-900 dark:bg-gray-900">
-        <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between gap-4">
-                <div className="flex min-w-0 items-center gap-3">
-                    <MailCheck className="h-5 w-5 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
-                    <p className="text-sm text-gray-700 dark:text-gray-200">Verify your email <span className="hidden sm:inline">to unlock your free tokens.</span></p>
+    return <section aria-label="Email verification" className="border-b border-amber-300 bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 dark:border-amber-800 dark:from-amber-950/80 dark:via-gray-900 dark:to-amber-950/80">
+        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col gap-4 rounded-xl border border-amber-300 bg-white/80 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:border-amber-800 dark:bg-gray-900/80">
+                <div className="flex min-w-0 items-start gap-3">
+                    <div className="shrink-0 rounded-lg bg-amber-100 p-2.5 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300">
+                        <MailCheck className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">Action needed · 500 free tokens</p>
+                        <p className="mt-1 text-base font-semibold text-gray-900 dark:text-white">Verify your email to claim your free tokens</p>
+                        <p className="mt-1 break-words text-sm text-gray-600 dark:text-gray-300">We sent a verification code to {user.email}. Verify your address to receive 500 free tokens.</p>
+                    </div>
                 </div>
-                <Button type="button" variant="link" size="sm" aria-expanded={expanded} aria-controls="email-verification-panel" onClick={() => setExpanded(value => !value)} rightIcon={<ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />}>{expanded ? 'Hide' : 'Finish verification'}</Button>
+                <Button type="button" variant="primary" size="md" className="w-full shrink-0 sm:w-auto" aria-expanded={expanded} aria-controls="email-verification-panel" onClick={() => setExpanded(value => !value)} rightIcon={<ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />}>{expanded ? 'Hide verification' : 'Verify email'}</Button>
             </div>
             {expanded && <div id="email-verification-panel" className="mx-auto my-4 max-w-lg rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6 dark:border-gray-700 dark:bg-gray-800">
                 <div className="mb-5 flex items-start gap-3">

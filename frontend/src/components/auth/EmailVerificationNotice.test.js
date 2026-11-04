@@ -21,18 +21,21 @@ test('does not prompt anonymous or verified users', () => {
 test('submits code and refreshes the balance after verification', async () => {
     axiosInstance.post.mockResolvedValue({ data:{ message:'Verified' } });
     render(<EmailVerificationNotice />);
-    fireEvent.click(screen.getByText('Finish verification'));
+    expect(screen.getByText('Verify your email to claim your free tokens')).toBeInTheDocument();
+    expect(screen.getByText(/We sent a verification code to/)).toHaveTextContent('test@example.com');
+    expect(screen.getByText(/receive 500 free tokens/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name:'Verify email' }));
     fireEvent.change(screen.getByRole('textbox'), { target:{ value:'abc123' } });
-    fireEvent.click(screen.getByText('Verify email'));
+    fireEvent.click(screen.getByRole('button', { name:'Verify email' }));
     await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith({ type:'refresh-user' }));
     expect(axiosInstance.post).toHaveBeenCalledWith('/auth/verify-email', { code:'abc123' });
 });
 test('shows expired-code errors and offers resend', async () => {
     axiosInstance.post.mockRejectedValueOnce({ response:{ data:{ message:'Code expired' } } });
     render(<EmailVerificationNotice />);
-    fireEvent.click(screen.getByText('Finish verification'));
+    fireEvent.click(screen.getByRole('button', { name:'Verify email' }));
     fireEvent.change(screen.getByRole('textbox'), { target:{ value:'expired' } });
-    fireEvent.click(screen.getByText('Verify email'));
+    fireEvent.click(screen.getByRole('button', { name:'Verify email' }));
     await screen.findByText('Code expired');
     expect(mockDispatch).not.toHaveBeenCalled();
     axiosInstance.post.mockResolvedValueOnce({ data:{ message:'Sent' } });

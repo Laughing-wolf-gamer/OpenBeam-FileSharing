@@ -67,7 +67,10 @@ export const SignupAuth = () => {
 	);
 
 	return (
-		<CardWrapper title="Sign up for OpenBeam">
+		<CardWrapper
+			title="Sign up for OpenBeam"
+			subtitle="Verify your email after signing up to receive 500 free tokens."
+		>
 			<SocialAuthButtons
 				allowGit={authFlags.allowGitLogin}
 				allowGoogle={authFlags.allowedGoogleLogin}
