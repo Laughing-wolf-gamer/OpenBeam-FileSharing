@@ -36,6 +36,11 @@ export const PricingModalOverlayProvider = ({ children }) => {
         const tokenBalance = toTokenCount(payload?.tokenBalance ?? user?.tokenBalance);
         // A purchase prompt needs a known cost and a confirmed shortfall.
         if (requiredTokens === null || tokenBalance === null || tokenBalance >= requiredTokens) return;
+        if (user && !user.emailVerifiedAt && tokenBalance === 0) {
+            setState(DEFAULT_STATE);
+            window.dispatchEvent(new CustomEvent('email-verification:recommend'));
+            return;
+        }
         setState({
             open: true,
             reason: payload?.reason || 'upload',
@@ -43,7 +48,7 @@ export const PricingModalOverlayProvider = ({ children }) => {
             requiredTokens,
             tokenBalance,
         });
-    }, [user?.tokenBalance]);
+    }, [user]);
 
     const close = useCallback(() => setState(DEFAULT_STATE), []);
 

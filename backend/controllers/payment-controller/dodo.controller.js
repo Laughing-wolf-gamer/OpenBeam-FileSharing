@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { recordAdminActivity } from '../../lib/adminActivity.js';
 import crypto from 'node:crypto';
 import https from 'node:https';
 import DodoPayments from 'dodopayments';
@@ -530,6 +531,7 @@ export const createCheckoutSession = async (req, res) => {
 	}
 
 	const orderId = `ob_${userId}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+	void recordAdminActivity({ type: isRecurringPlan ? 'subscription_checkout_started' : 'token_checkout_started', userId, resourceId: String(plan._id), provider: 'dodo' });
 
 	await PaymentOrder.create({
 		provider: 'dodo',

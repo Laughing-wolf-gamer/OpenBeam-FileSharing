@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import { recordAdminActivity } from '../../lib/adminActivity.js';
 import Payment from '../../models/payment.model.js';
 import User from '../../models/user.model.js';
 import redis from '../../lib/connectRed.js';
@@ -196,6 +197,7 @@ export const createCheckoutSession = async (req, res) => {
 	}
 
 	const mode = pricingPlan.priceType === 'one-time' ? 'payment' : 'subscription';
+	void recordAdminActivity({ type: mode === 'subscription' ? 'subscription_checkout_started' : 'token_checkout_started', userId, resourceId: String(pricingPlan._id), provider: 'stripe' });
 	const session = await stripe.checkout.sessions.create({
 		payment_method_types: ['card'],
 		mode,

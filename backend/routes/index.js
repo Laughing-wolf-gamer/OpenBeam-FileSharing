@@ -1,4 +1,5 @@
 import express from 'express';
+import activityRoute from './activity.route.js';
 import logger from '../lib/winston.utils.js';
 import downloadRoute from './download.route.js';
 import authRoute from './auth.route.js';
@@ -24,6 +25,7 @@ import workspaceRoute from './workspace.route.js';
 
 export function registerRoutes(app) {
 	const routes = [
+		['/api/activity', activityRoute],
 		['/api/auth', authRoute],
 		['/api/upload', uploadRoute],
 		['/api/subscription', subscribeRoute],

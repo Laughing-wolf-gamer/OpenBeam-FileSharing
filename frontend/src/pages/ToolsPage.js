@@ -5,6 +5,7 @@ import { useToast } from "../hooks/use-toast";
 import SEOManager from "../hooks/SEOManager";
 import { CLIENT_URL } from "../config";
 import GIF from "gif.js";
+import { reportToolUsage } from '../utils/toolActivity';
 import {
 	ImageIcon,
 	FileType,
@@ -429,6 +430,7 @@ export const ToolsPage = () => {
 		try {
 			await fn();
 			increment();
+			reportToolUsage(selectedTool);
 			toast({ title: "Success", description: msg });
 		} catch (e) {
 			toast({
@@ -862,6 +864,7 @@ export const ToolsPage = () => {
 					const file = e.target.files?.[0] || null;
 
 					setPreviewFile(file);
+					if (file) reportToolUsage('file-preview');
 					setPreviewThumb(null);
 
 					if (file?.type?.startsWith("video/")) {

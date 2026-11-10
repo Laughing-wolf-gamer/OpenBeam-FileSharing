@@ -18,6 +18,23 @@ test('does not prompt anonymous or verified users', () => {
     rerender(<EmailVerificationNotice />);
     expect(screen.queryByRole('textbox')).toBeNull();
 });
+
+test('a blocked upload expands verification and recommends the free tokens', () => {
+    render(<EmailVerificationNotice />);
+    fireEvent(window, new CustomEvent('email-verification:recommend'));
+    expect(screen.getByRole('status')).toHaveTextContent('Verify your email to get 500 free tokens');
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+});
+
+test('the floating banner can be dismissed and reopened by a blocked upload', () => {
+    const { container } = render(<EmailVerificationNotice />);
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.getByRole('region', { name: 'Email verification' })).toHaveClass('fixed');
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss email verification' }));
+    expect(screen.queryByRole('region', { name: 'Email verification' })).toBeNull();
+    fireEvent(window, new CustomEvent('email-verification:recommend'));
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+});
 test('submits code and refreshes the balance after verification', async () => {
     axiosInstance.post.mockResolvedValue({ data:{ message:'Verified' } });
     render(<EmailVerificationNotice />);

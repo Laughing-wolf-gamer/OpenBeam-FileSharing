@@ -1,4 +1,5 @@
 import User from '../models/user.model.js';
+import { trackPremiumService } from '../lib/adminActivity.js';
 import { checkUserEntitlement } from '../lib/subscriptionEntitlements.js';
 
 export const requireEntitlement = (featureKey) => async (req, res, next) => {
@@ -28,5 +29,5 @@ export const requireEntitlement = (featureKey) => async (req, res, next) => {
 		});
 	}
 
-	next();
+	trackPremiumService(featureKey)(req, res, next);
 };

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { recordAdminActivity } from '../lib/adminActivity.js';
 import mongoose from 'mongoose';
 import UploadAttempt from '../models/uploadAttempt.model.js';
 import redis from '../lib/connectRed.js';
@@ -382,6 +383,10 @@ export const startAttempt = async (req, res) => {
 		logger.error('Redis cache error (startAttempt):', err);
 	}
 
+	const usedFeatures = getPremiumFeaturesUsedFromAttemptPayload({ deleteAfterDownload, isLocked, autoExtend, requiredAccess, maxAccesses, inactivityDays });
+	if (isAuthed && usedFeatures.length) {
+		void recordAdminActivity({ type: 'premium_service_used', userId: req.user.id, resourceId: String(attempt._id), features: usedFeatures });
+	}
 	return res.status(201).json({ success: true, canUpload: true, attempt });
 }
 

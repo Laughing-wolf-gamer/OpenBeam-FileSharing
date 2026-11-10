@@ -1,4 +1,5 @@
 import redis from "../../lib/connectRed.js";
+import { recordAdminActivity } from '../../lib/adminActivity.js';
 import { deleteManyFilesAndCleanup, deleteOneFileAndCleanup } from "../../lib/fileDeletion.service.js";
 import logger from "../../lib/winston.utils.js";
 import File from "../../models/File.model.js";
@@ -337,6 +338,10 @@ export const updateFileLifecycle = async (req, res) => {
 		delete updatedFile.iv;
 	}
 
+	const usedPremiumFields = canUseAdvancedLifecycle ? fields.filter(field => premiumOnlyFields.has(field) && Object.prototype.hasOwnProperty.call(req.body, field)) : [];
+	if (usedPremiumFields.length) {
+		void recordAdminActivity({ type: 'premium_service_used', userId, resourceId: String(id), features: usedPremiumFields });
+	}
 	return res.status(200).json({ success:true,message:"File updated successfully", deleted:false, file: updatedFile });
 };
 

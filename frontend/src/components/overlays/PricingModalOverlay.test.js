@@ -3,10 +3,23 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { PricingModalOverlayProvider } from './PricingModalOverlay';
 
 jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn() }), { virtual: true });
-jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { tokenBalance: 5 } }) }));
+let mockUser;
+beforeEach(() => { mockUser = { tokenBalance: 5, emailVerifiedAt: '2026-10-19' }; });
+jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('./AuthOverlay', () => ({ useAuthOverlay: () => ({ open: jest.fn() }) }));
 
 const requestPurchase = detail => fireEvent(window, new CustomEvent('pricing:open-modal', { detail }));
+
+test('recommends email verification for an unverified user with no tokens', () => {
+    mockUser = { tokenBalance: 0, emailVerifiedAt: null };
+    const recommend = jest.fn();
+    window.addEventListener('email-verification:recommend', recommend);
+    render(<PricingModalOverlayProvider />);
+    requestPurchase({ requiredTokens: 1, tokenBalance: 0 });
+    expect(recommend).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Tokens Required')).not.toBeInTheDocument();
+    window.removeEventListener('email-verification:recommend', recommend);
+});
 
 test('loading the website and waiting does not open a purchase prompt', () => {
     jest.useFakeTimers();

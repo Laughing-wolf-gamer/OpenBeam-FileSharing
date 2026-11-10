@@ -1,4 +1,6 @@
 import express from "express";
+import { parseUserFromToken } from '../middleware/authentication.Middleware.js';
+import { trackDownloadAttempt } from '../lib/adminActivity.js';
 import { verifyLoginToken } from "../middleware/authentication.Middleware.js";
 import {
 	downloadChunkedFile,
@@ -41,17 +43,17 @@ router.get('/custom-link/check', checkCustomLinkAvailability);
 router.post('/request-access/:id', requestAccessLimiter, requestAccess);
 router.post('/folder/mark-complete/:id',markFolderComplete)
 router.post('/mark-complete/:id', markDownloadComplete);
-router.get('/chunk-metadata/:id', getChunkMetadata);
-router.get('/chunked/:fileId', downloadChunkedFile);
+router.get('/chunk-metadata/:id', parseUserFromToken, trackDownloadAttempt, getChunkMetadata);
+router.get('/chunked/:fileId', parseUserFromToken, trackDownloadAttempt, downloadChunkedFile);
 
 
 router.post('/folder/decrypt/:id', tryDecryptFolderFile);
 
 
 router.get('/download-chunk/:id/:chunkIndex', downloadChunkFiles);
-router.get('/folders/zip-stream/:folderId', downloadFolderZipChunk);
-router.post('/folders/download-all', downloadAllFolderFiles);
-router.get('/folders/download-by-id/:folderId/:fileId', downloadFolderFileById);
+router.get('/folders/zip-stream/:folderId', parseUserFromToken, trackDownloadAttempt, downloadFolderZipChunk);
+router.post('/folders/download-all', parseUserFromToken, trackDownloadAttempt, downloadAllFolderFiles);
+router.get('/folders/download-by-id/:folderId/:fileId', parseUserFromToken, trackDownloadAttempt, downloadFolderFileById);
 router.get('/c/:slug',moveToCustomLinkDownload);
 router.put('/download/loc/:id',locationUpdateLimiter, updateDownloadLocation);
 router.get('/download-data/:id', downloadDataRequestLimiter, getDownloadUrl);

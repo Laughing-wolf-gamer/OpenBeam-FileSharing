@@ -352,7 +352,9 @@ export default function DownloadPage() {
 		downloadStartTimeRef.current = performance.now();
 		setDownloadRequested(true);
 		try {
-			const metaRes = await fetch(`${BASE_URL}/downloads/chunk-metadata/${fileId}`);
+			const metaRes = await fetch(`${BASE_URL}/downloads/chunk-metadata/${fileId}`, {
+				headers: localStorage.getItem('token') ? { Authorization: `Bearer ${localStorage.getItem('token')}` } : {},
+			});
 			if (metaRes.ok) {
 				const meta = await metaRes.json();
 				authoritativeTotalChunks = meta.totalChunks;

@@ -201,6 +201,7 @@ export const FolderPreviewPage = () => {
 			const response =
 				await fetch(url, {
 					signal: controller.signal,
+					headers: localStorage.getItem('token') ? { Authorization: `Bearer ${localStorage.getItem('token')}` } : {},
 				});
 
 			if (!response.ok) {
@@ -317,7 +318,8 @@ export const FolderPreviewPage = () => {
 		if(!isBrowser) return;
 		try {
 			const res = await fetch(
-				`${BASE_URL}/downloads/folders/download-by-id/${folderId}/${fileId}`
+				`${BASE_URL}/downloads/folders/download-by-id/${folderId}/${fileId}`,
+				{ headers: localStorage.getItem('token') ? { Authorization: `Bearer ${localStorage.getItem('token')}` } : {} }
 
 			);
 

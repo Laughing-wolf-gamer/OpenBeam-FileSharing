@@ -151,7 +151,8 @@ export function trackConversion(name, dedupeKey) {
 
 // Never record dynamic route segments, searches, hashes, titles or DOM text.
 function analyticsPath() {
-    const publicPaths = new Set(['/', '/upload', '/folder-upload', '/tools', '/blog', '/about', '/faq', '/contact', '/pricing', '/terms-of-service', '/privacy-policy']);
+    // const publicPaths = new Set(['/', '/upload', '/folder-upload', '/tools', '/blog', '/about', '/faq', '/contact', '/pricing', '/terms-of-service', '/privacy-policy']);
     const path = getPathname();
-    return publicPaths.has(path) ? path : '/private';
+    // return publicPaths.has(path) ? path : '/private';
+    return path;
 }

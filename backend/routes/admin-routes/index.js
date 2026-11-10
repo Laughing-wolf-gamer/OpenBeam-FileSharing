@@ -1,4 +1,5 @@
 import express from "express";
+import adminActivityRoute from './admin.activity.route.js';
 import adminBlogRoute from "./admin.blog.route.js";
 import adminPaymentFeaturesRoute from "./admin.payment-features.route.js";
 import adminPricingRoute from "./admin.pricing.route.js";
@@ -17,6 +18,7 @@ import { protectAdminRoute } from "../../middleware/authentication.Middleware.js
 import adminFilesBackupRoute from "./admin.files_backup.route.js";
 import adminRealtimeDashboardRoute from "./admin.realtime-dashboard.route.js";
 const router = express.Router();
+router.use('/activity', adminActivityRoute);
 
 router.use('/contact-management',contactManagementRoute);
 router.use("/blogs", adminBlogRoute)
