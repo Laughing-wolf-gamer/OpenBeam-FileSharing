@@ -93,6 +93,12 @@ const backupFilesBeforeDelete = async (files) => {
 		note: file.note,
 		uploadedBy: file.uploadedBy,
 		userId: file.userId,
+		uploadedAt: file.createdAt || null,
+		deletedAt: now,
+		originalExpiresAt: file.expiresAt || null,
+		status: file.expiresAt && new Date(file.expiresAt) <= now ? 'expired' : 'deleted',
+		downloadCount: file.downloadCount ?? null,
+		lastAccessAt: file.lastAccessAt || null,
 		expiresAt,
 	}));
 
@@ -112,6 +118,10 @@ const backupFromFilterBeforeDelete = async (model, filter, { single } = { single
 		note: 1,
 		uploadedBy: 1,
 		userId: 1,
+		createdAt: 1,
+		downloadCount: 1,
+		lastAccessAt: 1,
+		expiresAt: 1,
 	};
 
 	if (single) {

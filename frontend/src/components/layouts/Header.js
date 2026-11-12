@@ -1,3 +1,4 @@
+import { openRecharge } from '../../utils/recharge';
 import EmailVerificationNotice from '../auth/EmailVerificationNotice';
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
@@ -538,7 +539,7 @@ const Header = () => {
 								<button
 									title="Tokens"
 									aria-label="Tokens"
-									onClick={() => navigate('/pricing#token-packs')}
+									onClick={() => openRecharge('balance')}
 									className="
 										group
 										flex
@@ -970,7 +971,7 @@ const Header = () => {
 														fullWidth
 														className="mt-4"
 														onClick={() => {
-															navigate('/pricing#token-packs');
+															openRecharge('balance');
 															closeMenu();
 														}}
 													>

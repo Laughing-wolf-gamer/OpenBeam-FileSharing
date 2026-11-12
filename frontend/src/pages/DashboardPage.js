@@ -1,3 +1,4 @@
+import { openRecharge } from '../utils/recharge';
 import { useEffect, useMemo, useCallback, useState } from 'react';
 import { motion, LazyMotion, domAnimation } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -209,7 +210,7 @@ export const DashboardPage = () => {
 					<div className="mt-4 md:mt-0 flex items-center gap-2">
 						<Button
 							variant="outline"
-							onClick={() => navigate('/pricing#token-packs')}
+							onClick={() => openRecharge('balance')}
 						>
 							Recharge Tokens
 						</Button>

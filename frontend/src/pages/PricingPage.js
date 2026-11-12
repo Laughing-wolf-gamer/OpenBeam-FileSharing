@@ -1,9 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
 	Check,
 	CreditCard,
-	Shield,
 	Star,
 	Zap,
 	Crown,
@@ -13,7 +12,7 @@ import {
 	Loader2,
 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
@@ -25,12 +24,12 @@ import { isBrowser } from '../utils/browser';
 
 import { fetchPricingPlans } from '../store-slice/pricing-slice';
 import { SUBSCRIPTION_FEATURES } from '../utils/subscriptionEntitlements';
-import { getUser } from '../store-slice/auth-slice';
 
 import { useToast } from '../hooks/use-toast';
 import logger from '../utils/logger.utils';
 import SEOManager from '../hooks/SEOManager';
 import { CLIENT_URL } from '../config';
+import CheckoutConfirmation from '../components/layouts/CheckoutConfirmation';
 
 const BASE_CURRENCY = process.env.REACT_APP_CURRENCY || 'INR';
 
@@ -85,14 +84,13 @@ export const PricingPage = () => {
 	const { open } = useAuthOverlay();
 
 	const location = useLocation();
-	const navigate = useNavigate();
+	const checkoutLock = useRef(false);
 
 	const { toast } = useToast();
 
 	const { plans, loading, error } = useSelector((s) => s.pricing);
 
 	const [checkoutLoadingId, setCheckoutLoadingId] = useState(null);
-	const [syncingCheckout, setSyncingCheckout] = useState(false);
 	const [subscriptionTypeFilter, setSubscriptionTypeFilter] = useState('monthly');
 
 	// Regional currency detection
@@ -119,84 +117,7 @@ export const PricingPage = () => {
 		return () => { cancelled = true; };
 	}, []);
 
-	useEffect(() => {
-		if (!isBrowser) return;
 
-		const params = new URLSearchParams(location.search || '');
-
-		const checkout = params.get('checkout');
-		const sessionId = params.get('session_id');
-		const orderId = params.get('order_id');
-		const paymentId = params.get('payment_id');
-		const status = params.get('status');
-
-		if (!checkout) return;
-
-		const run = async () => {
-			if (checkout === 'success' || status === 'succeeded' || status === 'paid') {
-				if ((orderId || sessionId || paymentId) && !syncingCheckout) {
-					setSyncingCheckout(true);
-
-					try {
-						const payload = {};
-						if (orderId) payload.orderId = orderId;
-						if (sessionId) payload.sessionId = sessionId;
-						if (paymentId) payload.paymentId = paymentId;
-
-						const response = await axiosInstance.post(
-							'/pricing/sync-checkout',
-							payload
-						);
-
-						logger.info(
-							'Checkout sync response:',
-							response.data
-						);
-
-						await dispatch(getUser());
-					} catch (e) {
-						if (e?.response?.status === 401) {
-							open('signup');
-						}
-					} finally {
-						setSyncingCheckout(false);
-					}
-				}
-
-				toast({
-					title: 'Purchase complete',
-					description:
-						'Thanks! Your account will update in a moment.',
-					variant: 'success',
-				});
-			} else if (checkout === 'cancel') {
-				toast({
-					title: 'Checkout canceled',
-					description: 'No charges were made.',
-					variant: 'destructive',
-				});
-			}
-
-			params.delete('checkout');
-			params.delete('session_id');
-			params.delete('order_id');
-			params.delete('payment_id');
-			params.delete('status');
-
-			const nextSearch = params.toString();
-
-			navigate(
-				{
-					pathname: location.pathname,
-					search: nextSearch ? `?${nextSearch}` : '',
-					hash: location.hash,
-				},
-				{ replace: true }
-			);
-		};
-
-		run();
-	}, [location.search]);
 
 	useEffect(() => {
 		if (!isBrowser) return;
@@ -262,6 +183,7 @@ export const PricingPage = () => {
 
 	const startCheckout = useCallback(
 		async (plan) => {
+			if (checkoutLock.current) return;
 			if (!isBrowser) {
 				toast({
 					title: 'Checkout unavailable',
@@ -290,19 +212,21 @@ export const PricingPage = () => {
 			}
 
 			setCheckoutLoadingId(plan._id);
+			checkoutLock.current = true;
 
 			try {
 				const selectedSubscriptionType = normalizeSubscriptionType(
 					plan?.billingPeriod,
 					subscriptionTypeFilter
 				);
+				const intentKey = `${Date.now()}-${crypto.randomUUID()}`;
 				const tryStart = async (customerPhone) =>
 					axiosInstance.post('/pricing/create-checkout-session', {
 						planId: plan._id,
 						customerPhone,
 						paymentCurrency: userCurrency,
 						subscriptionType: plan?.priceType === 'one-time' ? undefined : selectedSubscriptionType,
-					});
+					}, { headers: { 'X-Checkout-Intent': intentKey } });
 
 				let data;
 				try {
@@ -342,10 +266,11 @@ export const PricingPage = () => {
 					variant: 'destructive',
 				});
 			} finally {
+				checkoutLock.current = false;
 				setCheckoutLoadingId(null);
 			}
 		},
-		[open, user, userCurrency, subscriptionTypeFilter]
+		[open, user, userCurrency, subscriptionTypeFilter, toast]
 	);
 
 	const tokenBalance = Number(user?.tokenBalance || 0);
@@ -355,6 +280,7 @@ export const PricingPage = () => {
 
 	return (
 		<div className="relative overflow-hidden bg-white dark:bg-neutral-950">
+			<CheckoutConfirmation />
 			<SEOManager
 				title="Pricing and Plans | OpenBeam"
 				description="Compare OpenBeam plans for secure file sharing, large uploads, and folder transfers."
@@ -952,7 +878,7 @@ export const PricingPage = () => {
 				) : null}
 
 				{/* TOKEN PACKS */}
-				<section className="mt-2" id="token-packs">
+			<section className="mt-2" id="token-packs">
 
 					<div className="text-center">
 

@@ -3,6 +3,7 @@ import { deleteOneFileAndCleanup } from "../../../lib/fileDeletion.service.js";
 import { updateMultipleFiles } from "../../../lib/Merge-Helpers/mergeChunksController.js";
 import logger from "../../../lib/winston.utils.js";
 import File from "../../../models/File.model.js";
+import { fileHistoryPipeline } from '../../../lib/fileHistoryList.js';
 import User from "../../../models/user.model.js";
 
 export const getUsersShareFiles = async (req, res) => {
@@ -32,8 +33,8 @@ export const getUsersShareFiles = async (req, res) => {
 			sizeRangeMax,
 		} = req.query;
 
-		const pageInt = parseInt(page);
-		const limitInt = parseInt(limit);
+		const pageInt = Math.max(1, Math.min(10000, parseInt(page, 10) || 1));
+		const limitInt = Math.max(1, Math.min(100, parseInt(limit, 10) || 10));
 
 		const filter = {
 			userId,
@@ -111,11 +112,16 @@ export const getUsersShareFiles = async (req, res) => {
 		/* SORT */
 
 		const sort = {
-			[sortBy]:
+			[['filename', 'size', 'downloadCount', 'createdAt'].includes(sortBy) ? sortBy : 'createdAt']:
 				sortDirection === "asc" ? 1 : -1,
 		};
 
 		/* FETCH FILES */
+		if (req.query.includeHistory === 'true') {
+			const [result] = await File.aggregate(fileHistoryPipeline({ userId, filter, sort, page: pageInt, limit: limitInt }));
+			const total = result?.count?.[0]?.total || 0;
+			return res.status(200).json({ success: true, files: result?.files || [], pagination: { total, page: pageInt, limit: limitInt, totalPages: Math.ceil(total / limitInt) } });
+		}
 
 		const files = await File.find(filter)
 			.sort(sort)

@@ -1,0 +1,28 @@
+import { trackRecharge, updateConsentForAnalytics } from './analytics';
+jest.mock('./logger.utils', () => ({ log: jest.fn(), error: jest.fn() }));
+jest.mock('./axiosInstance', () => ({ post: jest.fn() }));
+beforeEach(() => {
+    process.env.REACT_APP_NODE_ENV = 'production';
+    window.gtag = jest.fn();
+    localStorage.clear();
+    updateConsentForAnalytics({ analytics: true });
+});
+test('purchase tracking requires consent and sends only allowed fields', () => {
+    updateConsentForAnalytics({ analytics: false });
+    trackRecharge('token_checkout_started', { email: 'private@example.test' });
+    expect(window.gtag).not.toHaveBeenCalled();
+    updateConsentForAnalytics({ analytics: true });
+    trackRecharge('token_checkout_started', { package_id: 'pack', token_quantity: 50, email: 'private@example.test', filename: 'private.pdf' });
+    expect(window.gtag).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(window.gtag.mock.calls)).not.toMatch(/private/);
+});
+test('verified transaction emits one custom conversion and one standard purchase', () => {
+    const receipt = { transaction_id: 'analytics-test-order', package_id: 'pack', token_quantity: 50, value: 12, currency: 'INR' };
+    trackRecharge('token_purchase_completed', receipt, receipt.transaction_id);
+    trackRecharge('token_purchase_completed', receipt, receipt.transaction_id);
+    expect(window.gtag.mock.calls.map(call => call[1])).toEqual(['token_purchase_completed', 'purchase']);
+});
+test('missing provider total never produces an invented GA purchase value', () => {
+    trackRecharge('token_purchase_completed', { transaction_id: 'no-total', token_quantity: 50 }, 'no-total');
+    expect(window.gtag.mock.calls.map(call => call[1])).toEqual(['token_purchase_completed']);
+});

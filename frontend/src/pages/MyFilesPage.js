@@ -40,6 +40,7 @@ import { hasSubscriptionFeature, SUBSCRIPTION_FEATURES } from '../utils/subscrip
 import ZipFilesModal from '../components/ZipFilesModal';
 import GridFileCard from '../components/common/GridFileCard';
 import RowFileCard from '../components/common/RowFileCard';
+import FileHistoryCard, { isUnavailableFile } from '../components/common/FileHistoryCard';
 const MAX_SELECTED_FILES = 5;
 export const MyFilesPage = () => {
 	const location = useLocation();
@@ -76,7 +77,7 @@ export const MyFilesPage = () => {
 	const clearSelection = useCallback(() => setSelectedFiles([]), []);
 	const selectAllOnPage = useCallback(() => {
 		if(!files?.length) return;
-		setSelectedFiles((prev) => [...new Set([...prev, ...files.map((f) => f.fileId)])]);
+		setSelectedFiles((prev) => [...new Set([...prev, ...files.filter(f => !isUnavailableFile(f)).map((f) => f.fileId)])]);
 	}, [files]);
 	const openFileSettings = useCallback((file) => {
 		if (!file?.fileId) return;
@@ -103,16 +104,17 @@ export const MyFilesPage = () => {
 		}
 		try {
 			if(selectedFiles.length === 1){
-				dispatch(deleteUploads(selectedFiles[0]))
+				await dispatch(deleteUploads(selectedFiles[0])).unwrap();
 			}else{
-				dispatch(deleteBulk(selectedFiles))
+				await dispatch(deleteBulk(selectedFiles)).unwrap();
 			}
 		} catch (error) {
 			logger.error("Error occurred while deleting files",error);
 		}finally{
 			clearSelection?.();
+            dispatch(fetchAllUploads({ ...Object.fromEntries(searchParams.entries()), page, includeHistory: true }));
 		}
-	}, [selectedFiles, dispatch, clearSelection]);
+	}, [selectedFiles, dispatch, clearSelection, searchParams, page]);
 
 	
 	const handleToggleFilterParam = useCallback((key, value) => {
@@ -169,7 +171,7 @@ export const MyFilesPage = () => {
 	}, [Pagination?.page]);
 	const refreshAllUploads = useCallback(() => {
 	    const queryObj = Object.fromEntries(searchParams.entries());
-	    dispatch(fetchAllUploads({ page, ...queryObj }));
+	    dispatch(fetchAllUploads({ page, ...queryObj, includeHistory: true }));
 	}, [dispatch, page, searchParams]);
 
 	useEffect(() => {
@@ -554,7 +556,7 @@ export const MyFilesPage = () => {
 				{files && files.length > 0 ? (
 					viewMode === 'grid' ? (
 						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-							{files.map((file, index) => (
+							{files.map((file, index) => isUnavailableFile(file) ? <FileHistoryCard key={file._id} file={file} /> : (
 								<GridFileCard
 									key={file._id}
 									index={index}
@@ -572,7 +574,7 @@ export const MyFilesPage = () => {
 					) : (
 						<Card>
 							<div className="flex flex-col gap-6">
-								{files.map((file, index) => (
+								{files.map((file, index) => isUnavailableFile(file) ? <FileHistoryCard key={file._id} file={file} /> : (
 									<RowFileCard
 										key={file._id}
 										index={index}

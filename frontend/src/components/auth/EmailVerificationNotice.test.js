@@ -26,12 +26,23 @@ test('a blocked upload expands verification and recommends the free tokens', () 
     expect(screen.getByRole('textbox')).toBeInTheDocument();
 });
 
-test('the floating banner can be dismissed and reopened by a blocked upload', () => {
+test('the floating banner minimizes to a visible reward button and reopens without reloading', () => {
     const { container } = render(<EmailVerificationNotice />);
     expect(container).toBeEmptyDOMElement();
     expect(screen.getByRole('region', { name: 'Email verification' })).toHaveClass('fixed');
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss email verification' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize email verification' }));
     expect(screen.queryByRole('region', { name: 'Email verification' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Verify email to get 500 free tokens' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'saved-code' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize email verification' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verify email to get 500 free tokens' }));
+    expect(screen.getByRole('textbox')).toHaveValue('saved-code');
+    expect(screen.getByRole('textbox')).toHaveFocus();
+});
+
+test('a blocked upload restores a minimized verification panel', () => {
+    render(<EmailVerificationNotice />);
+    fireEvent.click(screen.getByRole('button', { name: 'Minimize email verification' }));
     fireEvent(window, new CustomEvent('email-verification:recommend'));
     expect(screen.getByRole('textbox')).toBeInTheDocument();
 });
@@ -43,7 +54,7 @@ test('submits code and refreshes the balance after verification', async () => {
     expect(screen.getByText(/receive 500 free tokens/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name:'Verify email' }));
     fireEvent.change(screen.getByRole('textbox'), { target:{ value:'abc123' } });
-    fireEvent.click(screen.getByRole('button', { name:'Verify email' }));
+    fireEvent.click(screen.getByRole('button', { name:'Verify email & claim 500 tokens' }));
     await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith({ type:'refresh-user' }));
     expect(axiosInstance.post).toHaveBeenCalledWith('/auth/verify-email', { code:'abc123' });
 });
@@ -52,7 +63,7 @@ test('shows expired-code errors and offers resend', async () => {
     render(<EmailVerificationNotice />);
     fireEvent.click(screen.getByRole('button', { name:'Verify email' }));
     fireEvent.change(screen.getByRole('textbox'), { target:{ value:'expired' } });
-    fireEvent.click(screen.getByRole('button', { name:'Verify email' }));
+    fireEvent.click(screen.getByRole('button', { name:'Verify email & claim 500 tokens' }));
     await screen.findByText('Code expired');
     expect(mockDispatch).not.toHaveBeenCalled();
     axiosInstance.post.mockResolvedValueOnce({ data:{ message:'Sent' } });

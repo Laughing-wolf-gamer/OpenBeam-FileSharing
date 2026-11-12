@@ -1,12 +1,16 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { PricingModalOverlayProvider } from './PricingModalOverlay';
+import axiosInstance from '../../utils/axiosInstance';
 
 jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn() }), { virtual: true });
 let mockUser;
-beforeEach(() => { mockUser = { tokenBalance: 5, emailVerifiedAt: '2026-10-19' }; });
+beforeEach(() => { mockUser = { tokenBalance: 5, emailVerifiedAt: '2026-10-19' }; axiosInstance.get.mockImplementation(() => new Promise(() => {})); });
 jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('./AuthOverlay', () => ({ useAuthOverlay: () => ({ open: jest.fn() }) }));
+jest.mock('../layouts/TokenConversionPrompts', () => () => null);
+jest.mock('react-redux', () => ({ useDispatch: () => jest.fn() }));
+jest.mock('../../utils/axiosInstance', () => ({ get: jest.fn(() => new Promise(() => {})), post: jest.fn() }));
 
 const requestPurchase = detail => fireEvent(window, new CustomEvent('pricing:open-modal', { detail }));
 

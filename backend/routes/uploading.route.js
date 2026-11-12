@@ -1,4 +1,5 @@
 import express from 'express'
+import { getDeletedFileHistory } from '../controllers/deletedFiles.controller.js';
 import {
 	cancelUpload,
 	mergeChunks,
@@ -32,6 +33,7 @@ import { deleteFolderById, getAllFolders } from '../controllers/users-controller
 import { deleteFolderByUniqueId, getRecentFoldersByUniqueId } from '../controllers/users-controllers/folders-users-controllers/non-auth-users-folder.controller.js';
 
 const router = express.Router();
+router.get('/deleted-history', verifyLoginToken, getDeletedFileHistory);
 const uploadChunkLimiter = createLimiter({
 	windowMs: 60 * 1000,
 	max: 300,

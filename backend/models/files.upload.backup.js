@@ -22,10 +22,17 @@ const fileUploadBackupSchema = new mongoose.Schema({
 	note: { type: String },
 	uploadedBy: { type: String },
 	userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
-	expiresAt: { type: Date, required: true, default: () => computeFileUploadBackupExpiresAt(), index: true },
+	uploadedAt: { type: Date, default: null },
+	deletedAt: { type: Date, default: Date.now },
+	originalExpiresAt: { type: Date, default: null },
+	status: { type: String, enum: ['deleted', 'expired'], default: 'deleted' },
+	downloadCount: { type: Number, default: null },
+	lastAccessAt: { type: Date, default: null },
+	expiresAt: { type: Date, required: true, default: () => computeFileUploadBackupExpiresAt() },
 },{timestamps: true});
 
 fileUploadBackupSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+fileUploadBackupSchema.index({ userId: 1, createdAt: -1 });
 
 const FileUploadBackup = mongoose.model("FileUploadBackup", fileUploadBackupSchema, collectionName);
 export default FileUploadBackup;

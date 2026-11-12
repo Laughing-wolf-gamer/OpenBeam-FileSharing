@@ -1,4 +1,13 @@
 import 'dotenv/config';
+import { grantPaymentTokens } from '../../lib/paymentTokenGrant.js';
+import { minorToMajor, receiptDetails } from '../../lib/recharge.js';
+
+export async function getRechargePrice(plan) {
+    const product = await getDodoClient().products.retrieve(plan.priceId);
+    const price = product.price;
+    if (price?.type !== 'one_time_price' || price.pay_what_you_want || !Number.isFinite(price.price)) return null;
+    return { value: minorToMajor(price.price * (1 - Number(price.discount || 0) / 100), price.currency), currency: price.currency };
+}
 import { recordAdminActivity } from '../../lib/adminActivity.js';
 import crypto from 'node:crypto';
 import https from 'node:https';
@@ -425,21 +434,8 @@ async function applyPaidOrder(orderDoc, details = {}) {
 		.lean();
 	if (!plan) return;
 
-	const order = await PaymentOrder.findOneAndUpdate(
+	const order = await PaymentOrder.findOne(
 		{ provider: 'dodo', orderId: orderDoc.orderId, applied: false },
-		{
-			$set: {
-				applied: true,
-				appliedAt: new Date(),
-				status: 'paid',
-				meta: {
-					...(orderDoc.meta || {}),
-					paymentId: details?.paymentId || orderDoc?.meta?.paymentId || '',
-					paidPayload: details?.raw || details || {},
-				},
-			},
-		},
-		{ new: true }
 	);
 	if (!order) return;
 
@@ -467,11 +463,9 @@ async function applyPaidOrder(orderDoc, details = {}) {
 		!isRecurringPlan || cadence === 'once' || cadence === 'billing-cycle';
 	const tokenAmount = Number(order.tokenAmount ?? plan.tokenAmount ?? 0);
 	if (shouldGrantTokens && Number.isFinite(tokenAmount) && tokenAmount > 0) {
-		await User.updateOne(
-			{ _id: order.userId },
-			{ $inc: { tokenBalance: tokenAmount, tokensPurchased: tokenAmount } }
-		);
+		await grantPaymentTokens(order.userId, tokenAmount, `dodo:order:${order.orderId}`);
 	}
+	await PaymentOrder.updateOne({ _id: order._id }, { $set: { applied: true, appliedAt: new Date(), status: 'paid', 'meta.paymentId': details?.paymentId || order.meta?.paymentId || '', 'meta.paidPayload': details?.raw || details || {} } });
 	await markUserCacheStale(String(order.userId));
 }
 
@@ -496,6 +490,7 @@ export const createCheckoutSession = async (req, res) => {
 	if (!plan) {
 		return res.status(400).json({ success: false, message: 'Pricing plan not found' });
 	}
+	if (plan.visible === false) return res.status(400).json({ success: false, message: 'Plan unavailable' });
 
 	const isRecurringPlan = String(plan?.priceType || '').toLowerCase() !== 'one-time';
 	const requestedSubscriptionType = normalizeSubscriptionType(subscriptionType, normalizeSubscriptionType(plan?.billingPeriod, 'monthly'));
@@ -544,6 +539,7 @@ export const createCheckoutSession = async (req, res) => {
 		status: 'created',
 		meta: {
 			planName: plan.name,
+			purchaseKind: isRecurringPlan ? 'subscription' : 'tokens',
 			productId,
 			selectedPriceId: productId,
 			subscriptionType: requestedSubscriptionType,
@@ -603,6 +599,7 @@ export const createCheckoutSession = async (req, res) => {
 					status: 'session_created',
 					meta: {
 						planName: plan.name,
+						purchaseKind: isRecurringPlan ? 'subscription' : 'tokens',
 						productId,
 						selectedPriceId: productId,
 						subscriptionType: requestedSubscriptionType,
@@ -715,7 +712,7 @@ export const syncCheckoutSession = async (req, res) => {
 	}
 
 	if (order.applied) {
-		return res.json({ success: true, applied: true, orderId: order.orderId });
+		return res.json({ success: true, applied: true, orderId: order.orderId, receipt: receiptDetails(order) });
 	}
 
 	try {
@@ -723,8 +720,8 @@ export const syncCheckoutSession = async (req, res) => {
 
 		let providerData = null;
 		let providerStatus = '';
-		let providerPaymentId = String(paymentId || '');
-		const resolvedSessionId = String(sessionId || order?.meta?.sessionId || '');
+		let providerPaymentId = String(order?.meta?.paymentId || '');
+		const resolvedSessionId = String(order?.meta?.sessionId || '');
 
 		if (providerPaymentId && client?.payments?.retrieve) {
 			providerData = await client.payments.retrieve(providerPaymentId);
@@ -770,8 +767,10 @@ export const syncCheckoutSession = async (req, res) => {
 		return res.json({
 			success: true,
 			applied: Boolean(refreshed?.applied),
+			receipt: refreshed?.applied ? receiptDetails(refreshed) : null,
 			orderId: refreshed?.orderId,
 			status: refreshed?.status || 'pending',
+			canRestart: normalizePaymentStatus(providerStatus) === 'FAILED' || String(providerStatus).toLowerCase() === 'expired',
 		});
 	} catch (err) {
 		return res.status(400).json({ success: false, message: err?.response?.data?.message || err?.message || 'Failed to sync order' });

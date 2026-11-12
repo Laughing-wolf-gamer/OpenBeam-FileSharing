@@ -20,6 +20,7 @@ const fileSettingsSchema = new mongoose.Schema({
 }, { _id: false });
 
 const userSchema = new mongoose.Schema({
+	creditedPaymentReferences: { type: [String], default: [], select: false },
 	name: { type: String, required: true,sparse: true },
 	email: { type: String, required: true, unique: true, lowercase: true, trim: true },
 	freeTokenGrantPending: { type: Boolean, default: false },

@@ -156,3 +156,24 @@ function analyticsPath() {
     // return publicPaths.has(path) ? path : '/private';
     return path;
 }
+
+// Fixed event schema: do not include URLs, filenames, customer details or gateway payloads.
+const rechargeEvents = new Set(['token_recharge_prompt_viewed', 'token_recharge_clicked', 'token_package_selected', 'token_checkout_started', 'token_purchase_completed', 'token_purchase_failed', 'workspace_upgrade_clicked']);
+const rechargeSeen = new Set();
+export function trackRecharge(name, details = {}, dedupeKey) {
+    if (!rechargeEvents.has(name) || !isBrowser || !isAllowed() || process.env.REACT_APP_NODE_ENV !== 'production' || typeof window.gtag !== 'function') return;
+    const key = dedupeKey ? `${name}:${dedupeKey}` : null;
+    try {
+        if (key && (rechargeSeen.has(key) || (name === 'token_purchase_completed' && localStorage.getItem(`ob:conversion:${key}`)))) return;
+        const params = { page_location: window.location.origin + '/pricing', page_referrer: '', page_title: 'OpenBeam' };
+        for (const field of ['placement', 'package_id', 'currency', 'transaction_id']) if (typeof details[field] === 'string') params[field] = details[field].slice(0, 150);
+        for (const field of ['token_quantity', 'value']) if (Number.isFinite(details[field])) params[field] = details[field];
+        window.gtag('event', name, params);
+        if (name === 'token_purchase_completed' && params.transaction_id && Number.isFinite(params.value)) window.gtag('event', 'purchase', { ...params, items: [{ item_id: params.package_id, item_name: 'Upload tokens', quantity: 1, price: params.value }] });
+        if (key) {
+            if (rechargeSeen.size >= 500) rechargeSeen.delete(rechargeSeen.values().next().value);
+            rechargeSeen.add(key);
+            if (name === 'token_purchase_completed') localStorage.setItem(`ob:conversion:${key}`, '1');
+        }
+    } catch { /* Analytics must not interrupt checkout. */ }
+}

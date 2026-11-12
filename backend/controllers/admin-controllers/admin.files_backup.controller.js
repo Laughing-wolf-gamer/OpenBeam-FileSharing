@@ -4,7 +4,10 @@ import logger from "../../lib/winston.utils.js";
 
 
 export const getFilesBackup = async (req, res) => {
-	const { page = 1, limit = 20, keyWord = "" } = req.query;
+	const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+	const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
+	const rawKeyword = String(req.query.keyWord || '').slice(0, 200);
+	const keyWord = Array.from(rawKeyword).map(char => '\\^$.*+?()[]{}|'.includes(char) ? '\\' + char : char).join('');
 	const skip = (page - 1) * limit;
 
 	const filter = keyWord.trim()
@@ -28,7 +31,7 @@ export const getFilesBackup = async (req, res) => {
 		.skip(skip)
 		.limit(Number(limit))
 		.populate("userId", "email name")
-		.select("-_id fileId filename fileType size note uploadedBy userId createdAt")
+		.select("fileId filename fileType size note uploadedBy userId createdAt uploadedAt deletedAt downloadCount lastAccessAt expiresAt")
 		.lean();
 	const total = await FileUploadBackup.countDocuments(filter);
 	return res.status(200).json({ success: true, data: backups, total });

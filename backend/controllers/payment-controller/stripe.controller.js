@@ -1,4 +1,12 @@
 import Stripe from 'stripe';
+import { grantPaymentTokens } from '../../lib/paymentTokenGrant.js';
+import { minorToMajor } from '../../lib/recharge.js';
+
+export async function getRechargePrice(plan) {
+    const price = await stripe.prices.retrieve(plan.priceId);
+    if (!price.active || price.type !== 'one_time' || !Number.isFinite(price.unit_amount)) return null;
+    return { value: minorToMajor(price.unit_amount, price.currency), currency: price.currency.toUpperCase() };
+}
 import { recordAdminActivity } from '../../lib/adminActivity.js';
 import Payment from '../../models/payment.model.js';
 import User from '../../models/user.model.js';
@@ -48,14 +56,10 @@ async function tryCreateDedupe(eventId, type) {
 	}
 }
 
-async function creditTokensToUser({ userId, amount }) {
+async function creditTokensToUser({ userId, amount, reference }) {
 	const tokens = Number(amount || 0);
 	if (!Number.isFinite(tokens) || tokens <= 0) return;
-	await User.findByIdAndUpdate(
-		userId,
-		{ $inc: { tokenBalance: tokens, tokensPurchased: tokens } },
-		{ new: false }
-	);
+	await grantPaymentTokens(userId, tokens, reference);
 	await markUserCacheStale(userId);
 }
 
@@ -64,8 +68,8 @@ async function applyInvoicePaid(invoice) {
 	if (!invoiceId) return;
 
 	// Idempotency across webhook + manual sync.
-	const ok = await tryCreateDedupe(`applied:invoice:${invoiceId}`, 'applied.invoice');
-	if (!ok) return;
+	const previouslyApplied = await StripeWebhookEvent.exists({ eventId: `applied:invoice:${invoiceId}` });
+	if (previouslyApplied) return;
 
 	const customerId = invoice?.customer;
 	if (!customerId) return;
@@ -103,7 +107,7 @@ async function applyInvoicePaid(invoice) {
 		{ $set: { hasActiveSubscription: true, priceId } },
 		{ new: false }
 	);
-	await creditTokensToUser({ userId: String(user._id), amount: tokenAmount });
+	await creditTokensToUser({ userId: String(user._id), amount: tokenAmount, reference: `stripe:invoice:${invoiceId}` });
 }
 
 async function applyCheckoutSession(session) {
@@ -131,19 +135,16 @@ async function applyCheckoutSession(session) {
 		if (session?.payment_status !== 'paid') return;
 
 		// Prevent double-credit if webhook + manual sync both run.
-		const ok = await tryCreateDedupe(`applied:checkout_session:${sessionId}`, 'applied.checkout_session');
-		if (!ok) return;
+		if (await StripeWebhookEvent.exists({ eventId: `applied:checkout_session:${sessionId}` })) return;
 
-		const tokenAmount = Number(plan?.tokenAmount ?? metadata.tokenAmount ?? 0);
+		const tokenAmount = Number(metadata.tokenAmount ?? plan?.tokenAmount ?? 0);
 		if (!Number.isFinite(tokenAmount) || tokenAmount <= 0) return;
-		await creditTokensToUser({ userId, amount: tokenAmount });
+		await creditTokensToUser({ userId, amount: tokenAmount, reference: `stripe:session:${sessionId}` });
 		return;
 	}
 
 	if (session?.mode === 'subscription') {
-		// Prevent double-updating if webhook + manual sync both run.
-		const ok = await tryCreateDedupe(`applied:checkout_session:${sessionId}`, 'applied.checkout_session');
-		if (!ok) return;
+		if (!['paid', 'no_payment_required'].includes(session.payment_status) || session.status !== 'complete') return;
 
 		// Subscription: activate access here; token grants happen on invoice.paid (each billing cycle).
 		logger.info('Applying checkout session for subscription:', { sessionId, userId, priceId, planId });
@@ -164,16 +165,20 @@ async function applyCheckoutSession(session) {
 }
 
 export const createCheckoutSession = async (req, res) => {
-	const { priceId } = req.body;
+	let { priceId } = req.body;
+	if (!priceId && req.body?.planId) {
+		const selected = await Payment.findById(req.body.planId).select('priceId').lean();
+		priceId = selected?.priceId;
+	}
 	if (!priceId) {
 		return res.status(400).json({ success: false, message: 'priceId is required' });
 	}
 
 	const pricingPlan = await Payment.findOne({priceId}).lean();
-	console.log('Fetched pricing plan for checkout session:',pricingPlan);
 	if (!pricingPlan) {
 		return res.status(400).json({ success: false, message: 'Pricing plan not found' });
 	}
+	if (pricingPlan.visible === false) return res.status(400).json({ success: false, message: 'Plan unavailable' });
 	let stripePricingPlan;
 	try {
 		stripePricingPlan = await stripe.prices.retrieve(priceId);
@@ -218,7 +223,7 @@ export const createCheckoutSession = async (req, res) => {
 			tokenAmount: pricingPlan.tokenAmount != null ? String(pricingPlan.tokenAmount) : '',
 		},
 	});
-	return res.status(200).json({ success: true,url: session.url });
+	return res.status(200).json({ success: true, url: session.url, sessionId: session.id });
 }
 
 export const fetchAllPricingPlans = async (req, res) => {
@@ -308,11 +313,6 @@ export const syncCheckoutSession = async (req, res) => {
 			return res.status(403).json({ success: false, message: 'Session does not belong to this user' });
 		}
 
-		const dedupeId = `manual_sync:${sessionId}`;
-		const existing = await StripeWebhookEvent.findOne({ eventId: dedupeId }).lean();
-		if (existing) return res.json({ success: true, deduped: true });
-		await StripeWebhookEvent.create({ eventId: dedupeId, type: 'manual.sync' });
-
 		await applyCheckoutSession(session);
 
 		// For subscriptions, also attempt to apply the latest invoice token grant immediately.
@@ -320,7 +320,6 @@ export const syncCheckoutSession = async (req, res) => {
 			try {
 				const subscription = await stripe.subscriptions.retrieve(session.subscription, { expand: ['latest_invoice'] });
 				const latestInvoice = subscription?.latest_invoice;
-				console.log("Fetched subscription for manual sync:", { subscription, latestInvoice });
 				if (latestInvoice && latestInvoice?.status === 'paid') {
 					await applyInvoicePaid(latestInvoice);
 				}
@@ -329,7 +328,12 @@ export const syncCheckoutSession = async (req, res) => {
 				logger.warn(`Failed to apply latest invoice for subscription ${session.subscription} during manual sync`);
 			}
 		}
-		return res.json({ success: true });
+		const applied = session.status === 'complete' && (session.payment_status === 'paid' || (session.mode === 'subscription' && session.payment_status === 'no_payment_required'));
+		return res.json({ success: true, applied, canRestart: session.status === 'expired', status: session.payment_status, receipt: applied ? {
+			transactionId: session.id, tokenAmount: session.mode === 'payment' ? Number(session.metadata?.tokenAmount || 0) : 0,
+			value: minorToMajor(session.amount_total || 0, session.currency), currency: session.currency.toUpperCase(),
+			planId: session.metadata?.planId, kind: session.mode === 'payment' ? 'tokens' : 'subscription',
+		} : null });
 	} catch (err) {
 		return res.status(400).json({ success: false, message: err?.message || 'Failed to sync checkout session' });
 	}

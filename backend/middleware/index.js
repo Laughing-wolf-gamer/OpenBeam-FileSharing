@@ -97,7 +97,7 @@ export function applyMiddlewares(app,UPLOAD_DIR) {
         origin: checkCorsOrigin,
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
         allowedHeaders: [
-            'Content-Type', 'Authorization', 'Cache-Control', 'Expires', 'Pragma',
+            'Content-Type', 'Authorization', 'Cache-Control', 'Expires', 'Pragma', 'X-Checkout-Intent',
             'x-forwarded-for', 'total-chunks', 'chunk-number', 'file-id', 'folder-id',
             'file-path', 'x-cancel', 'x-anon-id', 'x-chunk-size',"x-filename"
         ],
