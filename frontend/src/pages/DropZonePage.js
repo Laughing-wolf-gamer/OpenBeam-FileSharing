@@ -209,6 +209,7 @@ export const DropZonePage = () => {
 				toast,
 				dropzoneFile: true,
 				createUploadAttempt,
+				markUploadSuccess,
 				onBeforeFileUpload: (tempId, id) => setShareIds(prev => ({ ...prev, [tempId]: id })),
 				onFileUploaded: (id) => setShareIds(prev => ({ ...prev, [id]: id })),
 			});

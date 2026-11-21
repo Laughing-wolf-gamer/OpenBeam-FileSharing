@@ -59,6 +59,7 @@ export async function shareFilesSequentially(opts) {
 		// deps
 		uploadFile,
 		createUploadAttempt,
+		markUploadSuccess,
 		toast,
 		// ui hooks
 		onBeforeFileUpload,   // (tempId, id) => void
@@ -185,6 +186,9 @@ export async function shareFilesSequentially(opts) {
 		}
 		}
 
+		if (uploadedIds.length === files.length && markUploadSuccess) {
+			await markUploadSuccess({ shareIds: uploadedIds }).catch(() => {});
+		}
 		if (uploadedIds.length) {
 			pushToast(toast, 'success', files.length > 1 ? 'Files uploaded successfully.' : 'File uploaded successfully.');
 		} else {

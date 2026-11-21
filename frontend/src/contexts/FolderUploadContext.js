@@ -1,3 +1,4 @@
+import { attributionHeaders } from '../utils/visitorAttribution';
 import { trackConversion } from '../utils/analytics';
 import React, {
 	createContext,
@@ -40,6 +41,7 @@ const requestJSON = async (url, method = "GET", body, token) => {
 		method,
 		headers: {
 			"Content-Type": "application/json",
+			...(url.endsWith("/upload-attempts") ? await attributionHeaders() : {}),
 			...(finalToken ? { Authorization: `Bearer ${finalToken}` } : {})
 		},
 		...(body ? { body: JSON.stringify(body) } : {})
@@ -163,18 +165,16 @@ export const FolderUploadProvider = ({ children }) => {
 		reset = false,
 		overrideAttemptId
 	}) => {
-		if (!inProduction) return;
-
 		const id = overrideAttemptId || attemptIdRef.current;
 		if (!id) return;
 
-		const { attempt } = await requestJSON(
+		const { attempt, conversionRecorded } = await requestJSON(
 			`${BASE_URL}/upload-attempts/${id}/${endpoint}`,
 			"PATCH",
 			body
 		);
 
-		eventEmitter?.({ attempt });
+		eventEmitter?.({ attempt, conversionRecorded });
 
 		if (reset) {
 			setAttemptId(null);
@@ -225,7 +225,7 @@ export const FolderUploadProvider = ({ children }) => {
 		(params) =>
 			handleAttemptAPI({
 				endpoint: "success",
-				body: { shareIds: params?.shareIds || [] },
+				body: { shareIds: params?.shareIds || [], uniqueId: getOrCreateVisitorId() },
 				eventEmitter: emitUploadSuccess,
 				reset: true,
 				overrideAttemptId: params?.attemptId
@@ -464,7 +464,8 @@ export const FolderUploadProvider = ({ children }) => {
 				folderId,
 				files: uploadItems,
 				userId: user?._id ?? "",
-				uniqueId: getOrCreateVisitorId()
+				uniqueId: getOrCreateVisitorId(),
+				attemptId: attemptIdLocal
 			});
 
 			trackConversion('share_link_created', folderId);

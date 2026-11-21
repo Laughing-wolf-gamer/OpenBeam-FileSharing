@@ -17,6 +17,7 @@ const FileMetaSchema = new Schema(
 const UploadAttemptSchema = new Schema(
 	{
 		userId: { type: Schema.Types.ObjectId, ref: 'User', index: true, sparse: true },
+		authenticated: Boolean,
 		uniqueId: { type: String, index: true, sparse: true },
 		guestEmail: { type: String, index: true, sparse: true },
 		recipientEmails: { type: [String], default: [] },
@@ -26,6 +27,7 @@ const UploadAttemptSchema = new Schema(
 		totalBytes: { type: Number, default: 0, min: 0 },
 
 		note: { type: String },
+		uploadAsSingleArchive: Boolean,
 		zipMerged: { type: Boolean, default: false },
 
 		// Scope of upload
@@ -47,6 +49,10 @@ const UploadAttemptSchema = new Schema(
 		},
 		progress: { type: Number, default: 0, min: 0, max: 100 },
 
+		attribution: { type: Schema.Types.Mixed, select: false },
+		mergedFileIds: { type: [String], default: undefined },
+		folderMergeVerified: Boolean,
+		conversionRecordedAt: Date,
 		shareIds: { type: [String], default: [] }, // share links produced
 		errorMessage: { type: String },
 
@@ -67,3 +73,19 @@ UploadAttemptSchema.index({ scope: 1, createdAt: -1 });
 
 const UploadAttempt = mongoose.models.UploadAttempt || model('UploadAttempt', UploadAttemptSchema);
 export default UploadAttempt;
+export async function recordUploadMerge(req, scope, resultId, count = 1) {
+	const { attemptId, uniqueId } = req.body;
+	if (typeof attemptId !== 'string' || !mongoose.isValidObjectId(attemptId) || typeof uniqueId !== 'string' || !uniqueId) return;
+	try {
+		await UploadAttempt.updateOne({
+			_id: attemptId,
+			scope,
+			uniqueId,
+			...(req.user?.id ? { userId: req.user.id } : { authenticated: false }),
+			status: 'started',
+			...(scope === 'folder' ? { folderId: resultId, totalFiles: count } : {}),
+		}, scope === 'folder' ? { $set: { folderMergeVerified: true } } : { $addToSet: { mergedFileIds: resultId } });
+	} catch {
+		// Tracking failure must not invalidate the saved upload.
+	}
+}

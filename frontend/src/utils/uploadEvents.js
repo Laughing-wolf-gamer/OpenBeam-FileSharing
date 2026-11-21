@@ -21,7 +21,7 @@ export const emitUploadAttempt = (payload) => {
 };
 export const emitUploadProgress = (payload) => emit(UploadEvents.Progress, payload);
 export const emitUploadSuccess = (payload) => {
-    trackConversion('upload_completed', payload?.attempt?._id);
+    if (payload?.conversionRecorded && payload.attempt?._id) trackConversion('upload_completed', payload.attempt._id);
     emit(UploadEvents.Success, payload);
 };
 export const emitUploadFail = (payload) => emit(UploadEvents.Fail, payload);

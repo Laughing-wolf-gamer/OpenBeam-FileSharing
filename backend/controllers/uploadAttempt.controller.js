@@ -6,6 +6,8 @@ import redis from '../lib/connectRed.js';
 import logger from '../lib/winston.utils.js';
 import User from '../models/user.model.js';
 
+import { readAttribution } from '../lib/visitorAttribution.js';
+
 const PREMIUM_ADVANCED_FEATURES = {
 	DELETE_AFTER_DOWNLOAD: 'deleteAfterDownload',
 	UNLOCK_TIME: 'unlockTimeLock',
@@ -354,7 +356,16 @@ export const startAttempt = async (req, res) => {
 	// Never trust userId coming from client when a token is present
 	const effectiveUserId = isAuthed ? req.user.id : req.body?.userId;
 
+	let attribution;
+	try {
+		attribution = await readAttribution(req);
+	} catch {
+		logger.warn('Could not load upload attribution');
+	}
 	const attempt = await UploadAttempt.create({
+		attribution,
+		authenticated: isAuthed,
+		uploadAsSingleArchive: zipMerged === true && req.body.uploadAsSingleArchive === true,
 		userId: mongoose.isValidObjectId(effectiveUserId) ? effectiveUserId : undefined,
 		uniqueId: normStr(uniqueId),
 		expiresAt: expiresAt ? expiresAt : undefined,
@@ -376,6 +387,7 @@ export const startAttempt = async (req, res) => {
 		ipAddress: normStr(req.body?.ipAddress) || getIp(req),
 		userAgent: normStr(userAgent) || normStr(req.headers['user-agent']),
 	});
+	attempt.set('attribution', undefined);
 	try {
 		await redis.set(`attempt:${attempt._id}`, JSON.stringify(attempt), 'EX', 60 * 10); // 10 min expiry
 		await redis.set(`uploading:${attempt._id}`, 'started', 'EX', 60 * 10);
@@ -437,8 +449,29 @@ export const completeAttempt = async (req, res) => {
 	const { id } = req.params;
 	const shareIds = Array.isArray(req.body?.shareIds) ? req.body.shareIds.map(normStr).filter(Boolean) : [];
 	const folderId = normStr(req.body?.folderId);
-	const attempt = await UploadAttempt.findByIdAndUpdate(
-		id,
+	if (!mongoose.isValidObjectId(id)) return res.status(404).json({ success: false, message: 'Not found' });
+	const uniqueId = normStr(req.body?.uniqueId);
+	const owner = uniqueId
+		? { uniqueId, ...(req.user?.id ? { userId: req.user.id } : { authenticated: { $ne: true } }) }
+		: req.user?.id ? { userId: req.user.id } : { authenticated: { $exists: false }, userId: null };
+	const verified = {
+		_id: id,
+		...owner,
+		status: 'started',
+		$or: [
+			{ scope: 'folder', folderMergeVerified: true },
+			{ scope: 'file', $expr: { $and: [
+				{ $gt: ['$totalFiles', 0] },
+				{ $gte: [{ $size: { $ifNull: ['$mergedFileIds', []] } }, { $cond: ['$uploadAsSingleArchive', 1, '$totalFiles'] }] },
+			] } },
+		],
+	};
+	const recordedAt = new Date();
+	const conversion = await UploadAttempt.findOneAndUpdate(verified, {
+		$set: { status: 'success', endedAt: recordedAt, progress: 100, conversionRecordedAt: recordedAt, shareIds },
+	}, { new: true });
+	const attempt = conversion || await UploadAttempt.findOneAndUpdate(
+		{ _id: id, ...owner, status: 'started' },
 		{
 			$set: {
 				status: 'success',
@@ -450,21 +483,25 @@ export const completeAttempt = async (req, res) => {
 		},
 		{ new: true }
 	);
-	if (!attempt) return res.status(404).json({ success: false, message: 'Not found' });
+	if (!attempt) {
+		const existing = await UploadAttempt.findOne({ _id: id, ...owner, status: 'success' });
+		if (existing) return res.json({ success: true, attempt: existing, conversionRecorded: false });
+		return res.status(404).json({ success: false, message: 'Not found' });
+	}
 	try {
 		await redis.set(`attempt:${id}`, JSON.stringify(attempt), 'EX', 60 * 10);
 		await redis.set(`uploading:${id}`, 'success', 'EX', 60 * 10);
 	} catch (err) {
 		logger.error('Redis cache error (completeAttempt):', err);
 	}
-	return res.status(200).json({ success: true, attempt });
+	return res.status(200).json({ success: true, attempt, conversionRecorded: Boolean(conversion) });
 };
 
 export const failAttempt = async (req, res) => {
 	const { id } = req.params;
 	const msg = normStr(req.body?.errorMessage) || 'Upload failed';
-	const attempt = await UploadAttempt.findByIdAndUpdate(
-	id,
+	const attempt = await UploadAttempt.findOneAndUpdate(
+		{ _id: id, status: 'started' },
 		{ $set: { status: 'failed', endedAt: new Date(), errorMessage: msg } },
 		{ new: true }
 	);

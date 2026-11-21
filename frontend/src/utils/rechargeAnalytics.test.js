@@ -1,17 +1,21 @@
+import axiosInstance from './axiosInstance';
 import { trackRecharge, updateConsentForAnalytics } from './analytics';
 jest.mock('./logger.utils', () => ({ log: jest.fn(), error: jest.fn() }));
-jest.mock('./axiosInstance', () => ({ post: jest.fn() }));
+jest.mock('./axiosInstance', () => ({ post: jest.fn().mockResolvedValue({}) }));
 beforeEach(() => {
+    axiosInstance.post.mockResolvedValue({});
     process.env.REACT_APP_NODE_ENV = 'production';
     window.gtag = jest.fn();
     localStorage.clear();
     updateConsentForAnalytics({ analytics: true });
+    window.gtag.mockClear();
 });
 test('purchase tracking requires consent and sends only allowed fields', () => {
     updateConsentForAnalytics({ analytics: false });
     trackRecharge('token_checkout_started', { email: 'private@example.test' });
-    expect(window.gtag).not.toHaveBeenCalled();
+    expect(window.gtag.mock.calls.filter(([command]) => command === 'event')).toHaveLength(0);
     updateConsentForAnalytics({ analytics: true });
+    window.gtag.mockClear();
     trackRecharge('token_checkout_started', { package_id: 'pack', token_quantity: 50, email: 'private@example.test', filename: 'private.pdf' });
     expect(window.gtag).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(window.gtag.mock.calls)).not.toMatch(/private/);

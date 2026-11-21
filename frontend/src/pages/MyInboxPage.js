@@ -42,6 +42,7 @@ export const MyInboxPage = () => {
 		RecentUploads,
 		fetchRecentFiles,
 		createUploadAttempt,
+		markUploadSuccess,
 	} = useUploading();
 	
 
@@ -123,6 +124,7 @@ export const MyInboxPage = () => {
 							totalBytes: attemptFiles.reduce((s, f) => s + (f.size || 0), 0),
 							note: note.trim(),
 							zipMerged: files.length > 1,
+							uploadAsSingleArchive: files.length > 1,
 							// premium flags for token estimation (server ignores for guests)
 							isLocked,
 							requiredAccess: false,
@@ -195,8 +197,9 @@ export const MyInboxPage = () => {
                     unlockTime: isLocked ? unlockTime : null,
                 };
 
-                const { fileUrl } = await uploadFile(shareDetails);
+                const { fileUrl, fileId } = (await uploadFile(shareDetails)) || {};
                 if (fileUrl) {
+                    await markUploadSuccess({ shareIds: [fileId || shareId] }).catch(() => logger.warn('Could not acknowledge upload'));
                     navigate(`/share/${shareId}`);
                 }
             } catch (error) {
@@ -212,6 +215,8 @@ export const MyInboxPage = () => {
             files,
             handleMerge,
             uploadFile,
+            createUploadAttempt,
+            markUploadSuccess,
             sendingEmails,
             note,
             isEncrypted,

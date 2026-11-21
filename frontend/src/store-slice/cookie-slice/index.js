@@ -70,7 +70,11 @@ const cookieSlice = createSlice({
 				if(action.payload.consent){
 					state.consent = action.payload.consent;
 					state.preferences = action.payload.consent.preferences || {};
-					updateConsentForAnalytics(state.preferences, state.version);
+					updateConsentForAnalytics(state.consent.withdrawn ? { analytics: false, marketing: false } : state.preferences, state.version);
+				} else {
+					state.consent = null;
+					state.preferences = {};
+					updateConsentForAnalytics({ analytics: false, marketing: false }, state.version);
 				}
 			})
 			.addCase(fetchCookieConsentStatus.rejected, (state, action)=>{ state.loading=false; state.error=action.payload || action.error.message; })
@@ -86,7 +90,7 @@ const cookieSlice = createSlice({
 			})
 			.addCase(saveCookieConsent.rejected, (state, action)=>{ state.saving=false; state.error=action.payload || action.error.message; })
 			.addCase(withdrawCookieConsent.pending, (state)=>{ state.withdrawProcessing=true; state.error=null; })
-			.addCase(withdrawCookieConsent.fulfilled, (state)=>{ state.withdrawProcessing=false; state.consent = { ...state.consent, withdrawn:true }; })
+			.addCase(withdrawCookieConsent.fulfilled, (state)=>{ state.withdrawProcessing=false; state.consent = { ...state.consent, withdrawn:true }; state.preferences = {}; updateConsentForAnalytics({ analytics: false, marketing: false }, state.version); })
 			.addCase(withdrawCookieConsent.rejected, (state, action)=>{ state.withdrawProcessing=false; state.error=action.payload || action.error.message; })
 	}
 });

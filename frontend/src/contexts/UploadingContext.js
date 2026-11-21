@@ -1,3 +1,4 @@
+import { attributionHeaders } from '../utils/visitorAttribution';
 import { trackConversion } from '../utils/analytics';
 import {
 	createContext,
@@ -44,12 +45,12 @@ const apiRequest = async (url, method = "GET", body = null) => {
     localStorage.getItem("token") ||
     sessionStorage.getItem("token");
 
-	const headers = {};
+	const headers = url.endsWith('/upload-attempts') ? await attributionHeaders() : {};
 	if (token) {
 		headers["Authorization"] = `Bearer ${token}`; // or use a custom header name if needed
 		headers['Cache-Control'] = 'no-cache, must-revalidate, proxy-revalidate';
 	}
-	logger.info(`API Request: ${method} ${url} with body:`, body, headers, token);
+	logger.info(`API Request: ${method} ${url}`);
 	const res = await fetch(url, {
 		method,
 		headers: { "Content-Type": "application/json", ...headers },
@@ -212,6 +213,7 @@ export const UploadingProvider = ({ children }) => {
 
 	// New: Resume upload from partial state
 	const resumeUploadFile = async (file, fileId, shareDetails = {}) => {
+		const attemptId = attemptIdRef.current;
 		if (guardMaintenance()) return null;
 		if (!timerRef.current) startUploadTimer();
 
@@ -279,6 +281,7 @@ export const UploadingProvider = ({ children }) => {
 				filename: file.name,
 				uniqueId: getOrCreateVisitorId(),
 				...shareDetails,
+				attemptId,
 			});
 
 			if (res?.fileUrl) trackConversion('share_link_created', realFileId);
@@ -328,15 +331,16 @@ export const UploadingProvider = ({ children }) => {
 		return data;
 	};
 
-	const markUploadSuccess = async () => {
+	const markUploadSuccess = async ({ shareIds } = {}) => {
 		const id = attemptIdRef.current;
 		if (!id) return;
-		const { attempt } = await apiRequest(
+		const { attempt, conversionRecorded } = await apiRequest(
 			`${BASE_URL}/upload-attempts/${id}/success`,
-			"PATCH"
+			"PATCH",
+			{ shareIds, uniqueId: getOrCreateVisitorId() }
 		);
-		emitUploadSuccess({ attempt });
-		attemptIdRef.current = null;
+		emitUploadSuccess({ attempt, conversionRecorded });
+		if (attemptIdRef.current === id) attemptIdRef.current = null;
 	};
 
 	const markUploadFail = async (errorMessage) => {

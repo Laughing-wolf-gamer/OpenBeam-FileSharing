@@ -1,11 +1,13 @@
 import axiosInstance from './axiosInstance';
 import { getPathname, isBrowser } from './browser';
+import { landingAttribution, recordLanding } from './visitorAttribution';
 import logger from './logger.utils';
 
 let consentPreferences = {};
 let consentVersion = null;
 let queue = [];
 let flushing = false;
+let lastPageView;
 let clickTrackingInitialized = false;
 
 export function updateConsentForAnalytics(prefs, version){ 
@@ -27,6 +29,21 @@ export function updateConsentForAnalytics(prefs, version){
 		}
 		consentPreferences = next;
 		consentVersion = version || null;
+		if (isBrowser && process.env.REACT_APP_NODE_ENV === 'production') {
+			const analytics = isAllowed();
+			const marketing = analytics && marketingAllowed();
+			window.gtag?.('consent', 'update', {
+				analytics_storage: analytics ? 'granted' : 'denied',
+				ad_storage: marketing ? 'granted' : 'denied',
+				ad_user_data: marketing ? 'granted' : 'denied',
+				ad_personalization: 'denied',
+			});
+			if (analytics) sendPageView();
+			else {
+				lastPageView = undefined;
+				queue = [];
+			}
+		}
 		logger.log('[analytics] consent preferences updated', consentPreferences, 'version:', consentVersion);
 	} catch(e){
 		logger.error('[analytics] failed to update consent prefs', e);
@@ -45,12 +62,17 @@ function isAllowed(){
 	return false;
 }
 
+function marketingAllowed() {
+	return Object.entries(consentPreferences).some(([key, value]) => value === true && /marketing|advertis/i.test(key));
+}
+
 async function flush(){
-	if(flushing) return;
+	if(!isAllowed() || flushing) return;
 	if(!queue.length) return;
 	flushing = true;
 	const batch = queue.splice(0,25);
 	for(const evt of batch){
+		if (!isAllowed()) break;
 		try {
 			await axiosInstance.post('/analytics/event', evt, { withCredentials:true });
 			logger.log("[analytics] event sent", evt);
@@ -78,13 +100,27 @@ export function track(event, data={}){
 	else if(queue.length >= 5) flush();
 }
 
-export function trackPageView(meta={}){
-    // Explicit safe page views replace GA's automatic raw-URL page views.
-    try {
-        if (isBrowser && isAllowed() && process.env.REACT_APP_NODE_ENV === 'production' && typeof window.gtag === 'function') {
-            window.gtag('event', 'page_view', { page_location: window.location.origin + analyticsPath(), page_referrer: '', page_title: 'OpenBeam' });
-        }
-    } catch { /* Analytics must not affect navigation. */ }
+function sendPageView() {
+	if (!isBrowser || !isAllowed() || process.env.REACT_APP_NODE_ENV !== 'production') return;
+	try {
+		const touch = landingAttribution(true, marketingAllowed(), lastPageView === undefined);
+		const { referrer, ...campaign } = touch;
+		const search = new URLSearchParams(campaign).toString();
+		const pageLocation = window.location.origin + analyticsPath() + (search ? '?' + search : '');
+		const key = JSON.stringify([window.location.pathname, search]);
+		if (key === lastPageView) return;
+		recordLanding(touch);
+		lastPageView = key;
+		window.gtag?.('event', 'page_view', {
+			page_location: pageLocation,
+			page_referrer: referrer ? 'https://' + referrer : '',
+			page_title: 'OpenBeam',
+		});
+	} catch { /* Analytics must not affect navigation. */ }
+}
+
+export function trackPageView(){
+	sendPageView();
 	track('pageview');
 }
 
@@ -150,11 +186,10 @@ export function trackConversion(name, dedupeKey) {
 }
 
 // Never record dynamic route segments, searches, hashes, titles or DOM text.
+const publicPaths = new Set(['/', '/upload', '/folder-upload', '/tools', '/blog', '/about', '/faq', '/contact', '/pricing', '/terms-of-service', '/privacy-policy']);
 function analyticsPath() {
-    // const publicPaths = new Set(['/', '/upload', '/folder-upload', '/tools', '/blog', '/about', '/faq', '/contact', '/pricing', '/terms-of-service', '/privacy-policy']);
     const path = getPathname();
-    // return publicPaths.has(path) ? path : '/private';
-    return path;
+    return publicPaths.has(path) ? path : '/private';
 }
 
 // Fixed event schema: do not include URLs, filenames, customer details or gateway payloads.

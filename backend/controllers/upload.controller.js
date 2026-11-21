@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import bcrypt from "bcryptjs"
 import archiver from 'archiver';
+import { recordUploadMerge } from '../models/uploadAttempt.model.js';
 import File from '../models/File.model.js';
 import User from '../models/user.model.js';
 import { sendEmail } from '../lib/email.controller.js';
@@ -877,6 +878,9 @@ export const mergeChunks = async (
 			)
 		}
 
+		if (actualSize === expectedSize && actualSize === Number(req.body.size)) {
+			await recordUploadMerge(req, 'file', fileRecord.fileId);
+		}
 		return res.status(200).json({
 			fileUrl:
 				fileRecord.fileUrl,
@@ -1000,6 +1004,7 @@ export const mergeFolderChunks = async (req, res) => {
 	}
 	const fileSettings = files[0];
 	const uploadedFiles = [];
+	let verifiedFiles = 0;
 
 	for (const file of files) {
 		const {
@@ -1060,6 +1065,7 @@ export const mergeFolderChunks = async (req, res) => {
 		try {
 			const stat = await fs.promises.stat(finalFilePath);
 			actualSize = stat.size;
+			if (actualSize === Number(size)) verifiedFiles++;
 			if (size && size !== actualSize) {
 				logger.warn(`Size mismatch (folder file): reported=${size} actual=${actualSize} path=${finalFilePath}`);
 			}
@@ -1114,6 +1120,7 @@ export const mergeFolderChunks = async (req, res) => {
 		}
 	}
 
+	if (verifiedFiles === files.length) await recordUploadMerge(req, 'folder', folderId, verifiedFiles);
 	res.status(200).json({
 		folderId,
 		downloadUrl: `${process.env.CLIENT_URL}/download/${folderId}`,
