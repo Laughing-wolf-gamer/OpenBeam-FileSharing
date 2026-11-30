@@ -10,6 +10,8 @@ let flushing = false;
 let lastPageView;
 let clickTrackingInitialized = false;
 
+const isProduction = () => process.env.NODE_ENV === 'production';
+
 export function updateConsentForAnalytics(prefs, version){ 
 	try {
 		// Ignore undefined or null silently
@@ -29,7 +31,7 @@ export function updateConsentForAnalytics(prefs, version){
 		}
 		consentPreferences = next;
 		consentVersion = version || null;
-		if (isBrowser && process.env.REACT_APP_NODE_ENV === 'production') {
+		if (isBrowser && isProduction()) {
 			const analytics = isAllowed();
 			const marketing = analytics && marketingAllowed();
 			window.gtag?.('consent', 'update', {
@@ -89,7 +91,7 @@ export function track(event, data={}){
 	if(!isAllowed()) {
 		return;
 	}
-	if(process.env.REACT_APP_NODE_ENV !== 'production') {
+	if(!isProduction()) {
 		logger.error('[analytics] blocked (consent missing) event:', event);
 		return;
 	}
@@ -101,7 +103,7 @@ export function track(event, data={}){
 }
 
 function sendPageView() {
-	if (!isBrowser || !isAllowed() || process.env.REACT_APP_NODE_ENV !== 'production') return;
+	if (!isBrowser || !isAllowed() || !isProduction()) return;
 	try {
 		const touch = landingAttribution(true, marketingAllowed(), lastPageView === undefined);
 		const { referrer, ...campaign } = touch;
@@ -169,7 +171,7 @@ const recordedConversions = new Set();
 export function trackConversion(name, dedupeKey) {
     try {
         if (!conversionNames.has(name) || !isBrowser || !isAllowed()) return false;
-        if (process.env.REACT_APP_NODE_ENV !== 'production' || typeof window.gtag !== 'function') return false;
+        if (!isProduction() || typeof window.gtag !== 'function') return false;
         const key = dedupeKey ? `${name}:${dedupeKey}` : null;
         if (key && recordedConversions.has(key)) return false;
         window.gtag('event', name, {
@@ -196,7 +198,7 @@ function analyticsPath() {
 const rechargeEvents = new Set(['token_recharge_prompt_viewed', 'token_recharge_clicked', 'token_package_selected', 'token_checkout_started', 'token_purchase_completed', 'token_purchase_failed', 'workspace_upgrade_clicked']);
 const rechargeSeen = new Set();
 export function trackRecharge(name, details = {}, dedupeKey) {
-    if (!rechargeEvents.has(name) || !isBrowser || !isAllowed() || process.env.REACT_APP_NODE_ENV !== 'production' || typeof window.gtag !== 'function') return;
+    if (!rechargeEvents.has(name) || !isBrowser || !isAllowed() || !isProduction() || typeof window.gtag !== 'function') return;
     const key = dedupeKey ? `${name}:${dedupeKey}` : null;
     try {
         if (key && (rechargeSeen.has(key) || (name === 'token_purchase_completed' && localStorage.getItem(`ob:conversion:${key}`)))) return;
