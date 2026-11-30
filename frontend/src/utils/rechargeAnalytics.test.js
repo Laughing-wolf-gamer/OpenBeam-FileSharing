@@ -2,13 +2,21 @@ import axiosInstance from './axiosInstance';
 import { trackRecharge, updateConsentForAnalytics } from './analytics';
 jest.mock('./logger.utils', () => ({ log: jest.fn(), error: jest.fn() }));
 jest.mock('./axiosInstance', () => ({ post: jest.fn().mockResolvedValue({}) }));
+const originalNodeEnv = process.env.NODE_ENV;
+const originalReactAppNodeEnv = process.env.REACT_APP_NODE_ENV;
 beforeEach(() => {
     axiosInstance.post.mockResolvedValue({});
-    process.env.REACT_APP_NODE_ENV = 'production';
+    process.env.NODE_ENV = 'production';
+    process.env.REACT_APP_NODE_ENV = 'development';
     window.gtag = jest.fn();
     localStorage.clear();
     updateConsentForAnalytics({ analytics: true });
     window.gtag.mockClear();
+});
+afterEach(() => {
+    process.env.NODE_ENV = originalNodeEnv;
+    if (originalReactAppNodeEnv === undefined) delete process.env.REACT_APP_NODE_ENV;
+    else process.env.REACT_APP_NODE_ENV = originalReactAppNodeEnv;
 });
 test('purchase tracking requires consent and sends only allowed fields', () => {
     updateConsentForAnalytics({ analytics: false });

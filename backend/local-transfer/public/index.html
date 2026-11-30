@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="referrer" content="no-referrer">
+	<title>OpenBeam Local Transfer</title>
+	<link rel="stylesheet" href="/styles.css">
+	<script src="/app.js" defer></script>
+</head>
+<body>
+	<main class="shell">
+		<header class="header">
+			<div class="brand-mark" aria-hidden="true">O</div>
+			<div>
+				<p class="eyebrow">OPENBEAM · LOCAL NETWORK</p>
+				<h1>Local file transfer</h1>
+			</div>
+			<span class="status"><span class="status-dot"></span> Parent host</span>
+		</header>
+
+		<section class="intro">
+			<h2>Send files directly over your local network</h2>
+			<p>Files stay on the parent computer. Child devices can join this room and download them without internet access.</p>
+			<div class="network-note"><strong>Same network required.</strong> Connect both devices to the same Wi-Fi/LAN or to the parent’s hotspot.</div>
+		</section>
+
+		<section id="room-panel" class="panel" hidden>
+			<div class="panel-heading">
+				<div>
+					<p class="eyebrow">SHARED ROOM</p>
+					<h2>Invite another device</h2>
+				</div>
+				<button id="refresh-button" class="button button-muted" type="button">Refresh list</button>
+			</div>
+			<p class="muted">Share this link with people on your local network. Anyone with the link can upload and download files in this room.</p>
+			<label class="invite-label" for="network-interface">Choose the network address your child device can reach</label>
+			<select id="network-interface" class="network-select" aria-label="Parent network address"></select>
+			<div class="invite-row">
+				<input id="invite-link" type="text" readonly aria-label="Room invite link">
+				<button id="copy-button" class="button" type="button">Copy link</button>
+			</div>
+		</section>
+
+		<section id="upload-panel" class="panel" hidden>
+			<div class="panel-heading">
+				<div>
+					<p class="eyebrow">UPLOAD TO THIS COMPUTER</p>
+					<h2>Add files to the room</h2>
+				</div>
+				<p id="storage-label" class="storage-label"></p>
+			</div>
+			<label id="drop-zone" class="drop-zone" for="file-input">
+				<span class="upload-icon" aria-hidden="true">↑</span>
+				<strong>Choose files to upload</strong>
+				<span>Files are sent directly to the parent over Wi-Fi/LAN.</span>
+				<input id="file-input" type="file" multiple>
+			</label>
+			<div id="upload-progress" class="upload-progress" role="status" aria-live="polite"></div>
+		</section>
+
+		<section id="files-panel" class="panel" hidden>
+			<div class="panel-heading">
+				<div>
+					<p class="eyebrow">AVAILABLE ON THIS COMPUTER</p>
+					<h2>Room files</h2>
+				</div>
+				<span id="file-count" class="file-count"></span>
+			</div>
+			<div id="file-list" class="file-list"></div>
+			<p id="empty-state" class="empty-state">No files yet. Upload files to make them available to this room.</p>
+		</section>
+
+		<section id="link-required" class="panel notice" hidden>
+			<h2>Open the room link to join</h2>
+			<p>This computer needs the private invite link from the parent host. Ask the host to share it while both devices are connected to the same local network.</p>
+		</section>
+
+		<div id="message" class="message" role="status" aria-live="polite"></div>
+		<footer>Local transfers use the parent computer’s storage and do not pass through OpenBeam’s cloud.</footer>
+	</main>
+</body>
+</html>

@@ -59,6 +59,7 @@ const NAV_GROUPS = [
 		label: "Company",
 		items: [
 			{ path: "/about", label: "About Us" },
+			{ path: "/local-transfer", label: "Local Transfer" },
 			{ path: "/privacy-policy", label: "Privacy Policy" },
 			{ path: "/terms-of-service", label: "Terms of Service" },
 			{ path: "/contact", label: "Contact" }

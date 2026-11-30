@@ -1,0 +1,71 @@
+name: Build Local Transfer for Windows
+
+on:
+  push:
+    tags:
+      - "local-transfer-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/local-transfer/package-lock.json
+
+      - name: Install app dependencies
+        working-directory: backend/local-transfer
+        run: npm ci
+
+      - name: Audit production dependencies
+        working-directory: backend/local-transfer
+        run: npm audit --omit=dev
+
+      - name: Test local transfer service
+        working-directory: backend/local-transfer
+        run: npm test
+
+      - name: Validate Windows code-signing configuration
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $hasCertificate = -not [string]::IsNullOrWhiteSpace($env:WINDOWS_CERTIFICATE_BASE64)
+          $hasPassword = -not [string]::IsNullOrWhiteSpace($env:WINDOWS_CERTIFICATE_PASSWORD)
+          if ($hasCertificate -ne $hasPassword) {
+            throw "Provide both Windows signing secrets, or omit both to publish an unsigned installer."
+          }
+          if (-not $hasCertificate) {
+            "CSC_IDENTITY_AUTO_DISCOVERY=false" >> $env:GITHUB_ENV
+            Write-Host "Signing secrets are not configured; building an unsigned installer."
+          }
+
+      - name: Build Windows installer
+        working-directory: backend/local-transfer
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: npm run dist:win
+
+      - name: Publish installer on GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $installer = ".\backend\local-transfer\release\OpenBeam-Local-Transfer-Setup.exe"
+          $checksum = "$installer.sha256"
+          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath $checksum -Value "$hash  OpenBeam-Local-Transfer-Setup.exe" -NoNewline -Encoding ascii
+          gh release create "$env:GITHUB_REF_NAME" $installer $checksum `
+            --title "OpenBeam Local Transfer $env:GITHUB_REF_NAME" `
+            --generate-notes

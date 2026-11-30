@@ -46,6 +46,7 @@ const MyFilesPage = lazy(()=> import('./pages/MyFilesPage').then(m=>({ default: 
 const FileSettingsPage = lazy(()=> import('./pages/FileSettingsPage').then(m=>({ default: m.FileSettingsPage })));
 const SettingsPage = lazy(()=> import('./pages/SettingsPage').then(m=>({ default: m.SettingsPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then(m => ({ default: m.AboutPage })));
+const LocalTransferPage = lazy(() => import('./pages/LocalTransferPage').then(m => ({ default: m.LocalTransferPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 const GitHubCallbackPage = lazy(()=> import('./pages/GitHubCallbackPage').then(m=>({ default: m.GitHubCallbackPage })));
 const FolderHistoryPage = lazy(()=> import('./pages/FolderHistoryPage').then(m=>({ default: m.FolderHistoryPage })));
@@ -288,6 +289,7 @@ function App() {
 									} />
 									<Route path="/drop-zone/:ownerId" element={<DropZonePage />} />
 									<Route path="/about" element={<AboutPage />} />
+									<Route path="/local-transfer" element={<LocalTransferPage />} />
 									<Route path="/faq" element={<FAQPage />} />
 									<Route path="/pricing" element={<PricingPage />} />                                    
 									<Route path="/tools" element={<ToolsPage />} />

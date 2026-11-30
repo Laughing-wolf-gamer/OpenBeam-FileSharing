@@ -3,9 +3,12 @@ import axiosInstance from './axiosInstance';
 import { emitUploadAttempt, emitUploadSuccess } from './uploadEvents';
 jest.mock('./axiosInstance', () => ({ post: jest.fn().mockResolvedValue({}) }));
 jest.mock('./logger.utils', () => ({ log: jest.fn(), error: jest.fn() }));
+const originalNodeEnv = process.env.NODE_ENV;
+const originalReactAppNodeEnv = process.env.REACT_APP_NODE_ENV;
 beforeEach(() => {
     axiosInstance.post.mockResolvedValue({});
-    process.env.REACT_APP_NODE_ENV = 'production';
+    process.env.NODE_ENV = 'production';
+    process.env.REACT_APP_NODE_ENV = 'development';
     window.gtag = jest.fn();
     window.history.replaceState({}, '', '/share/private-secret?email=user@example.com#secret');
     updateConsentForAnalytics({ analytics: false });
@@ -13,7 +16,13 @@ beforeEach(() => {
     window.gtag.mockClear();
     document.title = 'secret-filename.pdf';
 });
-afterEach(() => { delete window.gtag; window.history.replaceState({}, '', '/'); });
+afterEach(() => {
+    delete window.gtag;
+    window.history.replaceState({}, '', '/');
+    process.env.NODE_ENV = originalNodeEnv;
+    if (originalReactAppNodeEnv === undefined) delete process.env.REACT_APP_NODE_ENV;
+    else process.env.REACT_APP_NODE_ENV = originalReactAppNodeEnv;
+});
 test('conversion payload has only fixed safe fields despite private URL and malicious extras', () => {
     expect(trackConversion('share_link_created', { filename: 'secret.pdf', url: '/private-link', email: 'user@example.com' })).toBe(true);
     expect(window.gtag).toHaveBeenCalledWith('event', 'share_link_created', {

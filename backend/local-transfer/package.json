@@ -1,0 +1,51 @@
+{
+  "name": "openbeam-local-transfer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Windows host app for OpenBeam local-network file transfers",
+  "author": "OpenBeam",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis",
+    "test": "node --test server.test.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "multer": "^2.0.2"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "cloud.openbeam.localtransfer",
+    "productName": "OpenBeam Local Transfer",
+    "directories": {
+      "buildResources": "desktop",
+      "output": "release"
+    },
+    "files": [
+      "desktop/main.cjs",
+      "server.js",
+      "public/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "desktop/icon.png",
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "OpenBeam-Local-Transfer-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OpenBeam Local Transfer"
+    }
+  }
+}

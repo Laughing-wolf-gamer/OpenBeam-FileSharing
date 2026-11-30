@@ -128,6 +128,11 @@ const Footer = () => {
 										</a>
 									</li>
 									<li>
+										<a href="/local-transfer" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+											Local Transfer
+										</a>
+									</li>
+									<li>
 									</li>
 							{/* <li>
 								<a href="/tools" className="text-base text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
