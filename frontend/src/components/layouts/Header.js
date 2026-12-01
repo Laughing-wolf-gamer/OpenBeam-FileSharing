@@ -41,7 +41,7 @@ const NAV_GROUPS = [
 			{ path: "/drop-zone", label: "Drop Zone" }
 		]
 	},
-{
+	{
 		label: "Live",
 		path: "/live-share"
 	},

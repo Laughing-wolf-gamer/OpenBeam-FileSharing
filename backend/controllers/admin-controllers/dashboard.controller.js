@@ -86,6 +86,10 @@ const svcUploadingChart = async (chartType) => {
         startDate.setDate(today.getDate() - 29);
         startDate.setHours(0, 0, 0, 0);
         endDate.setHours(23, 59, 59, 999);
+    } else if (chartType === 'last90days') {
+        startDate.setDate(today.getDate() - 89);
+        startDate.setHours(0, 0, 0, 0);
+        endDate.setHours(23, 59, 59, 999);
     } else if (chartType === 'last365days') {
         startDate.setDate(today.getDate() - 364);
         startDate.setHours(0, 0, 0, 0);
@@ -97,6 +101,7 @@ const svcUploadingChart = async (chartType) => {
         yesterday: { $hour: '$createdAt' },
         last7days: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
         last30days: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+        last90days: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
         last365days: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
     };
 
@@ -852,15 +857,13 @@ export const getFolderUploadFrequency = async (req, res) => {
     });
 };
 
-async function computeDashboardSummary(userId) {
-    const days = 7;
-    const chartType = 'last7days';
-    const sharersLimit = 10;
-    const avgExpireDays = 30;
+async function computeDashboardSummary(days) {
+    const chartType = `last${days}days`;
+    const sharersLimit = 5;
 
     const now = new Date();
-    const currentStart = new Date(now); currentStart.setDate(now.getDate() - avgExpireDays);
-    const previousStart = new Date(currentStart); previousStart.setDate(previousStart.getDate() - avgExpireDays);
+    const currentStart = new Date(now); currentStart.setDate(now.getDate() - days);
+    const previousStart = new Date(currentStart); previousStart.setDate(previousStart.getDate() - days);
 
     // Run all dashboard queries in parallel
     const [
@@ -924,14 +927,15 @@ async function computeDashboardSummary(userId) {
     };
 }
 export const getDashboardSummary = async (req, res) => {
-	const userId = req.user?._id?.toString() || 'guest';
-	const cacheKey = `dashboard:summary:${userId}`;
+	const requestedDays = parseIntQ(req.query.days, 7);
+	const days = [7, 30, 90].includes(requestedDays) ? requestedDays : 7;
+	const cacheKey = `dashboard:summary:${days}`;
 	// Try to get cached data
 	const cached = await redis.get(cacheKey);
 	if (cached) {
 		return res.status(200).json(JSON.parse(cached));
 	}
-    const summary = await computeDashboardSummary(userId);
+    const summary = await computeDashboardSummary(days);
 
 	// Cache the result for 60 seconds
 	await redis.set(cacheKey, JSON.stringify(summary), 'EX', 60);
