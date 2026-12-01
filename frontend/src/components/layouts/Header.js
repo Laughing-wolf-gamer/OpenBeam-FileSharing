@@ -7,13 +7,11 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { Moon, Sun, Menu, X, SunMoon, QrCodeIcon, ChevronDown, ChevronRight } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { motion, AnimatePresence } from 'framer-motion';
 import { getInitials, openSocial } from '../../config';
 import { useAuthOverlay } from '../overlays/AuthOverlay';
 import logger from '../../utils/logger.utils';
 import { isBrowser } from '../../utils/browser';
 import { useToast } from '../../hooks/use-toast';
-import { useSelector } from 'react-redux';
 import { getVisitedPages, markPageVisited } from '../../utils/visitedPages';
 import axiosInstance from '../../utils/axiosInstance';
 import { useData } from '../../contexts/DataContext';

@@ -1,0 +1,23 @@
+appId: cloud.openbeam.localtransfer
+productName: OpenBeam Local Transfer
+electronVersion: 22.3.27
+directories:
+  buildResources: desktop
+  output: release/windows-7
+files:
+  - desktop/main.cjs
+  - server.js
+  - public/**/*
+  - package.json
+win:
+  icon: desktop/icon.png
+  target:
+    - nsis
+  artifactName: OpenBeam-Local-Transfer-Windows-7-Setup.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: OpenBeam Local Transfer

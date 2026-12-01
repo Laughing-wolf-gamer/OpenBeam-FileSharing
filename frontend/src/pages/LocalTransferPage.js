@@ -1,10 +1,17 @@
 import { Helmet } from 'react-helmet-async';
 import { Download, HardDrive, Wifi } from 'lucide-react';
+import { useState } from 'react';
 
-const installerUrl = 'https://github.com/Laughing-wolf-gamer/OpenBeam-FileSharing/releases/latest/download/OpenBeam-Local-Transfer-Setup.exe';
+const installerUrls = {
+	'7': 'https://github.com/Laughing-wolf-gamer/OpenBeam-FileSharing/releases/latest/download/OpenBeam-Local-Transfer-Windows-7-Setup.exe',
+	'10': 'https://github.com/Laughing-wolf-gamer/OpenBeam-FileSharing/releases/latest/download/OpenBeam-Local-Transfer-Setup.exe',
+	'11': 'https://github.com/Laughing-wolf-gamer/OpenBeam-FileSharing/releases/latest/download/OpenBeam-Local-Transfer-Setup.exe',
+};
 
-export const LocalTransferPage = () => (
-	<>
+export const LocalTransferPage = () => {
+	const [windowsVersion, setWindowsVersion] = useState('10');
+
+	return <>
 		<Helmet>
 			<title>OpenBeam Local Transfer | Offline LAN File Sharing</title>
 			<meta
@@ -26,16 +33,36 @@ export const LocalTransferPage = () => (
 				<p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-gray-600 dark:text-gray-300">
 					Use a Windows PC as the host. Other computers and handheld devices join from a browser and download directly from that PC.
 				</p>
+				<div className="mx-auto mt-8 max-w-xs text-left">
+					<label htmlFor="windows-version" className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-200">
+						Choose your Windows version
+					</label>
+					<select
+						id="windows-version"
+						value={windowsVersion}
+						onChange={event => setWindowsVersion(event.target.value)}
+						className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+					>
+						<option value="7">Windows 7</option>
+						<option value="10">Windows 10</option>
+						<option value="11">Windows 11</option>
+					</select>
+				</div>
 				<a
-					href={installerUrl}
+					href={installerUrls[windowsVersion]}
 					className="mt-8 inline-flex items-center gap-3 rounded-xl bg-blue-700 px-6 py-4 font-semibold text-white shadow-lg transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 dark:focus:ring-blue-900"
 				>
 					<Download className="h-5 w-5" aria-hidden="true" />
-					Download for Windows
+					Download for Windows {windowsVersion}
 				</a>
 				<p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-					Windows host app · Child devices need only a browser
+					{windowsVersion === '7' ? 'Legacy Windows 7 build · Child devices need only a browser' : 'Windows host app · Child devices need only a browser'}
 				</p>
+				{windowsVersion === '7' && (
+					<p className="mx-auto mt-2 max-w-xl text-xs leading-5 text-amber-700 dark:text-amber-300">
+						Windows 7 is no longer supported by Microsoft. This legacy build uses an older, unsupported Electron runtime; use it only on trusted private networks.
+					</p>
+				)}
 				<p className="mx-auto mt-2 max-w-xl text-xs leading-5 text-gray-500 dark:text-gray-400">
 					If the installer is unsigned, Windows may show a security warning. Download it only from the official OpenBeam release.
 				</p>
@@ -67,4 +94,4 @@ export const LocalTransferPage = () => (
 			</div>
 		</main>
 	</>
-);
+};

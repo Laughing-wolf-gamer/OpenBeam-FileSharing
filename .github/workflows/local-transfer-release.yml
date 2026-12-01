@@ -57,15 +57,30 @@ jobs:
           CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: npm run dist:win
 
+      - name: Build Windows 7 legacy installer
+        working-directory: backend/local-transfer
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: npx electron-builder --win nsis --config electron-builder.windows-7.yml
+
       - name: Publish installer on GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: pwsh
         run: |
-          $installer = ".\backend\local-transfer\release\OpenBeam-Local-Transfer-Setup.exe"
-          $checksum = "$installer.sha256"
-          $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
-          Set-Content -LiteralPath $checksum -Value "$hash  OpenBeam-Local-Transfer-Setup.exe" -NoNewline -Encoding ascii
-          gh release create "$env:GITHUB_REF_NAME" $installer $checksum `
+          $installers = @(
+            ".\backend\local-transfer\release\OpenBeam-Local-Transfer-Setup.exe",
+            ".\backend\local-transfer\release\windows-7\OpenBeam-Local-Transfer-Windows-7-Setup.exe"
+          )
+          $assets = @()
+          foreach ($installer in $installers) {
+            $checksum = "$installer.sha256"
+            $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+            Set-Content -LiteralPath $checksum -Value "$hash  $(Split-Path -Leaf $installer)" -NoNewline -Encoding ascii
+            $assets += $installer
+            $assets += $checksum
+          }
+          gh release create "$env:GITHUB_REF_NAME" @assets `
             --title "OpenBeam Local Transfer $env:GITHUB_REF_NAME" `
             --generate-notes

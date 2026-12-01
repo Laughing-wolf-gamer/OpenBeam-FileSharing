@@ -6,7 +6,7 @@ are stored on the parent and are not sent to OpenBeam's cloud.
 
 ## Install the Windows host app
 
-Download the Windows installer from the [OpenBeam Local Transfer page](https://openbeam.cloud/local-transfer).
+Choose Windows 7, 10, or 11 on the [OpenBeam Local Transfer page](https://openbeam.cloud/local-transfer) to download the matching installer. Windows 10 and 11 use the current build. Windows 7 uses a separate legacy build based on Electron 22, which is no longer supported or security-maintained; use it only on trusted private networks.
 Install and launch **OpenBeam Local Transfer** on the parent computer. The app
 shows available local network addresses; choose the address reachable from the
 child device and share its room link. The child opens that link in any modern
@@ -20,8 +20,11 @@ different storage directory.
 
 ## Build and publish a Windows installer
 
-The release workflow builds a per-user Windows installer and attaches it to a
-GitHub Release when a `local-transfer-v*` tag is pushed. It can build for free
+The release workflow builds per-user Windows installers for Windows 10/11 and
+Windows 7 and attaches them to a GitHub Release when a `local-transfer-v*` tag
+is pushed. The Windows 7 build uses Electron 22 because newer Electron versions
+do not support Windows 7; Electron 22 is end-of-life and receives no security
+updates. It can build for free
 without a code-signing certificate; Windows may show a SmartScreen warning for
 an unsigned installer. To sign releases, configure both repository secrets:
 `WINDOWS_CERTIFICATE_BASE64` (a base64-encoded Windows code-signing PFX) and
@@ -37,8 +40,8 @@ git tag local-transfer-v1.0.0
 git push origin local-transfer-v1.0.0
 ```
 
-The website's download button points to the latest installer asset. Verify the
-GitHub Actions build and download the installer from a clean Windows machine
+The website's download buttons point to the matching installer assets in the
+latest release. Verify both installers on their supported Windows versions
 before announcing a release.
 
 ## Run the development host from Node.js

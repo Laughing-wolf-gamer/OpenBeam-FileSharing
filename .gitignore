@@ -132,7 +132,7 @@ dist
 
 uploads/
 backend/local-transfer/storage/
-backend/local-transfer/release/
+backend/local-transfer/release*/
 *last_cleanup_run.txt
 cloud/temp/chunks/
 # Track the renderer deployment template without committing local secrets.
