@@ -33,6 +33,7 @@ import logger from "../utils/logger.utils";
 import { useToast } from "../hooks/use-toast";
 import { isBrowser } from "../utils/browser";
 import { useData } from "./DataContext";
+import { uploadPendingChunks } from "../utils/uploadPendingChunks";
 
 const UploadingContext = createContext();
 const formatElapsed = (seconds) => {
@@ -165,7 +166,6 @@ export const UploadingProvider = ({ children }) => {
 	const { user } = useAuth();
 	const dispatch = useDispatch();
 	const { toast } = useToast();
-	const uploadSpeedRef = useRef(0);
 	const [uploadSpeed, setUploadSpeed] = useState(0);
 	const { RecentUploads, dropZoneFiles,isLoading } = useSelector((s) => s.uploads);
 
@@ -243,36 +243,35 @@ export const UploadingProvider = ({ children }) => {
 
 			// Set progress state to reflect already uploaded chunks
 			const alreadyUploaded = uploadedChunksSet.size;
-			const pct = Math.round((alreadyUploaded / totalChunks) * 100);
+			const pct = totalChunks ? Math.round((alreadyUploaded / totalChunks) * 100) : 0;
 			setUploadProgress(pct);
 			setFileProgresses((p) => ({ ...p, [realFileId]: pct }));
 
 			// Start timer from 0 or keep running
 			if (!timerRef.current) startUploadTimer();
 
-			for (let i = 0; i < totalChunks; i++) {
-				if (uploadedChunksSet.has(i)) continue; // skip already uploaded
-				const chunk = targetFile.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-				const start = Date.now();
+			const transferStartedAt = performance.now();
+			let transferredBytes = 0;
+			await uploadPendingChunks(totalChunks, uploadedChunksSet, async (chunkNumber) => {
+				const offset = chunkNumber * CHUNK_SIZE;
+				const chunk = targetFile.slice(offset, offset + CHUNK_SIZE);
 				await uploadChunk({
 					chunk,
 					fileId: realFileId,
-					chunkNumber: i,
+					chunkNumber,
 					totalChunks,
 				});
-				const duration = (Date.now() - start) / 1000;
-				const currentSpeed = (chunk.size * 8) / (duration * 1024 * 1024);
 
-				uploadSpeedRef.current = uploadSpeedRef.current * 0.7 + currentSpeed * 0.3;
-				setUploadSpeed(uploadSpeedRef.current);
+				ResumeManager.addChunk(realFileId, chunkNumber);
+				uploadedChunksSet.add(chunkNumber);
+				transferredBytes += chunk.size;
+				const duration = (performance.now() - transferStartedAt) / 1000;
+				if (duration > 0) setUploadSpeed((transferredBytes * 8) / (duration * 1024 * 1024));
 
-				ResumeManager.addChunk(realFileId, i);
-
-				const pctNow = Math.round(((uploadedChunksSet.size + (i - uploadedChunksSet.size + 1)) / totalChunks) * 100);
-				const uploadedNow = Array.from(uploadedChunksSet).length + (i - uploadedChunksSet.size + 1);
-				setUploadProgress(Math.round((uploadedNow / totalChunks) * 100));
-				setFileProgresses((p) => ({ ...p, [realFileId]: Math.round((uploadedNow / totalChunks) * 100) }));
-			}
+				const progress = Math.round((uploadedChunksSet.size / totalChunks) * 100);
+				setUploadProgress(progress);
+				setFileProgresses((p) => ({ ...p, [realFileId]: progress }));
+			});
 
 			const res = await apiRequest(`${BASE_URL}/upload/merge`, "POST", {
 				fileId: realFileId,
@@ -332,6 +331,7 @@ export const UploadingProvider = ({ children }) => {
 	};
 
 	const markUploadSuccess = async ({ shareIds } = {}) => {
+		if (user && shareIds?.length) dispatch(fetchRecentUploads());
 		const id = attemptIdRef.current;
 		if (!id) return;
 		const { attempt, conversionRecorded } = await apiRequest(
@@ -435,6 +435,7 @@ export const UploadingProvider = ({ children }) => {
 			CurrentTime: currentTime.toLocaleTimeString(),
 		}),
 		[
+			user,
 			uploading,
 			error,
 			uploadProgress,

@@ -11,6 +11,7 @@ import { UPLOAD_DIR } from './middleware/uploader.middleware.js';
 import { initSocketServer } from './lib/socket.controller.js';
 import { allowedOrigins } from './lib/other.utils.js';
 import { startKeepAlive } from './lib/utils/keepAlive.utils.js';
+import { startExpiryReminders } from './lib/expiryReminders.js';
 // import './lib/cleanupExpiredFiles.js';
 import logger from './lib/winston.utils.js';
 
@@ -211,6 +212,7 @@ app.use((err, req, res, next) => {
 const startServer = async () => {
     try {
         await connectToDb();
+        startExpiryReminders(process.env.CLIENT_URL);
         initSocketServer(server, allowedOrigins);
         server.listen(PORT, () => {
             logger.info(`Server & Socket.IO is running on ${process.env.API_URL}`);

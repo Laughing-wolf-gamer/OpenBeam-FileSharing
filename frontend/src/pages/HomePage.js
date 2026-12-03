@@ -14,6 +14,7 @@ import SEOManager from '../hooks/SEOManager';
 import useDragScroll from '../hooks/useDragScroll';
 import { useHomeData } from '../contexts/HomeDataContext';
 import HeroUploadSection from '../components/home/HeroUploadSection';
+import HomeRecentUploads from '../components/home/HomeRecentUploads';
 
 const WhyChooseUsSection = lazy(() =>
 	import('../components/home/WhyChooseUsSection')
@@ -131,6 +132,7 @@ const HomePage = () => {
 				updateActiveTabs={updateActiveTabs}
 				onTabKeyDown={onTabKeyDown}
 			/>
+			<HomeRecentUploads />
 			<nav
 				aria-label="Explore OpenBeam"
 				className="mx-auto grid max-w-7xl gap-4 px-6 pb-10 sm:grid-cols-2 lg:grid-cols-3"

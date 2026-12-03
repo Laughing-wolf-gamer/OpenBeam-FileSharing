@@ -8,6 +8,50 @@ const toInt = (v, d = 0) => {
 	return Number.isFinite(n) ? n : d;
 };
 
+export const getGuestUploaderEmails = async (req, res, next) => {
+	const page = Math.min(1000000, Math.max(1, Math.trunc(toInt(req.query.page, 1))));
+	const limit = 25;
+	const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 254).toLowerCase() : '';
+	const days = 30;
+	const now = new Date();
+	const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days + 1));
+
+	try {
+		const [result] = await UploadAttempt.aggregate([
+			{ $match: { status: 'success', totalFiles: { $gt: 0 }, userId: null, authenticated: { $ne: true }, guestEmail: { $type: 'string' } } },
+			{ $project: { email: { $toLower: { $trim: { input: '$guestEmail' } } }, uploadedAt: { $ifNull: ['$endedAt', '$createdAt'] } } },
+			{ $match: { email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ } },
+			...(search ? [{ $match: { $expr: { $gte: [{ $indexOfCP: ['$email', { $literal: search }] }, 0] } } }] : []),
+			{ $facet: {
+				items: [
+					{ $group: { _id: '$email', uploads: { $sum: 1 }, lastUploadedAt: { $max: '$uploadedAt' } } },
+					{ $sort: { lastUploadedAt: -1, _id: 1 } },
+					{ $skip: (page - 1) * limit },
+					{ $limit: limit },
+					{ $project: { _id: 0, email: '$_id', uploads: 1, lastUploadedAt: 1 } },
+				],
+				count: [{ $group: { _id: '$email' } }, { $count: 'total' }],
+				daily: [
+					{ $match: { uploadedAt: { $gte: since, $lte: now } } },
+					{ $group: { _id: { date: { $dateToString: { format: '%Y-%m-%d', date: '$uploadedAt', timezone: 'UTC' } }, email: '$email' } } },
+					{ $group: { _id: '$_id.date', uniqueEmails: { $sum: 1 } } },
+				],
+			} },
+		]).allowDiskUse(true);
+
+		const total = result?.count[0]?.total ?? 0;
+		const dailyCounts = new Map(result?.daily.map(row => [row._id, row.uniqueEmails]));
+		const daily = Array.from({ length: days }, (_, index) => {
+			const date = new Date(Date.UTC(since.getUTCFullYear(), since.getUTCMonth(), since.getUTCDate() + index)).toISOString().slice(0, 10);
+			return { date, uniqueEmails: dailyCounts.get(date) ?? 0 };
+		});
+		res.set('Cache-Control', 'no-store');
+		return res.json({ items: result?.items ?? [], page, total, pages: Math.ceil(total / limit), daily });
+	} catch (error) {
+		return next(error);
+	}
+};
+
 export const getUploadAttempts = async (req, res) => {
 	const page = Math.max(1, toInt(req.query.page, 1));
 	const limit = Math.min(100, Math.max(1, toInt(req.query.limit, 10)));
