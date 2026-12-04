@@ -1,6 +1,5 @@
 import { lazy, useCallback, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-import { useAuthOverlay } from "../overlays/AuthOverlay";
 import { BASE_URL } from "../../config";
 import { useToast } from "../../hooks/use-toast";
 import useRememberMe from "../../hooks/useRememberMe";
@@ -16,8 +15,7 @@ const AuthToggle = lazy(()=> import("../auth/AuthToggle"));
 const AuthFooter = lazy(()=> import("../auth/AuthFooter"));
 const EmailAuthForm = lazy(()=> import("../auth/EmailAuthForm"));
 
-export const LoginAuth = () => {
-	const { open } = useAuthOverlay();
+export const LoginAuth = ({ onSwitchMode }) => {
 	const { login, loginWithGoogleToken,authUsingGithub, user, isLoading } = useAuth();
 	const { authFlags } = useData();
 	const { toast } = useToast();
@@ -92,7 +90,7 @@ export const LoginAuth = () => {
 			<AuthFooter
 				text="Don't have an account?"
 				action="Sign up"
-				onClick={() => open("signup")}
+				onClick={() => onSwitchMode("signup")}
 			/>
 		</CardWrapper>
 	);

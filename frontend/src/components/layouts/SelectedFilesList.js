@@ -202,7 +202,7 @@ export default memo(function SelectedFilesList({
 	const handleAddToZipChange = useCallback(
 		(fileId, checked) => {
 			if (!user) {
-				openAuthOverlay("login");
+				openAuthOverlay("login", "Sign in to combine the selected files into a ZIP archive.");
 				return;
 			}
 
@@ -240,7 +240,7 @@ export default memo(function SelectedFilesList({
 
 	const toggleAllZip = useCallback(() => {
 		if (!user) {
-			openAuthOverlay("login");
+			openAuthOverlay("login", "Sign in to combine the selected files into a ZIP archive.");
 			return;
 		}
 

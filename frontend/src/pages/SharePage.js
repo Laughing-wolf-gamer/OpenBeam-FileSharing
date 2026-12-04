@@ -668,14 +668,14 @@ export const SharePage = () => {
 												<Button
 													variant="primary"
 													size="md"
-													onClick={() => open("signup")}
+													onClick={() => open("signup", "Use an OpenBeam account to create and save a branded download page.")}
 												>
 													Register
 												</Button>
 												<Button
 													variant="outline"
 													size="md"
-													onClick={() => open("login")}
+													onClick={() => open("login", "Use an OpenBeam account to create and save a branded download page.")}
 												>
 													Login
 												</Button>

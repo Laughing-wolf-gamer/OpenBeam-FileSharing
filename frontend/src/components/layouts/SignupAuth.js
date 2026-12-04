@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-import { useAuthOverlay } from "../overlays/AuthOverlay";
 import useRememberMe from "../../hooks/useRememberMe";
 import useAuthRedirect from "../../hooks/useAuthRedirect";
 import CardWrapper from "../ui/CardWrapper";
@@ -14,8 +13,7 @@ import { BASE_URL } from "../../config";
 import { useToast } from "../../hooks/use-toast";
 import { useData } from "../../contexts/DataContext";
 
-export const SignupAuth = () => {
-	const { open } = useAuthOverlay();
+export const SignupAuth = ({ onSwitchMode }) => {
 	const { register, loginWithGoogleToken, user, isLoading } = useAuth();
 	const { authFlags } = useData();
 	const { toast } = useToast();
@@ -110,7 +108,7 @@ export const SignupAuth = () => {
 			<AuthFooter
 				text="Already have an account?"
 				action="Log in"
-				onClick={() => open("login")}
+				onClick={() => onSwitchMode("login")}
 			/>
 		</CardWrapper>
 	);

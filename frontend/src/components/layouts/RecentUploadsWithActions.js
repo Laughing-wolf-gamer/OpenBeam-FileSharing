@@ -63,7 +63,7 @@ const RecentUploadsWithActions = ({ file,isSelected, onSelect,onCopy, onReplace,
 		e.stopPropagation();
 
 		if (!user) {
-			open('signup');
+			open('login', 'Sign in to access your upload. Keeping the same link when you replace a file requires a premium subscription.');
 			return;
 		}
 

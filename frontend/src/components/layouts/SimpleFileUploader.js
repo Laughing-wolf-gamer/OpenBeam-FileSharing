@@ -1,3 +1,4 @@
+import { promptUploadSignIn } from '../../utils/uploadEvents';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUploading } from '../../contexts/UploadingContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -478,7 +479,7 @@ const SimpleFileUploader = () => {
         } catch (error) {
             logger.error('Failed to create upload attempt', error);
             if (!user && (error?.code === 'GUEST_UPLOAD_SESSION_LIMIT' || error?.code === 'MAX_FILES_LIMIT' || error?.status === 429) && isBrowser) {
-                window.dispatchEvent(new CustomEvent('auth:open-login'));
+                promptUploadSignIn(error);
             }
             toast({
                 title: 'Unable to start upload',

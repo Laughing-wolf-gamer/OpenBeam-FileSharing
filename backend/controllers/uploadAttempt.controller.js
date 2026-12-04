@@ -402,46 +402,24 @@ export const startAttempt = async (req, res) => {
 	return res.status(201).json({ success: true, canUpload: true, attempt });
 }
 
+const getAttemptOwner = (req) => {
+	const uniqueId = normStr(req.body?.uniqueId);
+	if (req.user?.id) return { userId: req.user.id };
+	if (uniqueId) return { uniqueId, authenticated: { $ne: true } };
+	return { authenticated: { $exists: false }, userId: null };
+};
+
 export const updateProgress = async (req, res) => {
 	const { id } = req.params;
-	const pct = Math.max(0, Math.min(100, Number(req.body?.progress) || 0));
-	const set = { progress: pct };
-
-	if (Number.isFinite(Number(req.body?.completedFiles))) set.completedFiles = Number(req.body.completedFiles);
-	if (Number.isFinite(Number(req.body?.completedBytes))) set.completedBytes = Number(req.body.completedBytes);
-
-	// Check Redis for current status and progress
-	let cachedAttempt = null;
-	let skipDb = false;
-	try {
-		const cached = await redis.get(`attempt:${id}`);
-		if (cached) {
-			cachedAttempt = JSON.parse(cached);
-			// If already completed or failed, skip DB update
-			if (cachedAttempt.status === 'success' || cachedAttempt.status === 'failed') {
-				skipDb = true;
-			}
-			// Only update DB if progress changed by at least 5%
-			if (!skipDb && typeof cachedAttempt.progress === 'number' && Math.abs(cachedAttempt.progress - pct) < 5) {
-				skipDb = true;
-			}
-		}
-	} catch (err) {
-		logger.error('Redis cache error (updateProgress pre-check):', err);
-	}
-
-	let attempt = cachedAttempt;
-	if (!skipDb) {
-		attempt = await UploadAttempt.findByIdAndUpdate(id, { $set: set }, { new: true });
-		if (!attempt) return res.status(404).json({ success: false, message: 'Not found' });
-	}
-	// Update Redis cache for progress
-	try {
-		await redis.set(`attempt:${id}`, JSON.stringify({ ...(attempt || {}), ...set }), 'EX', 60 * 10);
-		await redis.set(`uploading:${id}`, `progress:${pct}`, 'EX', 60 * 10);
-	} catch (err) {
-		logger.error('Redis cache error (updateProgress):', err);
-	}
+	if (!mongoose.isValidObjectId(id)) return res.status(404).json({ success: false, message: 'Not found' });
+	const pct = Math.max(0, Math.min(99, Number(req.body?.progress) || 0));
+	const filter = { _id: id, ...getAttemptOwner(req) };
+	const attempt = await UploadAttempt.findOneAndUpdate(
+		{ ...filter, status: 'started', progress: { $lt: pct } },
+		{ $max: { progress: pct } },
+		{ new: true }
+	) || await UploadAttempt.findOne(filter);
+	if (!attempt) return res.status(404).json({ success: false, message: 'Not found' });
 	return res.status(200).json({ success: true, attempt });
 };
 
@@ -450,10 +428,7 @@ export const completeAttempt = async (req, res) => {
 	const shareIds = Array.isArray(req.body?.shareIds) ? req.body.shareIds.map(normStr).filter(Boolean) : [];
 	const folderId = normStr(req.body?.folderId);
 	if (!mongoose.isValidObjectId(id)) return res.status(404).json({ success: false, message: 'Not found' });
-	const uniqueId = normStr(req.body?.uniqueId);
-	const owner = uniqueId
-		? { uniqueId, ...(req.user?.id ? { userId: req.user.id } : { authenticated: { $ne: true } }) }
-		: req.user?.id ? { userId: req.user.id } : { authenticated: { $exists: false }, userId: null };
+	const owner = getAttemptOwner(req);
 	const verified = {
 		_id: id,
 		...owner,
@@ -499,9 +474,10 @@ export const completeAttempt = async (req, res) => {
 
 export const failAttempt = async (req, res) => {
 	const { id } = req.params;
+	if (!mongoose.isValidObjectId(id)) return res.status(404).json({ success: false, message: 'Not found' });
 	const msg = normStr(req.body?.errorMessage) || 'Upload failed';
 	const attempt = await UploadAttempt.findOneAndUpdate(
-		{ _id: id, status: 'started' },
+		{ _id: id, ...getAttemptOwner(req), status: 'started' },
 		{ $set: { status: 'failed', endedAt: new Date(), errorMessage: msg } },
 		{ new: true }
 	);

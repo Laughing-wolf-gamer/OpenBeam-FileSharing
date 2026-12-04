@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useCallback, useEffect, useId, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Loader, X } from 'lucide-react';
@@ -12,18 +12,21 @@ const SignupAuth = lazy(()=> import('../layouts/SignupAuth').then(m => ({ defaul
 export const AuthOverlayContext = React.createContext({ open: () => {}, close: () => {} });
 
 export const AuthOverlayProvider = ({ children }) => {
-	const { user,error } = useAuth();
+	const { user } = useAuth();
 	const { uploading } = useUploading();
 	const location = useLocation();
 
-	const [openState, setOpenState] = useState({ open: false, mode: 'login' });
+	const [openState, setOpenState] = useState({ open: false, mode: 'login', reason: '' });
+	const titleId = useId();
+	const reasonId = useId();
 
-	const open = useCallback((mode = 'login') => {
+	const open = useCallback((mode = 'login', reason = '') => {
 		if (user) return;
-		setOpenState({ open: true, mode });
+		setOpenState({ open: true, mode, reason });
 	}, [user]);
 
-	const close = useCallback(() => setOpenState({ open: false, mode: 'login' }), []);
+	const switchMode = useCallback((mode) => setOpenState((current) => ({ ...current, mode })), []);
+	const close = useCallback(() => setOpenState({ open: false, mode: 'login', reason: '' }), []);
 
 	useEffect(() => {
 		if (user && openState.open) close();
@@ -61,8 +64,8 @@ export const AuthOverlayProvider = ({ children }) => {
 
 	useEffect(() => {
 		if (!isBrowser) return;
-		const onOpenLogin = () => {
-			if (!user) open('login');
+		const onOpenLogin = (event) => {
+			if (!user) open('login', event.detail?.reason);
 		};
 		window.addEventListener('auth:open-login', onOpenLogin);
 		return () => window.removeEventListener('auth:open-login', onOpenLogin);
@@ -80,12 +83,21 @@ export const AuthOverlayProvider = ({ children }) => {
 
 					<div className="absolute inset-0 flex items-center justify-center p-4">
 						<div
+							role="dialog"
+							aria-modal="true"
+							aria-labelledby={titleId}
+							aria-describedby={openState.reason ? reasonId : undefined}
 							onClick={(e) => e.stopPropagation()}
 							className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-200/60 dark:border-gray-700/60 bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl shadow-2xl p-6 animate-in fade-in zoom-in-95"
 						>
-							<h2 className="text-xl font-semibold text-center mb-4 dark:text-white">
+							<h2 id={titleId} className="text-xl font-semibold text-center mb-4 dark:text-white">
 								Welcome to OpenBeam
 							</h2>
+							{openState.reason && (
+								<p id={reasonId} className="mb-4 rounded-lg bg-primary-50 px-4 py-3 text-sm text-gray-800 dark:bg-primary-950/40 dark:text-gray-200">
+									{openState.reason}
+								</p>
+							)}
 							{/* Close */}
 							<button
 								aria-label="Close"
@@ -103,7 +115,11 @@ export const AuthOverlayProvider = ({ children }) => {
 										</div>
 									}
 								>
-									{openState.mode === "login" ? <LoginAuth /> : <SignupAuth />}
+									{openState.mode === "login" ? (
+										<LoginAuth onSwitchMode={switchMode} />
+									) : (
+										<SignupAuth onSwitchMode={switchMode} />
+									)}
 								</Suspense>
 							</GoogleOAuthProvider>
 

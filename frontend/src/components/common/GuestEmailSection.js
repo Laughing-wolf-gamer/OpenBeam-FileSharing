@@ -32,7 +32,7 @@ const GuestEmailSection = ({
 					<Button
 						variant="primary"
 						className="w-full sm:flex-1 rounded-full"
-						onClick={() => open("login")}
+						onClick={() => open("login", "Use an OpenBeam account to access advanced upload settings like encryption and link expiration controls.")}
 					>
 						Login
 					</Button>
@@ -40,7 +40,7 @@ const GuestEmailSection = ({
 					<Button
 						variant="outline"
 						className="w-full sm:flex-1 rounded-full border-primary-600 text-primary-600"
-						onClick={() => open("signup")}
+						onClick={() => open("signup", "Use an OpenBeam account to access advanced upload settings like encryption and link expiration controls.")}
 					>
 						Sign Up
 					</Button>

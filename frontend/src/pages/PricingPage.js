@@ -10,6 +10,10 @@ import {
 	ArrowRight,
 	Lock,
 	Loader2,
+	FileUp,
+	CalendarClock,
+	Image,
+	Users,
 } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
@@ -40,6 +44,29 @@ const ENTITLEMENT_LABELS = {
 };
 
 const ALL_ENTITLEMENT_KEYS = Object.keys(ENTITLEMENT_LABELS);
+
+const PREMIUM_FEATURES = [
+	{
+		icon: FileUp,
+		title: 'Replace files and keep the same link',
+		description: 'Upload a new version of a file and let recipients download it from the link you already shared.',
+	},
+	{
+		icon: CalendarClock,
+		title: 'Update file expiration',
+		description: 'Change the expiration date and time for a file after you share it.',
+	},
+	{
+		icon: Image,
+		title: 'Customize download pages',
+		description: 'Give recipients a branded download page with your own background image, colors, and logo.',
+	},
+	{
+		icon: Users,
+		title: 'Create collaborative workspaces',
+		description: 'Create a shared workspace to organize files and collaborate with your team.',
+	},
+];
 
 const normalizeSubscriptionType = (value, fallback = 'monthly') => {
 	const raw = String(value || '').trim().toLowerCase();
@@ -207,7 +234,9 @@ export const PricingPage = () => {
 			}
 
 			if (!user) {
-				open('signup');
+				open('signup', plan.priceType === 'one-time'
+					? 'Use an OpenBeam account to buy tokens and track your balance.'
+					: 'Use an OpenBeam account to subscribe and manage your premium plan.');
 				return;
 			}
 
@@ -283,7 +312,7 @@ export const PricingPage = () => {
 			<CheckoutConfirmation />
 			<SEOManager
 				title="Pricing and Plans | OpenBeam"
-				description="Compare OpenBeam plans for secure file sharing, large uploads, and folder transfers."
+				description="Compare OpenBeam plans and explore same-link file replacement, expiration controls, and branded download pages."
 				canonical={`${CLIENT_URL}/pricing`}
 			/>
 			<div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -469,6 +498,22 @@ export const PricingPage = () => {
 					) : null}
 
 				</div>
+				<section aria-labelledby="premium-features-heading" className="my-10">
+					<h2 id="premium-features-heading" className="mb-5 text-center text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">
+						Premium features
+					</h2>
+					<ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+						{PREMIUM_FEATURES.map(({ icon: Icon, title, description }) => (
+							<li key={title} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+								<div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-primary-500/10 text-primary-700 dark:text-primary-300">
+									<Icon className="h-5 w-5" aria-hidden="true" />
+								</div>
+								<h3 className="font-semibold text-gray-900 dark:text-white">{title}</h3>
+								<p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-400">{description}</p>
+							</li>
+						))}
+					</ul>
+				</section>
 				{subscriptionPlans.length > 0 ? (
 					<section className="mt-6" id ="subscriptions">
 

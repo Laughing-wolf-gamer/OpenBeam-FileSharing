@@ -53,7 +53,7 @@ const FolderHistoryPage = lazy(()=> import('./pages/FolderHistoryPage').then(m=>
 const FolderPreviewPage = lazy(()=> import('./pages/FolderPreviewPage').then(m=>({ default: m.FolderPreviewPage })));
 const FAQPage = lazy(()=> import('./pages/FAQPages').then(m=>({ default: m.FAQPage })));
 
-const ProtectedRoute = ({ children }) => {
+const ProtectedRoute = ({ children, reason }) => {
     const { user, isLoading } = useAuth();
     if (isLoading) return <LoadingSpinner/>;
     if (!user) {
@@ -61,7 +61,7 @@ const ProtectedRoute = ({ children }) => {
 			<LoginPromptCard
 				badgeLabel="Account Required"
 				title="Login to continue"
-				description="Sign in to access your uploads, history, and personalized settings across all your devices."
+				description={reason}
 				features={[
 					'Secure access to your uploads and shares',
 					'Sync your activity and preferences',
@@ -206,27 +206,27 @@ function App() {
 									<Route path="/cookies" element={<CookieSettingsPage />} />
 									<Route path="/recent-file" element={<RecentUploadsPage />} />
 									<Route path="/profile" element={
-										<ProtectedRoute>
+										<ProtectedRoute reason="Sign in to view your profile and account dashboard.">
 											<DashboardPage/>
 										</ProtectedRoute>
 									} />
 									<Route path="/files" element={
-										<ProtectedRoute>
+										<ProtectedRoute reason="Sign in to view and manage your uploaded files.">
 											<MyFilesPage />
 										</ProtectedRoute>
 									} />
 									<Route path="/files/:id/settings" element={
-										<ProtectedRoute>
+										<ProtectedRoute reason="Sign in to manage this file?s expiration and access settings.">
 											<FileSettingsPage />
 										</ProtectedRoute>
 									} />
 									<Route path="/folder-history" element={
-										<ProtectedRoute>
+										<ProtectedRoute reason="Sign in to view your folder upload history.">
 											<FolderHistoryPage />
 										</ProtectedRoute>
 									} />
 									<Route path="/settings" element={
-										<ProtectedRoute>
+										<ProtectedRoute reason="Sign in to manage your account settings.">
 											<SettingsPage />
 										</ProtectedRoute>
 									} />
@@ -234,7 +234,7 @@ function App() {
 									<Route
 										path="/live-share"
 										element={
-											<ProtectedRoute>
+											<ProtectedRoute reason="Sign in to start a live sharing session.">
 												<SocketProvider>
 													<LiveSharePage />
 												</SocketProvider>
@@ -244,7 +244,7 @@ function App() {
 									<Route
 										path="/live-room/:roomId"
 										element={
-											<ProtectedRoute>
+											<ProtectedRoute reason="Sign in to join this live sharing room.">
 												<SocketProvider>
 													<LiveRoomPage />
 												</SocketProvider>
@@ -254,7 +254,7 @@ function App() {
 									<Route
 										path="/workspace"
 										element={
-											<ProtectedRoute>
+											<ProtectedRoute reason="Sign in to view your workspaces. Creating a workspace requires a premium subscription.">
 												<SocketProvider>
 													<WorkspacePage />
 												</SocketProvider>
@@ -264,7 +264,7 @@ function App() {
 									<Route
 										path="/workspace/:workspaceId"
 										element={
-											<ProtectedRoute>
+											<ProtectedRoute reason="Sign in to open this workspace.">
 												<SocketProvider>
 													<WorkspacePage />
 												</SocketProvider>
@@ -274,7 +274,7 @@ function App() {
 									<Route
 										path="/workspace/join/:token"
 										element={
-											<ProtectedRoute>
+											<ProtectedRoute reason="Sign in to accept this workspace invitation.">
 												<SocketProvider>
 													<WorkspacePage />
 												</SocketProvider>
@@ -283,7 +283,7 @@ function App() {
 									/>
 
 									<Route path='/drop-zone' element={
-										<ProtectedRoute>
+										<ProtectedRoute reason="Sign in to manage your Drop Zone and view files people send you.">
 											<DropZonePage />
 										</ProtectedRoute>
 									} />

@@ -22,8 +22,8 @@
       "description": "Copy the generated link and send it directly to the intended recipient through your usual communication channel. Explain what the delivery contains, whether a password is needed, and when access expires. Ask the recipient to confirm that they can open the page and obtain the files they need. For supported formats, previews can help them check the content before downloading. Keep your original files until the handover is complete, especially when the shared copy is temporary."
     },
     {
-      "title": "Find the right help for your next upload",
-      "description": "Use the file and folder upload pages to start another transfer, or read the FAQs when you have questions about access and sharing. The OpenBeam blog contains additional file sharing guides. If you need to compare account options, review the current plans and the features listed for each one. File sharing works best when the delivery is organized, the recipient understands how to access it, and the chosen settings match how long the content needs to remain available."
+      "title": "Update a file after sharing its link",
+      "description": "If a client needs another week to review a file, open its File Settings, change Expires At, and select Save Changes. If you sent the wrong version and your plan includes file replacement, use Replace File on the existing upload. The recipient can use the link you already sent. Check the link after replacing the file and tell the recipient if they need to download the revised copy again."
     }
   ]
 }

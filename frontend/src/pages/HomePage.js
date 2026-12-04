@@ -1,5 +1,6 @@
 import SharingGuide from '../components/home/SharingGuide';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, CalendarClock, FileUp, Image } from 'lucide-react';
 import {
 	lazy,
 	useCallback,
@@ -49,6 +50,12 @@ const CTASection = lazy(() =>
 	import('../components/home/CTASection')
 );
 
+const PREMIUM_HIGHLIGHTS = [
+	{ icon: FileUp, label: 'Replace files and keep the same link' },
+	{ icon: CalendarClock, label: 'Change file expiration dates' },
+	{ icon: Image, label: 'Add custom download page backgrounds' },
+];
+
 const HomePage = () => {
 	const navigate = useNavigate();
 	const[activeTabs,setActiveTabs] = useState("file");
@@ -90,7 +97,7 @@ const HomePage = () => {
 
 	const onTabKeyDown = useCallback(
 		(e) => {
-			const order = ['file', 'folder'];
+			const order = ['file', 'folder', 'history'];
 			const idx = order.indexOf(
 				// searchParams.get('tab') || 'file'
 				activeTabs
@@ -98,12 +105,14 @@ const HomePage = () => {
 
 			if (e.key === 'ArrowRight') {
 				e.preventDefault();
-				updateActiveTabs(order[(idx + 1) % order.length]);
+				const nextIndex = (idx + 1) % order.length;
+				updateActiveTabs(order[nextIndex]);
+				e.currentTarget.querySelectorAll('[role="tab"]')[nextIndex]?.focus();
 			} else if (e.key === 'ArrowLeft') {
 				e.preventDefault();
-				updateActiveTabs(
-					order[(idx - 1 + order.length) % order.length]
-				);
+				const nextIndex = (idx - 1 + order.length) % order.length;
+				updateActiveTabs(order[nextIndex]);
+				e.currentTarget.querySelectorAll('[role="tab"]')[nextIndex]?.focus();
 			}
 		},
 		[activeTabs, updateActiveTabs]
@@ -133,6 +142,27 @@ const HomePage = () => {
 				onTabKeyDown={onTabKeyDown}
 			/>
 			<HomeRecentUploads />
+			<section aria-labelledby="home-premium-heading" className="mx-auto max-w-7xl px-6 pb-8">
+				<div className="rounded-xl border border-primary-500/20 bg-white p-5 dark:bg-gray-800">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<h2 id="home-premium-heading" className="text-lg font-semibold text-gray-900 dark:text-white">
+							Premium features
+						</h2>
+						<Link to="/pricing" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 hover:underline dark:text-primary-300">
+							Explore premium plans
+							<ArrowRight className="h-4 w-4" aria-hidden="true" />
+						</Link>
+					</div>
+					<ul className="mt-4 grid gap-3 text-sm text-gray-700 dark:text-gray-200 md:grid-cols-3">
+						{PREMIUM_HIGHLIGHTS.map(({ icon: Icon, label }) => (
+							<li key={label} className="flex items-center gap-2">
+								<Icon className="h-4 w-4 shrink-0 text-primary-700 dark:text-primary-300" aria-hidden="true" />
+								{label}
+							</li>
+						))}
+					</ul>
+				</div>
+			</section>
 			<nav
 				aria-label="Explore OpenBeam"
 				className="mx-auto grid max-w-7xl gap-4 px-6 pb-10 sm:grid-cols-2 lg:grid-cols-3"

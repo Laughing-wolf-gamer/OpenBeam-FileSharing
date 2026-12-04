@@ -11,6 +11,7 @@ import { useFolderUploadForm } from '../hooks/useFolderUploadForm';
 import SEOManager from '../hooks/SEOManager';
 import NotesSection from '../components/layouts/NotesSection';
 import UploadLimitsNotice from '../components/layouts/UploadLimitsNotice';
+import UploadPremiumFeatures from '../components/layouts/UploadPremiumFeatures';
 import FolderSkeleton from '../components/folder-upload/FolderSkeleton';
 import TextAreaSkeleton from '../components/folder-upload/TextAreaSkeleton';
 import AdvanceSkeleton from '../components/folder-upload/AdvanceSkeleton';
@@ -225,7 +226,7 @@ export const FolderUploadPage = () => {
 						anywhere.
 					</h4>
 				</div>
-				<div className="py-12 flex flex-col relative md:flex-row gap-8">
+				<div className="pb-8 flex flex-col relative md:flex-row gap-8">
 					<main className="mx-auto max-w-3xl w-full border border-gray-200 dark:border-gray-800 rounded-xl p-6 bg-white dark:bg-gray-800 shadow">
 						<h2 className="text-3xl dark:text-white font-bold mb-4">
 							Select Folders
@@ -393,6 +394,7 @@ export const FolderUploadPage = () => {
 						/>
 					</aside>
 				</div>
+				<UploadPremiumFeatures />
 				<UploadGuides folders />
 			</div>
 		</div>

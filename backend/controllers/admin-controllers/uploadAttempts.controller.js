@@ -86,7 +86,7 @@ export const getUploadAttempts = async (req, res) => {
 			.sort({ createdAt: -1 })
 			.skip(skip)
 			.limit(limit)
-			.select('status startedAt endedAt progress totalFiles totalBytes userId guestEmail')
+			.select('status startedAt endedAt updatedAt progress errorMessage totalFiles totalBytes userId guestEmail')
 			.populate('userId', 'email name')
 			.lean(),
 		UploadAttempt.countDocuments(filter),
@@ -101,6 +101,7 @@ export const getUploadAttempts = async (req, res) => {
 		};
 	});
 
+	res.set('Cache-Control', 'no-store');
 	return res.status(200).json({
 		success: true,
 		page,
@@ -207,11 +208,12 @@ export const getUploadAttemptReport = async (req, res) => {
 export const getUploadAttemptById = async (req, res) => {
 	const { id } = req.params;
 	const doc = await UploadAttempt.findById(id)
-		.select('status progress startedAt endedAt userId guestEmail recipientEmails ipAddress userAgent zipMerged note files.size files.type files.clientId errorMessage shareIds totalFiles totalBytes')
+		.select('status progress startedAt endedAt updatedAt userId guestEmail recipientEmails ipAddress userAgent zipMerged note files.name files.size files.type files.clientId errorMessage shareIds totalFiles totalBytes')
 		.lean();
 	if (!doc) return res.status(404).json({ success: false, message: 'Not found' });
 	const durationSec =
 	doc?.startedAt && doc?.endedAt ? Math.max(0, Math.round((new Date(doc.endedAt) - new Date(doc.startedAt)) / 1000)) : 0;
+	res.set('Cache-Control', 'no-store');
 	return res.status(200).json({ success: true, item: { ...doc, durationSec } });
 };
 export const deleteAttemsptsBulk = async(req,res)=>{

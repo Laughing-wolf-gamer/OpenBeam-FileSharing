@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import logger from "../../utils/logger.utils";
+import UploadHistory from "../layouts/UploadHistory";
 const SimpleFileUploader = lazy(()=> import("../layouts/SimpleFileUploader"));
 const SimpleFolderUploader = lazy(()=> import("../layouts/SimpleFolderUploader"));
 
@@ -134,12 +135,15 @@ const HeroUploadSection = ({
 						
 						<div
 							role="tablist"
-							aria-label="Upload type"
+							aria-label="Uploads"
 							onKeyDown={onTabKeyDown}
 							className="flex items-center justify-center gap-2 px-4 pt-4"
 						>
 							<button
 								role="tab"
+								id="home-files-tab"
+								aria-controls="home-files-panel"
+								tabIndex={activeTabs === "file" ? 0 : -1}
 								aria-selected={activeTabs === "file"}
 								onClick={() => onTabClick('file')}
 								className={`text-xs sm:text-sm font-medium px-4 py-2 rounded-full transition
@@ -159,6 +163,9 @@ const HeroUploadSection = ({
 
 							<button
 								role="tab"
+								id="home-folders-tab"
+								aria-controls="home-folders-panel"
+								tabIndex={activeTabs === "folder" ? 0 : -1}
 								aria-selected={activeTabs === "folder"}
 								onClick={() => onTabClick('folder')}
 								className={`text-xs sm:text-sm font-medium px-4 py-2 rounded-full transition
@@ -175,12 +182,26 @@ const HeroUploadSection = ({
 									) : null}
 								</span>
 							</button>
+							<button
+								type="button"
+								role="tab"
+								id="home-history-tab"
+								aria-controls="home-history-panel"
+								aria-selected={activeTabs === "history"}
+								tabIndex={activeTabs === "history" ? 0 : -1}
+								onClick={() => onTabClick('history')}
+								className={`rounded-full px-4 py-2 text-xs font-medium transition sm:text-sm ${
+									activeTabs === "history" ? "bg-blue-600 text-white shadow" : "bg-white/60 text-gray-700 hover:bg-blue-100"
+								}`}
+							>
+								History
+							</button>
 						</div>
 						<Suspense
 							fallback ={null}
 						>
 							{activeTabs === "file" && (
-								<div className="px-2 pb-6 md:pt-2">
+								<div id="home-files-panel" role="tabpanel" aria-labelledby="home-files-tab" className="px-2 pb-6 md:pt-2">
 									<SimpleFileUploader />
 								</div>
 							)}
@@ -189,11 +210,16 @@ const HeroUploadSection = ({
 							fallback ={null}
 						>
 							{activeTabs === "folder" && (
-								<div className="px-2 pb-6 pt-2">
+								<div id="home-folders-panel" role="tabpanel" aria-labelledby="home-folders-tab" className="px-2 pb-6 pt-2">
 									<SimpleFolderUploader />
 								</div>
 							)}
 						</Suspense>
+						{activeTabs === "history" && (
+							<div id="home-history-panel" role="tabpanel" aria-labelledby="home-history-tab">
+								<UploadHistory />
+							</div>
+						)}
 					</div>
 				</div>
 			</div>

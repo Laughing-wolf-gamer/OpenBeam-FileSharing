@@ -81,7 +81,7 @@ export const LiveSharePage = () => {
 		}
     }, [socket]);
 	useEffect(()=>{
-		if(!user) open('login');
+		if(!user) open('login', 'Sign in to start a live sharing session.');
 	},[user])
     useEffect(()=>{
         if(socket) socket.emit('room-list');

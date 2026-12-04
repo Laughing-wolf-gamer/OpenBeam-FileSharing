@@ -240,7 +240,7 @@ export default function LiveRoomPage() {
 	const {open} = useAuthOverlay();
     useEffect(()=>{
         if(!user && !isLoading){
-            open('login');
+            open('login', 'Sign in to join this live sharing room.');
         }
     },[user]);
 	

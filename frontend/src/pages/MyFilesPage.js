@@ -234,6 +234,7 @@ export const MyFilesPage = () => {
 	}, [dispatch, canReplaceFiles, refreshAllUploads, toast]);
 	const hasActiveFilters = useMemo(() => {
 		const filterKeys = [
+			'status',
 			'dateRangeStart',
 			'dateRangeEnd',
 			'fileType',
@@ -253,6 +254,7 @@ export const MyFilesPage = () => {
 	const clearAllFilters = useCallback(() => {
 		const newParams = new URLSearchParams(searchParams.toString());
 		[
+			'status',
 			'sortBy',
 			'sortDirection',
 			'dateRangeStart',

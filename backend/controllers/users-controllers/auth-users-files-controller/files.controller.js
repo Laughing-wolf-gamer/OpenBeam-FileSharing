@@ -118,6 +118,8 @@ export const getUsersShareFiles = async (req, res) => {
 
 		/* FETCH FILES */
 		if (req.query.includeHistory === 'true') {
+			if (req.query.status === 'expired') filter.status = 'expired';
+			if (req.query.status === 'active,expired') filter.status = { $in: ['active', 'expired'] };
 			const [result] = await File.aggregate(fileHistoryPipeline({ userId, filter, sort, page: pageInt, limit: limitInt }));
 			const total = result?.count?.[0]?.total || 0;
 			return res.status(200).json({ success: true, files: result?.files || [], pagination: { total, page: pageInt, limit: limitInt, totalPages: Math.ceil(total / limitInt) } });

@@ -1,3 +1,4 @@
+import { promptUploadSignIn } from '../utils/uploadEvents';
 import '../styles/scrollbar.css';
 import { useState, useCallback, useEffect, useMemo, lazy, Suspense, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -16,6 +17,9 @@ import { isBrowser } from '../utils/browser';
 import { useToast } from '../hooks/use-toast';
 import NotesSection from '../components/layouts/NotesSection';
 import UploadLimitsNotice from '../components/layouts/UploadLimitsNotice';
+import UploadPremiumFeatures from '../components/layouts/UploadPremiumFeatures';
+import ExpiredUploadsNotice from '../components/layouts/ExpiredUploadsNotice';
+import UploadHistory from '../components/layouts/UploadHistory';
 import { FaClock } from 'react-icons/fa';
 import { RecentFilesUploadsCardView } from '../components/layouts/RecentFilesUploadsCardView';
 import UploadGuides from '../components/blog/UploadGuides';
@@ -66,6 +70,7 @@ const hasResumePending = () => {
 };
 
 export const UploadPage = () => {
+	const [uploadTab, setUploadTab] = useState('files');
 	const [isHuman, setIsHuman] = useState(false);
 	const [verifyError, setVerifyError] = useState('');
 	const didToastFileLimitRef = useRef(false);
@@ -549,7 +554,7 @@ export const UploadPage = () => {
 			} catch (error) {
 				logger.error('Failed to create upload attempt', error);
 				if (!user && (error?.code === 'GUEST_UPLOAD_SESSION_LIMIT' || error?.code === 'MAX_FILES_LIMIT' || error?.status === 429) && isBrowser) {
-					window.dispatchEvent(new CustomEvent('auth:open-login'));
+					promptUploadSignIn(error);
 				}
 				toast({
 					title: 'Unable to start upload',
@@ -776,8 +781,42 @@ export const UploadPage = () => {
 					</p>
 				</div>
 
-				<div className="py-12 flex flex-col relative md:flex-row gap-8">
+				<div
+					role="tablist"
+					aria-label="Uploads"
+					className="mb-4 flex gap-2"
+					onKeyDown={(event) => {
+						if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+						event.preventDefault();
+						const tab = uploadTab === 'files' ? 'history' : 'files';
+						setUploadTab(tab);
+						event.currentTarget.querySelector(`#upload-${tab}-tab`)?.focus();
+					}}
+				>
+					{[['files', 'Upload files'], ['history', 'History']].map(([tab, label]) => (
+						<button
+							key={tab}
+							type="button"
+							role="tab"
+							id={`upload-${tab}-tab`}
+							aria-controls={`upload-${tab}-panel`}
+							aria-selected={uploadTab === tab}
+							tabIndex={uploadTab === tab ? 0 : -1}
+							onClick={() => setUploadTab(tab)}
+							className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+								uploadTab === tab ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 dark:bg-gray-800 dark:text-gray-200'
+							}`}
+						>
+							{label}
+						</button>
+					))}
+				</div>
+				<div className="pb-8 flex flex-col relative md:flex-row gap-8">
 					<main className="mx-auto max-w-7xl w-full">
+						<div id="upload-history-panel" role="tabpanel" aria-labelledby="upload-history-tab" hidden={uploadTab !== 'history'}>
+							{uploadTab === 'history' && <Card><UploadHistory /></Card>}
+						</div>
+						<div id="upload-files-panel" role="tabpanel" aria-labelledby="upload-files-tab" hidden={uploadTab !== 'files'}>
 						<Card>
 							<CardHeader>
 								<CardTitle>Select Files</CardTitle>
@@ -806,6 +845,7 @@ export const UploadPage = () => {
 									/>
 								</Suspense>
 
+								<ExpiredUploadsNotice />
 								<ResumeUploadBanner onResume={(file, fileId) => {
 										const withId = Object.assign(file, { id: fileId });
 										setFiles(prev => [...prev, withId]);
@@ -917,6 +957,7 @@ export const UploadPage = () => {
 								</div>
 							</CardContent>
 						</Card>
+						</div>
 					</main>
 
 					<aside className="md:min-w-[10vw] sticky self-start top-10 w-full">
@@ -924,6 +965,7 @@ export const UploadPage = () => {
 						<QuickNavButton/>
 					</aside>
 				</div>
+				<UploadPremiumFeatures />
 				<UploadGuides />
 				<UploadLoadingOverlay
 					Elapsed={Elapsed}

@@ -56,6 +56,7 @@ const apiRequest = async (url, method = "GET", body = null) => {
 		method,
 		headers: { "Content-Type": "application/json", ...headers },
 		body: body ? JSON.stringify(body) : null,
+		keepalive: /\/upload-attempts\/[^/]+\/(success|fail)$/.test(url),
 	});
 	const data = await res.json();
 	if (!res.ok) {
@@ -175,6 +176,24 @@ export const UploadingProvider = ({ children }) => {
 	const [error, setError] = useState(null);
 
 	const attemptIdRef = useRef(null);
+	const attemptProgressRef = useRef(null);
+
+	const reportProgress = (attemptId, fileId, bytes) => {
+		const attempt = attemptProgressRef.current;
+		if (!attempt || attempt.id !== attemptId || !attempt.totalBytes) return;
+
+		attempt.fileBytes.set(fileId, bytes);
+		const uploadedBytes = Array.from(attempt.fileBytes.values()).reduce((sum, size) => sum + size, 0);
+		const progress = Math.min(99, Math.floor(uploadedBytes / attempt.totalBytes * 100));
+		if (progress <= attempt.progress) return;
+
+		attempt.progress = progress;
+		emitUploadProgress({ attemptId, progress });
+		void apiRequest(`${BASE_URL}/upload-attempts/${attemptId}/progress`, "PATCH", {
+			progress,
+			uniqueId: attempt.uniqueId,
+		}).catch((err) => logger.warn("Could not record upload progress", err));
+	};
 	const guardMaintenance = () => {
 		if (Setting?.maintainanceMode?.isInMaintainance) {
 			toast({
@@ -229,6 +248,10 @@ export const UploadingProvider = ({ children }) => {
 			}
 
 			const totalChunks = Math.ceil(targetFile.size / CHUNK_SIZE);
+			const attemptProgress = attemptProgressRef.current;
+			if (attemptProgress?.id === attemptId && attemptProgress.singleArchive) {
+				attemptProgress.totalBytes = targetFile.size;
+			}
 			const fp = ResumeManager.getFingerprint(file);
 
 			// Use provided fileId or from pending
@@ -243,6 +266,11 @@ export const UploadingProvider = ({ children }) => {
 
 			// Set progress state to reflect already uploaded chunks
 			const alreadyUploaded = uploadedChunksSet.size;
+			let uploadedBytes = Array.from(uploadedChunksSet).reduce((sum, chunkNumber) => {
+				const remaining = targetFile.size - chunkNumber * CHUNK_SIZE;
+				return sum + Math.max(0, Math.min(CHUNK_SIZE, remaining));
+			}, 0);
+			reportProgress(attemptId, realFileId, uploadedBytes);
 			const pct = totalChunks ? Math.round((alreadyUploaded / totalChunks) * 100) : 0;
 			setUploadProgress(pct);
 			setFileProgresses((p) => ({ ...p, [realFileId]: pct }));
@@ -265,6 +293,8 @@ export const UploadingProvider = ({ children }) => {
 				ResumeManager.addChunk(realFileId, chunkNumber);
 				uploadedChunksSet.add(chunkNumber);
 				transferredBytes += chunk.size;
+				uploadedBytes += chunk.size;
+				reportProgress(attemptId, realFileId, uploadedBytes);
 				const duration = (performance.now() - transferStartedAt) / 1000;
 				if (duration > 0) setUploadSpeed((transferredBytes * 8) / (duration * 1024 * 1024));
 
@@ -288,6 +318,7 @@ export const UploadingProvider = ({ children }) => {
 			return res;
 		} catch (err) {
 			notifyError(err);
+			await markUploadFail({ errorMessage: err?.message, attemptId });
 			return null;
 		} finally {
 			setUploading(false);
@@ -325,6 +356,14 @@ export const UploadingProvider = ({ children }) => {
 		const attempt = data?.attempt;
 		if (attempt?._id) {
 			attemptIdRef.current = attempt._id;
+			attemptProgressRef.current = {
+				id: attempt._id,
+				uniqueId,
+				totalBytes: attempt.totalBytes,
+				singleArchive: attempt.uploadAsSingleArchive,
+				fileBytes: new Map(),
+				progress: 0,
+			};
 			emitUploadAttempt({ attempt });
 		}
 		return data;
@@ -334,25 +373,34 @@ export const UploadingProvider = ({ children }) => {
 		if (user && shareIds?.length) dispatch(fetchRecentUploads());
 		const id = attemptIdRef.current;
 		if (!id) return;
-		const { attempt, conversionRecorded } = await apiRequest(
-			`${BASE_URL}/upload-attempts/${id}/success`,
-			"PATCH",
-			{ shareIds, uniqueId: getOrCreateVisitorId() }
-		);
-		emitUploadSuccess({ attempt, conversionRecorded });
-		if (attemptIdRef.current === id) attemptIdRef.current = null;
+		try {
+			const { attempt, conversionRecorded } = await apiRequest(
+				`${BASE_URL}/upload-attempts/${id}/success`,
+				"PATCH",
+				{ shareIds, uniqueId: attemptProgressRef.current?.uniqueId || getOrCreateVisitorId() },
+			);
+			emitUploadSuccess({ attempt, conversionRecorded });
+		} catch (err) {
+			logger.warn("Could not record upload completion", err);
+		} finally {
+			if (attemptIdRef.current === id) attemptIdRef.current = null;
+		}
 	};
 
-	const markUploadFail = async (errorMessage) => {
-		const id = attemptIdRef.current;
+	const markUploadFail = async ({ errorMessage, attemptId: id = attemptIdRef.current } = {}) => {
 		if (!id) return;
-		const { attempt } = await apiRequest(
-			`${BASE_URL}/upload-attempts/${id}/fail`,
-			"PATCH",
-			{ errorMessage }
-		);
-		emitUploadFail({ attempt });
-		attemptIdRef.current = null;
+		try {
+			const { attempt } = await apiRequest(
+				`${BASE_URL}/upload-attempts/${id}/fail`,
+				"PATCH",
+				{ errorMessage, uniqueId: attemptProgressRef.current?.uniqueId || getOrCreateVisitorId() },
+			);
+			emitUploadFail({ attempt });
+		} catch (err) {
+			logger.warn("Could not record upload failure", err);
+		} finally {
+			if (attemptIdRef.current === id) attemptIdRef.current = null;
+		}
 	};
 
 	const fetchRecentFiles = () => {

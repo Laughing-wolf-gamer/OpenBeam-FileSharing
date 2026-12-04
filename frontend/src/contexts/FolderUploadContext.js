@@ -9,7 +9,7 @@ import React, {
 	useRef,
 	useMemo
 } from "react";
-import { BASE_URL, getExpiresTime, getOrCreateVisitorId, inProduction } from "../config";
+import { BASE_URL, getExpiresTime, getOrCreateVisitorId } from "../config";
 import { useAuth } from "./AuthContext";
 import logger from "../utils/logger.utils";
 import { useDispatch, useSelector } from "react-redux";
@@ -23,6 +23,7 @@ import {
 	emitUploadAttempt,
 	emitUploadFail,
 	emitUploadProgress,
+	promptUploadSignIn,
 	emitUploadSuccess
 } from "../utils/uploadEvents";
 import { useToast } from "../hooks/use-toast";
@@ -39,6 +40,7 @@ const requestJSON = async (url, method = "GET", body, token) => {
 		(localStorage.getItem('token') || sessionStorage.getItem('token'));
 	const res = await fetch(url, {
 		method,
+		keepalive: /\/upload-attempts\/[^/]+\/(success|fail)$/.test(url),
 		headers: {
 			"Content-Type": "application/json",
 			...(url.endsWith("/upload-attempts") ? await attributionHeaders() : {}),
@@ -61,15 +63,23 @@ const requestJSON = async (url, method = "GET", body, token) => {
 const runWithConcurrency = async (tasks, limit) => {
 	const results = [];
 	let index = 0;
+	let stopped = false;
 
 	const workers = new Array(limit).fill(null).map(async () => {
-		while (index < tasks.length) {
-			const i = index++;
-			results[i] = await tasks[i]();
+		try {
+			while (!stopped && index < tasks.length) {
+				const i = index++;
+				results[i] = await tasks[i]();
+			}
+		} catch (error) {
+			stopped = true;
+			throw error;
 		}
 	});
 
-	await Promise.all(workers);
+	const settled = await Promise.allSettled(workers);
+	const failure = settled.find((result) => result.status === "rejected");
+	if (failure) throw failure.reason;
 	return results;
 };
 
@@ -165,7 +175,7 @@ export const FolderUploadProvider = ({ children }) => {
 		reset = false,
 		overrideAttemptId
 	}) => {
-		const id = overrideAttemptId || attemptIdRef.current;
+		const id = overrideAttemptId === undefined ? attemptIdRef.current : overrideAttemptId;
 		if (!id) return;
 
 		const { attempt, conversionRecorded } = await requestJSON(
@@ -176,7 +186,7 @@ export const FolderUploadProvider = ({ children }) => {
 
 		eventEmitter?.({ attempt, conversionRecorded });
 
-		if (reset) {
+		if (reset && attemptIdRef.current === id) {
 			setAttemptId(null);
 			attemptIdRef.current = null;
 		}
@@ -237,7 +247,7 @@ export const FolderUploadProvider = ({ children }) => {
 		(params) =>
 			handleAttemptAPI({
 				endpoint: "fail",
-				body: { errorMessage: params?.errorMessage },
+				body: { errorMessage: params?.errorMessage, uniqueId: getOrCreateVisitorId() },
 				eventEmitter: emitUploadFail,
 				reset: true,
 				overrideAttemptId: params?.attemptId
@@ -246,8 +256,6 @@ export const FolderUploadProvider = ({ children }) => {
 	);
 
 	const reportUploadProgress = useCallback(async (progress, id) => {
-		if (!inProduction) return;
-
 		const attemptIdLocal = id || attemptIdRef.current;
 		if (!attemptIdLocal) return;
 
@@ -257,7 +265,7 @@ export const FolderUploadProvider = ({ children }) => {
 			await requestJSON(
 				`${BASE_URL}/upload-attempts/${attemptIdLocal}/progress`,
 				"PATCH",
-				{ progress }
+				{ progress, uniqueId: getOrCreateVisitorId() }
 			);
 		} catch {
 			logger.error("Progress update failed");
@@ -299,6 +307,7 @@ export const FolderUploadProvider = ({ children }) => {
 			});
 		} catch (error) {
 			logger.error(`Chunk ${i} upload failed:`, error);
+			throw error;
 		}
 		logger.info(`Chunk ${i} uploaded in ${(Date.now() - start) / 1000}s`);
 
@@ -395,7 +404,7 @@ export const FolderUploadProvider = ({ children }) => {
 				attemptIdLocal = attemptResp?.attempt?._id || null;
 			} catch (err) {
 				if (!user && (err?.code === 'GUEST_UPLOAD_SESSION_LIMIT' || err?.code === 'MAX_FILES_LIMIT' || err?.status === 429) && isBrowser) {
-					window.dispatchEvent(new CustomEvent('auth:open-login'));
+					promptUploadSignIn(err);
 				}
 				toast({
 					title: 'Unable to start upload',
@@ -469,7 +478,9 @@ export const FolderUploadProvider = ({ children }) => {
 			});
 
 			trackConversion('share_link_created', folderId);
-			await markUploadSuccess({ attemptId: attemptIdLocal });
+			await markUploadSuccess({ attemptId: attemptIdLocal }).catch((error) => {
+				logger.warn("Could not record upload completion", error);
+			});
 			setUploads(response);
 		} catch (err) {
 			logger.error(err);
@@ -483,7 +494,7 @@ export const FolderUploadProvider = ({ children }) => {
 			await markUploadFail({
 				errorMessage: err.message,
 				attemptId: attemptIdLocal
-			});
+			}).catch((error) => logger.warn("Could not record upload failure", error));
 		} finally {
 			setUploading(false);
 			stopUploadTimer();

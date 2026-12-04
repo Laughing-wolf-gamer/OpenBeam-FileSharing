@@ -126,7 +126,6 @@ const Header = () => {
 		}
 	},[user])
 	const visitedPagesRef = useRef(new Set());
-	const [activeDropdown, setActiveDropdown] = useState(null);
 	const hasRecentUploads = recentUploadsCount > 0;
 	const hasFiles =(uploadedFileCount > 0 || uploadedFolderCount > 0 || dropZoneFileCount > 0);
 	const {toast} = useToast();
@@ -1050,7 +1049,7 @@ const Header = () => {
 										onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
 										Terms
 									</a>
-									<a href="/privacy" target="_blank" title="Privacy Policy" aria-label="Privacy Policy" onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+									<a href="/privacy-policy" target="_blank" title="Privacy Policy" aria-label="Privacy Policy" onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
 										Privacy
 									</a>
 									<a href="/contact" target="_blank" title="Contact Us" aria-label="Contact Us" onClick={closeMenu} className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">

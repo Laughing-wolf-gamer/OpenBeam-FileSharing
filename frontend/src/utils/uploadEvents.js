@@ -25,3 +25,12 @@ export const emitUploadSuccess = (payload) => {
     emit(UploadEvents.Success, payload);
 };
 export const emitUploadFail = (payload) => emit(UploadEvents.Fail, payload);
+
+export const promptUploadSignIn = (error) => {
+	const reason = error?.code === 'MAX_FILES_LIMIT'
+		? 'This selection exceeds the guest file limit. Sign in to upload more files in one transfer.'
+		: error?.code === 'GUEST_UPLOAD_SESSION_LIMIT'
+			? 'You’ve reached the guest upload limit. Sign in to start another upload.'
+			: 'This guest upload was rate-limited. Sign in to continue with your account.';
+	emit('auth:open-login', { reason });
+};

@@ -48,7 +48,7 @@ const LoginPromptCard = ({
 					<div className="mt-6 w-full max-w-md space-y-3">
 						<Button
 							fullWidth
-							onClick={() => open('login')}
+							onClick={() => open('login', description)}
 							className="text-sm sm:text-base font-semibold shadow-md hover:shadow-lg"
 						>
 							Login to continue
@@ -56,7 +56,7 @@ const LoginPromptCard = ({
 						<Button
 							variant="outline"
 							fullWidth
-							onClick={() => open('signup')}
+							onClick={() => open('signup', description)}
 							className="text-sm sm:text-base font-semibold border-primary-200 dark:border-primary-800 hover:bg-primary-50/40 dark:hover:bg-primary-900/40"
 						>
 							Create a free account
